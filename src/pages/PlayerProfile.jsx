@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ProfileNav, ProfileTop, PerformanceCard, RecentMatches, MatchList,
@@ -240,42 +240,43 @@ export default function PlayerProfile() {
     [league, pid]
   )
 
-  // For linked players — returns { loading, bundle, rawLeagues, targetProfile }
+  // Admins see a linked player's stats across all their leagues. Everyone
+  // else sees this league only (what the league screen already shows them),
+  // so a member never loads another player's other leagues.
+  const showAllLeagues = !roleLoading && isAdmin && !!player?.userId
+
+  // For linked players (admin view) — returns { loading, bundle, rawLeagues, targetProfile }
   // Handles null userId gracefully (returns loading:false immediately)
   const { loading: statsLoading, bundle: linkedBundle, targetProfile } =
-    usePlayerStatsForUser(player?.userId || null)
+    usePlayerStatsForUser(showAllLeagues ? player.userId : null)
 
-  // For guest players — compute bundle from this league's data
-  const guestBundle = useMemo(() => {
-    if (!league || !player || player.userId) return null
+  // Guest players, and any player for non-admin viewers — this league's data
+  const leagueBundle = useMemo(() => {
+    if (!league || !player || showAllLeagues) return null
     return buildLeagueBundle(league, player)
-  }, [league, player])
+  }, [league, player, showAllLeagues])
 
-  // Synthetic profile object for guest players
-  const guestProfile = useMemo(() => {
-    if (!player || player.userId) return null
+  // Profile built from the league's player row (name, nickname, photo)
+  const leagueProfile = useMemo(() => {
+    if (!player || showAllLeagues) return null
     return {
-      id:         player.id,
+      id:         player.userId || player.id,
       full_name:  player.fullName || player.name,
       nickname:   player.nickname  || null,
-      avatar_url: null,
+      avatar_url: player.avatarUrl || null,
       country:    player.country   || null,
-      gender:     player.sex       || null,
+      gender:     player.gender || player.sex || null,
     }
-  }, [player])
+  }, [player, showAllLeagues])
 
-  useEffect(() => {
-    if (!roleLoading && !isAdmin) navigate(`/league/${id}`, { replace: true })
-  }, [isAdmin, roleLoading, id, navigate])
-
+  // Same order as the league ranking (ELO), so "#N in this league" matches it
   const rank = useMemo(() => {
     if (!league?.players) return 0
-    const sorted = [...league.players].sort((a, b) => (b.points || 0) - (a.points || 0))
+    const sorted = [...league.players].sort((a, b) => (b.elo ?? 1000) - (a.elo ?? 1000))
     return sorted.findIndex(p => p.id === pid) + 1
   }, [league, pid])
 
-  const isLinked = !!player?.userId
-  const loading  = leagueLoading || roleLoading || (isLinked && statsLoading)
+  const loading  = leagueLoading || roleLoading || (showAllLeagues && statsLoading)
 
   if (loading) {
     return <ScreenSkeleton variant="profile" />
@@ -297,8 +298,8 @@ export default function PlayerProfile() {
 
   return (
     <FullProfileView
-      profile={isLinked ? targetProfile : guestProfile}
-      bundle={isLinked ? linkedBundle : guestBundle}
+      profile={showAllLeagues ? targetProfile : leagueProfile}
+      bundle={showAllLeagues ? linkedBundle : leagueBundle}
       rank={rank}
       player={player}
       navigate={navigate}

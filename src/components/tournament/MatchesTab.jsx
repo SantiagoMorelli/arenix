@@ -4,7 +4,7 @@ import MatchCard from './MatchCard'
 import SegmentedTabs from './SegmentedTabs'
 import SectionTitle from './SectionTitle'
 
-export default function MatchesTab({ tournament, onStartMatch, onMatchClick, canScore, players = [], initialSubTab }) {
+export default function MatchesTab({ tournament, onStartMatch, onMatchClick, canScore, players = [], initialSubTab, myTeamId = null }) {
   const { groups = [], knockout = null, phase } = tournament
   const hasGroups = groups.length > 0
 
@@ -57,6 +57,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
                 label={m.label}
                 teams={tournament.teams}
                 players={players}
+                myTeamId={myTeamId}
                 onStart={canScore ? onStartMatch : undefined}
               />
             ))}
@@ -76,6 +77,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
                 label={m.label}
                 teams={tournament.teams}
                 players={players}
+                myTeamId={myTeamId}
                 onClick={onMatchClick}
               />
             ))}

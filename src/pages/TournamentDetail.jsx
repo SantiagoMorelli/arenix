@@ -31,6 +31,7 @@ import MatchesTab from '../components/tournament/MatchesTab'
 import StatsTab from '../components/tournament/StatsTab'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import StartMatchModal from '../components/tournament/StartMatchModal'
+import YourNextMatchCard from '../components/tournament/YourNextMatchCard'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
@@ -43,6 +44,7 @@ export default function TournamentDetail() {
   const [activeTab, setActiveTab] = useState(
     location.state?.tab === 'positions' ? 'standings' : (location.state?.tab || 'standings')
   )
+  const [matchesSubTab, setMatchesSubTab] = useState(location.state?.subTab)
   const { showError, showSuccess } = useToast()
 
   const { league, loading, refetch } = useLeague(id)
@@ -54,6 +56,14 @@ export default function TournamentDetail() {
 
   const isGuest = !session
   const isLocked = tournament?.elo_processed
+
+  // The signed-in user's player in this league, and their team here
+  const myPlayerId = !isGuest && profile?.id
+    ? leaguePlayers.find(p => p.userId === profile.id)?.id || null
+    : null
+  const myTeamId = myPlayerId
+    ? (tournament?.teams || []).find(t => (t.players || []).includes(myPlayerId))?.id || null
+    : null
 
   // ── Google Drive (folders + match clips); null = off ─────────────────────
   const { settings: driveSettings } = useDriveSettings(id, { skip: isGuest })
@@ -383,6 +393,19 @@ export default function TournamentDetail() {
         </button>
       )}
 
+      {/* ── Your next match (running tournament) ── */}
+      {tournament.status !== 'completed' && tournament.phase !== 'setup' && (
+        <YourNextMatchCard
+          tournament={tournament}
+          players={leaguePlayers}
+          myTeamId={myTeamId}
+          onOpen={m => {
+            setMatchesSubTab(subTabForMatch(m) || (tournament.groups?.length ? undefined : 'all'))
+            setActiveTab('matches')
+          }}
+        />
+      )}
+
       {/* ── Tabs ── */}
       <SegmentedTabs
         className="mx-4 mb-4 shrink-0"
@@ -414,12 +437,14 @@ export default function TournamentDetail() {
         )}
         {activeTab === 'matches' && (
           <MatchesTab
+            key={matchesSubTab || 'default'}
             tournament={tournament}
             onStartMatch={handleStartMatchClick}
             onMatchClick={m => setSelectedStatsMatch(m)}
             canScore={canScore && !isLocked}
             players={leaguePlayers}
-            initialSubTab={location.state?.subTab}
+            initialSubTab={matchesSubTab}
+            myTeamId={myTeamId}
           />
         )}
         {activeTab === 'stats' && tournament.phase !== 'setup' && (

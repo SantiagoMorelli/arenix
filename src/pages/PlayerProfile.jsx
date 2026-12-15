@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { PillTabs, BallSpinner } from '../components/ui-new'
+import { PillTabs } from '../components/ui-new'
 import ProfileHeroCard from '../components/profile/ProfileHeroCard'
 import AchievementsSection from '../components/profile/AchievementsSection'
 import PlayerStatsSection from '../components/profile/PlayerStatsSection'
@@ -14,6 +14,7 @@ import { useLeagueRole } from '../hooks/useLeagueRole'
 import { usePlayerStatsForUser } from '../hooks/usePlayerStatsForUser'
 import { buildCoachExport } from '../lib/playerStatsExport'
 import { useToast } from '../contexts/ToastContext'
+import ScreenSkeleton from '../components/ScreenSkeleton'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function getAllMatches(tour) {
@@ -356,11 +357,7 @@ export default function PlayerProfile() {
   const loading  = leagueLoading || roleLoading || (isLinked && statsLoading)
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
-        <BallSpinner size={36} />
-      </div>
-    )
+    return <ScreenSkeleton variant="profile" />
   }
 
   if (!player) {

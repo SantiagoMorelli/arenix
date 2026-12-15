@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Settings as SettingsIcon, ChevronLeft } from 'lucide-react'
-import { SectionLabel, AppToast, PillTabs, BallSpinner } from '../components/ui-new'
+import { SectionLabel, AppToast, PillTabs } from '../components/ui-new'
 import { HelpToggle, InfoPanel } from '../components/stats/StatInfo'
 import { PROFILE_EXPLANATIONS } from '../components/profile/profileExplanations'
 import { useAuth } from '../contexts/AuthContext'
@@ -20,6 +20,7 @@ import TournamentDrillSheet from '../components/profile/sheets/TournamentDrillSh
 import MatchDrillSheet from '../components/profile/sheets/MatchDrillSheet'
 import PointDrillSheet from '../components/profile/sheets/PointDrillSheet'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
+import ScreenSkeleton from '../components/ScreenSkeleton'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function formatShortDate(ms) {
@@ -362,11 +363,7 @@ export default function Profile() {
   const currentHelp = helpToggleForTab(activeTab)
 
   if (loading) {
-    return (
-      <div className="flex flex-col h-screen bg-bg text-text items-center justify-center">
-        <BallSpinner size={32} />
-      </div>
-    )
+    return <ScreenSkeleton variant="profile" />
   }
 
   return (

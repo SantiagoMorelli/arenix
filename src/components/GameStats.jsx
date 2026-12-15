@@ -105,7 +105,6 @@ const GameStats = ({
   const derivedWinnerTeam = t1Sets > t2Sets ? 1 : t2Sets > t1Sets ? 2 : (winner === 1 ? 1 : 2);
   const winnerIsTeam1 = derivedWinnerTeam === 1;
   const winnerColor = winnerIsTeam1 ? "text-accent" : "text-free";
-  const winnerBorder = winnerIsTeam1 ? "border-accent/40" : "border-free/40";
   const winnerGradient = winnerIsTeam1
     ? "bg-gradient-to-br from-accent/15 to-surface"
     : "bg-gradient-to-br from-free/15 to-surface";
@@ -138,11 +137,11 @@ const GameStats = ({
     return (
       <div key={pt.id} className="mb-2.5">
         <div className="flex justify-between mb-[3px] items-center">
-          <span className="text-[12px] font-bold text-accent">{v1}</span>
+          <span className="text-[15px] font-bold text-accent truncate">{v1}</span>
           <span className="text-[12px] font-semibold text-dim flex items-center gap-1">
             <Icon size={11} /> {pt.label}
           </span>
-          <span className="text-[12px] font-bold text-free">{v2}</span>
+          <span className="text-[15px] font-bold text-free truncate">{v2}</span>
         </div>
         <div className="flex h-[6px] rounded-[3px] overflow-hidden bg-alt">
           <div style={{ width: `${(v1 || 0.1) / total * 100}%` }} className="bg-accent" />
@@ -193,7 +192,7 @@ const GameStats = ({
         {onExport && (
           <button
             onClick={onExport}
-            className="w-10 h-[34px] flex items-center justify-center rounded-xl bg-alt text-free cursor-pointer border-0"
+            className="w-10 h-10 flex items-center justify-center rounded-full bg-surface text-free cursor-pointer border-0 shrink-0"
             aria-label="Copy AI Coach Prompt"
           >
              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-clipboard"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
@@ -214,7 +213,7 @@ const GameStats = ({
       {tab === "overview" && (
         <>
           {/* Winner banner */}
-          <div className={`${winnerGradient} ${winnerBorder} border rounded-[14px] px-4 py-4 mb-3`}>
+          <div className={`${winnerGradient} rounded-[18px] px-4 py-5 mb-4`}>
             {/* Trophy */}
             <div className="flex justify-center mb-3">
               <Trophy size={28} className={winnerColor} />
@@ -225,17 +224,17 @@ const GameStats = ({
               {/* Team 1 */}
               <div className="flex-1 text-center">
                 <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
-                  <span className="text-[12px] font-bold text-accent">
+                  <span className="text-[15px] font-bold text-accent truncate">
                     {tName(team1Id)}
                   </span>
                   {winnerIsTeam1 && (
-                    <span className="text-[11px] font-bold bg-accent text-bg px-1.5 py-0.5 rounded-[4px] leading-none">WIN</span>
+                    <span className="text-[12px] font-semibold bg-accent text-white px-2 py-0.5 rounded-full leading-tight shrink-0">Win</span>
                   )}
                 </div>
-                <div className={`font-display text-[48px] leading-none ${winnerIsTeam1 ? "text-accent" : "text-accent/50"}`}>
+                <div className={`font-display text-[56px] leading-none ${winnerIsTeam1 ? "text-accent" : "text-accent/50"}`}>
                   {sets.length === 1 ? sets[0].s1 : t1Sets}
                 </div>
-                <div className="text-[12px] text-dim mt-1.5">
+                <div className="text-[13px] text-dim mt-1.5">
                   {teamPlayerIds(team1Id).map(pid => firstName(pid)).join(" · ")}
                 </div>
               </div>
@@ -246,17 +245,17 @@ const GameStats = ({
               {/* Team 2 */}
               <div className="flex-1 text-center">
                 <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
-                  <span className="text-[12px] font-bold text-free">
+                  <span className="text-[15px] font-bold text-free truncate">
                     {tName(team2Id)}
                   </span>
                   {!winnerIsTeam1 && (
-                    <span className="text-[11px] font-bold bg-free text-bg px-1.5 py-0.5 rounded-[4px] leading-none">WIN</span>
+                    <span className="text-[12px] font-semibold bg-free text-white px-2 py-0.5 rounded-full leading-tight shrink-0">Win</span>
                   )}
                 </div>
-                <div className={`font-display text-[48px] leading-none ${!winnerIsTeam1 ? "text-free" : "text-free/50"}`}>
+                <div className={`font-display text-[56px] leading-none ${!winnerIsTeam1 ? "text-free" : "text-free/50"}`}>
                   {sets.length === 1 ? sets[0].s2 : t2Sets}
                 </div>
-                <div className="text-[12px] text-dim mt-1.5">
+                <div className="text-[13px] text-dim mt-1.5">
                   {teamPlayerIds(team2Id).map(pid => firstName(pid)).join(" · ")}
                 </div>
               </div>
@@ -266,8 +265,8 @@ const GameStats = ({
             {sets.length > 1 && (
               <div className="flex justify-center gap-1.5 mt-3">
                 {sets.map((s, i) => (
-                  <div key={i} className="bg-bg rounded-[8px] px-2.5 py-[5px] text-center">
-                    <div className="text-[11px] text-dim mb-1">Set {i + 1}</div>
+                  <div key={i} className="bg-bg/70 rounded-[12px] px-3 py-1.5 text-center">
+                    <div className="text-[12px] text-dim mb-0.5">Set {i + 1}</div>
                     <div className="flex gap-[3px] items-center justify-center">
                       <span className={`text-[13px] font-bold ${s.winner === 1 ? "text-accent" : "text-accent/60"}`}>{s.s1}</span>
                       <span className="text-[11px] text-dim">-</span>
@@ -385,7 +384,7 @@ const GameStats = ({
           {scoringLevel >= 3 && (
             <AppCard className="px-3.5 py-3 mb-3">
               <div className="flex justify-between items-center mb-2.5">
-                <span className="text-[12px] font-bold text-accent">{tName(team1Id)}</span>
+                <span className="text-[15px] font-bold text-accent truncate">{tName(team1Id)}</span>
                 <span className="text-[12px] font-bold text-dim flex items-center gap-1.5">
                   How points were won
                   <HelpInlineButton
@@ -394,7 +393,7 @@ const GameStats = ({
                     onToggle={() => setPointTypesHelpOpen(o => !o)}
                   />
                 </span>
-                <span className="text-[12px] font-bold text-free">{tName(team2Id)}</span>
+                <span className="text-[15px] font-bold text-free truncate">{tName(team2Id)}</span>
               </div>
               <InfoPanel open={helpMode && pointTypesHelpOpen}>
                 {EXPLANATIONS.pointTypes}

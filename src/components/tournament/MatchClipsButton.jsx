@@ -149,14 +149,14 @@ export default function MatchClipsButton({ match, drive, variant = 'button', tit
         <button
           onClick={() => setOpen(true)}
           aria-label="Clips and interviews"
-          className="w-9 h-9 flex items-center justify-center rounded-xl text-dim cursor-pointer bg-transparent border-0 flex-shrink-0"
+          className="w-10 h-10 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 flex-shrink-0"
         >
-          <Video size={18} />
+          <Video size={21} />
         </button>
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="w-full py-3.5 rounded-xl bg-alt text-text font-semibold text-[14px] flex items-center justify-center gap-2 border border-line cursor-pointer hover:bg-bg transition-colors"
+          className="w-full h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] flex items-center justify-center gap-2 border-0 cursor-pointer hover:bg-alt transition-colors"
         >
           <Video size={18} /> Clips
         </button>

@@ -1,7 +1,15 @@
 /* global process */
 /**
  * GET /api/story-export?tournament=<id>
- * GET /api/story-export?latest=1[&league=<id>]   → most recent completed tournament
+ * GET /api/story-export?name=<exact tournament name>
+ * GET /api/story-export[?league=<id> | ?leagueName=<name>]   → most recent completed tournament
+ *
+ * With no tournament or name, the default is the most recent completed
+ * tournament (in the given league, if one is passed), whatever it is called.
+ * latest=1 is still accepted and means the same.
+ *
+ *   name=<exact tournament name>     case-insensitive; 409 with the candidates if several match
+ *   leagueName=<league name>         case-insensitive exact, e.g. Bondi Beach League
  *
  * Returns the same JSON as the app's "Download Story Export", for the video
  * pipeline. Protected by a bearer token because it reads with the service key.
@@ -33,12 +41,25 @@ export default async function handler(req, res) {
     let leagueId = req.query.league
 
     if (!tournamentId) {
-      if (!req.query.latest) return res.status(400).json({ error: 'Pass ?tournament=<id> or ?latest=1' })
-      let q = client.from('tournaments').select('id, league_id').eq('status', 'completed').order('created_at', { ascending: false }).limit(1)
+      const { name, leagueName } = req.query
+
+      if (leagueName && !leagueId) {
+        const { data: leagues, error } = await client.from('leagues').select('id, name').ilike('name', leagueName.trim())
+        if (error) throw error
+        if (!leagues?.length) return res.status(404).json({ error: `League "${leagueName}" not found` })
+        if (leagues.length > 1) return res.status(409).json({ error: 'Several leagues have that name', candidates: leagues })
+        leagueId = leagues[0].id
+      }
+
+      let q = client.from('tournaments').select('id, league_id, name, date, created_at').eq('status', 'completed').order('created_at', { ascending: false })
       if (leagueId) q = q.eq('league_id', leagueId)
-      const { data, error } = await q
+      if (name) q = q.ilike('name', name.trim().replace(/[%_]/g, (c) => '\\' + c))
+      const { data, error } = await q.limit(name ? 10 : 1)
       if (error) throw error
-      if (!data?.length) return res.status(404).json({ error: 'No completed tournament found' })
+      if (!data?.length) return res.status(404).json({ error: 'No completed tournament matches' })
+      if (name && data.length > 1) {
+        return res.status(409).json({ error: 'Several completed tournaments have that name; pass ?tournament=<id>', candidates: data.map((t) => ({ id: t.id, name: t.name, date: t.date, league_id: t.league_id })) })
+      }
       tournamentId = data[0].id
       leagueId = data[0].league_id
     }

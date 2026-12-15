@@ -1,8 +1,12 @@
 /**
  * useFreePlay — fetches a free play session with nested players, teams, and games.
  * Exposes thin mutation wrappers that call the service then refetch.
+ *
+ * Like useLeague: `loading` is only true for the first load, a refetch swaps
+ * the data in without the skeleton, and the session refreshes quietly when the
+ * app becomes visible again after RETURN_REFRESH_MS.
  */
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   getFreePlay,
   finishFreePlay,
@@ -20,6 +24,8 @@ import {
 } from '../services/freePlayService'
 import { useAuth } from '../contexts/AuthContext'
 
+const RETURN_REFRESH_MS = 30_000
+
 export function useFreePlay(id) {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -28,22 +34,41 @@ export function useFreePlay(id) {
   const { session: authSession } = useAuth()
   const userId = authSession?.user?.id
 
+  const loadedIdRef = useRef(null)
+  const lastFetchRef = useRef(0)
+  const requestRef = useRef(0)
+
   const fetch = useCallback(async () => {
     if (!id) { setLoading(false); return }
-    setLoading(true)
+    if (loadedIdRef.current !== id) setLoading(true)
     setError(null)
+    const request = ++requestRef.current
+    lastFetchRef.current = Date.now()
     try {
       const data = await getFreePlay(id)
+      if (request !== requestRef.current) return
+      loadedIdRef.current = id
       setSession(data)
     } catch (err) {
+      if (request !== requestRef.current) return
       setError(err.message || 'Failed to load session')
     } finally {
-      setLoading(false)
+      if (request === requestRef.current) setLoading(false)
     }
   }, [id])
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the session when the screen opens
   useEffect(() => { fetch() }, [fetch])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastFetchRef.current < RETURN_REFRESH_MS) return
+      fetch()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [fetch])
 
   // ── Permission flags ───────────────────────────────────────────────────────
 

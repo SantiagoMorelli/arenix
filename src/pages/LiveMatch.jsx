@@ -19,7 +19,8 @@ export default function LiveMatch() {
   const { showError, showSuccess } = useToast()
 
   // eslint-disable-next-line no-unused-vars
-  const { league, loading: leagueLoading, refetch } = useLeague(id)
+  // No quiet refresh on return here: the match in progress lives on this screen.
+  const { league, loading: leagueLoading, refetch } = useLeague(id, { refreshOnReturn: false })
   const { canScore, isAdmin, loading: roleLoading }  = useLeagueRole(id)
   const tournament = league?.tournaments?.find(t => t.id === tid) || null
 

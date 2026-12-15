@@ -49,7 +49,7 @@ function Sheet({ open, onClose, children }) {
 function Toast({ message }) {
   if (!message) return null
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-alt border border-line text-text text-[12px] font-semibold px-4 py-2.5 rounded-xl pointer-events-none whitespace-nowrap">
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-alt border border-line text-text text-[14px] font-semibold px-4 py-2.5 rounded-xl pointer-events-none whitespace-nowrap">
       {message}
     </div>
   )
@@ -124,7 +124,7 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
     {
       label: 'LEVEL',
       value: (
-        <span className="inline-block px-2.5 py-[3px] rounded-full bg-accent/15 text-accent text-[12px] font-bold">
+        <span className="inline-block px-2.5 py-[3px] rounded-full bg-accent/15 text-accent text-[14px] font-bold">
           {levelCap(player.level)}
         </span>
       ),
@@ -147,11 +147,11 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
             {isLinked ? (
               <>
                 <span className="text-success"><CheckIcon size={11} /></span>
-                <span className="text-[11px] text-success font-semibold">Linked</span>
-                {player.email && <span className="text-[11px] text-dim">· {player.email}</span>}
+                <span className="text-[13px] text-success font-semibold">Linked</span>
+                {player.email && <span className="text-[13px] text-dim">· {player.email}</span>}
               </>
             ) : (
-              <span className="text-[11px] text-dim">Guest player · no account</span>
+              <span className="text-[13px] text-dim">Guest player · no account</span>
             )}
           </div>
         </div>
@@ -165,50 +165,50 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
 
       {/* View mode */}
       {!editing ? (
-        <div className="bg-bg border border-line rounded-xl overflow-hidden mb-3.5">
+        <div className="bg-bg rounded-[18px] overflow-hidden mb-3.5">
           {detailRows.map(({ label, value, last }) => (
             <div key={label} className={`flex items-center min-h-[44px] px-3.5 py-3 ${!last ? 'border-b border-line' : ''}`}>
-              <span className="w-24 text-[11px] font-bold text-dim uppercase tracking-[0.6px] flex-shrink-0">{label}</span>
-              <span className="flex-1 text-[13px] text-text text-right">{value}</span>
+              <span className="w-24 text-[13px] font-bold text-dim tracking-[0.6px] flex-shrink-0">{label}</span>
+              <span className="flex-1 text-[15px] text-text text-right">{value}</span>
             </div>
           ))}
         </div>
       ) : (
         /* Edit form */
-        <div className="bg-bg border border-line rounded-xl p-3 mb-3.5 flex flex-col gap-3">
+        <div className="bg-bg rounded-[18px] p-3 mb-3.5 flex flex-col gap-3">
           {isLinked && (
-            <div className="text-[11px] text-dim bg-surface border border-line rounded-lg p-2.5 leading-relaxed">
+            <div className="text-[13px] text-dim bg-surface border border-line rounded-lg p-2.5 leading-relaxed">
               This player is linked to a user account. Personal details are managed by the user. You can only change their league level.
             </div>
           )}
           <div>
-            <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Full Name</div>
+            <div className="text-[14px] font-semibold text-text mb-1.5">Full name</div>
             <input
               value={draft.name}
               onChange={e => setDraft({ ...draft, name: e.target.value })}
               disabled={isLinked}
-              className={`w-full border border-line rounded-lg px-3 py-2.5 text-[13px] text-text bg-surface outline-none ${isLinked ? 'opacity-50 cursor-not-allowed' : 'focus:border-accent'}`}
+              className={`w-full h-12 border border-transparent rounded-[14px] px-4 text-[16px] text-text bg-alt outline-none ${isLinked ? 'opacity-50 cursor-not-allowed' : 'focus:border-accent'}`}
             />
           </div>
           <div>
-            <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Nickname</div>
+            <div className="text-[14px] font-semibold text-text mb-1.5">Nickname</div>
             <input
               value={draft.nickname}
               onChange={e => setDraft({ ...draft, nickname: e.target.value })}
               placeholder="Optional"
               disabled={isLinked}
-              className={`w-full border border-line rounded-lg px-3 py-2.5 text-[13px] text-text bg-surface outline-none ${isLinked ? 'opacity-50 cursor-not-allowed' : 'focus:border-accent'}`}
+              className={`w-full h-12 border border-transparent rounded-[14px] px-4 text-[16px] text-text bg-alt outline-none ${isLinked ? 'opacity-50 cursor-not-allowed' : 'focus:border-accent'}`}
             />
           </div>
           <div>
-            <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Gender</div>
+            <div className="text-[14px] font-semibold text-text mb-1.5">Gender</div>
             <div className="flex gap-1.5">
               {GENDERS.map(g => (
                 <button
                   key={g.k}
                   onClick={() => !isLinked && setDraft({ ...draft, gender: g.k })}
                   disabled={isLinked}
-                  className={`flex-1 py-2.5 rounded-lg text-[12px] font-semibold border transition-colors ${draft.gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text'} ${isLinked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                  className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border transition-colors ${draft.gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text'} ${isLinked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                 >
                   {g.l}
                 </button>
@@ -216,13 +216,13 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Level</div>
+            <div className="text-[14px] font-semibold text-text mb-1.5">Level</div>
             <div className="flex gap-1.5">
               {LEVELS.map(lv => (
                 <button
                   key={lv}
                   onClick={() => setDraft({ ...draft, level: lv.toLowerCase() })}
-                  className={`flex-1 py-2.5 rounded-lg text-[12px] font-semibold border cursor-pointer transition-colors ${draft.level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text'}`}
+                  className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${draft.level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text'}`}
                 >
                   {lv}
                 </button>
@@ -238,21 +238,21 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
           <div className="flex gap-2 mb-2">
             <button
               onClick={() => setEditing(true)}
-              className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent text-white text-[13px] font-bold cursor-pointer border-0"
+              className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0"
             >
               <EditIcon /> Edit details
             </button>
             {isLinked ? (
               <button
                 onClick={onUnlink}
-                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[13px] font-semibold cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[15px] font-semibold cursor-pointer"
               >
                 <XIcon size={14} /> Unlink
               </button>
             ) : (
               <button
                 onClick={onLink}
-                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[13px] font-semibold cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[15px] font-semibold cursor-pointer"
               >
                 <LinkIcon size={14} /> Link
               </button>
@@ -260,13 +260,13 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
           </div>
           <button
             onClick={() => { onClose(); navigate(`/league/${player.leagueId}/player/${player.id}`) }}
-            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[13px] font-semibold cursor-pointer mb-2"
+            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[15px] font-semibold cursor-pointer mb-2"
           >
             <UserIcon size={14} /> View Profile
           </button>
           <button
             onClick={onRemove}
-            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border border-error/40 text-error text-[13px] font-bold cursor-pointer bg-transparent"
+            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border border-error/40 text-error text-[15px] font-bold cursor-pointer bg-transparent"
           >
             <XIcon size={14} /> Remove from league
           </button>
@@ -275,14 +275,14 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
         <div className="flex gap-2">
           <button
             onClick={() => setEditing(false)}
-            className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[13px] font-semibold cursor-pointer"
+            className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-semibold cursor-pointer"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
             disabled={!draft.name.trim()}
-            className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent text-white text-[13px] font-bold cursor-pointer border-0 disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
           >
             <CheckIcon size={14} /> Save
           </button>
@@ -306,7 +306,7 @@ function ConfirmSheet({ confirm, onCancel, onConfirm }) {
       <div className="text-[17px] font-bold text-text text-center mb-1.5">
         {isRemove ? 'Remove player?' : 'Unlink account?'}
       </div>
-      <div className="text-[12px] text-dim text-center mb-5 px-3 leading-relaxed">
+      <div className="text-[14px] text-dim text-center mb-5 px-3 leading-relaxed">
         {isRemove ? (
           <>This removes <b className="text-text">{name}</b> from the league. Match history is preserved.</>
         ) : (
@@ -316,13 +316,13 @@ function ConfirmSheet({ confirm, onCancel, onConfirm }) {
       <div className="flex gap-2">
         <button
           onClick={onCancel}
-          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[13px] font-bold cursor-pointer"
+          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-bold cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={onConfirm}
-          className="flex-1 min-h-[44px] rounded-xl bg-error text-white text-[13px] font-bold cursor-pointer border-0"
+          className="flex-1 min-h-[44px] rounded-xl bg-error text-white text-[15px] font-bold cursor-pointer border-0"
         >
           {isRemove ? 'Remove' : 'Unlink'}
         </button>
@@ -346,28 +346,28 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
         <LinkIcon size={22} />
       </div>
       <div className="text-[17px] font-bold text-text text-center mb-1.5">Link account</div>
-      <div className="text-[12px] text-dim text-center mb-4 px-3 leading-relaxed">
+      <div className="text-[14px] text-dim text-center mb-4 px-3 leading-relaxed">
         Select a member to link to <b className="text-text">{name}</b>.
       </div>
 
       {members.length === 0 ? (
-        <div className="text-[12px] text-dim text-center py-4 bg-bg border border-line rounded-xl mb-4">
+        <div className="text-[14px] text-dim text-center py-4 bg-bg rounded-[18px] mb-4">
           No unlinked members available
         </div>
       ) : (
-        <div className="bg-bg border border-line rounded-xl overflow-hidden mb-4">
+        <div className="bg-bg rounded-[18px] overflow-hidden mb-4">
           {members.map((m, i, arr) => (
             <div
               key={m.userId}
               onClick={() => setSelectedUserId(m.userId)}
               className={`flex items-center gap-3 px-3.5 py-3 min-h-[44px] cursor-pointer transition-colors ${selectedUserId === m.userId ? 'bg-free/10' : 'active:bg-alt/50'} ${i < arr.length - 1 ? 'border-b border-line' : ''}`}
             >
-              <div className="w-8 h-8 rounded-lg bg-alt flex items-center justify-center text-[12px] font-bold text-text flex-shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-alt flex items-center justify-center text-[14px] font-bold text-text flex-shrink-0">
                 {playerInitials(m.fullName)}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-[13px] font-semibold text-text truncate">{m.fullName || 'Unknown'}</div>
-                <div className="text-[11px] text-dim capitalize">{m.role}</div>
+                <div className="text-[15px] font-semibold text-text truncate">{m.fullName || 'Unknown'}</div>
+                <div className="text-[13px] text-dim capitalize">{m.role}</div>
               </div>
               {selectedUserId === m.userId && (
                 <span className="text-free"><CheckIcon size={16} /></span>
@@ -380,14 +380,14 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
       <div className="flex gap-2">
         <button
           onClick={onCancel}
-          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[13px] font-bold cursor-pointer"
+          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-bold cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={() => selectedUserId && onConfirm(selectedUserId)}
           disabled={!selectedUserId}
-          className="flex-1 min-h-[44px] rounded-xl bg-free text-white text-[13px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 min-h-[44px] rounded-xl bg-free text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
           Link
         </button>
@@ -458,7 +458,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={`Search ${allPlayers.length} players…`}
-            className="flex-1 bg-transparent text-[12px] text-text outline-none placeholder:text-dim"
+            className="flex-1 bg-transparent text-[16px] text-text outline-none placeholder:text-dim"
           />
         </div>
         {isAdmin && (
@@ -473,7 +473,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
 
       {/* Linked / guest legend — admin only */}
       {isAdmin && (
-        <div className="flex items-center gap-3 text-[10px] text-dim mb-2 mx-0.5">
+        <div className="flex items-center gap-3 text-[12px] text-dim mb-2 mx-0.5">
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-[7px] h-[7px] rounded-full bg-success" />
             {linkedCount} linked
@@ -482,14 +482,14 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
             <span className="inline-block w-[7px] h-[7px] rounded-full border border-dim" />
             {guestCount} guest
           </span>
-          <span className="ml-auto text-[10px] font-semibold uppercase tracking-[0.6px]">Tap to manage</span>
+          <span className="ml-auto text-[12px] font-semibold tracking-[0.6px]">Tap to manage</span>
         </div>
       )}
 
       {/* Player list */}
       <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
         {sorted.length === 0 ? (
-          <div className="text-center text-[13px] text-dim py-6">
+          <div className="text-center text-[15px] text-dim py-6">
             {search.trim() ? 'No players found' : 'No players yet'}
           </div>
         ) : (
@@ -501,8 +501,8 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
             >
               <Avatar player={p} size={34} dotBorder="#1A2734" showDot={isAdmin} />
               <div className="flex-1 min-w-0">
-                <div className="text-[13px] font-semibold text-text truncate">{p.displayName || p.name}</div>
-                <div className="text-[10px] text-dim mt-0.5">
+                <div className="text-[15px] font-semibold text-text truncate">{p.displayName || p.name}</div>
+                <div className="text-[12px] text-dim mt-0.5">
                   ELO {p.elo ?? 1000}{isAdmin ? ` · ${levelCap(p.level)}` : ''}
                 </div>
               </div>

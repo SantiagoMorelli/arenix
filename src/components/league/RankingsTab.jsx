@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import {
   Flame, TrendingUp, Percent, Sigma, Trophy, Zap,
   ArrowUp, ArrowDown, ChevronRight, ChevronDown, ChevronUp,
@@ -11,7 +10,6 @@ import EloSparkline from './EloSparkline'
 import PlayerStatsSheet from './PlayerStatsSheet'
 import LeagueLeaders from './LeagueLeaders'
 import LeagueRecords from './LeagueRecords'
-import TournamentsTab from './TournamentsTab'
 
 // Podium medal disc tints by rank (1-indexed)
 const MEDAL_BG = { 1: 'bg-accent', 2: 'bg-dim', 3: 'bg-[#b87333]' }
@@ -46,12 +44,11 @@ function TitleTrophies({ count }) {
 }
 
 /**
- * Rankings tab — scrollable engagement feed: position hero with real ELO
- * trend, stat highlight strip, full leaderboard, league leaders and records,
- * and the tournaments list. Tapping a player opens their stats sheet.
+ * League ranking and stats. `view="ranking"` shows your position, the podium
+ * and the leaderboard; `view="stats"` shows highlights, league leaders and
+ * records. Tapping a player opens their stats sheet in both.
  */
-export default function RankingsTab({ league, isAdmin, isGuest, currentUserId }) {
-  const navigate = useNavigate()
+export default function RankingsTab({ league, isGuest, currentUserId, view = 'ranking' }) {
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [showAllPlayers, setShowAllPlayers] = useState(false)
 
@@ -80,38 +77,11 @@ export default function RankingsTab({ league, isAdmin, isGuest, currentUserId })
     [champions]
   )
 
-  const liveTournaments = (league.tournaments || []).filter(
-    t => t.status !== 'completed' && ['group', 'knockout', 'freeplay'].includes(t.phase)
-  ).reverse()
 
   return (
     <>
-      {/* ════ Live tournament banner ════ */}
-      {liveTournaments.map(t => (
-        <div
-          key={t.id}
-          onClick={() => navigate(`/league/${league.id}/tournament/${t.id}`)}
-          className="flex items-center gap-3 bg-success/10 border border-success/30 rounded-[14px] px-3.5 py-3 mt-2 mb-3 cursor-pointer active:opacity-80 transition-opacity"
-        >
-          <div className="w-10 h-10 rounded-[10px] bg-success/15 flex items-center justify-center flex-shrink-0 text-success">
-            <Trophy size={18} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
-              <span className="text-[10px] font-bold text-success uppercase tracking-[1.2px]">Live now</span>
-            </div>
-            <div className="text-[14px] font-bold text-text truncate">{t.name}</div>
-            <div className="text-[11px] text-dim">
-              {(t.teams || []).length} teams · {new Set((t.teams || []).flatMap(tm => tm.players || [])).size} players
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-success flex-shrink-0" />
-        </div>
-      ))}
-
       {/* ════ Your position hero ════ */}
-      {myRank && (
+      {view === 'ranking' && myRank && (
         <div className="bg-gradient-to-br from-surface to-alt rounded-[14px] border border-line mt-2 mb-4 p-3.5">
           <div className="flex items-center gap-2.5">
             <div className="flex-1">
@@ -147,7 +117,7 @@ export default function RankingsTab({ league, isAdmin, isGuest, currentUserId })
       )}
 
       {/* ════ Stat highlights strip ════ */}
-      {highlights.length > 0 && (
+      {view === 'stats' && highlights.length > 0 && (
         <>
           <SectionLabel color="accent">Highlights</SectionLabel>
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-4 [scrollbar-width:none]">
@@ -179,6 +149,7 @@ export default function RankingsTab({ league, isAdmin, isGuest, currentUserId })
       )}
 
       {/* ════ Leaderboard ════ */}
+      {view === 'ranking' && <>
       <SectionLabel color="accent">Top Players</SectionLabel>
 
       {rankedPlayers.length > 0 ? (
@@ -290,7 +261,12 @@ export default function RankingsTab({ league, isAdmin, isGuest, currentUserId })
       ) : (
         <div className="text-[13px] text-dim text-center py-6 mb-4">No players yet</div>
       )}
+      </>}
 
+      {view === 'stats' && <>
+      {highlights.length === 0 && !insights.records && (
+        <div className="text-[15px] text-dim text-center py-8">Stats show up once matches are played</div>
+      )}
       {/* ════ League Leaders ════ */}
       <LeagueLeaders
         leaderStats={insights.leaderStats}
@@ -307,8 +283,7 @@ export default function RankingsTab({ league, isAdmin, isGuest, currentUserId })
         }}
       />
 
-      {/* ════ Tournaments ════ */}
-      <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} />
+      </>}
 
       <PlayerStatsSheet
         open={!!sheetPlayer}

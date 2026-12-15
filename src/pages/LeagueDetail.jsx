@@ -5,6 +5,9 @@ import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
 import { addPlayer, updatePlayer, deletePlayer } from '../services/playerService'
 import { BottomNav, BallSpinner } from '../components/ui-new'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
+import LeagueHeader from '../components/league/LeagueHeader'
+import LiveTournamentCard from '../components/league/LiveTournamentCard'
 import LeaguePlayersTab from '../components/LeaguePlayersTab'
 import RankingsTab from '../components/league/RankingsTab'
 import TournamentsTab from '../components/league/TournamentsTab'
@@ -13,27 +16,37 @@ import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
 import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
-import { ChevronLeft, Home, Users, Trophy, Settings } from 'lucide-react'
+import { Home, Users, Settings } from 'lucide-react'
 
-// Tabs visible to guests and non-admin members; admins also get Players + Settings
-const BASE_NAV_ITEMS = [
-  { id: 'home',        icon: <Home size={20} />,   label: 'Home'        },
-  { id: 'tournaments', icon: <Trophy size={20} />, label: 'Tournaments' },
-]
-
+// Bottom nav is admin-only: the league itself (with its Ranking /
+// Tournaments / Stats tabs), Players and Settings. Players and guests only
+// have the league, so they get no bottom nav.
 const ADMIN_NAV_ITEMS = [
-  { id: 'home',        icon: <Home size={20} />,     label: 'Home'        },
-  { id: 'players',     icon: <Users size={20} />,    label: 'Players'     },
-  { id: 'tournaments', icon: <Trophy size={20} />,   label: 'Tournaments' },
-  { id: 'settings',    icon: <Settings size={20} />, label: 'Settings'    },
+  { id: 'home',     icon: <Home size={20} />,     label: 'League'   },
+  { id: 'players',  icon: <Users size={20} />,    label: 'Players'  },
+  { id: 'settings', icon: <Settings size={20} />, label: 'Settings' },
 ]
+
+const LEAGUE_TABS = [
+  { id: 'ranking',     label: 'Ranking'     },
+  { id: 'tournaments', label: 'Tournaments' },
+  { id: 'stats',       label: 'Stats'       },
+]
+
+function isLive(t) {
+  return t.status !== 'completed' && ['group', 'knockout', 'freeplay'].includes(t.phase)
+}
 
 // ─── LeagueDetail page ────────────────────────────────────────────────────────
 export default function LeagueDetail() {
   const navigate             = useNavigate()
   const { id }               = useParams()
   const location             = useLocation()
-  const [activeTab, setActiveTab] = useState(location.state?.tab || 'home')
+  // location.state.tab can be 'players' / 'settings' (admin nav) or
+  // 'tournaments' (one of the league tabs, e.g. after deleting a tournament).
+  const stateTab = location.state?.tab
+  const [activeTab, setActiveTab] = useState(['players', 'settings'].includes(stateTab) ? stateTab : 'home')
+  const [leagueTab, setLeagueTab] = useState(LEAGUE_TABS.some(t => t.id === stateTab) ? stateTab : 'ranking')
   const { showError }        = useToast()
 
   const { league, loading, error, refetch } = useLeague(id)
@@ -135,69 +148,85 @@ export default function LeagueDetail() {
     )
   }
 
-  // Settings tab appears only once the role is known and the user is admin
-  const navItems = !roleLoading && isAdmin && !isGuest ? ADMIN_NAV_ITEMS : BASE_NAV_ITEMS
+  const showAdminNav = !roleLoading && isAdmin && !isGuest
+  const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
+
+  let headerActions = null
+  if (isGuest) {
+    headerActions = (
+      <button
+        onClick={() => navigate(`/login?next=/league/${id}`)}
+        className="px-3.5 h-9 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer"
+      >
+        Log in
+      </button>
+    )
+  } else if (!roleLoading && !isAdmin) {
+    // Non-admin member: overflow menu with league info + leave action
+    headerActions = <LeagueHeaderMenu league={league} />
+  }
 
   return (
     <div className="screen bg-bg text-text">
 
       {/* ── Fixed top header ── */}
-      <div className="screen__top flex items-center gap-2.5 px-4 pt-2.5 pb-4">
-        <button
-          onClick={() => navigate('/')}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <div className="text-[18px] font-bold text-text leading-tight">{league.name}</div>
-          <div className="text-[11px] text-dim">
-            Season {new Date().getFullYear()}
-            {league.location && <> · {league.location}</>}
-          </div>
-        </div>
-        {/* Guest: show Log in button in header */}
-        {isGuest && (
-          <button
-            onClick={() => navigate(`/login?next=/league/${id}`)}
-            className="px-3 py-1.5 rounded-lg bg-accent text-white text-[12px] font-bold border-0 cursor-pointer shrink-0"
-          >
-            Log in
-          </button>
-        )}
-        {/* Non-admin member: overflow menu with league info + leave action */}
-        {!isGuest && !roleLoading && !isAdmin && (
-          <LeagueHeaderMenu league={league} />
-        )}
-      </div>
+      <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
 
       {/* ── Guest join banner (public leagues only) ── */}
       {isGuest && (
-        <div className="mx-4 mb-3 flex items-center gap-3 bg-accent/10 border border-accent/30 rounded-[14px] px-4 py-3">
+        <div className="mx-4 mb-3 flex items-center gap-3 bg-accent/10 rounded-[18px] px-4 py-3">
           <div className="flex-1 min-w-0">
-            <div className="text-[13px] font-bold text-accent leading-snug">Viewing as guest</div>
-            <div className="text-[11px] text-dim mt-0.5">Log in or sign up to join this league.</div>
+            <div className="text-[15px] font-semibold text-text leading-snug">Viewing as guest</div>
+            <div className="text-[13px] text-dim mt-0.5">Log in or sign up to join this league.</div>
           </div>
           <button
             onClick={() => navigate(`/login?next=/league/${id}`)}
-            className="shrink-0 px-3 py-2 rounded-xl bg-accent text-white text-[12px] font-bold border-0 cursor-pointer"
+            className="shrink-0 px-3.5 h-9 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer"
           >
             Join
           </button>
         </div>
       )}
 
+      {/* ── League view: live tournament + Ranking / Tournaments / Stats ── */}
+      {effectiveTab === 'home' && (
+        <>
+          {liveTournaments.length > 0 && (
+            <div className="mx-4 mb-3 flex flex-col gap-2 shrink-0">
+              {liveTournaments.map(t => (
+                <LiveTournamentCard
+                  key={t.id}
+                  tournament={t}
+                  onOpen={() => navigate(`/league/${league.id}/tournament/${t.id}`)}
+                />
+              ))}
+            </div>
+          )}
+          <SegmentedTabs
+            className="mx-4 mb-4 shrink-0"
+            items={LEAGUE_TABS}
+            active={leagueTab}
+            onChange={setLeagueTab}
+          />
+        </>
+      )}
+
       {/* ── Scrollable content ── */}
       <main className="screen__body">
         <div className="px-4 pb-6">
 
-          {effectiveTab === 'home' && (
+          {effectiveTab === 'home' && leagueTab !== 'tournaments' && (
             <RankingsTab
+              key={leagueTab}
+              view={leagueTab}
               league={league}
-              isAdmin={isAdmin}
               isGuest={isGuest}
               currentUserId={profile?.id}
             />
+          )}
+
+          {effectiveTab === 'home' && leagueTab === 'tournaments' && (
+            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} hideLive />
           )}
 
           {effectiveTab === 'players' && !isGuest && isAdmin && (
@@ -211,10 +240,6 @@ export default function LeagueDetail() {
             />
           )}
 
-          {effectiveTab === 'tournaments' && (
-            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} />
-          )}
-
           {effectiveTab === 'settings' && !isGuest && isAdmin && (
             <SettingsTab league={league} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} refetch={refetch} currentUserId={profile?.id} />
           )}
@@ -223,11 +248,13 @@ export default function LeagueDetail() {
       </main>
 
       {/* ── Bottom navigation ── */}
-      <BottomNav
-        items={navItems}
-        active={effectiveTab}
-        onChange={setActiveTab}
-      />
+      {showAdminNav && (
+        <BottomNav
+          items={ADMIN_NAV_ITEMS}
+          active={effectiveTab}
+          onChange={setActiveTab}
+        />
+      )}
 
     </div>
   )

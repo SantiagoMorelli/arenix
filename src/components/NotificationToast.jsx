@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { NOTIF_META, getNotificationTarget } from '../services/notificationService'
+import { NOTIF_META, NOTIF_FALLBACK, getNotificationTarget, stripEmoji } from '../services/notificationService'
 
 export default function NotificationToast({ notification, onDismiss }) {
   const navigate = useNavigate()
@@ -15,8 +15,9 @@ export default function NotificationToast({ notification, onDismiss }) {
 
   const visible = !!notification
   const meta = notification
-    ? (NOTIF_META[notification.type] ?? { emoji: '🔔', iconBg: 'bg-alt border border-line' })
+    ? (NOTIF_META[notification.type] ?? NOTIF_FALLBACK)
     : null
+  const Icon = meta?.icon
 
   return (
     <div
@@ -31,16 +32,16 @@ export default function NotificationToast({ notification, onDismiss }) {
             onDismiss()
             if (target) navigate(target.path, target.state ? { state: target.state } : undefined)
           }}
-          className="bg-surface border border-line rounded-2xl px-3 py-2.5 flex gap-2.5 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
+          className="bg-surface rounded-[18px] px-3.5 py-3 flex gap-3 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
         >
-          <div className={`w-9 h-9 rounded-[10px] flex-shrink-0 flex items-center justify-center text-[16px] ${meta.iconBg}`}>
-            {meta.emoji}
+          <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center ${meta.iconBg}`}>
+            <Icon size={19} strokeWidth={2} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-bold text-text leading-snug truncate">{notification.title}</div>
-            <div className="text-[11px] text-dim truncate">{notification.body}</div>
+            <div className="text-[15px] font-bold text-text leading-snug truncate">{stripEmoji(notification.title)}</div>
+            <div className="text-[13px] text-dim truncate">{stripEmoji(notification.body)}</div>
           </div>
-          <div className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
+          <div className="w-2 h-2 rounded-full bg-accent flex-shrink-0" />
         </div>
       )}
     </div>

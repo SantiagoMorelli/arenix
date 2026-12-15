@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { AppBadge, AppButton } from '../ui-new'
 
@@ -63,7 +64,7 @@ export default function TeamModal({ session, team, onSave, onClose }) {
                   >
                     <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
                       ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
-                      {on && <span className="text-white text-[13px] font-bold leading-none">✓</span>}
+                      {on && <Check size={14} strokeWidth={3} className="text-white" />}
                     </div>
                     <span className="text-[14px] font-semibold flex-1">{p.name}</span>
                     {p.isGuest && <AppBadge text="Guest" variant="dim" />}

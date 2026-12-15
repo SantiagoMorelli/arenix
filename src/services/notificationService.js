@@ -1,3 +1,4 @@
+import { Volleyball, Link2, Unlink, ShieldCheck, ClipboardList, Play, Trophy, Zap, UserPlus, Users, Bell } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 const NOTIF_CATEGORY = {
@@ -22,16 +23,24 @@ export function isNotifAllowed(type, prefs) {
 }
 
 export const NOTIF_META = {
-  league_welcome:      { emoji: '🏐', iconBg: 'bg-accent/15 border border-accent/25' },
-  profile_linked:      { emoji: '🤝', iconBg: 'bg-free/15 border border-free/25' },
-  profile_unlinked:    { emoji: '🔓', iconBg: 'bg-alt border border-line' },
-  role_admin:          { emoji: '🛡️', iconBg: 'bg-accent/15 border border-accent/25' },
-  scorer_assigned:     { emoji: '📋', iconBg: 'bg-alt border border-line' },
-  tournament_started:  { emoji: '🏐', iconBg: 'bg-success/15 border border-success/25' },
-  tournament_finished: { emoji: '🏆', iconBg: 'bg-success/15 border border-success/25' },
-  match_result:        { emoji: '⚡', iconBg: 'bg-accent/15 border border-accent/25' },
-  member_joined:       { emoji: '👋', iconBg: 'bg-free/15 border border-free/25' },
-  free_play_added:   { emoji: '🎮', iconBg: 'bg-free/15 border border-free/25' },
+  league_welcome:      { icon: Volleyball,   iconBg: 'bg-accent/15 text-accent' },
+  profile_linked:      { icon: Link2,        iconBg: 'bg-free/15 text-free' },
+  profile_unlinked:    { icon: Unlink,       iconBg: 'bg-alt text-dim' },
+  role_admin:          { icon: ShieldCheck,  iconBg: 'bg-accent/15 text-accent' },
+  scorer_assigned:     { icon: ClipboardList, iconBg: 'bg-alt text-text' },
+  tournament_started:  { icon: Play,         iconBg: 'bg-success/15 text-success' },
+  tournament_finished: { icon: Trophy,       iconBg: 'bg-success/15 text-success' },
+  match_result:        { icon: Zap,          iconBg: 'bg-accent/15 text-accent' },
+  member_joined:       { icon: UserPlus,     iconBg: 'bg-free/15 text-free' },
+  free_play_added:     { icon: Users,        iconBg: 'bg-free/15 text-free' },
+}
+
+export const NOTIF_FALLBACK = { icon: Bell, iconBg: 'bg-alt text-dim' }
+
+/** Older notifications were saved with emojis in their text; hide them on screen. */
+export function stripEmoji(text) {
+  if (!text) return text
+  return text.replace(/\uFE0F/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s{2,}/g, ' ').trim()
 }
 
 export function formatRelativeTime(isoString) {

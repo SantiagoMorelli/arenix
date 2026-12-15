@@ -213,7 +213,7 @@ export default function TournamentDetail() {
           return createNotification(
             userId,
             'match_result',
-            won ? 'You won! 🎉' : 'Match result 📋',
+            won ? 'You won!' : 'Match result',
             `${t1Name} ${s1} – ${s2} ${t2Name}`,
             { matchId: selectedMatch.id, tournamentId: tid, leagueId: id },
           )
@@ -231,7 +231,7 @@ export default function TournamentDetail() {
           await createNotificationsForLeagueMembers(
             id,
             'tournament_finished',
-            '🏆 Tournament finished!',
+            'Tournament finished',
             `${tournament.name} has ended`,
             { leagueId: id, tournamentId: tid },
           )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { Pencil, Check } from 'lucide-react'
 
 const fmtPd = pd => (pd > 0 ? `+${pd}` : `${pd}`)
 
@@ -81,7 +81,7 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
                       disabled={saving || !editName.trim()}
                       className="text-[10px] font-bold text-white bg-accent px-2 py-1 rounded border-0 cursor-pointer disabled:opacity-50"
                     >
-                      {saving ? '…' : '✔'}
+                      {saving ? '…' : <Check size={14} strokeWidth={3} />}
                     </button>
                     <button
                       onClick={() => { setEditingTeamId(null); setSaveError(null) }}

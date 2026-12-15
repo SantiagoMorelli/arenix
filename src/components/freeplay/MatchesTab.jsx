@@ -123,7 +123,7 @@ export default function MatchesTab({
                 onClick={onStartMatch}
                 disabled={!team1Id || !team2Id || team1Id === team2Id || startingMatch}
               >
-                {startingMatch ? 'Starting…' : '🏐 Start Match'}
+                {startingMatch ? 'Starting…' : 'Start match'}
               </AppButton>
               {startError && (
                 <div className="mt-2 p-3 rounded-xl bg-error/10 border border-error/30 text-error text-[14px] font-mono break-all">

@@ -101,7 +101,7 @@ export default function LeagueDetail() {
         await createNotification(
           updates.userId,
           'profile_linked',
-          'You were added to a league 🤝',
+          'You were added to a league',
           `Your profile was linked in ${leagueName}`,
           { leagueId },
         )
@@ -109,7 +109,7 @@ export default function LeagueDetail() {
         await createNotification(
           currentUserId,
           'profile_unlinked',
-          'Profile unlinked 🔓',
+          'Profile unlinked',
           `Your profile was unlinked from ${leagueName}`,
           { leagueId },
         )

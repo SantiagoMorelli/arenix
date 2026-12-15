@@ -5,6 +5,20 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change far less often than app code: keep them in their
+        // own files so a deploy doesn't make phones download them again.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('@supabase')) return 'vendor-supabase'
+          if (id.includes('react-router')) return 'vendor-router'
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react'
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),

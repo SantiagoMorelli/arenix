@@ -2,14 +2,14 @@
  * AppRouter — top-level route declarations.
  *
  * Public routes:  /login, /signup, /free-play/join/:code,
- *                 / (Home branches to GuestHome when not logged in),
+ *                 / (Home shows the guest layout when not logged in),
  *                 /league/:id (read-only for guests; private leagues redirect to /login),
  *                 /league/:id/tournament/:tid (read-only for guests)
  * Protected routes: everything else (wrapped in <ProtectedRoute>)
  *
  * Target hierarchy:
  *
- *   /                              → Home (auth) | GuestHome (guest)
+ *   /                              → Home (personal or guest layout)
  *   /profile                       → Profile
  *   /settings                      → Settings
  *   /free-play                     → Free Play
@@ -50,8 +50,6 @@ const FreePlayJoin         = lazy(() => import('./pages/FreePlayJoin'))
 const LeaguePublicView     = lazy(() => import('./pages/LeaguePublicView'))
 const PlayerProfile        = lazy(() => import('./pages/PlayerProfile'))
 const Explore              = lazy(() => import('./pages/Explore'))
-const ChartTest            = lazy(() => import('./pages/ChartTest'))
-const DebugStorage         = lazy(() => import('./pages/DebugStorage'))
 const LocalTournamentList   = lazy(() => import('./pages/LocalTournamentList'))
 const LocalTournamentWizard = lazy(() => import('./pages/LocalTournamentWizard'))
 const LocalTournamentDetail = lazy(() => import('./pages/LocalTournamentDetail'))
@@ -116,10 +114,8 @@ export default function AppRouter() {
           {/* ── Public (no auth required) ── */}
           <Route path="/login"         element={<Login />}         />
           <Route path="/signup"        element={<Signup />}        />
-          <Route path="/chart-test"    element={<ChartTest />}     />
-          <Route path="/debug-storage" element={<DebugStorage />}  />
 
-          {/* ── Semi-public: Home (branches to GuestHome when not logged in) ── */}
+          {/* ── Semi-public: Home (guest layout when not logged in) ── */}
           <Route element={<MainLayout />}>
             <Route path="/"        element={<Home />}                                     />
             <Route path="/explore" element={<Explore />}                                  />

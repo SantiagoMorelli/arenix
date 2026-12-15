@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { FolderOpen } from 'lucide-react'
-import { SectionLabel } from './ui-new'
+import { GroupLabel, GroupCard, Row } from './mixto/MixtoParts'
 import { useToast } from '../contexts/ToastContext'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { getDriveConnectUrl } from '../services/driveService'
@@ -37,24 +37,26 @@ export default function DriveConnectionCard() {
 
   const connected = !!settings?.connected
   return (
-    <>
-      <SectionLabel color="error">Admin: Google Drive</SectionLabel>
-      <div className="bg-surface rounded-xl border border-line mb-3 p-3.5 flex items-center gap-3">
-        <FolderOpen size={20} className="text-accent flex-shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-medium text-text">{connected ? 'Connected' : 'Not connected'}</div>
-          <div className="text-[10px] text-dim truncate">
-            {connected ? (settings.email || 'Google account') : 'Tournament folders and match clips go to this Drive'}
-          </div>
-        </div>
-        <button
-          onClick={connect}
-          disabled={going}
-          className="px-3 py-2 rounded-lg bg-accent text-white text-[12px] font-bold border-0 cursor-pointer disabled:opacity-60 flex-shrink-0"
-        >
-          {going ? 'Opening…' : connected ? 'Reconnect' : 'Connect'}
-        </button>
-      </div>
-    </>
+    <div className="mb-6">
+      <GroupLabel>Admin · Google Drive</GroupLabel>
+      <GroupCard>
+        <Row
+          icon={<FolderOpen size={20} />}
+          tone="accent"
+          label={connected ? 'Connected' : 'Not connected'}
+          sublabel={connected ? (settings.email || 'Google account') : 'Tournament folders and match clips go here'}
+          trailing={
+            <button
+              type="button"
+              onClick={connect}
+              disabled={going}
+              className="h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer disabled:opacity-60 shrink-0"
+            >
+              {going ? 'Opening…' : connected ? 'Reconnect' : 'Connect'}
+            </button>
+          }
+        />
+      </GroupCard>
+    </div>
   )
 }

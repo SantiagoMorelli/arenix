@@ -11,8 +11,8 @@ function StatRow({ icon, label, value, sub, color = 'text-text' }) {
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[12px] text-text">{label}</div>
-        {sub && <div className="text-[10px] text-dim">{sub}</div>}
+        <div className="text-[14px] text-text">{label}</div>
+        {sub && <div className="text-[12px] text-dim">{sub}</div>}
       </div>
       <div className={`font-display text-[20px] leading-none ${color}`}>
         {value}
@@ -23,7 +23,7 @@ function StatRow({ icon, label, value, sub, color = 'text-text' }) {
 
 function SectionTitle({ children }) {
   return (
-    <div className="text-[10px] uppercase tracking-wide text-dim mb-2">{children}</div>
+    <div className="text-[12px] uppercase tracking-wide text-dim mb-2">{children}</div>
   )
 }
 
@@ -32,7 +32,7 @@ export default function PressurePanel({ stats }) {
   const value = stats.value || {}
   if (value.clutchPlayed === 0) {
     return (
-      <div className="text-center text-[12px] text-dim py-6">
+      <div className="text-center text-[14px] text-dim py-6">
         Not enough close-game data yet.
       </div>
     )
@@ -45,7 +45,7 @@ export default function PressurePanel({ stats }) {
         <div className="flex items-center justify-between mb-2.5">
           <SectionTitle>Big points</SectionTitle>
           <div className="font-display text-[20px] text-success leading-none">
-            {PCT(value.clutchWinPct)} <span className="text-[10px] text-dim font-sans">won</span>
+            {PCT(value.clutchWinPct)} <span className="text-[12px] text-dim font-sans">won</span>
           </div>
         </div>
         <SplitBar
@@ -54,7 +54,7 @@ export default function PressurePanel({ stats }) {
             { value: value.clutchLost || 0, color: 'bg-error',   label: 'Lost' },
           ]}
         />
-        <div className="text-[10px] text-dim mt-2">
+        <div className="text-[12px] text-dim mt-2">
           {value.clutchPlayed} big points — the last few of a tight set & deciders
         </div>
       </div>
@@ -69,8 +69,8 @@ export default function PressurePanel({ stats }) {
           size={84}
         />
         <div className="flex-1 min-w-0">
-          <div className="text-[12px] text-text font-semibold mb-0.5">Rallies won on receive</div>
-          <div className="text-[11px] text-dim leading-snug">
+          <div className="text-[14px] text-text font-semibold mb-0.5">Rallies won on receive</div>
+          <div className="text-[13px] text-dim leading-snug">
             You won <span className="text-text font-semibold">{value.receivesWon}</span> of{' '}
             <span className="text-text font-semibold">{value.receives}</span> rallies when the
             other team was serving. Winning these flips the serve to your side.
@@ -108,7 +108,7 @@ export default function PressurePanel({ stats }) {
         color="text-success"
       />
       {stats.sampleSize < stats.totalMatches && (
-        <div className="text-[10px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
+        <div className="text-[12px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
       )}
     </div>
   )

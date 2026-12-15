@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
-import { PillTabs } from '../components/ui-new'
-import ProfileHeroCard from '../components/profile/ProfileHeroCard'
+import {
+  ProfileNav, ProfileTop, PerformanceCard, RecentMatches, MatchList,
+} from '../components/profile/ProfileParts'
+import { headlineStats, profileDisplayName } from '../components/profile/profileUtils'
+import { PROFILE_EXPLANATIONS } from '../components/profile/profileExplanations'
+import { InfoPanel } from '../components/stats/StatInfo'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
+import SectionTitle from '../components/tournament/SectionTitle'
 import AchievementsSection from '../components/profile/AchievementsSection'
 import PlayerStatsSection from '../components/profile/PlayerStatsSection'
 import { evaluateAchievements } from '../lib/achievements'
@@ -25,87 +30,16 @@ function getAllMatches(tour) {
   ]
 }
 
-function formatShortDate(ms) {
-  if (!ms) return ''
-  return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
-// ── Recent matches list (shared) ──────────────────────────────────────────────
-function MatchList({ matches }) {
-  if (!matches.length) {
-    return (
-      <div className="text-center text-[13px] text-dim py-8 border border-dashed border-line rounded-xl">
-        No matches played yet.
-      </div>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-1.5">
-      {matches.slice(0, 30).map(m => (
-        <div key={m.matchId} className="bg-surface rounded-xl px-3.5 py-2.5 border border-line">
-          <div className="flex justify-between items-center mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-dim">{formatShortDate(m.date)}</span>
-              <span className="text-[9px] font-semibold px-1.5 py-[2px] rounded text-accent bg-accent/15">
-                {m.tournamentName}
-              </span>
-            </div>
-            <span className={`text-[10px] font-bold ${m.won ? 'text-success' : 'text-error'}`}>
-              {m.won ? 'WIN' : 'LOSS'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-text flex-1 truncate">vs {m.opponentName}</span>
-            <div className="flex items-center gap-1 px-2">
-              <span className={`text-[16px] font-extrabold ${m.score1 > m.score2 ? 'text-success' : 'text-text'}`}>{m.score1}</span>
-              <span className="text-[10px] text-dim">–</span>
-              <span className={`text-[16px] font-extrabold ${m.score2 > m.score1 ? 'text-success' : 'text-text'}`}>{m.score2}</span>
-            </div>
-            <span className="text-[12px] font-semibold text-text flex-1 text-right truncate">
-              {m.points != null ? `${m.points} pts` : ''}
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// ── Performance summary tab ───────────────────────────────────────────────────
-function StatsTab({ stats }) {
-  const PCT = n => `${Math.round((n || 0) * 100)}%`
-  const l2 = stats.perMatchAverages
-  const l3 = stats.serving
-  const rows = [
-    { l: 'Points per match', v: (l2?.sampleSize || 0) > 0
-        ? (l2?.value?.pointsPerMatch || 0).toFixed(1)
-        : '-' },
-    { l: 'Aces per match',  v: (l3?.sampleSize || 0) > 0 ? ((l3?.value?.aces || 0) / l3.sampleSize).toFixed(1) : '-' },
-    { l: 'Serve win %',     v: PCT(stats.serving?.value?.serveWinPct) },
-    { l: 'Side-out %',      v: PCT(stats.pressure?.value?.sideOutPct) },
-    { l: 'Best win streak', v: stats.bestWinStreak?.value || 0 },
-    { l: 'Tournaments won', v: stats.tournamentWins || 0 },
-  ]
-  return (
-    <div className="bg-surface rounded-xl border border-line px-3.5">
-      {rows.map((s, i) => (
-        <div key={s.l} className={`flex justify-between items-center py-2 ${i < rows.length - 1 ? 'border-b border-line' : ''}`}>
-          <span className="text-[12px] text-text">{s.l}</span>
-          <span className="text-[12px] font-bold text-accent">{s.v}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 // ── Full profile view (used for both linked and guest players) ─────────────────
 const PROFILE_TABS = [
-  { id: 'stats',   label: 'Stats'   },
-  { id: 'matches', label: 'Matches' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'stats',    label: 'Stats'    },
+  { id: 'matches',  label: 'Matches'  },
 ]
 
 function FullProfileView({ profile, bundle, rank, player, navigate }) {
-  const [activeTab, setActiveTab] = useState('stats')
+  const [activeTab, setActiveTab] = useState('overview')
+  const [helpMode, setHelpMode] = useState(false)
   const { addToast } = useToast()
 
   const achievements = useMemo(
@@ -113,24 +47,17 @@ function FullProfileView({ profile, bundle, rank, player, navigate }) {
     [bundle]
   )
 
-  const heroStats = useMemo(() => {
-    if (!bundle) return []
-    const PCT = n => `${Math.round((n || 0) * 100)}%`
-    return [
-      { value: String(bundle.totalMatches || 0),                          label: 'Matches',   colorClass: 'text-accent'  },
-      { value: PCT(bundle.winRate?.value),                                 label: 'Win rate',  colorClass: 'text-success' },
-      { value: bundle.bestRank ? `#${bundle.bestRank}` : '-',             label: 'Best rank', colorClass: 'text-free'    },
-    ]
-  }, [bundle])
+  const heroStats = useMemo(() => headlineStats(bundle), [bundle])
 
   const subLine = useMemo(() => {
     const nick   = profile?.nickname?.trim()
     const handle = nick ? `@${nick.toLowerCase().replace(/\s+/g, '.')}` : null
-    const parts  = [handle, rank ? `#${rank} in league` : null].filter(Boolean)
+    const parts  = [rank ? `#${rank} in this league` : null, handle].filter(Boolean)
     return parts.join(' · ') || null
   }, [profile, rank])
 
-  const displayName = profile?.nickname?.trim() || profile?.full_name?.split(' ')[0] || player.displayName || player.name
+  const displayName = profileDisplayName(profile, player.displayName || player.name)
+  const recentMatches = bundle?.recentMatches || []
 
   async function handleExport() {
     if (!bundle || !profile) return
@@ -150,51 +77,45 @@ function FullProfileView({ profile, bundle, rank, player, navigate }) {
 
   return (
     <div className="screen bg-bg text-text">
-      {/* Header */}
-      <div className="screen__top flex items-center gap-2.5 px-4 py-3 text-text bg-bg">
-        <button
-          onClick={() => navigate(-1)}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1"
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <span className="text-[18px] font-bold flex-1">{displayName}</span>
-      </div>
+      <ProfileNav onBack={() => navigate(-1)} helpMode={helpMode} onHelpChange={setHelpMode} />
 
       <main className="screen__body">
-        <div className="px-4 pb-6 pt-2">
+        <div className="px-4 pb-8">
 
-          {/* Sticky hero */}
-          <div className="sticky top-0 z-20 -mx-4 px-4 pt-2 pb-2 bg-bg">
-            <ProfileHeroCard
-              profile={profile}
-              stats={heroStats}
-              subLine={subLine}
-            />
+          <ProfileTop profile={profile} name={displayName} subLine={subLine} stats={heroStats} />
+
+          <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg">
+            <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} />
           </div>
 
-          {/* Achievements */}
-          <AchievementsSection achievements={achievements} recentlyUnlockedId={null} />
+          {activeTab === 'overview' && (
+            <>
+              <RecentMatches
+                matches={recentMatches}
+                onSeeAll={() => setActiveTab('matches')}
+                helpMode={helpMode}
+              />
+              {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
+              <AchievementsSection achievements={achievements} recentlyUnlockedId={null} helpMode={helpMode} />
+            </>
+          )}
 
-          {/* Detailed stats */}
-          {bundle && (
+          {activeTab === 'stats' && bundle && (
             <PlayerStatsSection
               stats={bundle}
               onOpenDrill={null}
               onExport={handleExport}
+              helpMode={helpMode}
             />
           )}
 
-          {/* Tabs */}
-          <PillTabs
-            items={PROFILE_TABS}
-            active={activeTab}
-            onChange={setActiveTab}
-            className="mb-3"
-          />
-
-          {activeTab === 'stats'   && bundle && <StatsTab stats={bundle} />}
-          {activeTab === 'matches' && bundle && <MatchList matches={bundle.recentMatches || []} />}
+          {activeTab === 'matches' && (
+            <section>
+              <SectionTitle>Matches</SectionTitle>
+              <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
+              <MatchList matches={recentMatches} />
+            </section>
+          )}
 
         </div>
       </main>
@@ -363,10 +284,10 @@ export default function PlayerProfile() {
   if (!player) {
     return (
       <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-3 p-6">
-        <div className="text-[15px] font-semibold text-text">Player not found</div>
+        <div className="text-[20px] font-bold text-text">Player not found</div>
         <button
           onClick={() => navigate(-1)}
-          className="text-[13px] text-accent font-semibold border-0 bg-transparent cursor-pointer"
+          className="text-[15px] text-accent font-semibold border-0 bg-transparent cursor-pointer"
         >
           Go back
         </button>

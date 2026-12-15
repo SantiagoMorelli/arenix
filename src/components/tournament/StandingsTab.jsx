@@ -3,8 +3,28 @@ import { calcGroupStandings, calcOverallStandings } from '../../lib/tournament'
 import StandingsTable from './StandingsTable'
 import KnockoutResults from './KnockoutResults'
 import StandingsViewBar from './StandingsViewBar'
+import SectionTitle from './SectionTitle'
+import { Zap, Loader2, Clock } from 'lucide-react'
 import TieBreakerControls from '../standings/TieBreakerControls'
 import { useToast } from '../../contexts/ToastContext'
+
+/** Admin button that moves the tournament to its next stage. */
+function AdvanceButton({ onClick, ready, busy, label, busyLabel, waitLabel }) {
+  const enabled = ready && !busy
+  const Icon = busy ? Loader2 : ready ? Zap : Clock
+  return (
+    <button
+      onClick={onClick}
+      disabled={!enabled}
+      className={`w-full h-12 rounded-xl text-[15px] font-semibold border-0 flex items-center justify-center gap-2 transition-colors ${
+        enabled ? 'bg-accent text-white cursor-pointer hover:bg-accent/90' : 'bg-alt text-dim cursor-not-allowed'
+      }`}
+    >
+      <Icon size={18} className={busy ? 'animate-spin' : ''} />
+      {busy ? busyLabel : ready ? label : waitLabel}
+    </button>
+  )
+}
 
 export default function StandingsTab({
   tournament,
@@ -100,19 +120,14 @@ export default function StandingsTab({
         {/* Advance button — only for admins */}
         {(phase === 'freeplay' || phase === 'setup' || phase === 'group') && canManage && (matches || []).length > 0 && (
           <div className="mt-4 mb-6">
-            <button
+            <AdvanceButton
               onClick={handleGenerateClick}
-              disabled={!allMatchesPlayed || isGeneratingKnockout}
-              className={`w-full min-h-[44px] rounded-xl text-[14px] font-bold border-0 transition-all ${
-                allMatchesPlayed && !isGeneratingKnockout
-                  ? 'bg-free text-white cursor-pointer hover:opacity-90'
-                  : 'bg-surface border border-line text-dim cursor-not-allowed'
-              }`}
-            >
-              {isGeneratingKnockout
-                ? '⏳ Generating Final...'
-                : (allMatchesPlayed ? '⚡ Generate Final (1º vs 2º)' : '⏳ Complete all matches first')}
-            </button>
+              ready={allMatchesPlayed}
+              busy={isGeneratingKnockout}
+              label="Generate final (1st vs 2nd)"
+              busyLabel="Generating final…"
+              waitLabel="Finish all matches first"
+            />
           </div>
         )}
 
@@ -134,17 +149,10 @@ export default function StandingsTab({
 
       {groups.map(group => {
         return (
-          <div key={group.id} className="mb-4">
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="text-[12px] font-bold text-accent tracking-wide uppercase">
-                {group.name}
-              </div>
-              {isAdmin && tbOptions.tieBreakerMode !== 'id' && (
-                <div className="text-[10px] text-dim font-semibold uppercase">
-                  Tie-break: by {tbOptions.tieBreakerMode}
-                </div>
-              )}
-            </div>
+          <div key={group.id} className="mb-6">
+            <SectionTitle aside={isAdmin && tbOptions.tieBreakerMode !== 'id' ? `Tie-break: by ${tbOptions.tieBreakerMode}` : null}>
+              {group.name}
+            </SectionTitle>
             <StandingsTable
               rows={calcGroupStandings(group, teams, players, tbOptions)}
               teams={teams}
@@ -166,19 +174,14 @@ export default function StandingsTab({
       {/* Advance button — only for admins */}
       {phase === 'group' && canManage && (
         <div className="mt-2 mb-6">
-          <button
+          <AdvanceButton
             onClick={handleGenerateClick}
-            disabled={!allGroupMatchesPlayed || isGeneratingKnockout}
-            className={`w-full min-h-[44px] rounded-xl text-[14px] font-bold border-0 transition-all ${
-              allGroupMatchesPlayed && !isGeneratingKnockout
-                ? 'bg-free text-white cursor-pointer hover:opacity-90'
-                : 'bg-surface border border-line text-dim cursor-not-allowed'
-            }`}
-          >
-            {isGeneratingKnockout
-              ? '⏳ Generating knockout...'
-              : (allGroupMatchesPlayed ? '⚡ Generate Knockout' : '⏳ Complete all group matches first')}
-          </button>
+            ready={allGroupMatchesPlayed}
+            busy={isGeneratingKnockout}
+            label="Generate knockout"
+            busyLabel="Generating knockout…"
+            waitLabel="Finish all group matches first"
+          />
         </div>
       )}
     </div>

@@ -15,8 +15,9 @@ import { teamName } from '../../lib/tournament'
  *   players   league players (for the names under each team)
  *   onStart   fn(match) — shows "Start match" on a pending match when given
  *   onClick   fn(match) — makes a played match tappable (opens its stats)
+ *   myTeamId  the signed-in player's team — marked with "You"
  */
-export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick }) {
+export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null }) {
   const ready = !m.played && m.team1 && m.team2
   const tappable = m.played && typeof onClick === 'function'
 
@@ -33,8 +34,13 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
   const row = (id, score) => (
     <div className="flex items-center gap-3 py-1">
       <div className="flex-1 min-w-0">
-        <div className={`text-[17px] font-semibold leading-snug truncate ${tone(id)}`}>
-          {id ? teamName(teams, id) : 'TBD'}
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className={`text-[17px] font-semibold leading-snug truncate ${tone(id)}`}>
+            {id ? teamName(teams, id) : 'TBD'}
+          </span>
+          {id && id === myTeamId && (
+            <span className="text-[12px] font-bold text-accent shrink-0">You</span>
+          )}
         </div>
         {id && names(id) && <div className="text-[13px] text-dim truncate">{names(id)}</div>}
       </div>

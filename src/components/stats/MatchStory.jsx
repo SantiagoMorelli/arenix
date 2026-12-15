@@ -22,7 +22,7 @@ export default function MatchStory({ story, helpMode = false }) {
 
   return (
     <>
-      <div className={`border rounded-[14px] px-4 py-4 mb-3 ${tone.card}`}>
+      <div className={`rounded-[18px] px-4 py-4 mb-3 ${tone.card}`}>
         <SectionLabelWithHelp
           color={tone.label}
           helpMode={helpMode}
@@ -32,7 +32,7 @@ export default function MatchStory({ story, helpMode = false }) {
         </SectionLabelWithHelp>
 
         <div className="flex items-center gap-3">
-          <div className={`w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 ${tone.chip}`}>
+          <div className={`w-9 h-9 rounded-[12px] flex items-center justify-center flex-shrink-0 ${tone.chip}`}>
             <HeroIcon size={18} />
           </div>
           <div className="flex-1 min-w-0 text-[16px] font-bold text-text leading-snug">
@@ -42,23 +42,23 @@ export default function MatchStory({ story, helpMode = false }) {
             {framing.scoreline}
           </div>
         </div>
-        <div className="text-[12px] text-dim leading-relaxed mt-2">
+        <div className="text-[14px] text-dim leading-relaxed mt-2">
           {framing.detail}
         </div>
 
         {insights.length > 0 && (
-          <div className="border-t border-line mt-3 pt-3 space-y-2.5">
+          <div className="border-t border-line/50 mt-3 pt-3 space-y-2.5">
             {insights.map(insight => {
               const iTone = TONES[insight.tone] ?? TONES.dim;
               const Icon = ICONS[insight.icon] ?? Star;
               return (
                 <div key={insight.id} className="flex items-start gap-2.5">
-                  <div className={`w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0 ${iTone.chip}`}>
+                  <div className={`w-8 h-8 rounded-[12px] flex items-center justify-center flex-shrink-0 ${iTone.chip}`}>
                     <Icon size={14} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-[13px] font-bold text-text leading-snug">{insight.headline}</div>
-                    <div className="text-[12px] text-dim leading-relaxed mt-0.5">{insight.detail}</div>
+                    <div className="text-[14px] text-dim leading-relaxed mt-0.5">{insight.detail}</div>
                   </div>
                 </div>
               );
@@ -92,24 +92,24 @@ function HowYouPlayed({ personal, viewerTeam }) {
       ];
 
   return (
-    <div className={`border rounded-[14px] px-4 py-3.5 mb-3 ${tone.card}`}>
-      <div className={`text-[12px] font-bold mb-2.5 flex items-center justify-between gap-2 ${tone.label === "free" ? "text-free" : "text-accent"}`}>
+    <div className={`rounded-[18px] px-4 py-4 mb-3 ${tone.card}`}>
+      <div className={`text-[18px] font-bold mb-3 flex items-center justify-between gap-2 ${tone.label === "free" ? "text-free" : "text-accent"}`}>
         <span>How you played</span>
         {personal.isTopScorer && <AppBadge text="Top scorer" variant="success" />}
       </div>
 
       <div className="flex gap-2">
         {chips.map(chip => (
-          <div key={chip.label} className="flex-1 bg-alt rounded-[10px] py-2 px-1 text-center">
+          <div key={chip.label} className="flex-1 bg-alt rounded-[12px] py-2 px-1 text-center">
             <div className={`font-display text-[22px] leading-none ${chip.valueClass || "text-text"}`}>
               {chip.value}
             </div>
-            <div className="text-[10px] text-dim mt-1">{chip.label}</div>
+            <div className="text-[12px] text-dim mt-1">{chip.label}</div>
           </div>
         ))}
       </div>
 
-      <div className="text-[12px] text-dim italic leading-relaxed mt-2.5">
+      <div className="text-[14px] text-dim italic leading-relaxed mt-2.5">
         {personal.takeaway}
       </div>
     </div>

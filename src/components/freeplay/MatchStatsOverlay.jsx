@@ -1,23 +1,24 @@
 import { useMemo } from 'react'
 import { ChevronLeft, Clipboard } from 'lucide-react'
 import GameStats from '../GameStats'
+import { BigButton } from '../mixto/MixtoParts'
 import { buildMatchCoachExport } from '../../lib/matchStatsExport'
 import { useToast } from '../../contexts/ToastContext'
 import { normalizeErrorType } from '../stats/pointTypes'
 
 const STATS_T = {
   winner: 'Winner',
-  totalPoints: 'Total Points',
+  totalPoints: 'Total points',
   totalLabel: 'pts',
   streaks: 'Streaks',
   maxStreak: 'Max streak',
   howWonTitle: 'How points were won',
   comparison: 'vs',
-  serveEff: 'Serve Efficiency',
+  serveEff: 'Serve efficiency',
   whileServing: 'serving',
   whileReceiving: 'receiving',
-  history: 'Match History',
-  newMatch: 'New Match',
+  history: 'Match history',
+  newMatch: 'New match',
 }
 
 export default function MatchStatsOverlay({ match, session, onClose }) {
@@ -90,32 +91,33 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
 
   return (
     <div className="absolute inset-0 z-[100] bg-bg flex flex-col overflow-hidden">
-      <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line">
-        <button
-          onClick={onClose}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
-        >
-          <ChevronLeft size={20} strokeWidth={2} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-bold text-text leading-tight truncate">
-            Match Details
-          </div>
-          <div className="text-[11px] text-free">{match.label || 'Result'}</div>
-        </div>
-        {match.log && match.log.length > 0 && (
+      <div className="flex-shrink-0 px-4 pt-1 pb-3 bg-bg">
+        <div className="flex items-center justify-between h-11">
           <button
-            onClick={handleExport}
-            aria-label="Copy match stats for AI coach"
-            className="flex items-center gap-1 text-[9px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0 flex-shrink-0"
+            onClick={onClose}
+            aria-label="Back"
+            className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0"
           >
-            <Clipboard size={10} />
-            Copy AI
+            <ChevronLeft size={26} strokeWidth={2} />
           </button>
-        )}
+          <div className="flex items-center gap-1">
+            {match.log && match.log.length > 0 && (
+              <button
+                onClick={handleExport}
+                aria-label="Copy match stats for AI coach"
+                className="h-9 px-3.5 -mr-1 flex items-center gap-1.5 text-[14px] font-semibold text-free bg-free/15 rounded-full cursor-pointer border-0 flex-shrink-0"
+              >
+                <Clipboard size={15} />
+                Copy for AI
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="text-[14px] font-medium text-free truncate">{match.label || 'Result'}</div>
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">Match details</h1>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 relative">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative">
         {match.log && match.log.length > 0 ? (
           <GameStats
             winner={match.winner}
@@ -138,13 +140,15 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
           />
         ) : (
           <div className="flex flex-col items-center justify-center py-12 px-4 text-center h-full gap-6">
-            <div className="text-[48px]">📋</div>
+            <div className="w-16 h-16 rounded-full bg-free/15 text-free flex items-center justify-center">
+              <Clipboard size={28} />
+            </div>
             <div>
-              <div className="text-[20px] font-bold text-text mb-1">Match result</div>
-              <div className="text-[13px] text-dim">No detailed stats were recorded for this match.</div>
+              <div className="text-[22px] font-bold text-text mb-1">Manual result</div>
+              <div className="text-[15px] text-dim">No detailed stats were recorded for this match.</div>
             </div>
 
-            <div className="bg-surface border border-line rounded-2xl p-6 w-full max-w-[280px]">
+            <div className="bg-surface rounded-[18px] p-5 w-full max-w-[320px] text-left">
               {[
                 { teamId: match.team1, score: match.score1 },
                 { teamId: match.team2, score: match.score2 },
@@ -154,12 +158,12 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
                 return (
                   <div key={teamId} className={`flex justify-between items-start ${idx === 0 ? 'mb-4' : ''}`}>
                     <div className="flex-1 min-w-0 pr-3">
-                      <div className={`text-[15px] ${isWinner ? 'font-bold text-free' : 'font-medium text-dim'}`}>
+                      <div className={`text-[16px] ${isWinner ? 'font-bold text-free' : 'font-medium text-text'}`}>
                         {teamName(teamId)}
                       </div>
-                      {names && <div className="text-[10px] text-dim mt-0.5">{names}</div>}
+                      {names && <div className="text-[13px] text-dim mt-0.5">{names}</div>}
                     </div>
-                    <span className={`text-[24px] font-black flex-shrink-0 ${isWinner ? 'text-free' : 'text-text'}`}>
+                    <span className={`font-display text-[40px] leading-none flex-shrink-0 ${isWinner ? 'text-free' : 'text-dim'}`}>
                       {score}
                     </span>
                   </div>
@@ -167,12 +171,9 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
               })}
             </div>
 
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2.5 rounded-xl bg-alt text-[13px] font-bold text-text border-0 cursor-pointer"
-            >
+            <BigButton variant="soft" className="max-w-[320px]" onClick={onClose}>
               Close
-            </button>
+            </BigButton>
           </div>
         )}
       </div>

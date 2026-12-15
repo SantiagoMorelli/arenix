@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ChevronLeft, Clipboard } from 'lucide-react'
+import { ChevronLeft, Clipboard, MoreHorizontal, Pencil } from 'lucide-react'
 import { teamName } from '../../lib/tournament'
 import GameStats from '../GameStats'
+import { BigButton } from '../mixto/MixtoParts'
 import MatchClipsButton from './MatchClipsButton'
 import EditMatchModal from '../EditMatchModal'
 import { buildMatchCoachExport } from '../../lib/matchStatsExport'
@@ -11,17 +12,17 @@ import { normalizeErrorType } from '../stats/pointTypes'
 // Static translation dict for GameStats
 const STATS_T = {
   winner: 'Winner',
-  totalPoints: 'Total Points',
+  totalPoints: 'Total points',
   totalLabel: 'pts',
   streaks: 'Streaks',
   maxStreak: 'Max streak',
   howWonTitle: 'How points were won',
   comparison: 'vs',
-  serveEff: 'Serve Efficiency',
+  serveEff: 'Serve efficiency',
   whileServing: 'serving',
   whileReceiving: 'receiving',
-  history: 'Match History',
-  newMatch: 'New Match',
+  history: 'Match history',
+  newMatch: 'New match',
 }
 
 export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null }) {
@@ -79,51 +80,53 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
 
   return (
     <div className="absolute inset-0 z-[100] bg-bg flex flex-col overflow-hidden">
-      <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line">
-        <button
-          onClick={() => { onClose(); setShowMenu(false) }}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
-        >
-          <ChevronLeft size={20} strokeWidth={2} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-bold text-text leading-tight truncate">
-            Match Details
-          </div>
-          <div className="text-[11px] text-dim">{match.label || 'Result'}</div>
-        </div>
-        <MatchClipsButton
-          match={match}
-          drive={drive}
-          variant="icon"
-          title={`${teamName(tournament.teams, match.team1)} vs ${teamName(tournament.teams, match.team2)}`}
-        />
-        {isAdmin && (
-          <div className="relative flex-shrink-0">
-            <button
-              onClick={() => setShowMenu(v => !v)}
-              className="w-9 h-9 flex items-center justify-center rounded-xl text-dim text-[20px] font-black leading-none cursor-pointer bg-transparent border-0"
-            >
-              ···
-            </button>
-            {showMenu && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-                <div className="absolute right-0 top-10 z-50 bg-surface border border-line rounded-xl shadow-lg overflow-hidden min-w-[150px]">
-                  <button
-                    onClick={() => { setShowMenu(false); setEditingMatch(match) }}
-                    className="w-full px-4 py-3 text-left text-[13px] font-semibold text-text hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2"
-                  >
-                    ✏️ Edit
-                  </button>
-                </div>
-              </>
+      <div className="flex-shrink-0 px-4 pt-1 pb-3 bg-bg">
+        <div className="flex items-center justify-between h-11">
+          <button
+            onClick={() => { onClose(); setShowMenu(false) }}
+            aria-label="Back"
+            className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0"
+          >
+            <ChevronLeft size={26} strokeWidth={2} />
+          </button>
+          <div className="flex items-center gap-1">
+            <MatchClipsButton
+              match={match}
+              drive={drive}
+              variant="icon"
+              title={`${teamName(tournament.teams, match.team1)} vs ${teamName(tournament.teams, match.team2)}`}
+            />
+            {isAdmin && (
+              <div className="relative flex-shrink-0">
+                <button
+                  onClick={() => setShowMenu(v => !v)}
+                  aria-label="Match menu"
+                  className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0"
+                >
+                  <MoreHorizontal size={22} />
+                </button>
+                {showMenu && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
+                    <div className="absolute right-0 top-10 z-50 bg-surface rounded-[18px] shadow-lg overflow-hidden min-w-[180px]">
+                      <button
+                        onClick={() => { setShowMenu(false); setEditingMatch(match) }}
+                        className="w-full px-4 py-3 text-left text-[15px] font-medium text-text hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3"
+                      >
+                        <Pencil size={17} /> Edit match
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
+        <div className="text-[14px] font-medium text-dim truncate">{match.label || 'Result'}</div>
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">Match details</h1>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 relative">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative">
         {match.log && match.log.length > 0 ? (
           <GameStats
             winner={match.winner}
@@ -141,13 +144,15 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
           />
         ) : (
           <div className="flex flex-col items-center justify-center py-12 px-4 text-center h-full gap-6">
-            <div className="text-[48px]">📋</div>
+            <div className="w-16 h-16 rounded-full bg-accent/15 text-accent flex items-center justify-center">
+              <Clipboard size={28} />
+            </div>
             <div>
-              <div className="text-[18px] font-bold text-text mb-1">Manual Score Result</div>
-              <div className="text-[13px] text-dim">No detailed stats were recorded for this match.</div>
+              <div className="text-[22px] font-bold text-text mb-1">Manual result</div>
+              <div className="text-[15px] text-dim">No detailed stats were recorded for this match.</div>
             </div>
 
-            <div className="bg-surface border border-line rounded-2xl p-6 w-full max-w-[280px]">
+            <div className="bg-surface rounded-[18px] p-5 w-full max-w-[320px] text-left">
               {[
                 { teamId: match.team1, score: match.score1 },
                 { teamId: match.team2, score: match.score2 },
@@ -161,12 +166,12 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
                 return (
                   <div key={teamId} className={`flex justify-between items-start ${idx === 0 ? 'mb-4' : ''}`}>
                     <div className="flex-1 min-w-0 pr-3">
-                      <div className={`text-[15px] ${isWinner ? 'font-bold text-accent' : 'font-medium text-dim'}`}>
+                      <div className={`text-[16px] ${isWinner ? 'font-bold text-accent' : 'font-medium text-text'}`}>
                         {teamName(tournament.teams, teamId)}
                       </div>
-                      {names && <div className="text-[10px] text-dim mt-0.5">{names}</div>}
+                      {names && <div className="text-[13px] text-dim mt-0.5">{names}</div>}
                     </div>
-                    <span className={`text-[24px] font-black flex-shrink-0 ${isWinner ? 'text-accent' : 'text-text'}`}>
+                    <span className={`font-display text-[40px] leading-none flex-shrink-0 ${isWinner ? 'text-accent' : 'text-dim'}`}>
                       {score}
                     </span>
                   </div>
@@ -174,12 +179,9 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
               })}
             </div>
 
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-2.5 rounded-xl bg-alt text-[13px] font-bold text-text border-0 cursor-pointer"
-            >
+            <BigButton variant="soft" className="max-w-[320px]" onClick={onClose}>
               Close
-            </button>
+            </BigButton>
           </div>
         )}
       </div>

@@ -44,7 +44,7 @@ export function HelpToggle({ on, onChange }) {
 }
 
 const LABEL_COLORS = {
-  dim:     "text-dim",
+  dim:     "text-text",
   accent:  "text-accent",
   free:    "text-free",
   success: "text-success",
@@ -59,7 +59,7 @@ export function SectionLabelWithHelp({
 
   return (
     <>
-      <div className={`text-[12px] font-bold mb-2.5 flex items-center justify-between gap-2 ${colorClass}`}>
+      <div className={`text-[18px] font-bold mb-3 flex items-center justify-between gap-2 ${colorClass}`}>
         <span>{children}</span>
         {showIcon && (
           <HelpIconButton open={open} onClick={() => setOpen(o => !o)} />

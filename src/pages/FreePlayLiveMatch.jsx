@@ -303,6 +303,7 @@ export default function FreePlayLiveMatch() {
       accent="free"
       onSaveResult={handleSaveResult}
       isSaving={isSaving}
+      onLeave={() => navigate(`/free-play/${id}`, { replace: true })}
     />
   )
 }

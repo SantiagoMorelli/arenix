@@ -6,7 +6,10 @@ import LiveScoreboard from '../components/LiveScoreboard'
 import { BallSpinner } from '../components/ui-new'
 import { saveFreePlayGame, saveFreePlayTeamServeOrder } from '../services/freePlayService'
 import { useToast } from '../contexts/ToastContext'
-import { ChevronLeft } from 'lucide-react'
+import {
+  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
+  RotateRow, StartButton, ResumePrompt,
+} from '../components/live/LiveSetupParts'
 
 const t = (key) => {
   const dict = {
@@ -55,192 +58,76 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
     ? (live.t1InitialSide === 'left' ? 'right' : live.t1InitialSide === 'right' ? 'left' : null)
     : live.t1InitialSide
 
-  // Active color for side buttons — follows the serving team's identity color
-  const sideActiveClass = live.firstServingTeam === 2
-    ? 'border-free bg-free/10 text-free'
-    : 'border-accent bg-accent/10 text-accent'
-
   const canStart = live.t1ServeOrder?.length > 0 && live.t2ServeOrder?.length > 0
     && live.firstServingTeam != null && live.t1InitialSide != null
 
+  const servingName = live.firstServingTeam === 1 ? t1Name : t2Name
+  const startMatch = () => {
+    live.setPointsToWin(21)
+    live.startGame()
+    // Silently persist serve orders as team defaults for next time
+    saveFreePlayTeamServeOrder(team1Id, live.t1ServeOrder).catch(() => {})
+    saveFreePlayTeamServeOrder(team2Id, live.t2ServeOrder).catch(() => {})
+  }
+
   return (
-    <div className="screen bg-bg text-text p-4">
-      {/* Header */}
-      <div className="flex items-center justify-between mt-2 mb-6">
-        <button
-          onClick={onBack}
-          className="w-10 h-10 flex items-center justify-center bg-surface border border-line rounded-xl text-text"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <h1 className="text-[20px] font-black text-accent uppercase tracking-widest m-0">
-          Match Setup
-        </h1>
-        <div className="w-10" />
-      </div>
-
-      <div className="screen__body flex flex-col gap-6 max-w-[400px] w-full mx-auto pb-8">
-
-        {/* Teams preview */}
-        <div className="bg-surface rounded-xl border border-line p-4 flex items-center justify-center gap-4">
-          <div className="flex-1 text-center">
-            <div className="text-[13px] font-black text-accent uppercase tracking-widest truncate">{t1Name}</div>
-          </div>
-          <div className="text-[11px] font-black text-dim">VS</div>
-          <div className="flex-1 text-center">
-            <div className="text-[13px] font-black text-free uppercase tracking-widest truncate">{t2Name}</div>
-          </div>
+    <SetupShell
+      onBack={onBack}
+      title="Match setup"
+      subtitle={<TeamsLine t1Name={t1Name} t2Name={t2Name} />}
+      bottom={<StartButton onClick={startMatch} disabled={!canStart} tone="free" />}
+    >
+      <SetupSection title="Serving order" hint="Number 1 serves first for each team.">
+        <div className="flex gap-2">
+          <ServeOrderCard
+            teamNum={1}
+            teamName={t1Name}
+            order={live.t1ServeOrder}
+            playerName={live.playerName}
+            onMoveUp={handleMoveUp1}
+            onSwap={handleSwap1}
+          />
+          <ServeOrderCard
+            teamNum={2}
+            teamName={t2Name}
+            order={live.t2ServeOrder}
+            playerName={live.playerName}
+            onMoveUp={handleMoveUp2}
+            onSwap={handleSwap2}
+          />
         </div>
+      </SetupSection>
 
-        {/* Serving order */}
-        <div className="bg-surface rounded-xl border border-line p-4">
-          <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-4 text-center">
-            Serving Order
-          </div>
-          <div className="flex gap-4">
-            {/* Team 1 */}
-            <div className="flex-1">
-              <div className="text-[12px] font-bold text-accent mb-2 text-center truncate">{t1Name}</div>
-              <div className="flex flex-col gap-2">
-                {live.t1ServeOrder.map((pid, idx) => (
-                  <div
-                    key={pid}
-                    className={`flex items-center gap-2 p-2 rounded-lg border
-                      ${idx === 0 ? 'bg-accent/10 border-accent/40 text-accent' : 'bg-bg border-line text-text'}`}
-                  >
-                    <span className="text-[10px] font-bold w-4 h-4 rounded-full bg-current text-white flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="text-[12px] font-bold truncate flex-1">{live.playerName(pid)}</span>
-                    {idx > 0 && (
-                      <button onClick={() => handleMoveUp1(idx)} className="text-[14px] text-dim bg-transparent border-0 cursor-pointer p-0 leading-none shrink-0">↑</button>
-                    )}
-                  </div>
-                ))}
-                {live.t1ServeOrder.length > 1 && (
-                  <button onClick={handleSwap1} className="text-[11px] font-bold text-dim bg-alt py-1.5 rounded-lg mt-1 active:bg-line border-0 cursor-pointer">
-                    Swap Order
-                  </button>
-                )}
-              </div>
-            </div>
+      <SetupSection title="Who serves first?">
+        <ChoicePair
+          selected={live.firstServingTeam}
+          onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
+          options={[
+            { key: 1, teamNum: 1, label: t1Name, icon: <ServeIcon /> },
+            { key: 2, teamNum: 2, label: t2Name, icon: <ServeIcon /> },
+          ]}
+        />
+      </SetupSection>
 
-            {/* Team 2 */}
-            <div className="flex-1">
-              <div className="text-[12px] font-bold text-free mb-2 text-center truncate">{t2Name}</div>
-              <div className="flex flex-col gap-2">
-                {live.t2ServeOrder.map((pid, idx) => (
-                  <div
-                    key={pid}
-                    className={`flex items-center gap-2 p-2 rounded-lg border
-                      ${idx === 0 ? 'bg-free/10 border-free/40 text-free' : 'bg-bg border-line text-text'}`}
-                  >
-                    <span className="text-[10px] font-bold w-4 h-4 rounded-full bg-current text-white flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="text-[12px] font-bold truncate flex-1">{live.playerName(pid)}</span>
-                    {idx > 0 && (
-                      <button onClick={() => handleMoveUp2(idx)} className="text-[14px] text-dim bg-transparent border-0 cursor-pointer p-0 leading-none shrink-0">↑</button>
-                    )}
-                  </div>
-                ))}
-                {live.t2ServeOrder.length > 1 && (
-                  <button onClick={handleSwap2} className="text-[11px] font-bold text-dim bg-alt py-1.5 rounded-lg mt-1 active:bg-line border-0 cursor-pointer">
-                    Swap Order
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* Starting side — only shown after a serving team is chosen */}
+      {live.firstServingTeam != null && (
+        <SetupSection title={`${servingName} starts on the…`}>
+          <ChoicePair
+            selected={servingTeamSide}
+            onSelect={handleSetSide}
+            options={[
+              { key: 'left', teamNum: live.firstServingTeam, label: 'Left side' },
+              { key: 'right', teamNum: live.firstServingTeam, label: 'Right side' },
+            ]}
+          />
+        </SetupSection>
+      )}
 
-        {/* Who serves first */}
-        <div className="bg-surface rounded-xl border border-line p-4">
-          <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-3 text-center">
-            Who serves first?
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => { live.setFirstServingTeam(1); live.setT1InitialSide(null) }}
-              className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold truncate px-2 transition-all cursor-pointer
-                ${live.firstServingTeam === 1 ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-bg text-dim'}`}
-            >
-              🏐 {t1Name}
-            </button>
-            <button
-              onClick={() => { live.setFirstServingTeam(2); live.setT1InitialSide(null) }}
-              className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold truncate px-2 transition-all cursor-pointer
-                ${live.firstServingTeam === 2 ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-dim'}`}
-            >
-              🏐 {t2Name}
-            </button>
-          </div>
-        </div>
-
-        {/* Starting side — only shown after a serving team is chosen */}
-        {live.firstServingTeam != null && (
-          <div className="bg-surface rounded-xl border border-line p-4">
-            <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-3 text-center">
-              {live.firstServingTeam === 1 ? t1Name : t2Name} starts on the…
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => handleSetSide('left')}
-                className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold transition-all cursor-pointer
-                  ${servingTeamSide === 'left' ? sideActiveClass : 'border-line bg-bg text-dim'}`}
-              >
-                ← Left Side
-              </button>
-              <button
-                onClick={() => handleSetSide('right')}
-                className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold transition-all cursor-pointer
-                  ${servingTeamSide === 'right' ? sideActiveClass : 'border-line bg-bg text-dim'}`}
-              >
-                Right Side →
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Rotate on first point (3v3 only) */}
-        {(live.t1ServeOrder?.length === 3 || live.t2ServeOrder?.length === 3) && (
-          <label className="bg-surface rounded-xl border border-line p-4 flex items-center justify-between gap-4 cursor-pointer m-0">
-            <div className="flex flex-col">
-              <span className="text-[13px] font-bold text-text">Rotate on first point</span>
-              <span className="text-[11px] text-dim">Receiving team rotates before their first serve.</span>
-            </div>
-            <div className="relative flex items-center justify-center shrink-0">
-              <input
-                type="checkbox"
-                checked={live.rotateOnFirstPoint}
-                onChange={(e) => live.setRotateOnFirstPoint(e.target.checked)}
-                className="sr-only"
-              />
-              <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors ${live.rotateOnFirstPoint ? 'bg-accent border-accent text-bg' : 'border-line bg-transparent'}`}>
-                {live.rotateOnFirstPoint && <Svg size={14}><polyline points="20 6 9 17 4 12" strokeWidth="3" /></Svg>}
-              </div>
-            </div>
-          </label>
-        )}
-      </div>
-
-      {/* Start button */}
-      <div className="max-w-[400px] w-full mx-auto shrink-0">
-        <button
-          onClick={() => {
-            live.setPointsToWin(21)
-            live.startGame()
-            // Silently persist serve orders as team defaults for next time
-            saveFreePlayTeamServeOrder(team1Id, live.t1ServeOrder).catch(() => {})
-            saveFreePlayTeamServeOrder(team2Id, live.t2ServeOrder).catch(() => {})
-          }}
-          disabled={!canStart}
-          className="w-full py-4 rounded-xl bg-free text-white font-black text-[16px] uppercase tracking-widest active:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed border-0 cursor-pointer"
-        >
-          Start Match
-        </button>
-      </div>
-    </div>
+      {/* Rotate on first point (3v3 only) */}
+      {(live.t1ServeOrder?.length === 3 || live.t2ServeOrder?.length === 3) && (
+        <RotateRow on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
+      )}
+    </SetupShell>
   )
 }
 
@@ -383,19 +270,12 @@ export default function FreePlayLiveMatch() {
   // ── Restore prompt (unfinished saved match in localStorage) ──────────────
   if (live.showRestore) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text p-6">
-        <div className="bg-surface border border-free p-6 rounded-2xl max-w-[320px] text-center shadow-[0_0_20px_rgba(var(--c-free),0.3)]">
-          <div className="text-[32px] mb-3">🔄</div>
-          <div className="text-[16px] font-bold mb-2">Resume match?</div>
-          <div className="text-[12px] text-dim mb-6">You have an unfinished free play match saved.</div>
-          <button onClick={live.restoreGame} className="w-full py-3 bg-free text-white font-bold rounded-xl mb-3 border-0">
-            Resume Match
-          </button>
-          <button onClick={live.discardSaved} className="w-full py-3 bg-error/10 text-error font-bold rounded-xl border border-error/20">
-            Discard &amp; Start New
-          </button>
-        </div>
-      </div>
+      <ResumePrompt
+        tone="free"
+        message="You have an unfinished free play match saved."
+        onResume={live.restoreGame}
+        onDiscard={live.discardSaved}
+      />
     )
   }
 

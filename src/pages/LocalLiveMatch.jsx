@@ -17,6 +17,7 @@ import { useLocalTournament } from '../hooks/useLocalTournament'
 import { useLiveGame } from '../hooks/useLiveGame'
 import { saveLocalMatchResult, saveLocalTeamServeOrder } from '../services/localTournamentService'
 import LiveMatchSetup from '../components/LiveMatchSetup'
+import { ResumePrompt } from '../components/live/LiveSetupParts'
 import LiveScoreboard from '../components/LiveScoreboard'
 import { BallSpinner } from '../components/ui-new'
 import { useToast } from '../contexts/ToastContext'
@@ -123,25 +124,11 @@ export default function LocalLiveMatch() {
 
   if (live.showRestore) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text p-6">
-        <div className="bg-surface border border-accent p-6 rounded-2xl max-w-[320px] text-center">
-          <div className="text-[32px] mb-3">🔄</div>
-          <div className="text-[16px] font-bold mb-2">Resume match?</div>
-          <div className="text-[12px] text-dim mb-6">You have an unfinished match saved on this device.</div>
-          <button
-            onClick={live.restoreGame}
-            className="w-full py-3 bg-accent text-white font-bold rounded-xl mb-3 border-0"
-          >
-            Resume Match
-          </button>
-          <button
-            onClick={live.discardSaved}
-            className="w-full py-3 bg-error/10 text-error font-bold rounded-xl border border-error/20"
-          >
-            Discard &amp; Start New
-          </button>
-        </div>
-      </div>
+      <ResumePrompt
+        message="You have an unfinished match saved on this device."
+        onResume={live.restoreGame}
+        onDiscard={live.discardSaved}
+      />
     )
   }
 

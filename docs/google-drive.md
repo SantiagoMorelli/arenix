@@ -19,15 +19,23 @@ creates itself, never anything else in that Drive.
   videos never pass through Vercel. Each clip is a row in `match_clips`.
   Drive file name: `Team A vs Team B - <6 chars> - <original name>`; the file's
   modified time is set to the phone file's time.
+- **Post-match interviews.** The same sheet has **Add interview**. Those files
+  go to the tournament's `entrevistas` folder, are named
+  `Entrevista - Team A vs Team B - <6 chars> - <original name>` and are saved in
+  `match_clips` with `kind = 'interview'` (clips have `kind = 'clip'`).
+  Interviews that are not about one match (start or end of the day) are added
+  straight to the `entrevistas` folder in Drive; they are not listed per match.
+  The `drone` folder is filled by hand too.
 - **Story export.** `/api/story-export` and **Download Story Export** now add
-  `tournament.drive` (folder ids and `folderPath`) and `matches[].clips`
-  (Drive file ids, names, recordedAt).
+  `tournament.drive` (folder ids and `folderPath`), `matches[].clips` and
+  `matches[].interviews` (Drive file ids, names, recordedAt).
 
 ## Pieces
 
 | Piece | Where |
 |---|---|
 | Tables `drive_connection`, `drive_leagues`, `tournament_drive`, `match_clips` | `supabase/migrations/20261215000000_add_drive_integration.sql` |
+| `match_clips.kind` (`clip` / `interview`) | `supabase/migrations/20261215010000_add_match_clip_kind.sql` |
 | Connect Google (super admin) | Settings → Admin: Google Drive → `POST /api/drive/connect` → Google → `GET /api/drive/callback` |
 | Turn a league on (super admin) | League → Settings → Google Drive → `POST /api/drive/settings` |
 | Folders | `POST /api/drive/folders`, logic in `api/_lib/driveFolders.js` |
@@ -77,9 +85,13 @@ Read the folder from the export instead of matching names:
 localRoot  = <Google Drive desktop "My Drive" folder>   # e.g. ~/Library/CloudStorage/GoogleDrive-<email>/My Drive
 tournament = export.tournament.drive                    # null for tournaments made before this feature
 clipsDir   = localRoot / tournament.folderPath / "clips"
+talksDir   = localRoot / tournament.folderPath / "entrevistas"
 for match in export.matches:
     for clip in match.clips:                            # already in recording order
         file = clipsDir / clip.fileName                 # or download by clip.driveFileId
+    for talk in match.interviews:                       # post-match interviews of that match
+        file = talksDir / talk.fileName
+# Anything else in talksDir is a tournament-level interview (start or end of the day).
 ```
 
 When `export.tournament.drive` is null (e.g. Good Vibes 3, whose folder was

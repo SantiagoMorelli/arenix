@@ -776,3 +776,11 @@ CREATE POLICY "match_clips: members can view" ON public.match_clips
             WHERE t.id = match_clips.tournament_id
             AND public.my_league_is_member(t.league_id))
   );
+
+-- Post-match interviews (20261215010000_add_match_clip_kind.sql)
+ALTER TABLE public.match_clips ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'clip';
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'match_clips_kind_check') THEN
+    ALTER TABLE public.match_clips ADD CONSTRAINT match_clips_kind_check CHECK (kind IN ('clip', 'interview'));
+  END IF;
+END $$;

@@ -104,10 +104,11 @@ function putFile(uploadUrl, file, onProgress) {
 }
 
 /**
- * Uploads one file as a clip of a match. onProgress gets 0..1.
+ * Uploads one file to a match. kind: 'clip' (default) or 'interview'
+ * (post-match interview, saved in the entrevistas folder). onProgress gets 0..1.
  * Returns the saved match_clips row.
  */
-export async function uploadMatchClip(matchId, file, onProgress) {
+export async function uploadMatchClip(matchId, file, onProgress, kind = 'clip') {
   const { clip, uploadUrl } = await api('/api/drive/clips', {
     method: 'POST',
     body: {
@@ -117,6 +118,7 @@ export async function uploadMatchClip(matchId, file, onProgress) {
       mimeType: file.type || null,
       size: file.size,
       recordedAt: file.lastModified ? new Date(file.lastModified).toISOString() : null,
+      kind,
     },
   })
   try {

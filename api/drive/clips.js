@@ -1,11 +1,13 @@
 /**
  * POST /api/drive/clips   (league admins and scorers)
  *
- *  { action: 'start', match, fileName, mimeType, size, recordedAt }
- *    → { clip: { id, fileName }, uploadUrl }
- *    Makes sure the tournament's folders exist, records the clip as
+ *  { action: 'start', match, fileName, mimeType, size, recordedAt, kind? }
+ *    → { clip: { id, fileName, kind }, uploadUrl }
+ *    kind is 'clip' (default) or 'interview' (post-match interview).
+ *    Makes sure the tournament's folders exist, records the file as
  *    'uploading', and opens a Google resumable upload session in the
- *    tournament's clips folder. The browser PUTs the file to uploadUrl.
+ *    tournament's clips folder (interviews: entrevistas folder).
+ *    The browser PUTs the file to uploadUrl.
  *
  *  { action: 'finish', clip, driveFileId }  → { clip }   marks it 'ready'
  *  { action: 'fail',   clip }               → { ok }     marks it 'failed'
@@ -19,12 +21,18 @@ import { startResumableUpload, getFile } from '../_lib/googleDrive.js'
 
 export const MAX_CLIP_BYTES = 4 * 1024 ** 3 // 4 GB
 const OK_TYPES = /^(video|image|audio)\//
+export const CLIP_KINDS = ['clip', 'interview']
+const FOLDER_FOR_KIND = { clip: 'clips_folder_id', interview: 'entrevistas_folder_id' }
 
-/** "Team A vs Team B - 1a2b3c - IMG_4382.MOV", safe for Drive and synced disks. */
-export function clipFileName({ team1, team2, clipId, originalName }) {
+/**
+ * "Team A vs Team B - 1a2b3c - IMG_4382.MOV", safe for Drive and synced disks.
+ * Interviews get "Entrevista - " in front so they read well in the folder.
+ */
+export function clipFileName({ team1, team2, clipId, originalName, kind = 'clip' }) {
   const clean = (s) => String(s || '').replace(/[/\\:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim()
   const teams = [clean(team1) || 'TBD', clean(team2) || 'TBD'].join(' vs ')
-  return `${teams} - ${clipId.slice(0, 6)} - ${clean(originalName) || 'clip'}`.slice(0, 200)
+  const prefix = kind === 'interview' ? 'Entrevista - ' : ''
+  return `${prefix}${teams} - ${clipId.slice(0, 6)} - ${clean(originalName) || kind}`.slice(0, 200)
 }
 
 function requestOrigin(req) {
@@ -52,7 +60,9 @@ export default handler(['POST'], async (req, res) => {
 
   if (input.action === 'start') {
     const { match: matchId, fileName, mimeType, size, recordedAt } = input
+    const kind = input.kind || 'clip'
     if (!matchId || !fileName) throw new HttpError(400, 'Missing match or fileName')
+    if (!CLIP_KINDS.includes(kind)) throw new HttpError(400, 'kind must be clip or interview')
     if (mimeType && !OK_TYPES.test(mimeType)) throw new HttpError(400, 'Only video, photo or audio files')
     if (size && Number(size) > MAX_CLIP_BYTES) throw new HttpError(413, 'File is larger than 4 GB')
 
@@ -64,37 +74,39 @@ export default handler(['POST'], async (req, res) => {
     const access = await leagueAccess(db, user.id, t.league_id, isSuperAdmin)
     if (!access.canScore) throw new HttpError(403, 'Only league admins and scorers can upload clips')
 
-    // Folders: reuse the saved clips folder if it is still there, else repair.
+    // Folders: reuse the saved folder if it is still there, else repair.
     const token = await driveAccessToken(db)
     const fdb = folderDb(db)
+    const folderKey = FOLDER_FOR_KIND[kind]
     let folders = await fdb.getTournamentDrive(t.id)
-    if (!folders?.clips_folder_id || !(await getFile(token, folders.clips_folder_id))) {
+    if (!folders?.[folderKey] || !(await getFile(token, folders[folderKey]))) {
       const result = await ensureFoldersFor(db, t.id)
       if (result.skipped) throw new HttpError(409, 'Drive folders are not turned on for this league')
       folders = result.folders
     }
+    if (!folders?.[folderKey]) throw new HttpError(502, 'Could not find the Drive folder for this upload')
 
     const id = randomUUID()
-    const name = clipFileName({ team1: match.team1?.name, team2: match.team2?.name, clipId: id, originalName: fileName })
+    const name = clipFileName({ team1: match.team1?.name, team2: match.team2?.name, clipId: id, originalName: fileName, kind })
     const recorded = recordedAt && !Number.isNaN(Date.parse(recordedAt)) ? new Date(recordedAt).toISOString() : null
 
     const uploadUrl = await startResumableUpload(token, {
       name,
-      parentId: folders.clips_folder_id,
+      parentId: folders[folderKey],
       mimeType: mimeType || undefined,
       size: size ? Number(size) : undefined,
       modifiedTime: recorded || undefined,
-      appProperties: { arenixClipId: id, arenixMatchId: match.id, arenixTournamentId: t.id },
+      appProperties: { arenixClipId: id, arenixMatchId: match.id, arenixTournamentId: t.id, arenixKind: kind },
       origin: requestOrigin(req),
     })
 
     const { error } = await db.from('match_clips').insert({
       id, match_id: match.id, tournament_id: t.id, file_name: name, original_name: fileName,
       mime_type: mimeType || null, size_bytes: size ? Number(size) : null,
-      recorded_at: recorded, status: 'uploading', uploaded_by: user.id,
+      recorded_at: recorded, status: 'uploading', uploaded_by: user.id, kind,
     })
     if (error) throw error
-    return res.status(200).json({ clip: { id, fileName: name }, uploadUrl })
+    return res.status(200).json({ clip: { id, fileName: name, kind }, uploadUrl })
   }
 
   if (input.action === 'finish') {

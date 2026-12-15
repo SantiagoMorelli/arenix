@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import StatusBadge from './StatusBadge'
+import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
 
-function TournamentMenu({ tournament, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament }) {
+function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament }) {
   const [open, setOpen] = useState(false)
   const fullyDone = isEloProcessed && isCompleted
   const needsRecovery = isEloProcessed && !isCompleted
@@ -49,6 +50,21 @@ function TournamentMenu({ tournament, onDelete, deleting, onCloseTournament, isE
                 📄 Download Elo Audit
               </button>
             )}
+            {isCompleted && league && (
+              <button
+                onClick={() => {
+                  setOpen(false)
+                  try {
+                    downloadTournamentStoryExport(league, tournament.id)
+                  } catch (err) {
+                    console.error('Story export failed:', err)
+                  }
+                }}
+                className="w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 text-text"
+              >
+                🎬 Download Story Export
+              </button>
+            )}
             <div className="h-px bg-line w-full" />
             <button
               onClick={() => { setOpen(false); onDelete() }}
@@ -83,6 +99,7 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
       {isAdmin && (
         <TournamentMenu 
           tournament={tournament}
+          league={league}
           onDelete={onDelete} 
           deleting={deleting} 
           onCloseTournament={onCloseTournament}

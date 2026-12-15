@@ -6,8 +6,8 @@
  * No React, no Supabase. Everything is computed client-side from data the
  * league page already loads.
  */
-import { simulateTournamentElo } from './elo'
-import { computePlayerStats } from './tournamentStats'
+import { simulateTournamentElo } from './elo.js'
+import { computePlayerStats } from './tournamentStats.js'
 
 const BASE_ELO = 1000
 

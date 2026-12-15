@@ -7,10 +7,10 @@
  * Pure function over the league object loaded by useLeague. No React,
  * no Supabase.
  */
-import { calculateExpectedScore } from './elo'
-import { computePlayerStats, computeMatchRecords } from './tournamentStats'
-import { computeEloTimelines, getPodiumTeams } from './leagueInsights'
-import { calcOverallStandings } from './standings'
+import { calculateExpectedScore } from './elo.js'
+import { computePlayerStats, computeMatchRecords } from './tournamentStats.js'
+import { computeEloTimelines, getPodiumTeams } from './leagueInsights.js'
+import { calcOverallStandings } from './standings.js'
 
 export const STORY_EXPORT_VERSION = 1
 const BASE_ELO = 1000

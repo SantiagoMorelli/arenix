@@ -1,0 +1,131 @@
+/*
+ * Style lab — design tokens per style direction.
+ * Scoped to .lab-root so nothing here touches the real app.
+ * Each direction has a dark (default) and a light (.lab-light) palette.
+ */
+
+.lab-root {
+  font-family: var(--l-font-body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lab-display {
+  font-family: var(--l-font-display);
+}
+
+/* 1 · Limpio — Apple Sports */
+.lab-clean {
+  --l-font-body: 'Inter', system-ui, sans-serif;
+  --l-font-display: 'Inter', system-ui, sans-serif;
+  --l-radius: 18px;
+  --l-bg: #000000;
+  --l-surface: #141416;
+  --l-surface2: #232326;
+  --l-line: #2C2C2E;
+  --l-text: #F5F5F7;
+  --l-dim: #8E8E93;
+  --l-accent: #F5A623;
+  --l-on-accent: #000000;
+  --l-live: #30D158;
+  --l-qualify: #F5A623;
+}
+.lab-clean.lab-light {
+  --l-bg: #F2F2F7;
+  --l-surface: #FFFFFF;
+  --l-surface2: #E5E5EA;
+  --l-line: #E5E5EA;
+  --l-text: #000000;
+  --l-dim: #6E6E73;
+  --l-accent: #E8850C;
+  --l-on-accent: #FFFFFF;
+  --l-live: #1FA347;
+  --l-qualify: #E8850C;
+}
+
+/* 2 · Denso — Sofascore / FotMob */
+.lab-dense {
+  --l-font-body: 'Inter', system-ui, sans-serif;
+  --l-font-display: 'Inter', system-ui, sans-serif;
+  --l-radius: 12px;
+  --l-bg: #121418;
+  --l-surface: #1C1F25;
+  --l-surface2: #272B33;
+  --l-line: #2A2E37;
+  --l-text: #E9EBEF;
+  --l-dim: #8B93A1;
+  --l-accent: #3E8BFF;
+  --l-on-accent: #FFFFFF;
+  --l-live: #FF4D4F;
+  --l-qualify: #22C55E;
+}
+.lab-dense.lab-light {
+  --l-bg: #EEF1F5;
+  --l-surface: #FFFFFF;
+  --l-surface2: #F1F3F7;
+  --l-line: #E3E7ED;
+  --l-text: #141821;
+  --l-dim: #6B7383;
+  --l-accent: #1E6FE8;
+  --l-on-accent: #FFFFFF;
+  --l-live: #E5383B;
+  --l-qualify: #16A34A;
+}
+
+/* 3 · Playero — Strava / Nike */
+.lab-beach {
+  --l-font-body: 'Inter', system-ui, sans-serif;
+  --l-font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --l-radius: 22px;
+  --l-bg: #0D1418;
+  --l-surface: #172126;
+  --l-surface2: #22313A;
+  --l-line: #263640;
+  --l-text: #F6F1E7;
+  --l-dim: #93A3AB;
+  --l-accent: #FF6B47;
+  --l-on-accent: #FFFFFF;
+  --l-live: #2DD4BF;
+  --l-qualify: #2DD4BF;
+}
+.lab-beach.lab-light {
+  --l-bg: #F5EFE4;
+  --l-surface: #FFFDF8;
+  --l-surface2: #EDE4D3;
+  --l-line: #E4D9C5;
+  --l-text: #1A1A1A;
+  --l-dim: #776E60;
+  --l-accent: #F2542D;
+  --l-on-accent: #FFFFFF;
+  --l-live: #0F9D90;
+  --l-qualify: #0F9D90;
+}
+
+/* 4 · Arenix ordenado — current palette and fonts, stricter rules */
+.lab-tidy {
+  --l-font-body: 'DM Sans', system-ui, sans-serif;
+  --l-font-display: 'Bebas Neue', 'Impact', sans-serif;
+  --l-radius: 14px;
+  --l-bg: #0F1923;
+  --l-surface: #1A2734;
+  --l-surface2: #243447;
+  --l-line: #2A3A4A;
+  --l-text: #E8ECF1;
+  --l-dim: #7A8EA0;
+  --l-accent: #F5A623;
+  --l-on-accent: #0F1923;
+  --l-live: #2ECC71;
+  --l-qualify: #F5A623;
+}
+.lab-tidy.lab-light {
+  --l-bg: #F5F6F8;
+  --l-surface: #FFFFFF;
+  --l-surface2: #EDF0F4;
+  --l-line: #E2E5EB;
+  --l-text: #1A1D23;
+  --l-dim: #6B7280;
+  --l-accent: #E8850C;
+  --l-on-accent: #FFFFFF;
+  --l-live: #16A34A;
+  --l-qualify: #E8850C;
+}

@@ -1,8 +1,17 @@
 import { useState } from 'react'
 import { Pencil } from 'lucide-react'
-import StandingsLegend from '../stats/StandingsLegend'
 
-export default function StandingsTable({ rows, teams, leaguePlayers, currentUserId, isAdmin, onRenameTeam }) {
+const fmtPd = pd => (pd > 0 ? `+${pd}` : `${pd}`)
+
+/**
+ * Group / round-robin standings ("Mixto" style).
+ * view="short" → P, W, +/-, Pts · view="full" adds L, PF, PA.
+ * The first `qualify` ranks (top 2 go through) get an orange rank number.
+ */
+export default function StandingsTable({ rows, teams, leaguePlayers, currentUserId, isAdmin, onRenameTeam, view = 'short', qualify = 2 }) {
+  const full = view === 'full'
+  const num = full ? 'w-7 text-center text-[13px]' : 'w-8 text-center text-[15px]'
+  const head = full ? 'w-7 text-center' : 'w-8 text-center'
   const [editingTeamId, setEditingTeamId] = useState(null)
   const [editName, setEditName]           = useState('')
   const [saving, setSaving]               = useState(false)
@@ -26,21 +35,22 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
   }
 
   return (
-    <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+    <div className="bg-surface rounded-[18px] px-4 py-1">
       {/* Column headers */}
-      <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
-        <span className="w-[20px] text-[10px] font-bold text-dim">#</span>
-        <span className="flex-1  text-[10px] font-bold text-dim">TEAM</span>
-        <span className="w-6 text-center text-[10px] font-bold text-dim">W</span>
-        <span className="w-6 text-center text-[10px] font-bold text-dim">L</span>
-        <span className="w-7 text-center text-[10px] font-bold text-dim">PF</span>
-        <span className="w-7 text-center text-[10px] font-bold text-dim">PA</span>
-        <span className="w-7 text-center text-[10px] font-bold text-dim">PD</span>
-        <span className="w-8 text-center text-[10px] font-bold text-dim">PTS</span>
+      <div className="flex items-center h-9 text-[12px] font-semibold text-dim">
+        <span className="w-6">#</span>
+        <span className="flex-1">Team</span>
+        <span className={head}>P</span>
+        <span className={head}>W</span>
+        {full && <span className={head}>L</span>}
+        {full && <span className={head}>PF</span>}
+        {full && <span className={head}>PA</span>}
+        <span className={full ? 'w-9 text-center' : 'w-10 text-center'}>+/-</span>
+        <span className="w-10 text-right">Pts</span>
       </div>
 
       {rows.length === 0 ? (
-        <div className="text-center text-[13px] text-dim py-4">No data yet</div>
+        <div className="text-center text-[15px] text-dim py-4 border-t border-line">No data yet</div>
       ) : rows.map((row, i) => {
         const team = teams?.find(t => t.id === row.id)
         const isMember = canEditAny && team && currentUserId && (team.players || []).some(pid => {
@@ -51,18 +61,11 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
         const isEditing = editingTeamId === row.id
 
         return (
-          <div
-            key={row.id}
-            className={`
-              flex items-center px-3.5 py-2.5
-              ${i < rows.length - 1 ? 'border-b border-line' : ''}
-              ${i === 0 ? 'bg-accent/15' : ''}
-            `}
-          >
-            <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-accent' : 'text-dim'}`}>
+          <div key={row.id} className="flex items-center min-h-14 border-t border-line">
+            <span className={`w-6 text-[15px] font-semibold ${i < qualify ? 'text-accent' : 'text-dim'}`}>
               {i + 1}
             </span>
-            <div className="flex-1 overflow-hidden pr-2">
+            <div className="flex-1 min-w-0 py-2 pr-2">
               {isEditing ? (
                 <div className="flex flex-col gap-1.5 mb-1">
                   <div className="flex items-center gap-1">
@@ -93,34 +96,32 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
+                  <div className="text-[16px] font-semibold text-text truncate">{row.name}</div>
                   {canEdit && (
                     <button
                       onClick={() => { setEditingTeamId(row.id); setEditName(team.name); setSaveError(null) }}
-                      className="text-dim hover:text-accent transition-colors bg-transparent border-0 cursor-pointer p-0 flex-shrink-0"
+                      className="text-dim hover:text-accent transition-colors bg-transparent border-0 cursor-pointer p-1 -m-1 flex-shrink-0"
                       title="Rename team"
                     >
-                      <Pencil size={11} strokeWidth={2} />
+                      <Pencil size={13} strokeWidth={2} />
                     </button>
                   )}
                 </div>
               )}
               {row.playerNames && (
-                <div className="text-[10px] text-dim mt-0.5 truncate">{row.playerNames}</div>
+                <div className="text-[13px] text-dim truncate">{row.playerNames}</div>
               )}
             </div>
-            <span className="w-6 text-center text-[13px] font-semibold text-success">{row.wins}</span>
-            <span className="w-6 text-center text-[13px] font-semibold text-error">{row.losses}</span>
-            <span className="w-7 text-center text-[13px] font-semibold text-text">{row.pf}</span>
-            <span className="w-7 text-center text-[13px] font-semibold text-text">{row.pa}</span>
-            <span className={`w-7 text-center text-[13px] font-semibold ${row.pd > 0 ? 'text-success' : row.pd < 0 ? 'text-error' : 'text-text'}`}>
-              {row.pd > 0 ? '+' + row.pd : row.pd}
-            </span>
-            <span className="w-8 text-center text-[13px] font-bold text-accent">{row.pts}</span>
+            <span className={`${num} text-dim`}>{row.wins + row.losses}</span>
+            <span className={`${num} text-text`}>{row.wins}</span>
+            {full && <span className={`${num} text-text`}>{row.losses}</span>}
+            {full && <span className={`${num} text-text`}>{row.pf}</span>}
+            {full && <span className={`${num} text-text`}>{row.pa}</span>}
+            <span className={`${full ? 'w-9 text-center text-[13px]' : 'w-10 text-center text-[15px]'} text-dim`}>{fmtPd(row.pd)}</span>
+            <span className="w-10 text-right font-display text-[26px] leading-none text-accent">{row.pts}</span>
           </div>
         )
       })}
-      {rows.length > 0 && <StandingsLegend />}
     </div>
   )
 }

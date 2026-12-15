@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { calcGroupStandings, calcOverallStandings } from '../../lib/tournament'
 import StandingsTable from './StandingsTable'
 import KnockoutResults from './KnockoutResults'
+import StandingsViewBar from './StandingsViewBar'
 import TieBreakerControls from '../standings/TieBreakerControls'
 import { useToast } from '../../contexts/ToastContext'
 
@@ -18,6 +20,7 @@ export default function StandingsTab({
   isGeneratingKnockout = false,
 }) {
   const { showToast } = useToast()
+  const [view, setView] = useState('short')
   const { phase, groups, teams, matches } = tournament
   const hasGroups = (groups || []).length > 0
 
@@ -83,6 +86,7 @@ export default function StandingsTab({
         {isAdmin && (
           <TieBreakerControls teams={teams} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
         )}
+        <StandingsViewBar view={view} onChange={setView} />
         <StandingsTable
           rows={rows}
           teams={teams}
@@ -90,6 +94,7 @@ export default function StandingsTab({
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           onRenameTeam={onRenameTeam}
+          view={view}
         />
 
         {/* Advance button — only for admins */}
@@ -125,6 +130,7 @@ export default function StandingsTab({
       {isAdmin && (
         <TieBreakerControls teams={teams} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
       )}
+      <StandingsViewBar view={view} onChange={setView} />
 
       {groups.map(group => {
         return (
@@ -146,6 +152,7 @@ export default function StandingsTab({
               currentUserId={currentUserId}
               isAdmin={isAdmin}
               onRenameTeam={onRenameTeam}
+              view={view}
             />
           </div>
         )

@@ -30,6 +30,8 @@ import StatsTab from '../components/tournament/StatsTab'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import StartMatchModal from '../components/tournament/StartMatchModal'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
+import { useDriveSettings } from '../hooks/useDriveSettings'
+import { ensureTournamentFolders } from '../services/driveService'
 
 export default function TournamentDetail() {
   const navigate    = useNavigate()
@@ -38,7 +40,7 @@ export default function TournamentDetail() {
   const [activeTab, setActiveTab] = useState(
     location.state?.tab === 'positions' ? 'standings' : (location.state?.tab || 'standings')
   )
-  const { showError } = useToast()
+  const { showError, showSuccess } = useToast()
 
   const { league, loading, refetch } = useLeague(id)
   const { canScore, canManage, isAdmin } = useLeagueRole(id)
@@ -49,6 +51,23 @@ export default function TournamentDetail() {
 
   const isGuest = !session
   const isLocked = tournament?.elo_processed
+
+  // ── Google Drive (folders + match clips); null = off ─────────────────────
+  const { settings: driveSettings } = useDriveSettings(id, { skip: isGuest })
+  const drive = driveSettings?.connected ? driveSettings.league : null
+  const [creatingFolders, setCreatingFolders] = useState(false)
+  const handleCreateDriveFolders = async () => {
+    setCreatingFolders(true)
+    try {
+      const res = await ensureTournamentFolders(tid)
+      if (res.skipped) showError('Drive folders are not turned on for this league')
+      else showSuccess('Drive folders ready', res.folders?.folder_path)
+    } catch (err) {
+      showError(err, 'Could not create Drive folders')
+    } finally {
+      setCreatingFolders(false)
+    }
+  }
 
   // ── Overlay state ──────────────────────────────────────────────────────────
   const [showTournamentStats, setShowTournamentStats] = useState(
@@ -328,6 +347,7 @@ export default function TournamentDetail() {
           navigate={navigate}
           onClose={() => setSelectedStatsMatch(null)}
           onSaved={refetch}
+          drive={drive}
         />
       )}
 
@@ -341,6 +361,9 @@ export default function TournamentDetail() {
         deleting={deleting}
         onCloseTournament={handleCloseTournament}
         closingTournament={closingTournament}
+        drive={drive}
+        onCreateDriveFolders={handleCreateDriveFolders}
+        creatingFolders={creatingFolders}
       />
 
       {/* ── Tournament Complete Banner ── */}
@@ -426,6 +449,7 @@ export default function TournamentDetail() {
           onScore2Change={setManualScore2}
           onSaveScore={handleSaveManualScore}
           onClose={handleCloseModal}
+          drive={drive}
         />
       )}
 

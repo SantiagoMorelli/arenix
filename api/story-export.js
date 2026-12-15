@@ -12,7 +12,7 @@
  *   leagueName=<league name>         case-insensitive exact, e.g. Bondi Beach League
  *
  * Returns the same JSON as the app's "Download Story Export", for the video
- * pipeline. Protected by a bearer token because it reads with the service key.
+ * pipeline, including tournament.drive (folder ids) and matches[].clips. Protected by a bearer token because it reads with the service key.
  *
  * Vercel env vars:
  *   SUPABASE_URL (or VITE_SUPABASE_URL)
@@ -23,6 +23,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { loadLeague } from '../src/lib/leagueLoader.js'
 import { buildTournamentStoryExport } from '../src/lib/tournamentStoryExport.js'
+import { attachDriveToExport } from '../src/lib/storyExportDrive.js'
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Use GET' })
@@ -75,7 +76,14 @@ export default async function handler(req, res) {
     if (!t) return res.status(404).json({ error: 'Tournament not found' })
     if (t.status !== 'completed') return res.status(409).json({ error: 'Tournament is not completed yet' })
 
-    const data = buildTournamentStoryExport(league, tournamentId)
+    const [driveRes, clipsRes] = await Promise.all([
+      client.from('tournament_drive').select('*').eq('tournament_id', tournamentId).maybeSingle(),
+      client.from('match_clips').select('*').eq('tournament_id', tournamentId).eq('status', 'ready'),
+    ])
+    // Missing tables (migration not run yet) must not break the export.
+    if (driveRes.error) console.warn('story-export: no drive data', driveRes.error.message)
+    if (clipsRes.error) console.warn('story-export: no clips', clipsRes.error.message)
+    const data = attachDriveToExport(buildTournamentStoryExport(league, tournamentId), driveRes.data, clipsRes.data || [])
     res.setHeader('Cache-Control', 'no-store')
     return res.status(200).json(data)
   } catch (err) {

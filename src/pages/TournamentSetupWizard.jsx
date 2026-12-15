@@ -15,6 +15,7 @@ import { useToast } from '../contexts/ToastContext'
 import AddPlayerSheet from '../components/AddPlayerSheet'
 import { BallSpinner } from '../components/ui-new'
 import ScoringLevelSelect from '../components/ScoringLevelSelect'
+import { ensureTournamentFoldersInBackground } from '../services/driveService'
 
 const FORMAT_OPTIONS = [
   { id: 'group',    label: 'Group + Knockout' },
@@ -179,6 +180,8 @@ export default function TournamentSetupWizard() {
       }
 
       const tournament = await createTournament(id, { name: name.trim(), date, teamSize, setsPerMatch, teams, groups, matches })
+      // Drive folders in the background: never awaited, never blocks or fails the tournament.
+      ensureTournamentFoldersInBackground(tournament.id)
 
       if (scoringLevel !== null) {
         await updateTournamentScoringConfig(tournament.id, { level: scoringLevel })

@@ -13,6 +13,7 @@ import {
 } from '../../services/inviteService'
 import { SectionLabel, ConfirmModal } from '../ui-new'
 import ScoringLevelSelect from '../ScoringLevelSelect'
+import DriveSettingsCard from './DriveSettingsCard'
 
 // ─── Inline SVG helpers ───────────────────────────────────────────────────────
 const Svg = ({ children, size = 20 }) => (
@@ -321,6 +322,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
               <div className="mt-3 text-[12px] text-success font-semibold">Saved!</div>
             )}
           </div>
+
+          {isSuperAdmin && <DriveSettingsCard league={league} />}
 
           <SectionLabel color="accent">Invite Players</SectionLabel>
           <div className="bg-surface border border-line rounded-xl p-4 mb-4">

@@ -169,22 +169,6 @@ export default function LeagueDetail() {
       {/* ── Fixed top header ── */}
       <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
 
-      {/* ── Guest join banner (public leagues only) ── */}
-      {isGuest && (
-        <div className="mx-4 mb-3 flex items-center gap-3 bg-accent/10 rounded-[18px] px-4 py-3">
-          <div className="flex-1 min-w-0">
-            <div className="text-[15px] font-semibold text-text leading-snug">Viewing as guest</div>
-            <div className="text-[13px] text-dim mt-0.5">Log in or sign up to join this league.</div>
-          </div>
-          <button
-            onClick={() => navigate(`/login?next=/league/${id}`)}
-            className="shrink-0 px-3.5 h-9 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer"
-          >
-            Join
-          </button>
-        </div>
-      )}
-
       {/* ── League view: live tournament + Ranking / Tournaments / Stats ── */}
       {effectiveTab === 'home' && (
         <>

@@ -2,14 +2,14 @@
  * AppRouter — top-level route declarations.
  *
  * Public routes:  /login, /signup, /free-play/join/:code,
- *                 / (Home branches to GuestHome when not logged in),
+ *                 / (Home shows the guest layout when not logged in),
  *                 /league/:id (read-only for guests; private leagues redirect to /login),
  *                 /league/:id/tournament/:tid (read-only for guests)
  * Protected routes: everything else (wrapped in <ProtectedRoute>)
  *
  * Target hierarchy:
  *
- *   /                              → Home (auth) | GuestHome (guest)
+ *   /                              → Home (personal or guest layout)
  *   /profile                       → Profile
  *   /settings                      → Settings
  *   /free-play                     → Free Play
@@ -50,8 +50,6 @@ const FreePlayJoin         = lazy(() => import('./pages/FreePlayJoin'))
 const LeaguePublicView     = lazy(() => import('./pages/LeaguePublicView'))
 const PlayerProfile        = lazy(() => import('./pages/PlayerProfile'))
 const Explore              = lazy(() => import('./pages/Explore'))
-const ChartTest            = lazy(() => import('./pages/ChartTest'))
-const DebugStorage         = lazy(() => import('./pages/DebugStorage'))
 const LocalTournamentList   = lazy(() => import('./pages/LocalTournamentList'))
 const LocalTournamentWizard = lazy(() => import('./pages/LocalTournamentWizard'))
 const LocalTournamentDetail = lazy(() => import('./pages/LocalTournamentDetail'))
@@ -81,13 +79,13 @@ class ChunkErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-bg flex items-center justify-center p-6">
-          <div className="bg-surface border border-line rounded-2xl p-6 max-w-[320px] w-full text-center">
-            <div className="text-[16px] font-bold text-text mb-2">Couldn't load this page</div>
-            <div className="text-[12px] text-dim mb-5 leading-relaxed">
+          <div className="bg-surface rounded-[24px] p-6 max-w-[340px] w-full text-center">
+            <div className="text-[20px] font-bold text-text mb-2">Couldn't load this page</div>
+            <div className="text-[14px] text-dim mb-5 leading-relaxed">
               Check your connection and try again.
             </div>
             {import.meta.env.DEV && this.state.error && (
-              <pre className="text-left text-[10px] text-error bg-error/10 border border-error/20 rounded-xl p-3 mb-4 overflow-auto max-h-40 whitespace-pre-wrap break-all">
+              <pre className="text-left text-[12px] text-error bg-error/10 rounded-xl p-3 mb-4 overflow-auto max-h-40 whitespace-pre-wrap break-all">
                 {this.state.error.message}
                 {'\n\n'}
                 {this.state.error.stack || ''}
@@ -95,7 +93,7 @@ class ChunkErrorBoundary extends Component {
             )}
             <button
               onClick={() => window.location.reload()}
-              className="w-full py-3 bg-accent text-white font-bold rounded-xl border-0 text-[14px]"
+              className="w-full h-12 bg-accent text-white font-bold rounded-[14px] border-0 text-[15px] cursor-pointer"
             >
               Reload
             </button>
@@ -116,10 +114,8 @@ export default function AppRouter() {
           {/* ── Public (no auth required) ── */}
           <Route path="/login"         element={<Login />}         />
           <Route path="/signup"        element={<Signup />}        />
-          <Route path="/chart-test"    element={<ChartTest />}     />
-          <Route path="/debug-storage" element={<DebugStorage />}  />
 
-          {/* ── Semi-public: Home (branches to GuestHome when not logged in) ── */}
+          {/* ── Semi-public: Home (guest layout when not logged in) ── */}
           <Route element={<MainLayout />}>
             <Route path="/"        element={<Home />}                                     />
             <Route path="/explore" element={<Explore />}                                  />

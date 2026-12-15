@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { Trophy, ChevronRight } from 'lucide-react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
@@ -21,7 +22,8 @@ import { createNotification, createNotificationsForLeagueMembers } from '../serv
 import { buildKnockout, buildFinalOnly } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
 import TournamentStatsScreen from '../components/TournamentStatsScreen'
-import { PillTabs, ConfirmModal, BallSpinner } from '../components/ui-new'
+import { ConfirmModal, BallSpinner } from '../components/ui-new'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
 import TournamentHeader from '../components/tournament/TournamentHeader'
 import StandingsTab from '../components/tournament/StandingsTab'
@@ -370,23 +372,22 @@ export default function TournamentDetail() {
       {tournament.status === 'completed' && (
         <button
           onClick={() => setShowTournamentStats(true)}
-          className="mx-4 mb-3 w-[calc(100%-2rem)] min-h-[44px] rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-accent/20 transition-colors"
+          className="mx-4 mb-4 w-[calc(100%-2rem)] rounded-[18px] bg-surface border-0 flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-alt transition-colors text-left"
         >
-          <div className="flex items-center gap-2.5">
-            <span className="text-[20px]">🏆</span>
-            <div className="text-left">
-              <div className="text-[13px] font-bold text-accent leading-tight">Tournament Complete</div>
-              <div className="text-[11px] text-dim">See full stats &amp; awards</div>
-            </div>
-          </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent flex-shrink-0">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
+          <span className="w-10 h-10 rounded-full bg-accent/15 text-accent flex items-center justify-center shrink-0">
+            <Trophy size={20} />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[16px] font-semibold text-text leading-tight">Tournament complete</span>
+            <span className="block text-[13px] text-dim">See full stats and awards</span>
+          </span>
+          <ChevronRight size={18} className="text-dim shrink-0" />
         </button>
       )}
 
-      {/* ── Pill tabs ── */}
-      <PillTabs
+      {/* ── Tabs ── */}
+      <SegmentedTabs
+        className="mx-4 mb-4 shrink-0"
         items={[
           { id: 'standings', label: 'Standings' },
           { id: 'matches',   label: 'Matches'   },

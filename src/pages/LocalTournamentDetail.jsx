@@ -20,7 +20,8 @@ import {
 } from '../services/localTournamentService'
 import { buildKnockout, buildFinalOnly } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
-import { PillTabs, ConfirmModal, BallSpinner } from '../components/ui-new'
+import { ConfirmModal, BallSpinner } from '../components/ui-new'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import StandingsTab from '../components/tournament/StandingsTab'
 import MatchesTab from '../components/tournament/MatchesTab'
 import StatsTab from '../components/tournament/StatsTab'
@@ -193,7 +194,8 @@ export default function LocalTournamentDetail() {
           </button>
         </div>
 
-        <PillTabs
+        <SegmentedTabs
+          className="mx-4 mb-4"
           items={[
             { id: 'standings', label: 'Standings' },
             { id: 'matches',   label: 'Matches'   },

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, MoreHorizontal, Lock, FileText, Clapperboard, FolderPlus, Trash2 } from 'lucide-react'
 import StatusBadge from './StatusBadge'
 import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
 import { fetchTournamentDrive, fetchTournamentClips } from '../../services/driveService'
@@ -26,22 +26,23 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
     <div className="relative flex-shrink-0">
       <button
         onClick={() => setOpen(v => !v)}
-        className="w-9 h-9 flex items-center justify-center rounded-xl text-dim text-[20px] font-black leading-none cursor-pointer bg-transparent border-0"
+        aria-label="Tournament menu"
+        className="w-10 h-10 -mr-2 flex items-center justify-center rounded-xl text-text cursor-pointer bg-transparent border-0"
       >
-        ···
+        <MoreHorizontal size={22} />
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-50 bg-surface border border-line rounded-xl shadow-lg overflow-hidden min-w-[180px]">
+          <div className="absolute right-0 top-10 z-50 bg-surface border border-line rounded-xl shadow-lg overflow-hidden min-w-[220px]">
             <button
               onClick={() => { setOpen(false); onCloseTournament() }}
               disabled={fullyDone || closingTournament}
-              className={`w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 ${
+              className={`w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 ${
                 fullyDone ? 'text-dim opacity-50 cursor-not-allowed' : 'text-accent'
               }`}
             >
-              🔒 {closeLabel}
+              <Lock size={17} /> {closeLabel}
             </button>
             
             {isEloProcessed && tournament?.elo_log && (
@@ -56,9 +57,9 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
                   a.click()
                   URL.revokeObjectURL(url)
                 }}
-                className="w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 text-text"
+                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
               >
-                📄 Download Elo Audit
+                <FileText size={17} /> Download Elo Audit
               </button>
             )}
             {isCompleted && league && (
@@ -71,27 +72,27 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
                     console.error('Story export failed:', err)
                   }
                 }}
-                className="w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 text-text"
+                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
               >
-                🎬 Download Story Export
+                <Clapperboard size={17} /> Download Story Export
               </button>
             )}
             {drive?.enabled && onCreateDriveFolders && (
               <button
                 onClick={() => { setOpen(false); onCreateDriveFolders() }}
                 disabled={creatingFolders}
-                className="w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 text-text"
+                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
               >
-                📁 {creatingFolders ? 'Creating folders…' : 'Create Drive folders'}
+                <FolderPlus size={17} /> {creatingFolders ? 'Creating folders…' : 'Create Drive folders'}
               </button>
             )}
             <div className="h-px bg-line w-full" />
             <button
               onClick={() => { setOpen(false); onDelete() }}
               disabled={deleting}
-              className="w-full px-4 py-3 text-left text-[13px] font-semibold text-error hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2"
+              className="w-full px-4 py-3 text-left text-[15px] font-medium text-error hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3"
             >
-              🗑️ {deleting ? 'Deleting…' : 'Delete tournament'}
+              <Trash2 size={17} /> {deleting ? 'Deleting…' : 'Delete tournament'}
             </button>
           </div>
         </>
@@ -102,35 +103,41 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
 
 export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders }) {
   return (
-    <div className="screen__top flex items-center gap-2.5 px-4 pt-3 pb-2.5">
-      <button
-        onClick={onBack}
-        className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
-      >
-        <ChevronLeft size={20} strokeWidth={2} />
-      </button>
-      <div className="flex-1 min-w-0">
-        <div className="text-[18px] font-bold text-text leading-tight truncate">
-          {tournament.name}
-        </div>
-        <div className="text-[11px] text-dim">{league?.name}</div>
+    <div className="screen__top px-4 pt-1 pb-3">
+      {/* Nav row: back on the left, menu on the right */}
+      <div className="flex items-center justify-between h-11">
+        <button
+          onClick={onBack}
+          aria-label="Back"
+          className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
+        >
+          <ChevronLeft size={26} strokeWidth={2} />
+        </button>
+        {isAdmin && (
+          <TournamentMenu
+            tournament={tournament}
+            league={league}
+            onDelete={onDelete}
+            deleting={deleting}
+            onCloseTournament={onCloseTournament}
+            isEloProcessed={tournament.elo_processed}
+            isCompleted={tournament.status === 'completed'}
+            closingTournament={closingTournament}
+            drive={drive}
+            onCreateDriveFolders={onCreateDriveFolders}
+            creatingFolders={creatingFolders}
+          />
+        )}
       </div>
-      <StatusBadge tournament={tournament} />
-      {isAdmin && (
-        <TournamentMenu 
-          tournament={tournament}
-          league={league}
-          onDelete={onDelete} 
-          deleting={deleting} 
-          onCloseTournament={onCloseTournament}
-          isEloProcessed={tournament.elo_processed}
-          isCompleted={tournament.status === 'completed'}
-          closingTournament={closingTournament}
-          drive={drive}
-          onCreateDriveFolders={onCreateDriveFolders}
-          creatingFolders={creatingFolders}
-        />
-      )}
+
+      {/* Large title */}
+      {league?.name && <div className="text-[14px] font-medium text-dim truncate">{league.name}</div>}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0">
+          {tournament.name}
+        </h1>
+        <StatusBadge tournament={tournament} />
+      </div>
     </div>
   )
 }

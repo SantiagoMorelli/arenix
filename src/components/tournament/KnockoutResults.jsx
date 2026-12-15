@@ -1,5 +1,6 @@
 import { roundLabel } from '../../lib/tournament'
 import MatchCard from './MatchCard'
+import SectionTitle from './SectionTitle'
 
 export default function KnockoutResults({ tournament, onMatchClick, players = [] }) {
   const rounds = (tournament.knockout?.rounds || [])
@@ -8,14 +9,12 @@ export default function KnockoutResults({ tournament, onMatchClick, players = []
   if (!rounds.length) return null
 
   return (
-    <div className="mt-5">
-      <div className="text-[12px] font-bold text-accent tracking-wide uppercase mb-2.5">
-        Knockout Stage
-      </div>
+    <div className="mt-6">
+      <SectionTitle>Knockout</SectionTitle>
 
       {rounds.map(round => (
-        <div key={round.id} className="mb-3">
-          <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-1.5">
+        <div key={round.id} className="mb-4">
+          <div className="text-[13px] font-semibold text-dim mb-1.5">
             {roundLabel(round.id)}
           </div>
 

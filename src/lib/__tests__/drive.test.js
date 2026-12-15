@@ -153,6 +153,11 @@ describe('clipFileName', () => {
       .toBe('Sand Kings vs Net Ninjas - abcdef - IMG_4382.MOV')
     expect(clipFileName({ clipId: 'abcdef123456', originalName: '' })).toBe('TBD vs TBD - abcdef - clip')
   })
+
+  it('marks post-match interviews in the name', () => {
+    expect(clipFileName({ team1: 'A', team2: 'B', clipId: 'abcdef123456', originalName: 'IMG_1.MOV', kind: 'interview' }))
+      .toBe('Entrevista - A vs B - abcdef - IMG_1.MOV')
+  })
 })
 
 describe('attachDriveToExport', () => {
@@ -173,9 +178,23 @@ describe('attachDriveToExport', () => {
     expect(out.notes.a).toBe(1)
   })
 
+  it('splits post-match interviews from clips; rows without kind are clips', () => {
+    const out = attachDriveToExport(base, { status: 'ready', root_folder_id: 'r', entrevistas_folder_id: 'e' }, [
+      { id: 'k1', match_id: 'm1', status: 'ready', drive_file_id: 'F1', file_name: 'a', recorded_at: '2026-12-14T01:00:00Z' },
+      { id: 'k2', match_id: 'm1', status: 'ready', kind: 'clip', drive_file_id: 'F2', file_name: 'b', recorded_at: '2026-12-14T02:00:00Z' },
+      { id: 'k3', match_id: 'm1', status: 'ready', kind: 'interview', drive_file_id: 'I1', file_name: 'Entrevista - x', recorded_at: '2026-12-14T03:00:00Z' },
+      { id: 'k4', match_id: 'm2', status: 'failed', kind: 'interview', drive_file_id: 'I2', file_name: 'y' },
+    ])
+    expect(out.matches[0].clips.map(c => c.driveFileId)).toEqual(['F1', 'F2'])
+    expect(out.matches[0].interviews.map(c => c.driveFileId)).toEqual(['I1'])
+    expect(out.matches[1].interviews).toEqual([])
+    expect(out.tournament.drive.entrevistasFolderId).toBe('e')
+  })
+
   it('works with no Drive data', () => {
     const out = attachDriveToExport(base, null, null)
     expect(out.tournament.drive).toBeNull()
     expect(out.matches.every(m => Array.isArray(m.clips) && m.clips.length === 0)).toBe(true)
+    expect(out.matches.every(m => Array.isArray(m.interviews) && m.interviews.length === 0)).toBe(true)
   })
 })

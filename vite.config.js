@@ -35,6 +35,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Let the server handle full-page visits to /api (OAuth callbacks) and
+        // static pages; otherwise the SPA fallback swallows them.
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,

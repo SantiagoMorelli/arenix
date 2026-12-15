@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { SAVE_KEY } from '../hooks/useLiveGame'
 import { reopenMatch, quickEditMatchScores } from '../services/tournamentService'
 import useFocusTrap from '../hooks/useFocusTrap'
+import { X } from 'lucide-react'
 import { BallSpinner } from './ui-new'
 
 function teamName(teams, id) {
@@ -137,7 +138,7 @@ export default function EditMatchModal({
         : null
       await quickEdit(match.id, newSets, newScore1, newScore2, matchWinner, tournament)
       onSave()
-    } catch (err) {
+    } catch {
       setError('Failed to save. Please try again.')
     } finally {
       setSaving(false)
@@ -150,13 +151,13 @@ export default function EditMatchModal({
     try {
       await reopen(match.id, tournament)
       const gameState = reconstructGameState(match, tournament)
-      try { localStorage.setItem(saveKey, JSON.stringify(gameState)) } catch {}
+      try { localStorage.setItem(saveKey, JSON.stringify(gameState)) } catch { /* storage full or blocked: the live screen rebuilds from the server */ }
       navigate(
         buildMatchPath
           ? buildMatchPath(match.id)
           : `/league/${leagueId}/tournament/${tournamentId}/match/${match.id}`
       )
-    } catch (err) {
+    } catch {
       setError('Failed to reopen match. Please try again.')
       setReopening(false)
     }
@@ -169,21 +170,20 @@ export default function EditMatchModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-match-title"
-        className="bg-surface rounded-[20px] w-full max-w-[380px] border border-line shadow-2xl overflow-hidden"
+        className="bg-surface rounded-[20px] w-full max-w-[380px] shadow-2xl overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-alt">
           <div>
-            <div id="edit-match-title" className="text-[14px] font-bold text-text">Edit Match Result</div>
+            <div id="edit-match-title" className="text-[18px] font-bold text-text">Edit Match Result</div>
             <div className="text-[13px] text-dim mt-0.5">{t1Name} vs {t2Name}</div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center bg-bg border border-line rounded-lg text-dim hover:text-text transition-colors cursor-pointer"
+            aria-label="Close"
+            className="w-9 h-9 flex items-center justify-center bg-bg rounded-full text-dim hover:text-text transition-colors cursor-pointer border-0"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <X size={18} />
           </button>
         </div>
 
@@ -278,7 +278,7 @@ export default function EditMatchModal({
               ref={saveBtnRef}
               onClick={handleSave}
               disabled={!canSave}
-              className="w-full min-h-[44px] rounded-xl bg-accent text-white font-bold text-[14px] border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-accent text-white font-bold text-[14px] border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {saving ? (
                 <>
@@ -291,7 +291,7 @@ export default function EditMatchModal({
             <button
               onClick={handleReopen}
               disabled={reopening}
-              className="w-full min-h-[44px] rounded-xl bg-alt border border-line text-text font-semibold text-[15px] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-alt text-text font-semibold text-[15px] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {reopening ? (
                 <>

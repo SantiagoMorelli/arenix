@@ -53,7 +53,7 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Miami Beach League"
               autoFocus
-              className="w-full bg-bg border border-line rounded-xl px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
+              className="w-full bg-bg border border-transparent rounded-xl px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -65,7 +65,7 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
               value={location}
               onChange={e => setLocation(e.target.value)}
               placeholder="City, Country"
-              className="w-full bg-bg border border-line rounded-xl px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
+              className="w-full bg-bg border border-transparent rounded-xl px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -90,7 +90,7 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
           </div>
 
           {error && (
-            <div className="text-[12px] text-error bg-error/10 border border-error/20 rounded-xl px-3 py-2.5">
+            <div className="text-[12px] text-error bg-error/10 rounded-xl px-3 py-2.5">
               {error}
             </div>
           )}

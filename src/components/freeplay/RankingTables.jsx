@@ -1,6 +1,6 @@
 export function TeamsRankingTable({ rows }) {
   return (
-    <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+    <div className="bg-surface rounded-[18px] overflow-hidden">
       <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
         <div className="flex items-center gap-2">
           <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
@@ -52,10 +52,10 @@ export function TeamsRankingTable({ rows }) {
 
 export function PlayersRankingTable({ rows }) {
   return (
-    <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+    <div className="bg-surface rounded-[18px] overflow-hidden">
       <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
         <span className="w-[30px] text-[12px] font-bold text-dim text-center">#</span>
-        <span className="flex-1  text-[12px] font-bold text-dim">PLAYER</span>
+        <span className="flex-1 text-[12px] font-bold text-dim">PLAYER</span>
         <span className="w-10 text-center text-[12px] font-bold text-dim">W</span>
         <span className="w-10 text-center text-[12px] font-bold text-dim">L</span>
         <span className="w-12 text-center text-[12px] font-bold text-dim">PTS</span>

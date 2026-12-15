@@ -39,7 +39,7 @@ const ROLE_COLORS = {
   admin:  'text-free   bg-free/15',
   player: 'text-accent bg-accent/15',
   scorer: 'text-success bg-success/15',
-  viewer: 'text-dim    bg-alt',
+  viewer: 'text-dim bg-alt',
 }
 
 // ─── SettingsTab ──────────────────────────────────────────────────────────────
@@ -220,7 +220,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
                 <button
                   type="button"
                   onClick={() => setEditingGeneral(true)}
-                  className="flex-shrink-0 text-[14px] font-bold text-accent bg-accent/10 border border-accent/30 px-3 py-1.5 rounded-lg cursor-pointer"
+                  className="flex-shrink-0 text-[14px] font-bold text-accent bg-accent/10 px-3 py-1.5 rounded-lg cursor-pointer"
                 >
                   Edit
                 </button>
@@ -334,7 +334,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
               <>
                 <div className="text-[13px] font-semibold text-text mb-1">Join link</div>
                 <div className="text-[12px] text-dim mb-2">Recipients log in and join as a player.</div>
-                <div className="flex items-center gap-2 bg-bg border border-line rounded-lg px-3 py-2 mb-3">
+                <div className="flex items-center gap-2 bg-bg rounded-lg px-3 py-2 mb-3">
                   <span className="flex-1 text-[13px] text-text truncate">{inviteLink}</span>
                   <button
                     onClick={handleCopy}
@@ -362,7 +362,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
               Anyone with this link can browse rankings, matches, and results —
               {league?.visibility === 'public' ? ' no account needed.' : ' they must log in first (private league).'}
             </div>
-            <div className="flex items-center gap-2 bg-bg border border-line rounded-lg px-3 py-2">
+            <div className="flex items-center gap-2 bg-bg rounded-lg px-3 py-2">
               <span className="flex-1 text-[13px] text-text truncate">{viewLink}</span>
               <button
                 onClick={handleCopyView}
@@ -385,7 +385,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
               Share this so anyone can browse rankings, matches, and results —
               {league?.visibility === 'public' ? ' no account needed.' : ' they must log in first (private league).'}
             </div>
-            <div className="flex items-center gap-2 bg-bg border border-line rounded-lg px-3 py-2">
+            <div className="flex items-center gap-2 bg-bg rounded-lg px-3 py-2">
               <span className="flex-1 text-[13px] text-text truncate">{viewLink}</span>
               <button
                 onClick={handleCopyView}
@@ -467,7 +467,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="w-full py-3 rounded-xl bg-error/10 border border-error/30 text-error font-bold text-[15px] disabled:opacity-50"
+              className="w-full py-3 rounded-xl bg-error/10 text-error font-bold text-[15px] disabled:opacity-50"
             >
               {deleting ? 'Deleting…' : 'Delete League'}
             </button>
@@ -481,7 +481,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
             <button
               onClick={handleLeave}
               disabled={leaving}
-              className="w-full py-3 rounded-xl bg-error/10 border border-error/30 text-error font-bold text-[15px] disabled:opacity-50"
+              className="w-full py-3 rounded-xl bg-error/10 text-error font-bold text-[15px] disabled:opacity-50"
             >
               {leaving ? 'Leaving…' : 'Leave League'}
             </button>

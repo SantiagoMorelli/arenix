@@ -91,7 +91,7 @@ export default function TieBreakerControls({ teams = [], value, onChange, accent
                       value={currentVal}
                       onChange={(e) => handleMapChange(team.id, e.target.value, mapName)}
                       placeholder="-"
-                      className="w-16 bg-bg border border-line rounded-lg px-2 py-1.5 text-[15px] text-center text-text focus:outline-none focus:border-accent"
+                      className="w-16 bg-bg border border-transparent rounded-lg px-2 py-1.5 text-[15px] text-center text-text focus:outline-none focus:border-accent"
                     />
                   </div>
                 )

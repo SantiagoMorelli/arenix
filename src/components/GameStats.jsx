@@ -270,7 +270,7 @@ const GameStats = ({
                     <div className="text-[12px] text-dim mb-0.5">Set {i + 1}</div>
                     <div className="flex gap-[3px] items-center justify-center">
                       <span className={`text-[13px] font-bold ${s.winner === 1 ? "text-accent" : "text-accent/60"}`}>{s.s1}</span>
-                      <span className="text-[11px] text-dim">-</span>
+                      <span className="text-[12px] text-dim">-</span>
                       <span className={`text-[13px] font-bold ${s.winner === 2 ? "text-free" : "text-free/60"}`}>{s.s2}</span>
                     </div>
                   </div>

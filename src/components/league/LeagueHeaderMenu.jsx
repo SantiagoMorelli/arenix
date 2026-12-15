@@ -85,7 +85,7 @@ export default function LeagueHeaderMenu({ league }) {
         <button
           onClick={() => setConfirm(true)}
           disabled={leaving}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-error/10 border border-error/30 text-error font-bold text-[15px] cursor-pointer disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-error/10 text-error font-bold text-[15px] cursor-pointer disabled:opacity-50"
         >
           <LogOut size={15} /> {leaving ? 'Leaving…' : 'Leave League'}
         </button>

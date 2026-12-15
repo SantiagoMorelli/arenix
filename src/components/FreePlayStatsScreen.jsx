@@ -165,7 +165,7 @@ function Podium({ rows, session }) {
   return (
     <div className="px-4">
       {/* Champion highlight */}
-      <div className="bg-gradient-to-br from-free/15 to-surface border border-free/40 rounded-[14px] p-5 mb-4 text-center">
+      <div className="bg-gradient-to-br from-free/15 to-surface rounded-[14px] p-5 mb-4 text-center">
         <div className="flex justify-center mb-1.5">
           <Trophy size={36} className="text-free" />
         </div>
@@ -217,7 +217,7 @@ function AwardCard(props) {
       <div className={`text-[12px] font-bold tracking-[0.5px] ${accentText}`}>
         {title}
       </div>
-      {tagline && <div className="text-[11px] text-dim leading-snug">{tagline}</div>}
+      {tagline && <div className="text-[12px] text-dim leading-snug">{tagline}</div>}
       <div className="text-[14px] font-bold text-text leading-tight">{playerName}</div>
       <div className={`text-[12px] font-semibold ${funny ? 'text-error/70' : 'text-dim'}`}>
         {value} {valueLabel}
@@ -294,7 +294,7 @@ function StandingsSection({ rows }) {
 
   return (
     <div className="px-4">
-      <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+      <div className="bg-surface rounded-[18px] overflow-hidden">
         <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
           <div className="flex items-center gap-2">
             <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
@@ -434,7 +434,7 @@ function PlayerPodium({ ranking }) {
   return (
     <div className="px-4">
       {/* Champion highlight */}
-      <div className="bg-gradient-to-br from-free/15 to-surface border border-free/40 rounded-[14px] p-5 mb-4 text-center">
+      <div className="bg-gradient-to-br from-free/15 to-surface rounded-[14px] p-5 mb-4 text-center">
         <div className="flex justify-center mb-1.5">
           <Trophy size={36} className="text-free" />
         </div>
@@ -487,7 +487,7 @@ function PlayerRankingsSection({ ranking }) {
 
   return (
     <div className="px-4">
-      <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+      <div className="bg-surface rounded-[18px] overflow-hidden">
         {/* Header */}
         <div className="flex items-center border-b border-line bg-alt">
           {/* Fixed left */}
@@ -614,7 +614,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
           <button
             onClick={handleExport}
             aria-label="Copy session stats for AI coach"
-            className="flex items-center gap-1 text-[11px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
+            className="flex items-center gap-1 text-[12px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
           >
             <Clipboard size={10} />
             Copy AI

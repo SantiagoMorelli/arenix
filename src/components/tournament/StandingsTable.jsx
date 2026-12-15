@@ -79,19 +79,19 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
                     <button
                       onClick={() => handleSave(row.id)}
                       disabled={saving || !editName.trim()}
-                      className="text-[10px] font-bold text-white bg-accent px-2 py-1 rounded border-0 cursor-pointer disabled:opacity-50"
+                      className="text-[12px] font-bold text-white bg-accent px-2 py-1 rounded border-0 cursor-pointer disabled:opacity-50"
                     >
                       {saving ? '…' : <Check size={14} strokeWidth={3} />}
                     </button>
                     <button
                       onClick={() => { setEditingTeamId(null); setSaveError(null) }}
-                      className="text-[10px] font-semibold text-dim bg-transparent border-0 cursor-pointer px-1"
+                      className="text-[12px] font-semibold text-dim bg-transparent border-0 cursor-pointer px-1"
                     >
                       ✕
                     </button>
                   </div>
                   {saveError && (
-                    <div className="text-[10px] text-error font-medium px-0.5">{saveError}</div>
+                    <div className="text-[12px] text-error font-medium px-0.5">{saveError}</div>
                   )}
                 </div>
               ) : (

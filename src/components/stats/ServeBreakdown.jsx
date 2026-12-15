@@ -36,7 +36,7 @@ export default function ServeBreakdown({ pointLog, allIds, t1Ids, getPlayer, hel
         <span className="text-success font-semibold">Green 60%+</span>,{" "}
         <span className="text-error font-semibold">red below 40%</span>.
       </div>
-      <div className="rounded-[14px] overflow-hidden bg-bg/60">
+      <div className="rounded-[18px] overflow-hidden bg-bg/60">
         {allIds.map(pid => {
           const isTeam1 = t1Ids.includes(pid);
           const sv = calcServeStats(pointLog, pid);

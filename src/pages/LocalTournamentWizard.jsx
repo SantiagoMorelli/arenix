@@ -426,7 +426,7 @@ export default function LocalTournamentWizard() {
                           <button
                             key={pid}
                             onClick={() => removePlayerFromTeam(t.id, pid)}
-                            className="px-2 py-1 rounded-lg bg-alt border border-line text-[13px] font-semibold text-text cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-alt text-[13px] font-semibold text-text cursor-pointer"
                           >
                             {shortName(playerName(pid))} ×
                           </button>
@@ -448,7 +448,7 @@ export default function LocalTournamentWizard() {
                             <button
                               key={p.id}
                               onClick={() => assignPlayer(t.id, p.id)}
-                              className="px-2 py-1 rounded-lg bg-accent/10 border border-accent/30 text-[13px] font-semibold text-accent cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-accent/10 text-[13px] font-semibold text-accent cursor-pointer"
                             >
                               {shortName(p.name)}
                             </button>
@@ -533,7 +533,7 @@ export default function LocalTournamentWizard() {
                                 className={`px-2 py-1 rounded-lg text-[13px] font-semibold cursor-pointer ${
                                   selectedTeamId === tid2
                                     ? 'bg-accent text-white'
-                                    : 'bg-alt border border-line text-text'
+                                    : 'bg-alt text-text'
                                 }`}
                               >
                                 {t.name}

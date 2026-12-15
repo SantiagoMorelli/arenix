@@ -49,7 +49,7 @@ function Sheet({ open, onClose, children }) {
 function Toast({ message }) {
   if (!message) return null
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-alt border border-line text-text text-[14px] font-semibold px-4 py-2.5 rounded-xl pointer-events-none whitespace-nowrap">
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-alt text-text text-[14px] font-semibold px-4 py-2.5 rounded-xl pointer-events-none whitespace-nowrap">
       {message}
     </div>
   )
@@ -99,6 +99,7 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
 
   useEffect(() => {
     if (player) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- load the draft when the sheet opens for a player
       setDraft({
         name:     player.fullName || player.name || '',
         nickname: player.nickname || '',
@@ -157,9 +158,10 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
         </div>
         <button
           onClick={onClose}
-          className="w-8 h-8 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
+          aria-label="Close"
+          className="w-9 h-9 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
         >
-          <XIcon size={14} />
+          <XIcon size={18} />
         </button>
       </div>
 
@@ -167,7 +169,7 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
       {!editing ? (
         <div className="bg-bg rounded-[18px] overflow-hidden mb-3.5">
           {detailRows.map(({ label, value, last }) => (
-            <div key={label} className={`flex items-center min-h-[44px] px-3.5 py-3 ${!last ? 'border-b border-line' : ''}`}>
+            <div key={label} className={`flex items-center min-h-[48px] px-3.5 py-3 ${!last ? 'border-b border-line' : ''}`}>
               <span className="w-24 text-[13px] font-bold text-dim tracking-[0.6px] flex-shrink-0">{label}</span>
               <span className="flex-1 text-[15px] text-text text-right">{value}</span>
             </div>
@@ -177,7 +179,7 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
         /* Edit form */
         <div className="bg-bg rounded-[18px] p-3 mb-3.5 flex flex-col gap-3">
           {isLinked && (
-            <div className="text-[13px] text-dim bg-surface border border-line rounded-lg p-2.5 leading-relaxed">
+            <div className="text-[13px] text-dim bg-surface rounded-lg p-2.5 leading-relaxed">
               This player is linked to a user account. Personal details are managed by the user. You can only change their league level.
             </div>
           )}
@@ -238,21 +240,21 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
           <div className="flex gap-2 mb-2">
             <button
               onClick={() => setEditing(true)}
-              className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0"
+              className="flex-1 flex items-center justify-center gap-1.5 min-h-[48px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0"
             >
               <EditIcon /> Edit details
             </button>
             {isLinked ? (
               <button
                 onClick={onUnlink}
-                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[15px] font-semibold cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 min-h-[48px] rounded-xl bg-alt text-text text-[15px] font-semibold cursor-pointer"
               >
                 <XIcon size={14} /> Unlink
               </button>
             ) : (
               <button
                 onClick={onLink}
-                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[15px] font-semibold cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 min-h-[48px] rounded-xl bg-alt text-text text-[15px] font-semibold cursor-pointer"
               >
                 <LinkIcon size={14} /> Link
               </button>
@@ -260,13 +262,13 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
           </div>
           <button
             onClick={() => { onClose(); navigate(`/league/${player.leagueId}/player/${player.id}`) }}
-            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-alt border border-line text-text text-[15px] font-semibold cursor-pointer mb-2"
+            className="w-full flex items-center justify-center gap-1.5 min-h-[48px] rounded-xl bg-alt text-text text-[15px] font-semibold cursor-pointer mb-2"
           >
             <UserIcon size={14} /> View Profile
           </button>
           <button
             onClick={onRemove}
-            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border border-error/40 text-error text-[15px] font-bold cursor-pointer bg-transparent"
+            className="w-full flex items-center justify-center gap-1.5 min-h-[48px] rounded-xl bg-error/10 text-error text-[15px] font-bold cursor-pointer border-0"
           >
             <XIcon size={14} /> Remove from league
           </button>
@@ -275,14 +277,14 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
         <div className="flex gap-2">
           <button
             onClick={() => setEditing(false)}
-            className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-semibold cursor-pointer"
+            className="flex-1 min-h-[48px] rounded-xl bg-alt text-accent text-[15px] font-semibold cursor-pointer"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
             disabled={!draft.name.trim()}
-            className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-1.5 min-h-[48px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
           >
             <CheckIcon size={14} /> Save
           </button>
@@ -316,13 +318,13 @@ function ConfirmSheet({ confirm, onCancel, onConfirm }) {
       <div className="flex gap-2">
         <button
           onClick={onCancel}
-          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-bold cursor-pointer"
+          className="flex-1 min-h-[48px] rounded-xl bg-alt text-accent text-[15px] font-bold cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={onConfirm}
-          className="flex-1 min-h-[44px] rounded-xl bg-error text-white text-[15px] font-bold cursor-pointer border-0"
+          className="flex-1 min-h-[48px] rounded-xl bg-error text-white text-[15px] font-bold cursor-pointer border-0"
         >
           {isRemove ? 'Remove' : 'Unlink'}
         </button>
@@ -335,6 +337,7 @@ function ConfirmSheet({ confirm, onCancel, onConfirm }) {
 function LinkSheet({ player, members, onCancel, onConfirm }) {
   const [selectedUserId, setSelectedUserId] = useState('')
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the pick when a different player opens
   useEffect(() => { setSelectedUserId('') }, [player?.id])
 
   if (!player) return null
@@ -360,7 +363,7 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
             <div
               key={m.userId}
               onClick={() => setSelectedUserId(m.userId)}
-              className={`flex items-center gap-3 px-3.5 py-3 min-h-[44px] cursor-pointer transition-colors ${selectedUserId === m.userId ? 'bg-free/10' : 'active:bg-alt/50'} ${i < arr.length - 1 ? 'border-b border-line' : ''}`}
+              className={`flex items-center gap-3 px-3.5 py-3 min-h-[48px] cursor-pointer transition-colors ${selectedUserId === m.userId ? 'bg-free/10' : 'active:bg-alt/50'} ${i < arr.length - 1 ? 'border-b border-line' : ''}`}
             >
               <div className="w-8 h-8 rounded-lg bg-alt flex items-center justify-center text-[14px] font-bold text-text flex-shrink-0">
                 {playerInitials(m.fullName)}
@@ -380,14 +383,14 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
       <div className="flex gap-2">
         <button
           onClick={onCancel}
-          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-bold cursor-pointer"
+          className="flex-1 min-h-[48px] rounded-xl bg-alt text-accent text-[15px] font-bold cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={() => selectedUserId && onConfirm(selectedUserId)}
           disabled={!selectedUserId}
-          className="flex-1 min-h-[44px] rounded-xl bg-free text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 min-h-[48px] rounded-xl bg-free text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
           Link
         </button>
@@ -452,7 +455,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
     <div className="pt-2">
       {/* Search bar + Add button */}
       <div className="flex gap-2 mb-2.5">
-        <div className="flex-1 flex items-center gap-2 bg-surface border border-line rounded-[10px] px-3 py-2.5">
+        <div className="flex-1 flex items-center gap-2 bg-surface rounded-[10px] px-3 py-2.5">
           <SearchIcon />
           <input
             value={search}
@@ -464,7 +467,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
         {isAdmin && (
           <button
             onClick={() => setShowAdd(true)}
-            className="w-[42px] h-[42px] rounded-[10px] bg-surface border border-line flex items-center justify-center text-dim cursor-pointer flex-shrink-0"
+            className="w-[42px] h-[42px] rounded-[10px] bg-surface flex items-center justify-center text-dim cursor-pointer flex-shrink-0"
           >
             <PlusIcon />
           </button>
@@ -487,7 +490,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
       )}
 
       {/* Player list */}
-      <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+      <div className="bg-surface rounded-[18px] overflow-hidden">
         {sorted.length === 0 ? (
           <div className="text-center text-[15px] text-dim py-6">
             {search.trim() ? 'No players found' : 'No players yet'}

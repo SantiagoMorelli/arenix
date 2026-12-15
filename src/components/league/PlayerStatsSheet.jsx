@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight, Flame } from 'lucide-react'
 import { AppSheet } from '../ui-new'
-import { playerAvatarStyle, playerInitials } from '../../lib/utils'
+import PlayerAvatar from '../PlayerAvatar'
 import { computePlayerCard } from '../../lib/playerCard'
 import EloSparkline from './EloSparkline'
 import PlayerCard from './PlayerCard'
@@ -33,12 +33,7 @@ export default function PlayerStatsSheet({ open, onClose, player, league, insigh
       onClose={onClose}
       title={label}
       icon={
-        <div
-          className="w-9 h-9 rounded-[10px] flex items-center justify-center text-[14px] font-semibold text-white"
-          style={playerAvatarStyle(player.id || player.name)}
-        >
-          {playerInitials(label)}
-        </div>
+        <PlayerAvatar player={player} label={label} className="w-9 h-9 rounded-[10px] text-[14px]" />
       }
     >
       {/* ── Player card ── */}

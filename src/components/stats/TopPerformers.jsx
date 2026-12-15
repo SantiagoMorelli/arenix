@@ -61,7 +61,7 @@ export default function TopPerformers({
             ariaLabel={`Show stats for ${firstName(pid)}`}
             chevronColor={isTeam1 ? "text-accent/60" : "text-free/60"}
             className="border-b border-line/50 last:border-b-0"
-            header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, maxPts, errorsByType(pid))}
+            header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, maxPts, errorsByType(pid), getPlayer(pid)?.avatarUrl)}
           >
             <div className="bg-bg/60 rounded-[14px] px-3 py-2.5 mb-2">
               <PlayerMoments
@@ -93,7 +93,7 @@ export default function TopPerformers({
 
 // ── Row ────────────────────────────────────────────────────────────────────
 
-function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}) {
+function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}, photoUrl = null) {
   const pts = stat.playerPts[pid] || 0;
   const bt  = stat.playerByType[pid] || {};
   const err = stat.playerErrors[pid] || 0;
@@ -122,9 +122,13 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}) {
   return (
     <div className="flex items-center gap-2.5 py-2.5">
       {/* Avatar */}
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[14px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
-        {initials}
-      </div>
+      {photoUrl?.startsWith("http") ? (
+        <img src={photoUrl} alt="" loading="lazy" className={`w-8 h-8 rounded-full object-cover flex-shrink-0 ring-1 ${ringCls}`} />
+      ) : (
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[14px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
+          {initials}
+        </div>
+      )}
 
       {/* Name + bar + secondary stats */}
       <div className="flex-1 min-w-0">

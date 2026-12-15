@@ -1,5 +1,5 @@
 import { Trophy } from 'lucide-react'
-import { playerAvatarStyle, playerInitials } from '../../lib/utils'
+import PlayerAvatar from '../PlayerAvatar'
 
 // Static class maps so Tailwind can see every class name
 const TIER_CARD = {
@@ -45,12 +45,7 @@ export default function PlayerCard({ player, card }) {
         </div>
         <div className="w-px self-stretch bg-line" />
         <div className="flex items-center gap-2.5 min-w-0 pr-10">
-          <div
-            className="w-12 h-12 rounded-[12px] flex items-center justify-center text-[17px] font-semibold text-white flex-shrink-0"
-            style={playerAvatarStyle(player.id || player.name)}
-          >
-            {playerInitials(label)}
-          </div>
+          <PlayerAvatar player={player} label={label} className="w-12 h-12 rounded-[12px] text-[17px]" />
           <div className="min-w-0">
             <div className="text-[15px] font-bold text-text truncate">{label}</div>
             {card.style && (

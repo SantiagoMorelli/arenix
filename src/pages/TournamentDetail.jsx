@@ -22,7 +22,7 @@ import { createNotification, createNotificationsForLeagueMembers } from '../serv
 import { buildKnockout, buildFinalOnly } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
 import TournamentStatsScreen from '../components/TournamentStatsScreen'
-import { ConfirmModal, BallSpinner } from '../components/ui-new'
+import { ConfirmModal } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
 import TournamentHeader from '../components/tournament/TournamentHeader'
@@ -34,6 +34,7 @@ import StartMatchModal from '../components/tournament/StartMatchModal'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
+import ScreenSkeleton from '../components/ScreenSkeleton'
 
 export default function TournamentDetail() {
   const navigate    = useNavigate()
@@ -122,11 +123,7 @@ export default function TournamentDetail() {
   }, [location.state?.showStats, tournament])
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg text-text">
-        <BallSpinner size={32} />
-      </div>
-    )
+    return <ScreenSkeleton variant="tournament" />
   }
 
   if (!tournament) {

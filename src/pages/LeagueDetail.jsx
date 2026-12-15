@@ -4,7 +4,7 @@ import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
 import { addPlayer, updatePlayer, deletePlayer } from '../services/playerService'
-import { BottomNav, BallSpinner } from '../components/ui-new'
+import { BottomNav } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import LeagueHeader from '../components/league/LeagueHeader'
 import LiveTournamentCard from '../components/league/LiveTournamentCard'
@@ -17,6 +17,7 @@ import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
 import { Home, Users, Settings } from 'lucide-react'
+import ScreenSkeleton from '../components/ScreenSkeleton'
 
 // Bottom nav is admin-only: the league itself (with its Ranking /
 // Tournaments / Stats tabs), Players and Settings. Players and guests only
@@ -130,11 +131,7 @@ export default function LeagueDetail() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg text-text">
-        <BallSpinner size={32} />
-      </div>
-    )
+    return <ScreenSkeleton variant="league" />
   }
 
   if (error || !league) {

@@ -128,11 +128,26 @@ body {
   transform-box: view-box;
 }
 
+/* Loading skeleton (ScreenSkeleton) — soft shimmer over the alt surface */
+@keyframes skeleton-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg,
+    var(--c-alt) 0%,
+    color-mix(in srgb, var(--c-alt) 55%, var(--c-surface)) 50%,
+    var(--c-alt) 100%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
 /* Honor user's reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   .animate-unlock-pop,
   .confetti-dot,
-  .animate-ball-spin {
+  .animate-ball-spin,
+  .skeleton {
     animation: none !important;
   }
 }

@@ -34,11 +34,11 @@ export default function DriveSettingsCard({ league }) {
   return (
     <>
       <SectionLabel color="accent">Google Drive</SectionLabel>
-      <div className="bg-surface border border-line rounded-xl p-4 mb-4 flex items-start gap-3">
+      <div className="bg-surface rounded-[18px] p-4 mb-4 flex items-start gap-3">
         <FolderOpen size={20} className="text-accent flex-shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] font-semibold text-text">Automatic tournament folders</div>
-          <div className="text-[11px] text-dim mt-0.5 leading-snug">
+          <div className="text-[15px] font-semibold text-text">Automatic tournament folders</div>
+          <div className="text-[13px] text-dim mt-0.5 leading-snug">
             {connected
               ? `New tournaments get a folder in Drive (${league.name}/<tournament> with clips, entrevistas, drone) and scorers can upload match clips.`
               : 'Connect Google Drive in Settings first.'}

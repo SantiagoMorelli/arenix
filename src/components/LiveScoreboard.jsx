@@ -1,5 +1,9 @@
 import { useState, lazy, Suspense } from 'react'
-import { Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User } from 'lucide-react'
+import {
+  Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User,
+  Undo2, MoreHorizontal, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
+} from 'lucide-react'
+import { Sheet } from './mixto/MixtoParts'
 import MatchFinishedScreen from './MatchFinishedScreen'
 import { ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 const QRExportModal = lazy(() => import('./QRExportModal'))
@@ -94,6 +98,7 @@ export default function LiveScoreboard({
   const [batteryBannerDismissed, setBatteryBannerDismissed] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [showQRExport, setShowQRExport] = useState(false)
+  const [showLog, setShowLog] = useState(false)
   const isBatteryLow = enableBattery && battery.supported && !battery.charging && battery.level < 0.20
 
   const teamName = (id) => teams.find(t => t.id === id)?.name || '?'
@@ -302,79 +307,85 @@ export default function LiveScoreboard({
   // ── In-game scoreboard ───────────────────────────────────────────────────
   const currentSrv = live.currentServer
 
-  // Team 1 = always orange (accent), Team 2 = always blue (free), regardless of side.
-  // The scoring team's color stays lit until the other team scores.
-  const leftIsTeam1 = live.side.t1 === 'left'
-  const leftScoreColor  = leftIsTeam1
-    ? (live.lastScoringTeam === 1 ? 'text-accent' : 'text-dim')
-    : (live.lastScoringTeam === 2 ? 'text-free'   : 'text-dim')
-  const rightScoreColor = leftIsTeam1
-    ? (live.lastScoringTeam === 2 ? 'text-free'   : 'text-dim')
-    : (live.lastScoringTeam === 1 ? 'text-accent' : 'text-dim')
+  // Each panel stands for whichever team is on that side right now.
+  // Team 1 = always orange (accent), Team 2 = always teal (free).
+  const leftTeamNum  = live.side.t1 === 'left' ? 1 : 2
+  const rightTeamNum = live.side.t2 === 'right' ? 2 : 1
 
-  const renderServerInfo = (teamNum) => {
+  const lastEntry = live.log?.length ? live.log[live.log.length - 1] : null
+  const pointCount = (live.log || []).filter(e => e.team).length
+
+  const renderPanel = (teamNum, onTap) => {
+    const c = teamNum === 1 ? T1 : T2
+    const teamId = teamNum === 1 ? live.team1Id : live.team2Id
+    const name = teamNum === 1 ? t1Name : t2Name
+    const score = teamNum === 1 ? live.score1 : live.score2
     const isServing = currentSrv.team === teamNum
-    const teamC = teamNum === 1 ? T1 : T2
-
-    if (isServing) {
-      if (!currentSrv.playerId) return null
-      return (
-        <div className="absolute bottom-6 flex flex-col items-center gap-1">
-          <span className={`text-[10px] font-bold uppercase tracking-widest ${teamC.text} ${teamC.bg10} px-2 py-0.5 rounded-full border ${teamC.border}/20`}>
-            Serving
-          </span>
-          <span className="text-[13px] font-black text-text bg-bg/80 backdrop-blur px-4 py-1.5 rounded-full shadow-sm border border-line flex items-center gap-1.5">
-              <Volleyball size={13} className="shrink-0" /> {live.playerName(currentSrv.playerId)}
-            </span>
+    const isLast = live.lastScoringTeam === teamNum
+    const nextId = isServing ? null : live.getNextServer(teamNum)
+    return (
+      <button
+        type="button"
+        onClick={onTap}
+        className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-4 pb-4 relative active:scale-[0.98] transition-[transform,background-color] ${isLast ? c.bg10 : 'bg-surface'}`}
+      >
+        <div className={`text-[18px] font-bold leading-tight text-center max-w-full truncate ${c.text}`}>{name}</div>
+        <div className="text-[14px] text-dim text-center max-w-full leading-snug line-clamp-2 mt-0.5">
+          {getTeamPlayerNames(teamId)}
         </div>
-      )
-    } else {
-      const pId = live.getNextServer(teamNum)
-      if (!pId) return null
-      return (
-        <div className="absolute bottom-6 flex flex-col items-center">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-dim mb-1">
-            If {teamNum === 1 ? t1Name : t2Name} scores:
-          </span>
-          <span className="text-[11px] font-bold text-dim bg-bg px-3 py-1 rounded-full border border-line/50">
-            {live.playerName(pId)}
-          </span>
+        <div className="flex-1 flex items-center justify-center w-full">
+          <div className={`font-display leading-none text-[length:clamp(120px,36vw,220px)] ${isLast ? c.text : 'text-text'}`}>
+            {score}
+          </div>
         </div>
-      )
-    }
+        {isServing && currentSrv.playerId ? (
+          <span className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white text-[15px] font-bold px-3.5 h-9 rounded-full`}>
+            <Volleyball size={16} className="shrink-0" />
+            <span className="truncate">{live.playerName(currentSrv.playerId)}</span>
+          </span>
+        ) : nextId ? (
+          <span className="max-w-full text-[14px] text-dim h-9 flex items-center gap-1 truncate">
+            Next: <span className="font-semibold text-text truncate">{live.playerName(nextId)}</span>
+          </span>
+        ) : (
+          <span className="h-9" />
+        )}
+      </button>
+    )
   }
 
   return (
     <div className="screen bg-bg text-text select-none">
-      {/* Header */}
-      <div className="screen__top flex items-center justify-between px-4 py-3 bg-surface border-b border-line">
-        <button onClick={live.requestEnd} className="text-[12px] font-bold text-error uppercase tracking-wider bg-transparent border-0">
-          End
-        </button>
-        <div className="flex items-center gap-1.5">
-          <div className="text-center">
-            <div className={`text-[14px] font-black uppercase ${C.text} tracking-widest`}>
-              Set {live.sets.length + 1}
-            </div>
-            <div className="text-[10px] text-dim font-bold tracking-widest uppercase">
-              First to {live.pointsToWin}
-            </div>
-          </div>
-          {enableQR && (
-            <button
-              onClick={() => setShowMenu(v => !v)}
-              className="w-8 h-8 flex items-center justify-center text-dim text-[20px] font-black bg-transparent border-0 leading-none pb-1"
-            >
-              ···
-            </button>
-          )}
-        </div>
+      {/* Header: End · set · menu + undo */}
+      <div className="screen__top flex items-center gap-2 px-3 py-2 bg-bg">
         <button
+          type="button"
+          onClick={live.requestEnd}
+          className="h-11 px-4 rounded-full bg-error/10 text-error text-[15px] font-bold border-0 cursor-pointer flex items-center gap-1.5"
+        >
+          <X size={18} /> End
+        </button>
+        <div className="flex-1 min-w-0 text-center">
+          <div className="text-[18px] font-bold leading-tight">Set {live.sets.length + 1}</div>
+          <div className="text-[13px] text-dim leading-tight">First to {live.pointsToWin}</div>
+        </div>
+        {enableQR && (
+          <button
+            type="button"
+            onClick={() => setShowMenu(v => !v)}
+            aria-label="More"
+            className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center"
+          >
+            <MoreHorizontal size={20} />
+          </button>
+        )}
+        <button
+          type="button"
           onClick={live.requestUndo}
           disabled={live.history.length === 0}
-          className={`text-[12px] font-bold uppercase tracking-wider bg-transparent border-0 ${live.history.length === 0 ? 'text-line' : 'text-dim'}`}
+          className="h-11 px-4 rounded-full bg-surface text-text text-[15px] font-bold border-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed"
         >
-          Undo
+          <Undo2 size={18} /> Undo
         </button>
       </div>
 
@@ -382,12 +393,13 @@ export default function LiveScoreboard({
       {enableQR && showMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-          <div className="fixed top-[57px] left-1/2 -translate-x-1/2 z-50 bg-surface border border-line rounded-xl shadow-lg overflow-hidden min-w-[200px]">
+          <div className="fixed top-[60px] right-3 z-50 bg-surface rounded-[16px] shadow-[0_8px_30px_rgba(0,0,0,0.2)] overflow-hidden min-w-[220px]">
             <button
+              type="button"
               onClick={() => { setShowMenu(false); setShowQRExport(true) }}
-              className="w-full px-4 py-3.5 text-left text-[13px] font-semibold text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
+              className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
             >
-              <span>📤</span> Export game (QR)
+              <QrCode size={18} className="text-dim" /> Export game (QR)
             </button>
           </div>
         </>
@@ -395,183 +407,99 @@ export default function LiveScoreboard({
 
       {/* Battery warning banner */}
       {isBatteryLow && !batteryBannerDismissed && (
-        <div className="bg-error/10 border-b border-error/20 px-4 py-2.5 flex items-center gap-3 shrink-0">
-          <span className="text-[14px]">🔋</span>
-          <span className="text-[11px] font-bold text-error flex-1">
-            Battery {Math.round(battery.level * 100)}% — consider passing the phone
+        <div className="mx-3 mb-2 bg-error/10 rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 shrink-0">
+          <BatteryLow size={18} className="text-error shrink-0" />
+          <span className="text-[14px] font-semibold text-error flex-1 leading-snug">
+            Battery {Math.round(battery.level * 100)}%. Consider passing the phone.
           </span>
           {enableQR && (
             <button
+              type="button"
               onClick={() => setShowQRExport(true)}
-              className="text-[11px] font-bold text-white bg-error px-2.5 py-1 rounded-lg shrink-0 border-0 cursor-pointer"
+              className="h-9 px-3 text-[14px] font-bold text-white bg-error rounded-full shrink-0 border-0 cursor-pointer"
             >
               Export
             </button>
           )}
           <button
+            type="button"
             onClick={() => setBatteryBannerDismissed(true)}
-            className="text-[16px] text-error/60 bg-transparent border-0 cursor-pointer leading-none"
+            aria-label="Dismiss"
+            className="w-9 h-9 flex items-center justify-center text-error bg-transparent border-0 cursor-pointer shrink-0"
           >
-            ×
+            <X size={18} />
           </button>
         </div>
       )}
 
       {/* Undo confirmation strip */}
       {live.pendingUndo && (
-        <div className="bg-error text-white px-4 py-2.5 flex items-center justify-between text-[13px] font-bold">
-          <span>Confirm undo?</span>
-          <div className="flex gap-4">
-            <button onClick={live.cancelUndo} className="bg-transparent border-0 text-white/70">Cancel</button>
-            <button onClick={live.confirmUndo} className="bg-white text-error px-3 py-1 rounded">Yes</button>
-          </div>
+        <div className="mx-3 mb-2 bg-error text-white rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 shrink-0">
+          <span className="flex-1 text-[16px] font-bold">Undo last point?</span>
+          <button type="button" onClick={live.cancelUndo} className="h-10 px-4 rounded-full bg-transparent border-0 text-white/80 text-[15px] font-semibold cursor-pointer">Cancel</button>
+          <button type="button" onClick={live.confirmUndo} className="h-10 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer">Yes</button>
         </div>
       )}
 
-      {/* Main Scoreboard */}
-      <div className="flex-1 min-h-0 flex flex-col px-4 pt-6 pb-4">
-        {/* Sets Tracker */}
-        {setsPerMatch > 1 && (
-          <div className="flex justify-center gap-12 mb-6">
-            <div className="flex gap-1.5">
-              {Array.from({ length: Math.ceil(setsPerMatch / 2) }).map((_, i) => (
-                <div key={`t1s${i}`} className={`w-3 h-3 rounded-full ${i < setWins1 ? C.bg : 'bg-line'}`} />
-              ))}
+      {/* Sets won + side switch countdown */}
+      {(setsPerMatch > 1 || (live.points > 0 && live.points % 7 !== 0)) && (
+        <div className="flex items-center justify-center gap-4 px-3 pb-2 shrink-0">
+          {setsPerMatch > 1 && (
+            <div className="flex items-center gap-3">
+              <SetDots won={leftTeamNum === 1 ? setWins1 : setWins2} total={Math.ceil(setsPerMatch / 2)} bg={(leftTeamNum === 1 ? T1 : T2).bg} />
+              <span className="text-[13px] text-dim font-semibold">Sets</span>
+              <SetDots won={rightTeamNum === 1 ? setWins1 : setWins2} total={Math.ceil(setsPerMatch / 2)} bg={(rightTeamNum === 1 ? T1 : T2).bg} />
             </div>
-            <div className="flex gap-1.5">
-              {Array.from({ length: Math.ceil(setsPerMatch / 2) }).map((_, i) => (
-                <div key={`t2s${i}`} className={`w-3 h-3 rounded-full ${i < setWins2 ? C.bg : 'bg-line'}`} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="flex-1 flex justify-between gap-4">
-          {/* Team 1 panel */}
-          <button
-            onClick={() => live.addPoint(live.side.t1 === 'left' ? 1 : 2)}
-            className="flex-1 flex flex-col items-center justify-center bg-surface border-2 border-line rounded-[32px] relative shadow-sm active:bg-alt active:scale-[0.98] transition-all overflow-hidden"
-          >
-            {currentSrv.team === (live.side.t1 === 'left' ? 1 : 2) && (
-              <div className={`absolute top-4 w-4 h-4 ${(currentSrv.team === 1 ? T1 : T2).bg} rounded-full ${(currentSrv.team === 1 ? T1 : T2).shadow} animate-pulse`} />
-            )}
-
-            <div className="text-[16px] font-bold text-text uppercase tracking-widest text-center px-4 max-w-full truncate">
-              {live.side.t1 === 'left' ? t1Name : t2Name}
-            </div>
-            <div className="text-[11px] text-dim text-center px-4 max-w-full mb-2 leading-tight">
-              {getTeamPlayerNames(live.side.t1 === 'left' ? live.team1Id : live.team2Id)}
-            </div>
-            <div className={`text-[80px] sm:text-[110px] font-black leading-none tracking-tighter drop-shadow-sm ${leftScoreColor}`}>
-              {live.side.t1 === 'left' ? live.score1 : live.score2}
-            </div>
-
-            {renderServerInfo(live.side.t1 === 'left' ? 1 : 2)}
-          </button>
-
-          {/* VS Divider */}
-          <div className="w-[1px] bg-line relative flex items-center justify-center shrink-0 mx-2">
-            <div className="absolute flex flex-col items-center gap-4 py-6 px-4 bg-bg border border-line rounded-full z-10 shadow-sm">
-              <div className="text-dim font-black text-[12px] uppercase tracking-widest">VS</div>
-              {live.points > 0 && live.points % 7 !== 0 && (
-                <div className={`flex flex-col items-center px-2 py-1.5 ${C.bg10} border ${C.border}/20 rounded-lg`}>
-                  <span className={`text-[9px] font-bold ${C.text} uppercase whitespace-nowrap`}>Change</span>
-                  <span className={`text-[10px] font-black ${C.text} whitespace-nowrap`}>
-                    in {7 - (live.points % 7)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Team 2 panel */}
-          <button
-            onClick={() => live.addPoint(live.side.t2 === 'right' ? 2 : 1)}
-            className="flex-1 flex flex-col items-center justify-center bg-surface border-2 border-line rounded-[32px] relative shadow-sm active:bg-alt active:scale-[0.98] transition-all overflow-hidden"
-          >
-            {currentSrv.team === (live.side.t2 === 'right' ? 2 : 1) && (
-              <div className={`absolute top-4 w-4 h-4 ${(currentSrv.team === 1 ? T1 : T2).bg} rounded-full ${(currentSrv.team === 1 ? T1 : T2).shadow} animate-pulse`} />
-            )}
-
-            <div className="text-[16px] font-bold text-text uppercase tracking-widest text-center px-4 max-w-full truncate">
-              {live.side.t2 === 'right' ? t2Name : t1Name}
-            </div>
-            <div className="text-[11px] text-dim text-center px-4 max-w-full mb-2 leading-tight">
-              {getTeamPlayerNames(live.side.t2 === 'right' ? live.team2Id : live.team1Id)}
-            </div>
-            <div className={`text-[80px] sm:text-[110px] font-black leading-none tracking-tighter drop-shadow-sm ${rightScoreColor}`}>
-              {live.side.t2 === 'right' ? live.score2 : live.score1}
-            </div>
-
-            {renderServerInfo(live.side.t2 === 'right' ? 2 : 1)}
-          </button>
-        </div>
-      </div>
-
-      {/* Match Log */}
-      <div className="h-[140px] bg-bg border-t border-line shrink-0 flex flex-col">
-        <div className="px-4 py-2 border-b border-line bg-surface flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-dim">
-          <span>Match Log</span>
-          <span>{live.log?.length || 0} actions</span>
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 space-y-1 scroll-smooth">
-          {(!live.log || live.log.length === 0) ? (
-            <div className="h-full flex items-center justify-center text-[12px] text-dim italic">
-              Awaiting first serve...
-            </div>
-          ) : (
-            [...live.log].reverse().map((entry) => {
-              if (!entry.team) return (
-                <div key={entry.id} className={`py-2 px-3.5 text-[12px] font-bold text-dim text-center border-b border-line`}>
-                  {entry.msg}
-                </div>
-              )
-              const isTeam1 = entry.team === 1
-              const teamColor = isTeam1 ? 'text-accent' : 'text-free'
-              const teamBg    = isTeam1 ? 'bg-accent/15' : 'bg-free/15'
-
-              const srvIsTeam1 = entry.serverTeam === 1
-              return (
-                <div key={entry.id} className="flex items-center px-3.5 py-2 gap-2 border-b border-line last:border-b-0">
-                  <span className="text-[11px] font-bold w-9 shrink-0 text-right">
-                    <span className={isTeam1 ? 'text-accent' : 'text-dim'}>{entry.t1}</span>
-                    <span className="text-dim">–</span>
-                    <span className={!isTeam1 ? 'text-free' : 'text-dim'}>{entry.t2}</span>
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[11px] text-text truncate flex items-center gap-1">
-                      {entry.pointType === 'error' ? (
-                        <>
-                          <X size={11} className="shrink-0 inline text-error" />
-                          {entry.errorType && (() => { const EI = ERROR_SUBTYPE_ICON[entry.errorType]; return EI ? <EI size={11} className="shrink-0 inline text-error" /> : null })()}
-                          {entry.errorPlayerId ? <span className="text-dim">{live.playerName(entry.errorPlayerId)}</span> : null}
-                        </>
-                      ) : !entry.pointType && !entry.scoringPlayerId && live.scoringLevel === 2 ? (
-                        <>
-                          <X size={11} className="shrink-0 inline text-error" />
-                          <span className="text-dim">Rival Error</span>
-                        </>
-                      ) : (
-                        <>
-                          {(() => { const LI = POINT_TYPE_ICON[entry.pointType] || Volleyball; return <LI size={11} className={`shrink-0 inline ${isTeam1 ? 'text-accent' : 'text-free'}`} /> })()}
-                          {entry.scoringPlayerId ? <span className="text-dim">{live.playerName(entry.scoringPlayerId)}</span> : null}
-                        </>
-                      )}
-                    </div>
-                    <div className="text-[9px] text-dim truncate flex items-center gap-1">
-                      <Volleyball size={9} className={`shrink-0 ${srvIsTeam1 ? 'text-accent' : 'text-free'}`} />
-                      {live.playerName(entry.serverPlayerId)}
-                    </div>
-                  </div>
-                  <span className={`text-[9px] font-semibold ${teamColor} ${teamBg} px-1.5 py-0.5 rounded-[4px] shrink-0 max-w-[80px] truncate`}>
-                    {isTeam1 ? t1Name : t2Name}
-                  </span>
-                </div>
-              )
-            })
+          )}
+          {live.points > 0 && live.points % 7 !== 0 && (
+            <span className={`inline-flex items-center gap-1.5 text-[14px] font-semibold ${C.text} ${C.bg10} h-8 px-3 rounded-full`}>
+              <ArrowLeftRight size={14} /> Switch sides in {7 - (live.points % 7)}
+            </span>
           )}
         </div>
+      )}
+
+      {/* Main Scoreboard: two big tap panels */}
+      <div className="flex-1 min-h-0 flex gap-2.5 px-3 pb-3">
+        {renderPanel(leftTeamNum, () => live.addPoint(live.side.t1 === 'left' ? 1 : 2))}
+        {renderPanel(rightTeamNum, () => live.addPoint(live.side.t2 === 'right' ? 2 : 1))}
       </div>
+
+      {/* Last point strip — opens the full log */}
+      <div className="screen__bottom shrink-0 px-3 pb-3">
+      <button
+        type="button"
+        onClick={() => setShowLog(true)}
+        className="w-full bg-surface rounded-[18px] px-4 min-h-[56px] flex items-center gap-3 border-0 cursor-pointer text-left active:bg-alt"
+      >
+        <div className="flex-1 min-w-0">
+          {lastEntry ? (
+            <LogLine entry={lastEntry} live={live} t1Name={t1Name} t2Name={t2Name} compact />
+          ) : (
+            <span className="text-[15px] text-dim">Waiting for the first serve</span>
+          )}
+        </div>
+        <span className="text-[14px] text-dim shrink-0">{pointCount} {pointCount === 1 ? 'point' : 'points'}</span>
+        <ChevronUp size={18} className="text-dim shrink-0" />
+      </button>
+      </div>
+
+      {/* Full match log */}
+      <Sheet open={showLog} title="Match log" onClose={() => setShowLog(false)}>
+        <div className="max-h-[60vh] overflow-y-auto -mx-1 px-1">
+          {(!live.log || live.log.length === 0) ? (
+            <div className="py-8 text-center text-[15px] text-dim">Waiting for the first serve</div>
+          ) : (
+            <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
+              {[...live.log].reverse().map(entry => (
+                <div key={entry.id} className="px-4 py-2.5">
+                  <LogLine entry={entry} live={live} t1Name={t1Name} t2Name={t2Name} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Sheet>
 
       {/* QR Export overlay */}
       {enableQR && showQRExport && getQRPayload && (
@@ -588,6 +516,78 @@ export default function LiveScoreboard({
           and Free Play handle their own "back" via live.requestEnd + their
           save/reset flow. Accepted as a prop for future use. */}
       {onRequestBack ? null : null}
+    </div>
+  )
+}
+
+function SetDots({ won, total, bg }) {
+  return (
+    <div className="flex gap-1.5">
+      {Array.from({ length: total }).map((_, i) => (
+        <div key={i} className={`w-3.5 h-3.5 rounded-full ${i < won ? bg : 'bg-line'}`} />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * One match-log entry: score after the point, how it was won and by whom,
+ * who served, and the team. `compact` drops the server line (last-point strip).
+ */
+function LogLine({ entry, live, t1Name, t2Name, compact = false }) {
+  if (!entry.team) {
+    return <div className="text-[14px] font-semibold text-dim text-center">{entry.msg}</div>
+  }
+  const isTeam1 = entry.team === 1
+  const teamText = isTeam1 ? 'text-accent' : 'text-free'
+  const teamBg = isTeam1 ? 'bg-accent/15' : 'bg-free/15'
+  let how
+  if (entry.pointType === 'error') {
+    const EI = entry.errorType ? ERROR_SUBTYPE_ICON[entry.errorType] : null
+    how = (
+      <>
+        <X size={15} className="shrink-0 text-error" />
+        {EI && <EI size={15} className="shrink-0 text-error" />}
+        <span className="truncate">{entry.errorPlayerId ? `${live.playerName(entry.errorPlayerId)} error` : 'Rival error'}</span>
+      </>
+    )
+  } else if (!entry.pointType && !entry.scoringPlayerId && live.scoringLevel === 2) {
+    how = (
+      <>
+        <X size={15} className="shrink-0 text-error" />
+        <span className="truncate">Rival error</span>
+      </>
+    )
+  } else {
+    const LI = POINT_TYPE_ICON[entry.pointType] || Volleyball
+    how = (
+      <>
+        <LI size={15} className={`shrink-0 ${teamText}`} />
+        <span className="truncate">{entry.scoringPlayerId ? live.playerName(entry.scoringPlayerId) : 'Point'}</span>
+      </>
+    )
+  }
+  return (
+    <div className="flex items-center gap-3 min-w-0">
+      <span className="font-display text-[24px] leading-none shrink-0 w-[58px] text-right tabular-nums">
+        <span className={isTeam1 ? 'text-accent' : 'text-dim'}>{entry.t1}</span>
+        <span className="text-dim">-</span>
+        <span className={!isTeam1 ? 'text-free' : 'text-dim'}>{entry.t2}</span>
+      </span>
+      <div className="flex-1 min-w-0">
+        <div className="text-[15px] font-medium text-text flex items-center gap-1.5 min-w-0">{how}</div>
+        {!compact && (
+          <div className="text-[13px] text-dim flex items-center gap-1 min-w-0">
+            <Volleyball size={13} className={`shrink-0 ${entry.serverTeam === 1 ? 'text-accent' : 'text-free'}`} />
+            <span className="truncate">{live.playerName(entry.serverPlayerId)}</span>
+          </div>
+        )}
+      </div>
+      {!compact && (
+        <span className={`text-[13px] font-semibold ${teamText} ${teamBg} px-2 py-0.5 rounded-full shrink-0 max-w-[90px] truncate`}>
+          {isTeam1 ? t1Name : t2Name}
+        </span>
+      )}
     </div>
   )
 }

@@ -27,7 +27,8 @@ export default function TournamentSetupWizard() {
   const { id }    = useParams()
   const { showError } = useToast()
 
-  const { league, refetch } = useLeague(id)
+  // No quiet refresh on return here: the wizard's form is built from this data.
+  const { league, refetch } = useLeague(id, { refreshOnReturn: false })
   const { isAdmin } = useLeagueRole(id)
 
   const [step, setStep] = useState(0)

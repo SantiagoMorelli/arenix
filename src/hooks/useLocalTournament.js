@@ -6,7 +6,7 @@
  * paths. It exposes the same { data, loading, error, refetch } contract so the
  * screens read the same either way.
  */
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { getLocalTournament } from '../services/localTournamentService'
 
 export function useLocalTournament(id) {
@@ -14,12 +14,16 @@ export function useLocalTournament(id) {
   const [loading,    setLoading]    = useState(true)
   const [error,      setError]      = useState(null)
 
+  // Skeleton only on the first load; a refetch after a save swaps data in.
+  const loadedIdRef = useRef(null)
+
   const fetch = useCallback(async () => {
     if (!id) { setLoading(false); return }
-    setLoading(true)
+    if (loadedIdRef.current !== id) setLoading(true)
     setError(null)
     try {
       setTournament(await getLocalTournament(id))
+      loadedIdRef.current = id
     } catch (err) {
       setError(err.message || 'Could not open this tournament')
     } finally {

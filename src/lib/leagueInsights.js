@@ -258,6 +258,7 @@ export function computeStreaks(matchIndex) {
 /**
  * Resolve the 1st/2nd/3rd team ids of a completed tournament: knockout final
  * and third-place results first, then winnerTeamId, then points/wins fallback.
+ * A knockout with semis or more and no played 3rd-place match has no 3rd.
  * @returns {{ firstTeamId, secondTeamId, thirdTeamId } | null}
  */
 export function getPodiumTeams(t) {
@@ -270,6 +271,10 @@ export function getPodiumTeams(t) {
 
   // 1. Try Knockout final and third place matches
   const ko = t.knockout?.rounds
+  // With semis or more, 3rd place comes only from a played 3rd-place match:
+  // the teams that lost earlier rounds or never qualified must not fill it
+  // from the group table. A round robin with only a final keeps the table.
+  const thirdFromKnockoutOnly = !!ko && ko.some(r => r.id !== 'final' && r.id !== 'third_place')
   if (ko) {
     const finalRound = ko.find(r => r.id === 'final')
     if (finalRound?.matches?.length) {
@@ -307,9 +312,13 @@ export function getPodiumTeams(t) {
       if ((b.points || 0) !== (a.points || 0)) return (b.points || 0) - (a.points || 0)
       return (b.wins || 0) - (a.wins || 0)
     })
-    if (!secondTeamId) secondTeamId = remaining[0]?.id
-    if (!thirdTeamId && remaining.length > (secondTeamId ? 1 : 0)) {
-      thirdTeamId = remaining[secondTeamId ? 1 : 0]?.id
+    // `remaining` already leaves out a runner-up from the final, so the best
+    // team left is 3rd; only when the runner-up comes from the table too does
+    // 3rd move down one.
+    const secondFromTable = !secondTeamId
+    if (secondFromTable) secondTeamId = remaining[0]?.id
+    if (!thirdTeamId && !thirdFromKnockoutOnly) {
+      thirdTeamId = remaining[secondFromTable ? 1 : 0]?.id ?? null
     }
   }
 

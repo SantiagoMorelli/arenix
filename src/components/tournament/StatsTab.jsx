@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { SectionLabel } from '../ui-new'
 import { getAllMatches } from '../../lib/tournament'
 import { computePlayerStats, computeMatchRecords } from '../../lib/tournamentStats'
 import { Awards, MatchRecords } from '../stats/TournamentAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import MatchBreakdownSheet from '../stats/MatchBreakdownSheet'
+import SectionTitle from './SectionTitle'
 
 /**
  * StatsTab — live player-award leaders and match records for one tournament.
@@ -33,13 +33,13 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
   return (
     <>
       {/* Player Awards */}
-      <div className="pt-3 mb-5">
+      <div className="mb-6">
         <div className="px-4">
-          <SectionLabel color="accent">Player Awards</SectionLabel>
+          <SectionTitle className={isLive ? 'mb-1' : ''}>Player awards</SectionTitle>
           {isLive && (
-            <div className="flex items-center gap-1.5 -mt-1 mb-3">
-              <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
-              <span className="text-[11px] text-dim">Updates live as matches are played</span>
+            <div className="flex items-center gap-1.5 mb-3">
+              <span className="dot-pulse w-1.5 h-1.5 rounded-full bg-success" />
+              <span className="text-[13px] text-dim">Updates live as matches are played</span>
             </div>
           )}
         </div>
@@ -57,12 +57,10 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
         )}
       </div>
 
-      <div className="h-px bg-line mx-4 mb-5" />
-
       {/* Match Records */}
       <div className="mb-4">
         <div className="px-4">
-          <SectionLabel color="accent">Match Records</SectionLabel>
+          <SectionTitle>Match records</SectionTitle>
         </div>
         <MatchRecords
           records={records}

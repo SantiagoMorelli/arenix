@@ -4,7 +4,6 @@ import {
 } from 'lucide-react'
 import { formatDuration } from '../../lib/utils'
 import { rankPlayersByStat, TOURNAMENT_RANKING_MIN_LEVELS } from '../../lib/tournamentStats'
-import { AppCard } from '../ui-new'
 import { AWARD_TAGLINES } from './awardCopy'
 
 /**
@@ -36,29 +35,44 @@ const TOURNAMENT_AWARDS = [
     tagline: AWARD_TAGLINES['glass-cannon'] },
 ]
 
-function AwardCard(props) {
-  const { Icon, title, tagline, playerName, value, valueLabel, funny = false, onClick } = props
-  const accentText = funny ? 'text-error' : 'text-accent'
+/** Card shell shared by awards and records: borderless, 18px radius. */
+function StatCard({ onClick, children }) {
   return (
-    <AppCard
-      className={`rounded-2xl p-4 flex flex-col gap-1.5 cursor-pointer active:opacity-80 transition-opacity ${
-        funny ? 'bg-error/10 border-error/30' : ''
-      }`}
+    <button
+      type="button"
       onClick={onClick}
+      disabled={!onClick}
+      className="w-full text-left bg-surface rounded-[18px] border-0 p-4 flex flex-col gap-1 cursor-pointer hover:bg-alt disabled:cursor-default transition-colors"
     >
-      <div className="flex items-center justify-between">
-        <Icon size={22} className={accentText} />
-        <ChevronRight size={14} className="text-dim" />
+      {children}
+    </button>
+  )
+}
+
+function CardTop(props) {
+  const { Icon, tone } = props
+  return (
+    <div className="flex items-center justify-between mb-1.5">
+      <span className={`w-9 h-9 rounded-full flex items-center justify-center ${tone === 'error' ? 'bg-error/15 text-error' : 'bg-accent/15 text-accent'}`}>
+        <Icon size={18} />
+      </span>
+      <ChevronRight size={16} className="text-dim" />
+    </div>
+  )
+}
+
+function AwardCard(props) {
+  const { Icon, title, playerName, value, valueLabel, funny = false, onClick } = props
+  return (
+    <StatCard onClick={onClick}>
+      <CardTop Icon={Icon} tone={funny ? 'error' : 'accent'} />
+      <div className="text-[13px] font-medium text-dim leading-tight">{title}</div>
+      <div className="text-[16px] font-semibold text-text leading-tight truncate">{playerName}</div>
+      <div className="flex items-baseline gap-1.5 mt-0.5">
+        <span className={`font-display text-[26px] leading-none ${funny ? 'text-error' : 'text-accent'}`}>{value}</span>
+        <span className="text-[13px] text-dim">{valueLabel}</span>
       </div>
-      <div className={`text-[10px] font-bold uppercase tracking-[0.5px] ${accentText}`}>
-        {title}
-      </div>
-      {tagline && <div className="text-[9px] text-dim leading-snug">{tagline}</div>}
-      <div className="text-[14px] font-bold text-text leading-tight">{playerName}</div>
-      <div className={`text-[12px] font-semibold ${funny ? 'text-error/70' : 'text-dim'}`}>
-        {value} {valueLabel}
-      </div>
-    </AppCard>
+    </StatCard>
   )
 }
 
@@ -87,13 +101,12 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
 
   return (
     <div className="px-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         {cards.map(({ award, winner, ranked }) => (
           <AwardCard
             key={award.id}
             Icon={award.Icon}
             title={award.title}
-            tagline={award.tagline}
             playerName={winner.name}
             value={winner.value}
             valueLabel={award.valueLabel}
@@ -102,7 +115,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
           />
         ))}
       </div>
-      <div className="text-[11px] text-dim text-center mt-3">
+      <div className="text-[13px] text-dim text-center mt-3">
         Tap an award to see the full ranking
       </div>
     </div>
@@ -113,18 +126,12 @@ function RecordCard(props) {
   const { Icon, title, line1, line2, onClick } = props
   if (!line1) return null
   return (
-    <AppCard
-      className="rounded-2xl p-4 cursor-pointer active:opacity-80 transition-opacity"
-      onClick={onClick}
-    >
-      <div className="flex items-center justify-between mb-1.5">
-        <Icon size={20} className="text-accent" />
-        <ChevronRight size={14} className="text-dim" />
-      </div>
-      <div className="text-[10px] font-bold text-accent uppercase tracking-[0.5px] mb-1">{title}</div>
-      <div className="text-[13px] font-bold text-text leading-snug">{line1}</div>
-      {line2 && <div className="text-[11px] text-dim mt-0.5">{line2}</div>}
-    </AppCard>
+    <StatCard onClick={onClick}>
+      <CardTop Icon={Icon} tone="accent" />
+      <div className="text-[13px] font-medium text-dim leading-tight">{title}</div>
+      <div className="text-[15px] font-semibold text-text leading-snug">{line1}</div>
+      {line2 && <div className="text-[13px] text-dim leading-snug">{line2}</div>}
+    </StatCard>
   )
 }
 
@@ -136,7 +143,7 @@ export function MatchRecords({ records, tournament, onSelectRecord }) {
   const { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally } = records
 
   return (
-    <div className="px-4 grid grid-cols-2 gap-3">
+    <div className="px-4 grid grid-cols-2 gap-2.5">
       <RecordCard
         Icon={Dumbbell}
         title="Most Dominant"

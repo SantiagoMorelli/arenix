@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { uid } from "../../lib/utils";
 import { POINT_TYPES } from "./pointTypes";
-import { buildServeRotation } from "./serveRotation";
+import { buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith } from "./serveRotation";
 
 /**
  * useLiveGameScoring
@@ -246,10 +246,7 @@ export function useLiveGameScoring({
       ? { t1: side.t1 === "left" ? "right" : "left", t2: side.t2 === "left" ? "right" : "left" }
       : side;
 
-    let streak = 1;
-    for (let i = log.length - 1; i >= 0; i--) {
-      if (log[i].team === teamNum) streak++; else break;
-    }
+    const streak = streakWith(log, teamNum);
 
     const teamDisplayName = tName(teamNum === 1 ? team1Id : team2Id);
 
@@ -360,6 +357,22 @@ export function useLiveGameScoring({
     setPendingSideChange(null);
   };
 
+  // ── changeServer ───────────────────────────────────────────────────────────
+  // Referee correction: the wrong teammate has been serving. Switch the serve
+  // to another player of the team that is serving now; the rotation carries
+  // on from that player. Points already played keep who actually served them.
+  // Undo steps back over it like over a point.
+  const changeServer = (playerId, toName) => {
+    const team = currentServer.team;
+    const idx = findServerSlot(serveRotation, team, playerId);
+    if (idx < 0 || idx === serveIndex % serveRotation.length) return;
+    if (onBeforeApply) onBeforeApply(snapshot());
+    setServeIndex(idx);
+    setLog(prev => [...prev, buildServeCorrectionEntry({
+      id: uid(), team, fromPlayerId: currentServer.playerId, toPlayerId: playerId, toName,
+    })]);
+  };
+
   // ── End match actions ──────────────────────────────────────────────────────
   const requestEnd = () => setPendingEnd(true);
   const cancelEnd  = () => setPendingEnd(false);
@@ -419,6 +432,7 @@ export function useLiveGameScoring({
     addPoint, confirmPointType, confirmErrorSubtype, cancelErrorSubtype,
     confirmPlayer, cancelPlayerSelect, confirmSideChange,
     requestEnd, confirmEnd, cancelEnd, getNextServer,
+    changeServer,
     // Internal helpers exposed for composer
     setServeIndex,
     resetScoring,

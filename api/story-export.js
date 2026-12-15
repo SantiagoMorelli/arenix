@@ -1,11 +1,14 @@
 /* global process */
 /**
  * GET /api/story-export?tournament=<id>
- * GET /api/story-export?latest=1[&league=<id>]   → most recent completed tournament
+ * GET /api/story-export?name=<exact tournament name>
+ * GET /api/story-export[?league=<id> | ?leagueName=<name>]   → most recent completed tournament
  *
- * Filters (combine with latest=1, or use name alone):
+ * With no tournament or name, the default is the most recent completed
+ * tournament (in the given league, if one is passed), whatever it is called.
+ * latest=1 is still accepted and means the same.
+ *
  *   name=<exact tournament name>     case-insensitive; 409 with the candidates if several match
- *   prefix=<start of the name>       e.g. prefix=Good Vibes → latest "Good Vibes …"
  *   leagueName=<league name>         case-insensitive exact, e.g. Bondi Beach League
  *
  * Returns the same JSON as the app's "Download Story Export", for the video
@@ -38,8 +41,7 @@ export default async function handler(req, res) {
     let leagueId = req.query.league
 
     if (!tournamentId) {
-      const { name, prefix, leagueName } = req.query
-      if (!req.query.latest && !name) return res.status(400).json({ error: 'Pass ?tournament=<id>, ?name=<name> or ?latest=1' })
+      const { name, leagueName } = req.query
 
       if (leagueName && !leagueId) {
         const { data: leagues, error } = await client.from('leagues').select('id, name').ilike('name', leagueName.trim())
@@ -52,7 +54,6 @@ export default async function handler(req, res) {
       let q = client.from('tournaments').select('id, league_id, name, date, created_at').eq('status', 'completed').order('created_at', { ascending: false })
       if (leagueId) q = q.eq('league_id', leagueId)
       if (name) q = q.ilike('name', name.trim().replace(/[%_]/g, (c) => '\\' + c))
-      else if (prefix) q = q.ilike('name', prefix.trim().replace(/[%_]/g, (c) => '\\' + c) + '%')
       const { data, error } = await q.limit(name ? 10 : 1)
       if (error) throw error
       if (!data?.length) return res.status(404).json({ error: 'No completed tournament matches' })

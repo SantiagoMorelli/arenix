@@ -3,7 +3,7 @@ import { AppBadge } from '../ui-new'
 export default function PlayerChip({ player, onRemove, readonly }) {
   return (
     <div className="flex items-center gap-1.5 bg-bg border border-line rounded-full pl-3 pr-1.5 py-1.5 shrink-0">
-      <span className="text-[13px] font-semibold text-text leading-none">{player.name}</span>
+      <span className="text-[15px] font-semibold text-text leading-none">{player.name}</span>
       {player.isGuest && <AppBadge text="Guest" variant="dim" />}
       {!readonly && (
         <button

@@ -27,29 +27,29 @@ export default function TeamModal({ session, team, onSave, onClose }) {
       <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[85vh]">
         <div className="px-6 pt-5 pb-4 shrink-0">
           <div className="flex items-center justify-between mb-4">
-            <div className="text-[16px] font-black text-text uppercase tracking-widest">
+            <div className="text-[16px] font-bold text-text">
               {isEdit ? 'Edit Team' : 'New Team'}
             </div>
             <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-dim uppercase tracking-wide">Team name</label>
+            <label className="text-[13px] font-bold text-dim">Team name</label>
             <input
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Team Sunset"
               autoFocus
-              className="w-full bg-bg border border-line rounded-xl px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+              className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
             />
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-2">
-          <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-3">
+          <div className="text-[13px] font-bold text-dim mb-3">
             Players ({selected.size} selected)
           </div>
           {session.players.length === 0 ? (
-            <div className="text-[13px] text-dim py-4 text-center">Add players to the session first</div>
+            <div className="text-[15px] text-dim py-4 text-center">Add players to the session first</div>
           ) : (
             <div className="flex flex-col gap-2">
               {session.players.map(p => {
@@ -63,7 +63,7 @@ export default function TeamModal({ session, team, onSave, onClose }) {
                   >
                     <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
                       ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
-                      {on && <span className="text-white text-[11px] font-black leading-none">✓</span>}
+                      {on && <span className="text-white text-[13px] font-bold leading-none">✓</span>}
                     </div>
                     <span className="text-[14px] font-semibold flex-1">{p.name}</span>
                     {p.isGuest && <AppBadge text="Guest" variant="dim" />}

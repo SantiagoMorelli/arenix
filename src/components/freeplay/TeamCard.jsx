@@ -9,7 +9,7 @@ export default function TeamCard({ team, players, onEdit, onDelete, readonly }) 
     .filter(Boolean)
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-3">
+    <div className="bg-surface rounded-[18px] p-3">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="text-[14px] font-bold text-text flex-1 min-w-0 truncate">{team.name}</div>
         {!readonly && (
@@ -31,11 +31,11 @@ export default function TeamCard({ team, players, onEdit, onDelete, readonly }) 
       </div>
 
       {teamPlayers.length === 0 ? (
-        <div className="text-[12px] text-dim">No players assigned</div>
+        <div className="text-[14px] text-dim">No players assigned</div>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {teamPlayers.map(p => (
-            <span key={p.id} className="text-[11px] font-semibold bg-bg border border-line rounded-full px-2.5 py-1 text-dim">
+            <span key={p.id} className="text-[13px] font-semibold bg-bg border border-line rounded-full px-2.5 py-1 text-dim">
               {p.name}
             </span>
           ))}
@@ -44,12 +44,12 @@ export default function TeamCard({ team, players, onEdit, onDelete, readonly }) 
 
       {confirmDel && (
         <div className="mt-3 pt-3 border-t border-line flex items-center justify-between">
-          <span className="text-[12px] text-error font-semibold">Delete this team?</span>
+          <span className="text-[14px] text-error font-semibold">Delete this team?</span>
           <div className="flex gap-3">
-            <button onClick={() => setConfirmDel(false)} className="text-[12px] text-dim font-semibold bg-transparent border-0 cursor-pointer">
+            <button onClick={() => setConfirmDel(false)} className="text-[14px] text-dim font-semibold bg-transparent border-0 cursor-pointer">
               Cancel
             </button>
-            <button onClick={onDelete} className="text-[12px] text-white bg-error font-bold px-3 py-1 rounded-lg border-0 cursor-pointer">
+            <button onClick={onDelete} className="text-[14px] text-white bg-error font-bold px-3 py-1 rounded-lg border-0 cursor-pointer">
               Delete
             </button>
           </div>

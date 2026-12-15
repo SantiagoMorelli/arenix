@@ -152,6 +152,7 @@ export function BigButton({ children, tone = 'accent', variant = 'solid', classN
   const solid = {
     accent: 'bg-accent text-white',
     error:  'bg-error text-white',
+    free:   'bg-free text-white',
   }
   const cls = variant === 'solid'
     ? solid[tone] || solid.accent

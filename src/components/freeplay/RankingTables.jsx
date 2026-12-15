@@ -3,21 +3,21 @@ export function TeamsRankingTable({ rows }) {
     <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
       <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-[20px] text-[10px] font-bold text-dim">#</span>
-          <span className="text-[10px] font-bold text-dim">TEAM</span>
+          <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
+          <span className="text-[12px] font-bold text-dim">TEAM</span>
         </div>
         <div className="flex items-center">
-          <span className="w-6 text-center text-[10px] font-bold text-dim">W</span>
-          <span className="w-6 text-center text-[10px] font-bold text-dim">L</span>
-          <span className="w-7 text-center text-[10px] font-bold text-dim">PF</span>
-          <span className="w-7 text-center text-[10px] font-bold text-dim">PA</span>
-          <span className="w-7 text-center text-[10px] font-bold text-dim">PD</span>
-          <span className="w-8 text-center text-[10px] font-bold text-dim">PTS</span>
+          <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
+          <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
+          <span className="w-7 text-center text-[12px] font-bold text-dim">PF</span>
+          <span className="w-7 text-center text-[12px] font-bold text-dim">PA</span>
+          <span className="w-7 text-center text-[12px] font-bold text-dim">PD</span>
+          <span className="w-8 text-center text-[12px] font-bold text-dim">PTS</span>
         </div>
       </div>
 
       {rows.length === 0 ? (
-        <div className="text-center text-[13px] text-dim py-4">No teams yet</div>
+        <div className="text-center text-[15px] text-dim py-4">No teams yet</div>
       ) : rows.map((row, i) => (
         <div
           key={row.id}
@@ -27,23 +27,23 @@ export function TeamsRankingTable({ rows }) {
             ${i === 0 ? 'bg-free/15' : ''}
           `}
         >
-          <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>
+          <span className={`w-[20px] text-[15px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>
             {i + 1}
           </span>
           <div className="flex-1 overflow-hidden pr-2">
-            <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
+            <div className="text-[15px] font-semibold text-text truncate">{row.name}</div>
             {row.playerNames && (
-              <div className="text-[10px] text-dim truncate">{row.playerNames}</div>
+              <div className="text-[12px] text-dim truncate">{row.playerNames}</div>
             )}
           </div>
-          <span className="w-6 text-center text-[13px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-          <span className="w-6 text-center text-[13px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-          <span className="w-7 text-center text-[12px] font-semibold text-dim flex-shrink-0">{row.pf}</span>
-          <span className="w-7 text-center text-[12px] font-semibold text-dim flex-shrink-0">{row.pa}</span>
-          <span className={`w-7 text-center text-[12px] font-semibold flex-shrink-0 ${row.pd > 0 ? 'text-success' : row.pd < 0 ? 'text-error' : 'text-dim'}`}>
+          <span className="w-6 text-center text-[15px] font-semibold text-success flex-shrink-0">{row.wins}</span>
+          <span className="w-6 text-center text-[15px] font-semibold text-error flex-shrink-0">{row.losses}</span>
+          <span className="w-7 text-center text-[14px] font-semibold text-dim flex-shrink-0">{row.pf}</span>
+          <span className="w-7 text-center text-[14px] font-semibold text-dim flex-shrink-0">{row.pa}</span>
+          <span className={`w-7 text-center text-[14px] font-semibold flex-shrink-0 ${row.pd > 0 ? 'text-success' : row.pd < 0 ? 'text-error' : 'text-dim'}`}>
             {row.pd > 0 ? `+${row.pd}` : row.pd}
           </span>
-          <span className="w-8 text-center text-[13px] font-bold text-free flex-shrink-0">{row.pts}</span>
+          <span className="w-8 text-center text-[15px] font-bold text-free flex-shrink-0">{row.pts}</span>
         </div>
       ))}
     </div>
@@ -54,15 +54,15 @@ export function PlayersRankingTable({ rows }) {
   return (
     <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
       <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
-        <span className="w-[30px] text-[10px] font-bold text-dim text-center">#</span>
-        <span className="flex-1  text-[10px] font-bold text-dim">PLAYER</span>
-        <span className="w-10 text-center text-[10px] font-bold text-dim">W</span>
-        <span className="w-10 text-center text-[10px] font-bold text-dim">L</span>
-        <span className="w-12 text-center text-[10px] font-bold text-dim">PTS</span>
+        <span className="w-[30px] text-[12px] font-bold text-dim text-center">#</span>
+        <span className="flex-1  text-[12px] font-bold text-dim">PLAYER</span>
+        <span className="w-10 text-center text-[12px] font-bold text-dim">W</span>
+        <span className="w-10 text-center text-[12px] font-bold text-dim">L</span>
+        <span className="w-12 text-center text-[12px] font-bold text-dim">PTS</span>
       </div>
 
       {rows.length === 0 ? (
-        <div className="text-center text-[13px] text-dim py-4">No players yet</div>
+        <div className="text-center text-[15px] text-dim py-4">No players yet</div>
       ) : rows.map((row, i) => (
         <div
           key={row.id}
@@ -72,15 +72,15 @@ export function PlayersRankingTable({ rows }) {
             ${i === 0 ? 'bg-free/15' : ''}
           `}
         >
-          <span className={`w-[30px] text-[13px] font-bold text-center ${i === 0 ? 'text-free' : 'text-dim'}`}>
+          <span className={`w-[30px] text-[15px] font-bold text-center ${i === 0 ? 'text-free' : 'text-dim'}`}>
             {i + 1}
           </span>
           <div className="flex-1 overflow-hidden pr-2">
-            <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
+            <div className="text-[15px] font-semibold text-text truncate">{row.name}</div>
           </div>
-          <span className="w-10 text-center text-[13px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-          <span className="w-10 text-center text-[13px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-          <span className="w-12 text-center text-[13px] font-bold text-free flex-shrink-0">{row.pts}</span>
+          <span className="w-10 text-center text-[15px] font-semibold text-success flex-shrink-0">{row.wins}</span>
+          <span className="w-10 text-center text-[15px] font-semibold text-error flex-shrink-0">{row.losses}</span>
+          <span className="w-12 text-center text-[15px] font-bold text-free flex-shrink-0">{row.pts}</span>
         </div>
       ))}
     </div>

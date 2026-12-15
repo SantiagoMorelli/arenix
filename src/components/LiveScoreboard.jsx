@@ -2,7 +2,7 @@ import { useState, lazy, Suspense } from 'react'
 import {
   Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User,
   Undo2, MoreHorizontal, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
-  ChevronRight, Check, Flag,
+  ChevronRight, Check, Flag, LogOut,
 } from 'lucide-react'
 import { Sheet } from './mixto/MixtoParts'
 import MatchFinishedScreen from './MatchFinishedScreen'
@@ -10,6 +10,7 @@ import { ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
+import { useBackGuard } from '../hooks/useBackGuard'
 
 // Lucide icon lookup for point types and error subtypes (action-based)
 const POINT_TYPE_ICON = { ace: Target, spike: Zap, block: Shield, tip: Hand, error: X }
@@ -35,8 +36,78 @@ const ERROR_SUBTYPE_ICON = { spike: Zap, tip: Hand, serve: Volleyball, other: He
  *   getQRPayload         — () => payload for QRExportModal
  *   onQRExportDone       — (onClose) => void  called when user taps Done on QR export modal
  *   enableBattery        — show low-battery banner (tournament only)
+ *   onLeave              — leave the match screen on purpose (called from the
+ *                          "Leave the match?" sheet). Should navigate with
+ *                          { replace: true }. Falls back to history.go(-2).
  */
-export default function LiveScoreboard({
+export default function LiveScoreboard(props) {
+  const { live, accent = 'accent', onLeave } = props
+  const [showLeave, setShowLeave] = useState(false)
+
+  // Browser back (Chrome arrow, Android back, iOS swipe) asks first instead
+  // of leaving the match. Active for as long as the scoreboard is on screen.
+  const guard = useBackGuard(true, () => setShowLeave(true))
+
+  // Undo from the sheet only when no point dialog is half-way through.
+  const canUndo = live.history.length > 0
+    && !live.pendingPoint
+    && !live.pendingErrorSubtype
+    && !live.pendingPlayerSelect
+    && !live.pendingSideChange
+    && !live.pendingEnd
+
+  const keepScoring = () => setShowLeave(false)
+
+  const undoFromSheet = () => {
+    live.confirmUndo()
+    setShowLeave(false)
+  }
+
+  const leave = () => {
+    setShowLeave(false)
+    guard.release()
+    if (onLeave) onLeave()
+    else window.history.go(-2) // guard entry + the match entry itself
+  }
+
+  return (
+    <>
+      <ScoreboardView {...props} />
+      <Sheet open={showLeave} title="Leave the match?" onClose={keepScoring}>
+        <p className="m-0 -mt-2 mb-5 text-[16px] text-dim leading-snug">
+          The score stays saved on this phone, so you can resume it later.
+        </p>
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={keepScoring}
+            className={`w-full h-14 rounded-[16px] ${accent === 'free' ? 'bg-free' : 'bg-accent'} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90`}
+          >
+            Keep scoring
+          </button>
+          {canUndo && (
+            <button
+              type="button"
+              onClick={undoFromSheet}
+              className="w-full h-14 rounded-[16px] bg-surface text-text text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt"
+            >
+              <Undo2 size={20} /> Undo last point
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={leave}
+            className="w-full h-14 rounded-[16px] bg-surface text-error text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt"
+          >
+            <LogOut size={20} /> Leave match
+          </button>
+        </div>
+      </Sheet>
+    </>
+  )
+}
+
+function ScoreboardView({
   live,
   teams,
   players,
@@ -340,37 +411,33 @@ export default function LiveScoreboard({
 
   return (
     <div className="screen bg-bg text-text select-none">
-      {/* Header: End · set · menu + undo */}
-      <div className="screen__top flex items-center gap-2 px-3 py-2 bg-bg">
-        <button
-          type="button"
-          onClick={live.requestEnd}
-          className="h-11 px-4 rounded-full bg-error/10 text-error text-[15px] font-bold border-0 cursor-pointer flex items-center gap-1.5"
-        >
-          <X size={18} /> End
-        </button>
-        <div className="flex-1 min-w-0 text-center">
+      {/* Header: End · set · menu */}
+      <div className="screen__top grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 bg-bg">
+        <div className="flex justify-start">
+          <button
+            type="button"
+            onClick={live.requestEnd}
+            className="h-11 px-4 rounded-full bg-error/10 text-error text-[15px] font-bold border-0 cursor-pointer flex items-center gap-1.5"
+          >
+            <X size={18} /> End
+          </button>
+        </div>
+        <div className="min-w-0 text-center">
           <div className="text-[18px] font-bold leading-tight">Set {live.sets.length + 1}</div>
           <div className="text-[13px] text-dim leading-tight">First to {live.pointsToWin}</div>
         </div>
-        {enableQR && (
-          <button
-            type="button"
-            onClick={() => setShowMenu(v => !v)}
-            aria-label="More"
-            className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center"
-          >
-            <MoreHorizontal size={20} />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={live.requestUndo}
-          disabled={live.history.length === 0}
-          className="h-11 px-4 rounded-full bg-surface text-text text-[15px] font-bold border-0 cursor-pointer flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed"
-        >
-          <Undo2 size={18} /> Undo
-        </button>
+        <div className="flex justify-end">
+          {enableQR && (
+            <button
+              type="button"
+              onClick={() => setShowMenu(v => !v)}
+              aria-label="More"
+              className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center"
+            >
+              <MoreHorizontal size={20} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ⋯ overflow menu (QR) */}
@@ -416,15 +483,6 @@ export default function LiveScoreboard({
         </div>
       )}
 
-      {/* Undo confirmation strip */}
-      {live.pendingUndo && (
-        <div className="mx-3 mb-2 bg-error text-white rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 shrink-0">
-          <span className="flex-1 text-[16px] font-bold">Undo last point?</span>
-          <button type="button" onClick={live.cancelUndo} className="h-10 px-4 rounded-full bg-transparent border-0 text-white/80 text-[15px] font-semibold cursor-pointer">Cancel</button>
-          <button type="button" onClick={live.confirmUndo} className="h-10 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer">Yes</button>
-        </div>
-      )}
-
       {/* Sets won + side switch countdown */}
       {(setsPerMatch > 1 || (live.points > 0 && live.points % 7 !== 0)) && (
         <div className="flex items-center justify-center gap-4 px-3 pb-2 shrink-0">
@@ -449,23 +507,43 @@ export default function LiveScoreboard({
         {renderPanel(rightTeamNum, () => live.addPoint(live.side.t2 === 'right' ? 2 : 1))}
       </div>
 
-      {/* Last point strip — opens the full log */}
+      {/* Bottom: last point (opens the full log) + big Undo, thumb-reachable.
+          While an undo is pending, the same row turns into the confirmation. */}
       <div className="screen__bottom shrink-0 px-3 pb-3">
-      <button
-        type="button"
-        onClick={() => setShowLog(true)}
-        className="w-full bg-surface rounded-[18px] px-4 min-h-[56px] flex items-center gap-3 border-0 cursor-pointer text-left active:bg-alt"
-      >
-        <div className="flex-1 min-w-0">
-          {lastEntry ? (
-            <LogLine entry={lastEntry} live={live} t1Name={t1Name} t2Name={t2Name} compact />
-          ) : (
-            <span className="text-[15px] text-dim">Waiting for the first serve</span>
-          )}
-        </div>
-        <span className="text-[14px] text-dim shrink-0">{pointCount} {pointCount === 1 ? 'point' : 'points'}</span>
-        <ChevronUp size={18} className="text-dim shrink-0" />
-      </button>
+        {live.pendingUndo ? (
+          <div className="bg-error text-white rounded-[18px] pl-4 pr-2 min-h-[64px] flex items-center gap-2">
+            <span className="flex-1 text-[17px] font-bold">Undo last point?</span>
+            <button type="button" onClick={live.cancelUndo} className="h-12 px-4 rounded-full bg-transparent border-0 text-white/85 text-[16px] font-semibold cursor-pointer">Cancel</button>
+            <button type="button" onClick={live.confirmUndo} className="h-12 px-6 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer">Yes</button>
+          </div>
+        ) : (
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowLog(true)}
+              className="flex-1 min-w-0 bg-surface rounded-[18px] px-4 min-h-[64px] flex items-center gap-3 border-0 cursor-pointer text-left active:bg-alt"
+            >
+              <div className="flex-1 min-w-0">
+                {lastEntry ? (
+                  <LogLine entry={lastEntry} live={live} t1Name={t1Name} t2Name={t2Name} compact />
+                ) : (
+                  <span className="text-[15px] text-dim">Waiting for the first serve</span>
+                )}
+              </div>
+              <span className="text-[14px] text-dim shrink-0">{pointCount} {pointCount === 1 ? 'pt' : 'pts'}</span>
+              <ChevronUp size={18} className="text-dim shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={live.requestUndo}
+              disabled={live.history.length === 0}
+              aria-label="Undo last point"
+              className={`shrink-0 min-h-[64px] px-5 rounded-[18px] ${C.bg10} ${C.text} text-[17px] font-bold border-0 cursor-pointer flex items-center gap-2 active:scale-[0.97] transition-transform disabled:opacity-35 disabled:cursor-not-allowed`}
+            >
+              <Undo2 size={24} strokeWidth={2.5} /> Undo
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Full match log */}

@@ -306,6 +306,10 @@ export default function LiveMatch() {
       enableBattery
       getQRPayload={getQRPayload}
       onQRExportDone={handleQRExportDone}
+      onLeave={() => navigate(`/league/${id}/tournament/${tid}`, {
+        replace: true,
+        state: { tab: 'matches', subTab: getReturnSubTab() },
+      })}
     />
   )
 }

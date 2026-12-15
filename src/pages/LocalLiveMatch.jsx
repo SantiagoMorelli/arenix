@@ -157,6 +157,7 @@ export default function LocalLiveMatch() {
       onSaveResult={handleSaveResult}
       isSaving={isSaving}
       enableBattery
+      onLeave={() => navigate(`/local/${tid}`, { replace: true })}
     />
   )
 }

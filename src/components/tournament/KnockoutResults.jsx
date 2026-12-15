@@ -27,6 +27,7 @@ export default function KnockoutResults({ tournament, onMatchClick, players = []
                   match={m}
                   teams={tournament.teams}
                   players={players}
+                  closed={tournament.status === 'completed'}
                   onClick={onMatchClick}
                 />
               ))}

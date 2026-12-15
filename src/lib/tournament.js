@@ -6,6 +6,12 @@ export function teamName(teams, id) {
   return teams.find(t => t.id === id)?.name || '?'
 }
 
+/** True for a name the app made up ("Team 1") or a missing one. Screens show
+ *  the players' names in its place, and keep a name the admin chose. */
+export function isDefaultTeamName(name) {
+  return !name || name === '?' || /^team\s*\d+$/i.test(name.trim())
+}
+
 // ─── Head-to-head stats between two teams ─────────────────────────────────────
 export function h2hStats(idA, idB, matches) {
   const s = { [idA]: { pts: 0, gd: 0 }, [idB]: { pts: 0, gd: 0 } }

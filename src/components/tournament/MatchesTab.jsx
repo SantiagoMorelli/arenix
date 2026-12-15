@@ -36,6 +36,9 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
     matchesToDisplay = group ? group.matches : []
   }
 
+  // Once the tournament is closed, a match nobody played (often the 3rd-place
+  // match) isn't "up next" any more: list it as not played, with no Start.
+  const closed    = tournament.status === 'completed'
   const pending   = matchesToDisplay.filter(m => !m.played && m.team1 && m.team2)
   const completed = matchesToDisplay.filter(m => m.played)
 
@@ -48,7 +51,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
       {/* Up next */}
       {pending.length > 0 && (
         <div className="mb-6">
-          <SectionTitle aside={pending.length}>Up next</SectionTitle>
+          <SectionTitle aside={pending.length}>{closed ? 'Not played' : 'Up next'}</SectionTitle>
           <div className="flex flex-col gap-2.5">
             {pending.map(m => (
               <MatchCard
@@ -58,7 +61,8 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
                 teams={tournament.teams}
                 players={players}
                 myTeamId={myTeamId}
-                onStart={canScore ? onStartMatch : undefined}
+                closed={closed}
+                onStart={canScore && !closed ? onStartMatch : undefined}
               />
             ))}
           </div>

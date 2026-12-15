@@ -1,6 +1,6 @@
 import { Play, PencilLine } from 'lucide-react'
 import { Sheet } from '../mixto/MixtoParts'
-import { teamName } from '../../lib/tournament'
+import { teamName, isDefaultTeamName } from '../../lib/tournament'
 import { BallSpinner } from '../ui-new'
 import MatchClipsButton from './MatchClipsButton'
 
@@ -26,7 +26,7 @@ export default function StartMatchModal({
     return (t?.players || []).map(pid => {
       const p = leaguePlayers.find(x => x.id === pid)
       return p ? (p.displayName || p.nickname || p.name) : 'Unknown'
-    }).join(' · ')
+    }).join(' & ')
   }
 
   const n1 = getNames(match.team1)
@@ -39,9 +39,10 @@ export default function StartMatchModal({
       {!showScoreForm ? (
         <div className="flex flex-col gap-2">
           <div className="bg-surface rounded-[18px] px-4 py-3 mb-2">
-            <TeamLine name={t1} players={n1} tone="text-accent" />
+            {/* Players first; a team name the admin chose stays under them. */}
+            <TeamLine name={n1 || t1} players={n1 && !isDefaultTeamName(t1) ? t1 : ''} tone="text-accent" />
             <div className="text-[13px] font-semibold text-dim my-1.5">vs</div>
-            <TeamLine name={t2} players={n2} tone="text-free" />
+            <TeamLine name={n2 || t2} players={n2 && !isDefaultTeamName(t2) ? t2 : ''} tone="text-free" />
           </div>
           <button
             onClick={onPlayLive}

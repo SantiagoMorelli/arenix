@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HelpCircle, X } from "lucide-react";
 
 /**
@@ -134,6 +134,15 @@ export function HelpInlineButton({ helpMode, open, onToggle }) {
  * hint shows once, on whichever stats surface the user opens first.
  */
 export function HelpDiscoveryHint({ show, onDismiss }) {
+  // Show it on one screen only: once it has been on screen, leaving that
+  // screen counts as seen, so it doesn't come back on the next one.
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => { dismissRef.current = onDismiss; });
+  useEffect(() => {
+    if (!show) return undefined;
+    return () => dismissRef.current?.();
+  }, [show]);
+
   if (!show) return null;
   return (
     <div className="flex items-center gap-2 bg-alt/60 border border-line/60 rounded-[10px] px-3 py-2 mb-3 text-[12px] text-dim">

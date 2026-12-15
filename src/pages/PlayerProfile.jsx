@@ -19,6 +19,7 @@ import { useLeagueRole } from '../hooks/useLeagueRole'
 import { usePlayerStatsForUser } from '../hooks/usePlayerStatsForUser'
 import { buildCoachExport } from '../lib/playerStatsExport'
 import { useToast } from '../contexts/ToastContext'
+import { useAuth } from '../contexts/AuthContext'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -37,7 +38,7 @@ const PROFILE_TABS = [
   { id: 'matches',  label: 'Matches'  },
 ]
 
-function FullProfileView({ profile, bundle, rank, player, navigate }) {
+function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false }) {
   const [activeTab, setActiveTab] = useState('overview')
   const [helpMode, setHelpMode] = useState(false)
   const { addToast } = useToast()
@@ -104,7 +105,7 @@ function FullProfileView({ profile, bundle, rank, player, navigate }) {
             <PlayerStatsSection
               stats={bundle}
               onOpenDrill={null}
-              onExport={handleExport}
+              onExport={isMe ? handleExport : null}
               helpMode={helpMode}
             />
           )}
@@ -234,6 +235,7 @@ export default function PlayerProfile() {
   const navigate       = useNavigate()
   const { league, loading: leagueLoading } = useLeague(id)
   const { isAdmin, loading: roleLoading }  = useLeagueRole(id)
+  const { profile: myProfile } = useAuth()
 
   const player = useMemo(
     () => league?.players?.find(p => p.id === pid) || null,
@@ -303,6 +305,7 @@ export default function PlayerProfile() {
       rank={rank}
       player={player}
       navigate={navigate}
+      isMe={!!player.userId && player.userId === myProfile?.id}
     />
   )
 }

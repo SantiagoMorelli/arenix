@@ -1,5 +1,5 @@
 import {
-  Trophy, Target, Zap, Shield, Bomb, Hand, Send, Medal,
+  Trophy, Target, Zap, Shield, Hand, Send, Medal,
   Dumbbell, Flame, RotateCcw, Clock, Volleyball, ChevronRight,
 } from 'lucide-react'
 import { formatDuration } from '../../lib/utils'
@@ -14,7 +14,11 @@ import { AWARD_TAGLINES } from './awardCopy'
 // ─── Awards configuration ────────────────────────────────────────────────────
 // Add a new award by appending an entry. `gateKey` + `minThreshold` filter out
 // players that don't meet the qualifier (e.g. "Most Efficient Server" needs
-// at least 10 serves before its win-rate is meaningful).
+// at least 10 serves before its win-rate is meaningful). An award card only
+// shows once its leader reaches MIN_TO_SHOW (or the award's own `minToShow`),
+// so nobody "wins" Ace King with a single ace.
+const MIN_TO_SHOW = 3
+
 const TOURNAMENT_AWARDS = [
   { id: 'top-scorer',      title: 'Top Scorer',          Icon: Trophy, statKey: 'points',      valueLabel: 'pts',
     tagline: AWARD_TAGLINES['top-scorer'] },
@@ -27,12 +31,10 @@ const TOURNAMENT_AWARDS = [
   { id: 'tip-master',      title: 'Tip Master',          Icon: Hand,   statKey: 'tips',        valueLabel: 'tips',
     tagline: AWARD_TAGLINES['tip-master'] },
   { id: 'efficient-server',title: 'Most Efficient Server', Icon: Send, statKey: 'serveWinPct', valueLabel: '%',
-    tagline: AWARD_TAGLINES['efficient-server'],
+    tagline: AWARD_TAGLINES['efficient-server'], minToShow: 0,
     minThreshold: 10, gateKey: 'serves', secondaryKey: 'serves', secondaryLabel: 'serves' },
   { id: 'mvp-race',        title: 'MVP Race',            Icon: Medal,  statKey: 'net',         valueLabel: 'net pts',
-    tagline: AWARD_TAGLINES['mvp-race'] },
-  { id: 'glass-cannon',    title: 'Glass Cannon',        Icon: Bomb,   statKey: 'errors',      valueLabel: 'errors', funny: true,
-    tagline: AWARD_TAGLINES['glass-cannon'] },
+    tagline: AWARD_TAGLINES['mvp-race'], minToShow: 1 },
 ]
 
 /** Card shell shared by awards and records: borderless, 18px radius. */
@@ -88,6 +90,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
     })
     if (!ranked.length) return null
     const winner = ranked[0]
+    if (winner.value < (award.minToShow ?? MIN_TO_SHOW)) return null
     return { award, winner, ranked }
   }).filter(Boolean)
 

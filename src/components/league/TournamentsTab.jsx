@@ -30,8 +30,9 @@ function tournamentMeta(t) {
 /**
  * Tournaments tab — status-grouped sections: live tournaments first in green,
  * then upcoming (setup phase), then completed with a champion strip.
+ * `hideLive` leaves out the live section when the screen already shows it.
  */
-export default function TournamentsTab({ league, isAdmin, isGuest }) {
+export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = false }) {
   const navigate    = useNavigate()
   const tournaments = [...(league.tournaments || [])].reverse()
   const canCreate   = isAdmin && !isGuest
@@ -71,7 +72,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest }) {
       )}
 
       {/* ════ Live now ════ */}
-      {live.length > 0 && (
+      {!hideLive && live.length > 0 && (
         <>
           <SectionLabel color="success">Live now</SectionLabel>
           <div className="flex flex-col gap-2 mb-4">

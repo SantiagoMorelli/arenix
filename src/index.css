@@ -136,6 +136,47 @@ body {
   }
 }
 
+/* ─── Desktop (≥1024px) with the navigation rail ─────────────────────────────
+ * DesktopSidebar sets html.has-sidebar. The page frame then fills the space
+ * right of the 248px rail, and content sits in a centred reading column of
+ * --content-w. A page opts into a wider canvas by adding `screen--wide` to its
+ * .screen element (multi-column desktop layouts).
+ */
+:root { --rail-w: 248px; --content-w: 760px; --content-w-wide: 1180px; }
+
+@media (min-width: 1024px) {
+  html.has-sidebar, html.has-sidebar body {
+    background: var(--c-bg);
+  }
+  html.has-sidebar #root {
+    max-width: none;
+    margin-left: var(--rail-w);
+    box-shadow: none;
+    background: var(--c-bg);
+  }
+  html.has-sidebar #root .screen {
+    left: var(--rail-w);
+    right: 0;
+    --col: var(--content-w);
+  }
+  html.has-sidebar #root .screen.screen--wide { --col: var(--content-w-wide); }
+
+  /* The three bands (top bar, scrolling body, footer) keep their full-width
+     background and border; their content is padded into the column. */
+  html.has-sidebar #root .screen > :is(.screen__top, .screen__body, .screen__bottom):not([class*="max-w-"]) {
+    padding-left:  max(16px, calc((100% - var(--col)) / 2));
+    padding-right: max(16px, calc((100% - var(--col)) / 2));
+  }
+  /* Anything else placed directly in the screen (tab bars, banners) is a
+     self-contained block: centre the block itself. */
+  html.has-sidebar #root .screen > :not(.screen__top, .screen__body, .screen__bottom, [class*="max-w-"]) {
+    width: calc(100% - 32px);
+    max-width: calc(var(--col) - 32px);
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
 /* ─── Screen layout — fixed header + scrolling middle + fixed footer ────────── */
 
 .screen {

@@ -26,6 +26,7 @@ import { Routes, Route } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout     from './layouts/MainLayout'
 import LeagueLayout   from './layouts/LeagueLayout'
+import DesktopSidebar from './layouts/DesktopSidebar'
 import { BallSpinner } from './components/ui-new'
 
 // Kept eager: small, always needed on first paint (auth path)
@@ -113,6 +114,7 @@ class ChunkErrorBoundary extends Component {
 export default function AppRouter() {
   return (
     <ChunkErrorBoundary>
+      <DesktopSidebar />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
 

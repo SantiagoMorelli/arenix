@@ -5,7 +5,7 @@ import {
   ChevronDown, Plus, Bell, Check, WifiOff,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { BallSpinner } from '../components/ui-new'
+import SplashScreen from '../components/SplashScreen'
 import { useToast } from '../contexts/ToastContext'
 import { getPublicLeagues, getMyLeagues, createLeague } from '../services/leagueService'
 import { joinLeague } from '../services/inviteService'
@@ -803,11 +803,7 @@ export default function Landing() {
   }
 
   if (authLoading) {
-    return (
-      <div className="flex h-screen bg-bg items-center justify-center">
-        <BallSpinner size={32} />
-      </div>
-    )
+    return <SplashScreen />
   }
 
   return (

@@ -26,7 +26,7 @@ import { Routes, Route } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout     from './layouts/MainLayout'
 import LeagueLayout   from './layouts/LeagueLayout'
-import { BallSpinner } from './components/ui-new'
+import SplashScreen from './components/SplashScreen'
 
 // Kept eager: small, always needed on first paint (auth path)
 import Login  from './pages/Login'
@@ -58,11 +58,7 @@ const LocalLiveMatch        = lazy(() => import('./pages/LocalLiveMatch'))
 
 // ── Suspense fallback ──────────────────────────────────────────────────────────
 function RouteFallback() {
-  return (
-    <div className="min-h-screen bg-bg flex items-center justify-center">
-      <BallSpinner size={36} />
-    </div>
-  )
+  return <SplashScreen />
 }
 
 // ── Error boundary for failed chunk downloads (flaky 4G) ──────────────────────

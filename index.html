@@ -24,9 +24,58 @@
       href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Splash (also used by src/components/SplashScreen.jsx). Kept here so it
+         paints before any JS or CSS bundle loads. Colours mirror index.css. */
+      .splash{--sp-bg:#F5F6F8;--sp-ac:#E8850C;--sp-tx:#1A1D23;--sp-dm:#6B7280;
+        position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:radial-gradient(120% 70% at 50% 38%,color-mix(in srgb,var(--sp-ac) 14%,var(--sp-bg)) 0%,var(--sp-bg) 62%);
+        color:var(--sp-tx);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+      html.dark .splash{--sp-bg:#0F1923;--sp-ac:#F5A623;--sp-tx:#E8ECF1;--sp-dm:#7A8EA0}
+      .splash__mark{position:relative;width:76px;height:96px;margin-bottom:14px}
+      .splash__ball{position:absolute;left:8px;top:0;width:60px;height:60px;animation:sp-bounce 1s cubic-bezier(.5,0,.5,1) infinite;transform-origin:50% 100%}
+      .splash__ball svg{width:100%;height:100%;display:block}
+      .splash__ballfill{fill:color-mix(in srgb,var(--sp-ac) 16%,transparent)}
+      .splash__ballspin{stroke:var(--sp-ac);transform-origin:16px 16px;transform-box:view-box;animation:sp-spin 2s linear infinite}
+      .splash__shadow{position:absolute;left:18px;bottom:2px;width:40px;height:8px;border-radius:50%;
+        background:color-mix(in srgb,var(--sp-tx) 22%,transparent);animation:sp-shadow 1s cubic-bezier(.5,0,.5,1) infinite}
+      .splash__word{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:40px;line-height:1;letter-spacing:6px;padding-left:6px}
+      .splash__tag{margin-top:6px;font-size:14px;font-weight:500;color:var(--sp-dm)}
+      .splash__msg{position:absolute;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--sp-dm);
+        opacity:0;animation:sp-fade .4s ease-out .8s forwards}
+      @keyframes sp-bounce{
+        0%,100%{transform:translateY(32px) scale(1.08,.9)}
+        12%{transform:translateY(26px) scale(1,1)}
+        50%{transform:translateY(0) scale(.98,1.02)}
+        88%{transform:translateY(26px) scale(1,1)}}
+      @keyframes sp-shadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.55);opacity:.35}}
+      @keyframes sp-spin{to{transform:rotate(360deg)}}
+      @keyframes sp-fade{to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.splash__ball,.splash__ballspin,.splash__shadow{animation:none}.splash__ball{transform:translateY(26px)}.splash__msg{animation:none;opacity:1}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="splash" role="status" aria-label="Loading">
+        <div class="splash__mark" aria-hidden="true">
+          <div class="splash__ball">
+            <svg viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="10" class="splash__ballfill" />
+              <g class="splash__ballspin">
+                <circle cx="16" cy="16" r="10" fill="none" stroke-width="1.8" />
+                <path d="M6 16 Q 16 5 26 16" stroke-width="1.8" fill="none" stroke-linecap="round" />
+                <path d="M6 16 Q 16 27 26 16" stroke-width="1.8" fill="none" stroke-linecap="round" />
+                <line x1="16" y1="6" x2="16" y2="26" stroke-width="1.8" stroke-linecap="round" />
+              </g>
+            </svg>
+          </div>
+          <div class="splash__shadow"></div>
+        </div>
+        <div class="splash__word">ARENIX</div>
+        <div class="splash__tag">Beach volley, scored live</div>
+        <div class="splash__msg">Loading…</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

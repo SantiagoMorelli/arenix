@@ -9,7 +9,7 @@
  */
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, Download, WifiOff } from 'lucide-react'
+import { ChevronLeft, Download, WifiOff, Trophy } from 'lucide-react'
 import { useLocalTournament } from '../hooks/useLocalTournament'
 import {
   saveLocalKnockout,
@@ -20,7 +20,9 @@ import {
 } from '../services/localTournamentService'
 import { buildKnockout, buildFinalOnly } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
-import { ConfirmModal, BallSpinner } from '../components/ui-new'
+import { ConfirmModal } from '../components/ui-new'
+import ScreenSkeleton from '../components/ScreenSkeleton'
+import { BigButton } from '../components/mixto/MixtoParts'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import StandingsTab from '../components/tournament/StandingsTab'
 import MatchesTab from '../components/tournament/MatchesTab'
@@ -62,16 +64,14 @@ export default function LocalTournamentDetail() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-bg text-text">
-        <BallSpinner size={32} />
-      </div>
+      <ScreenSkeleton variant="tournament" />
     )
   }
 
   if (!tournament) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
-        <div className="text-[18px] font-bold">Tournament not found</div>
+        <div className="text-[22px] font-bold">Tournament not found</div>
         <div className="text-[13px] text-dim">
           It is not stored on this device. Local tournaments do not follow you
           between phones or browsers.
@@ -169,29 +169,32 @@ export default function LocalTournamentDetail() {
     <div className="screen bg-bg text-text">
       {/* ── Header ── */}
       <div className="screen__top">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button
-            onClick={() => navigate('/local')}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-surface border border-line cursor-pointer text-text flex-shrink-0"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <div className="flex-1 min-w-0">
-            <div className="text-[16px] font-bold leading-tight truncate">{tournament.name}</div>
-            <div className="flex items-center gap-2 mt-0.5">
-              <StatusBadge tournament={tournament} />
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-dim">
-                <WifiOff size={11} /> This phone only
-              </span>
-            </div>
+        <div className="px-4 pt-1 pb-3">
+          <div className="flex items-center justify-between h-11">
+            <button
+              onClick={() => navigate('/local')}
+              aria-label="Back"
+              className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
+            >
+              <ChevronLeft size={26} strokeWidth={2} />
+            </button>
+            <button
+              onClick={handleExport}
+              aria-label="Export backup"
+              className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full cursor-pointer bg-transparent border-0 text-text"
+            >
+              <Download size={21} />
+            </button>
           </div>
-          <button
-            onClick={handleExport}
-            aria-label="Export backup"
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-surface border border-line cursor-pointer text-dim flex-shrink-0"
-          >
-            <Download size={17} />
-          </button>
+          <div className="inline-flex items-center gap-1.5 text-[14px] font-medium text-dim">
+            <WifiOff size={14} /> Local · this phone only
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0">
+              {tournament.name}
+            </h1>
+            <StatusBadge tournament={tournament} />
+          </div>
         </div>
 
         <SegmentedTabs
@@ -242,21 +245,15 @@ export default function LocalTournamentDetail() {
 
         <div className="px-4 py-6 flex flex-col gap-2 max-w-[430px] mx-auto w-full">
           {isCompleted ? (
-            <button
-              onClick={() => setShowStats(true)}
-              className="w-full py-3 rounded-xl bg-accent text-white text-[13px] font-bold border-0 cursor-pointer"
-            >
-              🏆 View results
-            </button>
+            <BigButton onClick={() => setShowStats(true)}>
+              <span className="inline-flex items-center justify-center gap-2"><Trophy size={18} /> View results</span>
+            </BigButton>
           ) : (
-            <button
-              onClick={handleFinish}
-              className="w-full py-3 rounded-xl bg-surface border border-line text-[13px] font-bold text-dim cursor-pointer"
-            >
+            <BigButton variant="soft" onClick={handleFinish}>
               Finish tournament
-            </button>
+            </BigButton>
           )}
-          <div className="text-[11px] text-dim text-center leading-snug px-2">
+          <div className="text-[13px] text-dim text-center leading-snug px-2">
             Stored in this browser only. Export a backup if you want to keep it.
           </div>
         </div>

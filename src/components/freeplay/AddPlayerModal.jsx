@@ -76,7 +76,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Search players…"
                   autoFocus
-                  className="flex-1 bg-transparent border-0 text-[14px] text-text placeholder:text-dim focus:outline-none"
+                  className="flex-1 bg-transparent border-0 text-[16px] text-text placeholder:text-dim focus:outline-none"
                 />
               </div>
 
@@ -112,7 +112,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
                   onKeyDown={e => e.key === 'Enter' && handleAddGuest()}
                   placeholder="e.g. Maria"
                   autoFocus
-                  className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+                  className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
                 />
               </div>
               <AppButton

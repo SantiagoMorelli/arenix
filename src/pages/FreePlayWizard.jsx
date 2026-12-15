@@ -68,7 +68,7 @@ function TeamModal({ players, team, onSave, onClose }) {
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Team Sunset"
               autoFocus
-              className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+              className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
             />
           </div>
         </div>
@@ -346,7 +346,7 @@ export default function FreePlayWizard() {
                   onChange={e => setName(e.target.value)}
                   placeholder="e.g. Sunday at the beach"
                   autoFocus
-                  className="w-full bg-transparent border-0 text-[15px] text-text placeholder:text-dim focus:outline-none"
+                  className="w-full bg-transparent border-0 text-[16px] text-text placeholder:text-dim focus:outline-none"
                 />
               </div>
             </div>
@@ -453,7 +453,7 @@ export default function FreePlayWizard() {
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     placeholder="Search players…"
-                    className="flex-1 bg-transparent border-0 text-[14px] text-text placeholder:text-dim focus:outline-none"
+                    className="flex-1 bg-transparent border-0 text-[16px] text-text placeholder:text-dim focus:outline-none"
                   />
                 </div>
                 {lpLoading ? (
@@ -491,7 +491,7 @@ export default function FreePlayWizard() {
                     onChange={e => setGuestName(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && addGuest()}
                     placeholder="e.g. Maria"
-                    className="w-full bg-surface rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+                    className="w-full bg-surface border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
                   />
                 </div>
                 <AppButton variant="free" onClick={addGuest} disabled={!guestName.trim()}>

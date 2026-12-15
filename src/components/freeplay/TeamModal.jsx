@@ -39,7 +39,7 @@ export default function TeamModal({ session, team, onSave, onClose }) {
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Team Sunset"
               autoFocus
-              className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+              className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
             />
           </div>
         </div>

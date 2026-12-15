@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, Trophy, Medal, Clipboard } from 'lucide-react'
+import { ChevronLeft, Trophy, Medal } from 'lucide-react'
 import { calcOverallStandings } from '../lib/standings'
 import { getAllMatches } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
@@ -15,8 +15,6 @@ import AwardRankingSheet from './stats/AwardRankingSheet'
 import MatchBreakdownSheet from './stats/MatchBreakdownSheet'
 import TeamDetailSheet from './stats/TeamDetailSheet'
 import PlayerTournamentDetailSheet from './stats/PlayerTournamentDetailSheet'
-import { useToast } from '../contexts/ToastContext'
-import { buildTournamentCoachExport } from '../lib/tournamentStatsExport'
 
 // ─── Medal tint per podium rank ───────────────────────────────────────────────
 const MEDAL_COLOR = {
@@ -168,19 +166,6 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
   const [localTbOptions, setLocalTbOptions] = useState(DEFAULT_TB)
   const effectiveTbOptions = tbOptions ?? localTbOptions
   const effectiveOnTbOptionsChange = onTbOptionsChange ?? setLocalTbOptions
-  const { addToast } = useToast()
-
-  const handleExport = () => {
-      const text = buildTournamentCoachExport(tournament, playerStats, allMatches, leaguePlayers);
-      navigator.clipboard.writeText(text).then(() => {
-        addToast({
-            id: `copy-${Date.now()}`,
-            variant: 'success',
-            title: 'Copied to clipboard',
-            body: 'Paste into ChatGPT or Claude with a coaching prompt.',
-        });
-      }).catch(console.error);
-  }
 
   const [activeSheet, setActiveSheet] = useState(null)
   const [helpMode, setHelpMode] = useState(false)
@@ -210,14 +195,6 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
           <div className="text-[12px] text-dim truncate">{tournament.name}</div>
           <div className="mt-1 flex items-center gap-2">
             <AppBadge text={`Scoring level: ${scoringLevel}`} variant="dim" />
-            <button
-                onClick={handleExport}
-                aria-label="Copy tournament stats for AI coach"
-                className="flex items-center gap-1 text-[12px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
-            >
-                <Clipboard size={10} />
-                Copy AI
-            </button>
           </div>
         </div>
         <HelpToggle on={helpMode} onChange={(val) => { setHelpMode(val); setHelpHintSeen(true) }} />

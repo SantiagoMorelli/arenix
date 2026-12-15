@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Trophy, Target, Zap, Shield, Hand, Send, Bomb, Medal, ChevronRight,
+  Trophy, Target, Zap, Shield, Hand, Send, Medal, ChevronRight,
 } from 'lucide-react'
 import SectionTitle from '../tournament/SectionTitle'
 import { rankPlayersByStat } from '../../lib/tournamentStats'
@@ -9,6 +9,9 @@ import AwardRankingSheet from '../stats/AwardRankingSheet'
 
 // Same award identities as the tournament stats screen so players recognize
 // them, but ranked over every tournament in the league (completed and live).
+// A card only shows once its leader reaches this many (see TournamentAwards).
+const MIN_TO_SHOW = 3
+
 const LEAGUE_AWARDS = [
   { id: 'top-scorer',       title: 'Top Scorer',            Icon: Trophy, statKey: 'points',      valueLabel: 'pts',
     tagline: AWARD_TAGLINES['top-scorer'] },
@@ -21,12 +24,10 @@ const LEAGUE_AWARDS = [
   { id: 'tip-master',       title: 'Tip Master',            Icon: Hand,   statKey: 'tips',        valueLabel: 'tips',
     tagline: AWARD_TAGLINES['tip-master'] },
   { id: 'efficient-server', title: 'Most Efficient Server', Icon: Send,   statKey: 'serveWinPct', valueLabel: '%',
-    tagline: AWARD_TAGLINES['efficient-server'],
+    tagline: AWARD_TAGLINES['efficient-server'], minToShow: 0,
     minThreshold: 10, gateKey: 'serves', secondaryKey: 'serves', secondaryLabel: 'serves' },
   { id: 'mvp-race',         title: 'MVP Race',              Icon: Medal,  statKey: 'net',         valueLabel: 'net pts',
-    tagline: AWARD_TAGLINES['mvp-race'] },
-  { id: 'glass-cannon',     title: 'Glass Cannon',          Icon: Bomb,   statKey: 'errors',      valueLabel: 'errors', funny: true,
-    tagline: AWARD_TAGLINES['glass-cannon'] },
+    tagline: AWARD_TAGLINES['mvp-race'], minToShow: 1 },
 ]
 
 /**
@@ -45,6 +46,7 @@ export default function LeagueLeaders({ leaderStats, leaguePlayers }) {
       secondaryKey: award.secondaryKey,
     })
     if (!ranked.length) return null
+    if (ranked[0].value < (award.minToShow ?? MIN_TO_SHOW)) return null
     return { award, winner: ranked[0], ranked }
   }).filter(Boolean)
 

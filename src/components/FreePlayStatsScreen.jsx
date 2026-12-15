@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
-  ChevronLeft, Trophy, Medal, Target, Zap, Shield, Bomb,
-  Dumbbell, Flame, RotateCcw, Clock, Volleyball, Clipboard,
+  ChevronLeft, Trophy, Medal, Target, Zap, Shield,
+  Dumbbell, Flame, RotateCcw, Clock, Volleyball,
 } from 'lucide-react'
-import { buildFreePlaySessionExport } from '../lib/freePlayStatsExport'
-import { useToast } from '../contexts/ToastContext'
 import { formatDuration, getMatchDuration, getLongestRally } from '../lib/utils'
 import { calcOverallStandings, calcPlayerStandings } from '../lib/standings'
 import { AppCard, PillTabs } from './ui-new'
@@ -234,21 +232,20 @@ function Awards({ playerStats, session }) {
     const entries = Object.entries(playerStats)
     if (!entries.length) return null
     const [pid, val] = entries.reduce((b, cur) => cur[1][key] > b[1][key] ? cur : b)
-    return val[key] > 0 ? { pid, value: val[key] } : null
+    // Need a few before it counts as an award (one ace isn't "Ace King").
+    return val[key] >= 3 ? { pid, value: val[key] } : null
   }
 
   const topScorer = best('points')
   const aceKing   = best('aces')
   const spikeMach = best('spikes')
   const blockMast = best('blocks')
-  const glassCan  = best('errors')
 
   const awards = [
     topScorer && { Icon: Trophy, title: 'Top Scorer',     tagline: AWARD_TAGLINES['top-scorer'],    pid: topScorer.pid, value: topScorer.value, label: 'pts',    funny: false },
     aceKing   && { Icon: Target, title: 'Ace King',       tagline: AWARD_TAGLINES['ace-king'],      pid: aceKing.pid,   value: aceKing.value,   label: 'aces',   funny: false },
     spikeMach && { Icon: Zap,    title: 'Spike Machine',  tagline: AWARD_TAGLINES['spike-machine'], pid: spikeMach.pid, value: spikeMach.value, label: 'spikes', funny: false },
     blockMast && { Icon: Shield, title: 'Block Master',   tagline: AWARD_TAGLINES['block-master'],  pid: blockMast.pid, value: blockMast.value, label: 'blocks', funny: false },
-    glassCan  && { Icon: Bomb,   title: 'Glass Cannon',   tagline: AWARD_TAGLINES['glass-cannon'],  pid: glassCan.pid,  value: glassCan.value,  label: 'errors', funny: true  },
   ].filter(Boolean)
 
   if (!awards.length) {
@@ -552,7 +549,6 @@ export default function FreePlayStatsScreen({ session, onClose }) {
   const [tbOptions] = useState({ tieBreakerMode: 'id', seedMap: {}, drawMap: {} })
   const [helpMode, setHelpMode] = useState(false)
   const [helpHintSeen, setHelpHintSeen] = useLocalStorage('arenix-help-hint-seen', false)
-  const { addToast } = useToast()
 
   const allMatches = useMemo(() => getAllSessionMatches(session), [session])
 
@@ -585,13 +581,6 @@ export default function FreePlayStatsScreen({ session, onClose }) {
     )
   }, [teamsForStandings, allMatches, session.players, playerStats])
 
-  const handleExport = () => {
-    const text = buildFreePlaySessionExport(session, playerRanking, standings, allMatches)
-    navigator.clipboard.writeText(text).then(() => {
-      addToast({ id: `copy-${Date.now()}`, variant: 'success', title: 'Copied to clipboard', body: 'Paste into ChatGPT or Claude with a coaching prompt.' })
-    }).catch(console.error)
-  }
-
   return (
     <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
 
@@ -611,14 +600,6 @@ export default function FreePlayStatsScreen({ session, onClose }) {
           <div className="text-[12px] text-dim truncate">{session.name}</div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={handleExport}
-            aria-label="Copy session stats for AI coach"
-            className="flex items-center gap-1 text-[12px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
-          >
-            <Clipboard size={10} />
-            Copy AI
-          </button>
           <HelpToggle on={helpMode} onChange={(val) => { setHelpMode(val); setHelpHintSeen(true) }} />
           <Trophy size={20} className="text-free" />
         </div>

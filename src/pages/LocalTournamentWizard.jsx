@@ -178,7 +178,7 @@ export default function LocalTournamentWizard() {
     return (
       <div className="screen bg-bg text-text flex flex-col items-center justify-center p-6 text-center gap-2">
         <div className="text-[18px] font-bold">Not available here</div>
-        <div className="text-[13px] text-dim max-w-[300px]">
+        <div className="text-[15px] text-dim max-w-[300px]">
           This browser has no local storage, so the tournament could not be saved.
         </div>
       </div>
@@ -194,19 +194,20 @@ export default function LocalTournamentWizard() {
     <div className="screen bg-bg text-text">
       {/* ── Header ── */}
       <div className="screen__top">
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex items-center px-4 pt-1.5">
           <button
             onClick={() => step > 0 ? setStep(step - 1) : navigate('/local')}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-surface border border-line cursor-pointer text-text flex-shrink-0"
+            aria-label="Back"
+            className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text flex-shrink-0"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={24} />
           </button>
-          <div className="flex-1 min-w-0">
-            <div className="text-[15px] font-bold leading-tight">New local tournament</div>
-            <div className="text-[11px] text-dim">Step {step + 1} of {TOTAL_STEPS}</div>
-          </div>
         </div>
-        <div className="h-1 bg-alt mx-4 rounded-full overflow-hidden">
+        <div className="px-4 pb-4">
+          <div className="text-[14px] text-dim mb-0.5">Step {step + 1} of {TOTAL_STEPS}</div>
+          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight">New local tournament</h1>
+        </div>
+        <div className="h-1 bg-alt mx-4 mb-3 rounded-full overflow-hidden">
           <div
             className="h-full bg-accent transition-all"
             style={{ width: `${((step + 1) / TOTAL_STEPS) * 100}%` }}
@@ -221,36 +222,36 @@ export default function LocalTournamentWizard() {
           {step === 0 && (
             <>
               <div className="flex flex-col gap-2">
-                <label htmlFor="lt-name" className="text-[11px] font-bold text-dim uppercase tracking-wide">Name</label>
+                <label htmlFor="lt-name" className="text-[14px] font-semibold text-text">Name</label>
                 <input
                   id="lt-name"
                   value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="Saturday at the beach"
-                  className="w-full px-4 py-3 bg-surface border border-line rounded-xl text-[14px] text-text outline-none focus:border-accent"
+                  className="w-full h-12 px-4 bg-surface border border-transparent rounded-[14px] text-[16px] text-text outline-none focus:border-accent"
                 />
               </div>
 
               <div className="flex flex-col gap-2">
-                <label htmlFor="lt-date" className="text-[11px] font-bold text-dim uppercase tracking-wide">Date</label>
+                <label htmlFor="lt-date" className="text-[14px] font-semibold text-text">Date</label>
                 <input
                   id="lt-date"
                   type="date"
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="w-full px-4 py-3 bg-surface border border-line rounded-xl text-[14px] text-text outline-none focus:border-accent"
+                  className="w-full h-12 px-4 bg-surface border border-transparent rounded-[14px] text-[16px] text-text outline-none focus:border-accent"
                 />
               </div>
 
               <div className="flex gap-3">
                 <div className="flex-1 flex flex-col gap-2">
-                  <span className="text-[11px] font-bold text-dim uppercase tracking-wide">Team size</span>
+                  <span className="text-[14px] font-semibold text-text">Team size</span>
                   <div className="flex gap-2">
                     {[2, 3, 4].map(n => (
                       <button
                         key={n}
                         onClick={() => { setTeamSize(n); setTeams([]); setProposedTeams([]) }}
-                        className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold ${teamSize === n ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
+                        className={`flex-1 py-3 rounded-[14px] border-2 text-[15px] font-bold ${teamSize === n ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
                       >
                         {n}
                       </button>
@@ -258,13 +259,13 @@ export default function LocalTournamentWizard() {
                   </div>
                 </div>
                 <div className="flex-1 flex flex-col gap-2">
-                  <span className="text-[11px] font-bold text-dim uppercase tracking-wide">Sets</span>
+                  <span className="text-[14px] font-semibold text-text">Sets</span>
                   <div className="flex gap-2">
                     {[1, 3].map(n => (
                       <button
                         key={n}
                         onClick={() => setSetsPerMatch(n)}
-                        className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold ${setsPerMatch === n ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
+                        className={`flex-1 py-3 rounded-[14px] border-2 text-[15px] font-bold ${setsPerMatch === n ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
                       >
                         {n}
                       </button>
@@ -274,40 +275,40 @@ export default function LocalTournamentWizard() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <span className="text-[11px] font-bold text-dim uppercase tracking-wide">Scoring detail</span>
+                <span className="text-[14px] font-semibold text-text">Scoring detail</span>
                 <ScoringLevelSelect value={scoringLevel} onChange={setScoringLevel} />
               </div>
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-dim uppercase tracking-wide">
+                  <span className="text-[14px] font-semibold text-text">
                     Players ({players.length})
                   </span>
                   <button
                     onClick={() => setShowAddPlayer(true)}
-                    className="inline-flex items-center gap-1 text-[12px] font-bold text-accent bg-transparent border-0 cursor-pointer p-0"
+                    className="inline-flex items-center gap-1 text-[14px] font-bold text-accent bg-transparent border-0 cursor-pointer p-0"
                   >
                     <Plus size={14} /> Add
                   </button>
                 </div>
 
                 {players.length === 0 ? (
-                  <div className="text-[12px] text-dim text-center py-6 bg-surface border border-line rounded-xl">
+                  <div className="text-[14px] text-dim text-center py-6 bg-surface rounded-[18px]">
                     Add at least 4 players to build teams.
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {players.map(p => (
-                      <div key={p.id} className="flex items-center gap-3 px-3 py-2.5 bg-surface border border-line rounded-xl">
+                      <div key={p.id} className="flex items-center gap-3 px-3 py-2.5 bg-surface rounded-[18px]">
                         <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold text-white shrink-0"
                           style={{ backgroundColor: playerColor(p.name) }}
                         >
                           {playerInitials(p.name)}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-[13px] font-bold text-text truncate">{p.name}</div>
-                          <div className="text-[11px] text-dim">
+                          <div className="text-[15px] font-bold text-text truncate">{p.name}</div>
+                          <div className="text-[13px] text-dim">
                             {levelOf(p.level).label}{genderLabel(p.sex) ? ` · ${genderLabel(p.sex)}` : ''}
                           </div>
                         </div>
@@ -334,7 +335,7 @@ export default function LocalTournamentWizard() {
                   <button
                     key={m}
                     onClick={() => { setTeamMode(m); setTeams([]); setProposedTeams([]) }}
-                    className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold capitalize ${teamMode === m ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
+                    className={`flex-1 py-3 rounded-[14px] border-2 text-[15px] font-bold capitalize ${teamMode === m ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
                   >
                     {m === 'auto' ? 'Auto-generate' : 'Manual'}
                   </button>
@@ -344,24 +345,24 @@ export default function LocalTournamentWizard() {
               {teamMode === 'auto' && (
                 <>
                   <div className="flex flex-col gap-2">
-                    <span className="text-[11px] font-bold text-dim uppercase tracking-wide">Balance by</span>
+                    <span className="text-[14px] font-semibold text-text">Balance by</span>
                     <div className="flex gap-2">
                       {[{ k: 'sex', l: 'Sex' }, { k: 'level', l: 'Level' }].map(({ k, l }) => (
                         <button
                           key={k}
                           onClick={() => toggleParam(k)}
-                          className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold ${params.includes(k) ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
+                          className={`flex-1 py-3 rounded-[14px] border-2 text-[15px] font-bold ${params.includes(k) ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
                         >
                           {l}{params.indexOf(k) === 0 && params.length > 1 ? ' (1st)' : ''}
                         </button>
                       ))}
                     </div>
-                    <div className="text-[11px] text-dim leading-snug">{paramDescription(params)}</div>
+                    <div className="text-[13px] text-dim leading-snug">{paramDescription(params)}</div>
                   </div>
 
                   <button
                     onClick={propose}
-                    className="w-full py-3 rounded-xl bg-alt border border-line text-[13px] font-bold text-text cursor-pointer"
+                    className="w-full h-12 rounded-[14px] bg-surface border-0 text-[16px] font-bold text-text cursor-pointer"
                   >
                     {proposedTeams.length ? 'Regenerate' : 'Generate teams'}
                   </button>
@@ -370,9 +371,9 @@ export default function LocalTournamentWizard() {
                     <>
                       <div className="flex flex-col gap-2">
                         {proposedTeams.map(t => (
-                          <div key={t.id} className="px-3 py-2.5 bg-surface border border-line rounded-xl">
-                            <div className="text-[13px] font-bold text-text">{t.name}</div>
-                            <div className="text-[11px] text-dim mt-0.5">
+                          <div key={t.id} className="px-3 py-2.5 bg-surface rounded-[18px]">
+                            <div className="text-[15px] font-bold text-text">{t.name}</div>
+                            <div className="text-[13px] text-dim mt-0.5">
                               {t.players.map(pid => shortName(playerName(pid))).join(' · ')}
                             </div>
                           </div>
@@ -380,7 +381,7 @@ export default function LocalTournamentWizard() {
                       </div>
                       <button
                         onClick={confirmProposed}
-                        className="w-full py-3 rounded-xl bg-accent text-white text-[13px] font-bold border-0 cursor-pointer"
+                        className="w-full h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer"
                       >
                         Use these teams
                       </button>
@@ -392,7 +393,7 @@ export default function LocalTournamentWizard() {
               {teamMode === 'manual' && (
                 <button
                   onClick={addManualTeam}
-                  className="w-full py-3 rounded-xl bg-alt border border-line text-[13px] font-bold text-text cursor-pointer inline-flex items-center justify-center gap-2"
+                  className="w-full h-12 rounded-[14px] bg-surface border-0 text-[16px] font-bold text-text cursor-pointer inline-flex items-center justify-center gap-2"
                 >
                   <Plus size={16} /> Add team
                 </button>
@@ -400,17 +401,17 @@ export default function LocalTournamentWizard() {
 
               {teams.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <span className="text-[11px] font-bold text-dim uppercase tracking-wide">
+                  <span className="text-[14px] font-semibold text-text">
                     Teams ({teams.length})
                   </span>
                   {teams.map(t => (
-                    <div key={t.id} className="px-3 py-2.5 bg-surface border border-line rounded-xl">
+                    <div key={t.id} className="px-3 py-2.5 bg-surface rounded-[18px]">
                       <div className="flex items-center gap-2">
                         <input
                           value={t.name}
                           onChange={e => setTeams(prev => prev.map(x => x.id === t.id ? { ...x, name: e.target.value } : x))}
                           aria-label="Team name"
-                          className="flex-1 min-w-0 bg-transparent border-0 text-[13px] font-bold text-text outline-none p-0"
+                          className="flex-1 min-w-0 bg-transparent border-0 text-[15px] font-bold text-text outline-none p-0"
                         />
                         <button
                           onClick={() => removeTeam(t.id)}
@@ -425,7 +426,7 @@ export default function LocalTournamentWizard() {
                           <button
                             key={pid}
                             onClick={() => removePlayerFromTeam(t.id, pid)}
-                            className="px-2 py-1 rounded-lg bg-alt border border-line text-[11px] font-semibold text-text cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-alt border border-line text-[13px] font-semibold text-text cursor-pointer"
                           >
                             {shortName(playerName(pid))} ×
                           </button>
@@ -433,7 +434,7 @@ export default function LocalTournamentWizard() {
                         {t.players.length < teamSize && (
                           <button
                             onClick={() => setPickingForTeamId(pickingForTeamId === t.id ? null : t.id)}
-                            className="px-2 py-1 rounded-lg border border-dashed border-line text-[11px] font-semibold text-dim bg-transparent cursor-pointer"
+                            className="px-2 py-1 rounded-lg border border-dashed border-line text-[13px] font-semibold text-dim bg-transparent cursor-pointer"
                           >
                             + Player
                           </button>
@@ -442,12 +443,12 @@ export default function LocalTournamentWizard() {
                       {pickingForTeamId === t.id && (
                         <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-line">
                           {availablePlayers.length === 0 ? (
-                            <span className="text-[11px] text-dim">No players left</span>
+                            <span className="text-[13px] text-dim">No players left</span>
                           ) : availablePlayers.map(p => (
                             <button
                               key={p.id}
                               onClick={() => assignPlayer(t.id, p.id)}
-                              className="px-2 py-1 rounded-lg bg-accent/10 border border-accent/30 text-[11px] font-semibold text-accent cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-accent/10 border border-accent/30 text-[13px] font-semibold text-accent cursor-pointer"
                             >
                               {shortName(p.name)}
                             </button>
@@ -464,7 +465,7 @@ export default function LocalTournamentWizard() {
           {/* ── Step 2 — format ── */}
           {step === 2 && (
             <div className="flex flex-col gap-2">
-              <span className="text-[11px] font-bold text-dim uppercase tracking-wide">Format</span>
+              <span className="text-[14px] font-semibold text-text">Format</span>
               {FORMAT_OPTIONS.map(f => {
                 const disabled = f.id === 'group' && !canGroupStage
                 return (
@@ -472,15 +473,15 @@ export default function LocalTournamentWizard() {
                     key={f.id}
                     disabled={disabled}
                     onClick={() => setFormatMode(f.id)}
-                    className={`w-full text-left px-4 py-3 rounded-xl border-2 ${
+                    className={`w-full text-left px-4 py-3 rounded-[14px] border-2 ${
                       effectiveFormat === f.id ? 'border-accent bg-accent/10' : 'border-line bg-surface'
                     } ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                   >
-                    <div className={`text-[13px] font-bold ${effectiveFormat === f.id ? 'text-accent' : 'text-text'}`}>
+                    <div className={`text-[15px] font-bold ${effectiveFormat === f.id ? 'text-accent' : 'text-text'}`}>
                       {f.label}
                     </div>
                     {disabled && (
-                      <div className="text-[11px] text-dim mt-0.5">
+                      <div className="text-[13px] text-dim mt-0.5">
                         Needs at least 6 teams for groups of 3
                       </div>
                     )}
@@ -496,19 +497,19 @@ export default function LocalTournamentWizard() {
               {effectiveFormat === 'group' ? (
                 <>
                   <div className="flex flex-col gap-2">
-                    <span className="text-[11px] font-bold text-dim uppercase tracking-wide">Number of groups</span>
+                    <span className="text-[14px] font-semibold text-text">Number of groups</span>
                     <div className="flex gap-2">
                       {validGroupOptions.map(n => (
                         <button
                           key={n}
                           onClick={() => handleGroupCountChange(n)}
-                          className={`flex-1 py-3 rounded-xl border-2 text-[13px] font-bold ${selectedGroups === n ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
+                          className={`flex-1 py-3 rounded-[14px] border-2 text-[15px] font-bold ${selectedGroups === n ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-dim'}`}
                         >
                           {n}
                         </button>
                       ))}
                     </div>
-                    <div className="text-[11px] text-dim">
+                    <div className="text-[13px] text-dim">
                       Tap a team, then tap a group to move it.
                     </div>
                   </div>
@@ -518,9 +519,9 @@ export default function LocalTournamentWizard() {
                       <button
                         key={g.id}
                         onClick={() => handleGroupTap(g.id)}
-                        className="w-full text-left px-3 py-3 bg-surface border border-line rounded-xl cursor-pointer"
+                        className="w-full text-left px-3 py-3 bg-surface rounded-[18px] cursor-pointer"
                       >
-                        <div className="text-[12px] font-bold text-accent mb-2">{g.name}</div>
+                        <div className="text-[14px] font-bold text-accent mb-2">{g.name}</div>
                         <div className="flex flex-wrap gap-1.5">
                           {g.teamIds.map(tid2 => {
                             const t = teams.find(x => x.id === tid2)
@@ -529,7 +530,7 @@ export default function LocalTournamentWizard() {
                               <span
                                 key={tid2}
                                 onClick={e => { e.stopPropagation(); setSelectedTeamId(selectedTeamId === tid2 ? null : tid2) }}
-                                className={`px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                                className={`px-2 py-1 rounded-lg text-[13px] font-semibold cursor-pointer ${
                                   selectedTeamId === tid2
                                     ? 'bg-accent text-white'
                                     : 'bg-alt border border-line text-text'
@@ -540,7 +541,7 @@ export default function LocalTournamentWizard() {
                             )
                           })}
                           {g.teamIds.length === 0 && (
-                            <span className="text-[11px] text-dim">Empty</span>
+                            <span className="text-[13px] text-dim">Empty</span>
                           )}
                         </div>
                       </button>
@@ -548,13 +549,13 @@ export default function LocalTournamentWizard() {
                   </div>
                 </>
               ) : (
-                <div className="px-4 py-3 bg-surface border border-line rounded-xl text-[12px] text-dim leading-snug">
+                <div className="px-4 py-3 bg-surface rounded-[18px] text-[14px] text-dim leading-snug">
                   Every team plays every other team once. Final standings decide
                   the winner.
                 </div>
               )}
 
-              <div className="px-4 py-3 bg-accent/10 border border-accent/30 rounded-xl text-[11px] text-dim leading-snug">
+              <div className="px-4 py-3 bg-accent/10 rounded-[18px] text-[14px] text-dim leading-snug">
                 This tournament is saved on this phone only. It will not sync,
                 count towards Elo, or appear in any league.
               </div>
@@ -570,7 +571,7 @@ export default function LocalTournamentWizard() {
             <button
               onClick={() => step === 2 ? goToGroups() : setStep(step + 1)}
               disabled={!canContinue}
-              className="w-full py-4 rounded-xl bg-accent text-white font-black text-[15px] uppercase tracking-widest border-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Continue
             </button>
@@ -578,7 +579,7 @@ export default function LocalTournamentWizard() {
             <button
               onClick={handleCreate}
               disabled={saving || teams.length < 2}
-              className="w-full py-4 rounded-xl bg-accent text-white font-black text-[15px] uppercase tracking-widest border-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? 'Creating…' : 'Create tournament'}
             </button>

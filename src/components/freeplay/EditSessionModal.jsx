@@ -28,7 +28,7 @@ export default function EditSessionModal({ session, leagues, onSave, onClose }) 
             value={name}
             onChange={e => setName(e.target.value)}
             autoFocus
-            className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+            className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
           />
         </div>
 

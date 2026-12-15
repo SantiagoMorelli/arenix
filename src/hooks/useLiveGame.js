@@ -250,6 +250,7 @@ export function useLiveGame({
     cancelPlayerSelect:  scoring.cancelPlayerSelect,
     confirmSideChange:   scoring.confirmSideChange,
     getNextServer:       scoring.getNextServer,
+    changeServer:        (playerId) => scoring.changeServer(playerId, playerName(playerId)),
     reset,
     requestUndo:  undo.requestUndo,
     confirmUndo:  undo.confirmUndo,

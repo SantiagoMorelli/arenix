@@ -33,3 +33,39 @@ export function buildServeRotation(o1, o2) {
   }
   return slots.length > 0 ? slots : [{ team: 1, playerId: null }, { team: 2, playerId: null }];
 }
+
+/**
+ * Index of the rotation slot where `playerId` of `team` serves, or -1.
+ */
+export function findServerSlot(rotation, team, playerId) {
+  return rotation.findIndex(r => r.team === team && r.playerId === playerId);
+}
+
+/**
+ * Log entry the referee leaves when they correct who is serving. It has no
+ * `team`, `setNum`, `serverPlayerId` or `timestamp`, like a set separator, so
+ * stats, ELO and exports that read point entries never count it as a point
+ * or a serve. Points already played are not touched.
+ */
+export function buildServeCorrectionEntry({ id, team, fromPlayerId, toPlayerId, toName }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: `Serve changed to ${toName || "?"}`,
+    sideChange: false,
+    serveCorrection: { team, fromPlayerId: fromPlayerId ?? null, toPlayerId },
+  };
+}
+
+/**
+ * Streak the scoring team reaches with this point: 1 + its points in a row at
+ * the end of the log. A serve correction in between doesn't break the run.
+ */
+export function streakWith(log, teamNum) {
+  let streak = 1;
+  for (let i = log.length - 1; i >= 0; i--) {
+    if (log[i].serveCorrection) continue;
+    if (log[i].team === teamNum) streak++; else break;
+  }
+  return streak;
+}

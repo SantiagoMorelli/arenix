@@ -58,6 +58,11 @@ export default function LiveScoreboard(props) {
 
   const keepScoring = () => setShowLeave(false)
 
+  // What Undo would take back right now: a point, or the referee's last
+  // serve correction.
+  const lastLog = live.log?.length ? live.log[live.log.length - 1] : null
+  const undoLabel = lastLog?.serveCorrection ? 'Undo serve change' : 'Undo last point'
+
   const undoFromSheet = () => {
     live.confirmUndo()
     setShowLeave(false)
@@ -91,7 +96,7 @@ export default function LiveScoreboard(props) {
               onClick={undoFromSheet}
               className="w-full h-14 rounded-[16px] bg-surface text-text text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt"
             >
-              <Undo2 size={20} /> Undo last point
+              <Undo2 size={20} /> {undoLabel}
             </button>
           )}
           <button
@@ -171,6 +176,7 @@ function ScoreboardView({
   const [showMenu, setShowMenu] = useState(false)
   const [showQRExport, setShowQRExport] = useState(false)
   const [showLog, setShowLog] = useState(false)
+  const [showChangeServer, setShowChangeServer] = useState(false)
   const isBatteryLow = enableBattery && battery.supported && !battery.charging && battery.level < 0.20
 
   const teamName = (id) => teams.find(t => t.id === id)?.name || '?'
@@ -361,6 +367,10 @@ function ScoreboardView({
 
   // ── In-game scoreboard ───────────────────────────────────────────────────
   const currentSrv = live.currentServer
+  // Players of the team serving now, in rotation order. The referee can only
+  // move the serve inside this team.
+  const servingRoster = live.serveRotation.filter(r => r.team === currentSrv.team && r.playerId)
+  const canChangeServer = !!currentSrv.playerId && servingRoster.length > 1
 
   // Each panel stands for whichever team is on that side right now.
   // Team 1 = always orange (accent), Team 2 = always teal (free).
@@ -433,34 +443,52 @@ function ScoreboardView({
           <div className="text-[13px] text-dim leading-tight">First to {live.pointsToWin}</div>
         </div>
         <div className="flex justify-end">
-          {enableQR && (
-            <button
-              type="button"
-              onClick={() => setShowMenu(v => !v)}
-              aria-label="More"
-              className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center"
-            >
-              <MoreHorizontal size={20} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowMenu(v => !v)}
+            aria-label="More"
+            className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center"
+          >
+            <MoreHorizontal size={20} />
+          </button>
         </div>
       </div>
 
-      {/* ⋯ overflow menu (QR) */}
-      {enableQR && showMenu && (
+      {/* ⋯ overflow menu: rare actions, kept away from the tap panels */}
+      {showMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-          <div className="fixed top-[60px] right-3 z-50 bg-surface rounded-[16px] shadow-[0_8px_30px_rgba(0,0,0,0.2)] overflow-hidden min-w-[220px]">
+          <div className="fixed top-[60px] right-3 z-50 bg-surface rounded-[16px] shadow-[0_8px_30px_rgba(0,0,0,0.2)] overflow-hidden min-w-[220px] divide-y divide-line">
             <button
               type="button"
-              onClick={() => { setShowMenu(false); setShowQRExport(true) }}
-              className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
+              onClick={() => { setShowMenu(false); setShowChangeServer(true) }}
+              disabled={!canChangeServer}
+              className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <QrCode size={18} className="text-dim" /> Export game (QR)
+              <Volleyball size={18} className="text-dim" /> Change server
             </button>
+            {enableQR && (
+              <button
+                type="button"
+                onClick={() => { setShowMenu(false); setShowQRExport(true) }}
+                className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
+              >
+                <QrCode size={18} className="text-dim" /> Export game (QR)
+              </button>
+            )}
           </div>
         </>
       )}
+
+      <ChangeServerSheet
+        open={showChangeServer}
+        onClose={() => setShowChangeServer(false)}
+        onConfirm={(pid) => { live.changeServer(pid); setShowChangeServer(false) }}
+        live={live}
+        teamName={currentSrv.team === 1 ? t1Name : t2Name}
+        teamC={currentSrv.team === 1 ? T1 : T2}
+        roster={servingRoster}
+      />
 
       {/* Battery warning banner */}
       {isBatteryLow && !batteryBannerDismissed && (
@@ -518,7 +546,9 @@ function ScoreboardView({
       <div className="screen__bottom shrink-0 px-3 pb-3">
         {live.pendingUndo ? (
           <div className="bg-error text-white rounded-[18px] pl-4 pr-2 min-h-[64px] flex items-center gap-2">
-            <span className="flex-1 text-[17px] font-bold">Undo last point?</span>
+            <span className="flex-1 text-[17px] font-bold">
+              {lastEntry?.serveCorrection ? 'Undo serve change?' : 'Undo last point?'}
+            </span>
             <button type="button" onClick={live.cancelUndo} className="h-12 px-4 rounded-full bg-transparent border-0 text-white/85 text-[16px] font-semibold cursor-pointer">Cancel</button>
             <button type="button" onClick={live.confirmUndo} className="h-12 px-6 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer">Yes</button>
           </div>
@@ -603,6 +633,14 @@ function SetDots({ won, total, bg }) {
  * who served, and the team. `compact` drops the server line (last-point strip).
  */
 function LogLine({ entry, live, t1Name, t2Name, compact = false }) {
+  if (entry.serveCorrection) {
+    return (
+      <div className="text-[14px] font-semibold text-dim flex items-center justify-center gap-1.5 min-w-0">
+        <Volleyball size={14} className="shrink-0" />
+        <span className="truncate">Serve changed to {live.playerName(entry.serveCorrection.toPlayerId)}</span>
+      </div>
+    )
+  }
   if (!entry.team) {
     return <div className="text-[14px] font-semibold text-dim text-center">{entry.msg}</div>
   }
@@ -703,5 +741,69 @@ function PickRow({ icon, iconClass, label, desc, onClick }) {
       </span>
       <ChevronRight size={20} className="text-dim shrink-0" />
     </button>
+  )
+}
+
+/**
+ * "Who's serving now?" — referee correction when the wrong teammate has been
+ * serving. Lists the serving team's players; the referee picks one and
+ * confirms. Points already played are not changed.
+ */
+function ChangeServerSheet({ open, onClose, onConfirm, live, teamName, teamC, roster }) {
+  const current = live.currentServer.playerId
+  const others = roster.filter(r => r.playerId !== current)
+  // With two players there is only one other choice, so it starts selected.
+  const [picked, setPicked] = useState(null)
+  const selected = picked ?? (others.length === 1 ? others[0].playerId : null)
+
+  const close = () => { setPicked(null); onClose() }
+  const confirm = () => {
+    if (!selected) return
+    setPicked(null)
+    onConfirm(selected)
+  }
+
+  return (
+    <Sheet open={open} title="Who's serving now?" onClose={close}>
+      <p className="m-0 -mt-2 mb-4 text-[16px] text-dim leading-snug">
+        Use this if the wrong player of <span className={`font-semibold ${teamC.text}`}>{teamName}</span> has been serving.
+        Points already played stay as they are.
+      </p>
+      <div className="flex flex-col gap-2.5 mb-5">
+        {roster.map(r => {
+          const isCurrent = r.playerId === current
+          const isSel = r.playerId === selected
+          return (
+            <button
+              key={r.playerId}
+              type="button"
+              disabled={isCurrent}
+              onClick={() => setPicked(r.playerId)}
+              className={`w-full min-h-[64px] px-4 rounded-[18px] border-2 cursor-pointer flex items-center gap-3 text-left transition-colors disabled:cursor-default ${
+                isSel ? `${teamC.border} ${teamC.bg10}` : 'border-transparent bg-surface'
+              }`}
+            >
+              <User size={20} className={`shrink-0 ${isSel ? teamC.text : 'text-dim'}`} />
+              <span className={`flex-1 min-w-0 truncate text-[18px] font-bold ${isCurrent ? 'text-dim' : 'text-text'}`}>
+                {live.playerName(r.playerId)}
+              </span>
+              {isCurrent ? (
+                <span className="shrink-0 text-[13px] font-semibold text-dim">Serving now</span>
+              ) : isSel ? (
+                <Check size={20} strokeWidth={2.75} className={`shrink-0 ${teamC.text}`} />
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={confirm}
+        disabled={!selected}
+        className={`w-full h-14 rounded-[16px] ${teamC.bg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
+      >
+        {selected ? `${live.playerName(selected)} serves now` : 'Pick a player'}
+      </button>
+    </Sheet>
   )
 }

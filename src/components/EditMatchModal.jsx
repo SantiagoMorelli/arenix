@@ -16,7 +16,8 @@ function reconstructGameState(match, tournament) {
   // Find last set-separator (entries without a 'team' field)
   let lastSepIdx = -1
   for (let i = log.length - 1; i >= 0; i--) {
-    if (!log[i].team) { lastSepIdx = i; break }
+    // A referee's serve correction is not a set separator.
+    if (!log[i].team && !log[i].serveCorrection) { lastSepIdx = i; break }
   }
 
   const currentEntries = log.slice(lastSepIdx + 1).filter(e => e.team)

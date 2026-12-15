@@ -34,8 +34,12 @@ const LEAGUE_AWARDS = [
  * the league, live ones included. Tapping a card opens the full ranking.
  * Renders nothing when no tournament has per-player point logs yet.
  */
+// Cards shown before "See all", so the Ranking tab stays short.
+const PREVIEW_COUNT = 4
+
 export default function LeagueLeaders({ leaderStats, leaguePlayers }) {
   const [activeAward, setActiveAward] = useState(null)
+  const [showAll, setShowAll] = useState(false)
 
   const cards = LEAGUE_AWARDS.map(award => {
     const ranked = rankPlayersByStat(leaderStats, award.statKey, {
@@ -55,7 +59,7 @@ export default function LeagueLeaders({ leaderStats, leaguePlayers }) {
       <SectionTitle aside="All tournaments">League Leaders</SectionTitle>
 
       <div className="grid grid-cols-2 gap-2.5 mb-2">
-        {cards.map(({ award, winner, ranked }) => {
+        {(showAll ? cards : cards.slice(0, PREVIEW_COUNT)).map(({ award, winner, ranked }) => {
           const { Icon, funny } = award
           return (
             <button
@@ -82,9 +86,19 @@ export default function LeagueLeaders({ leaderStats, leaguePlayers }) {
           )
         })}
       </div>
-      <div className="text-[13px] text-dim text-center mb-6">
-        Tap an award to see the full ranking
-      </div>
+      {cards.length > PREVIEW_COUNT ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(v => !v)}
+          className="w-full h-11 mb-6 rounded-xl border-0 bg-surface text-accent text-[15px] font-semibold cursor-pointer hover:bg-alt transition-colors"
+        >
+          {showAll ? 'Show less' : `See all ${cards.length}`}
+        </button>
+      ) : (
+        <div className="text-[13px] text-dim text-center mb-6">
+          Tap an award to see the full ranking
+        </div>
+      )}
 
       <AwardRankingSheet
         open={!!activeAward}

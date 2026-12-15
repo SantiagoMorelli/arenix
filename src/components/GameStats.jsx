@@ -346,7 +346,13 @@ const GameStats = ({
               </div>
             </AppCard>
           )}
+        </>
+      )}
 
+      {tab === "stats" && (
+        <>
+          {/* Who did what: kept here so the overview stays short (score, chart,
+              story, highlights). */}
           {scoringLevel >= 2 && (
             <TopPerformers
               pointLog={pointLog}
@@ -377,11 +383,6 @@ const GameStats = ({
               />
             </AppCard>
           )}
-        </>
-      )}
-
-      {tab === "stats" && (
-        <>
           {scoringLevel >= 3 && (
             <AppCard className="p-4 mb-3">
               <div className="flex justify-between items-center mb-2.5">

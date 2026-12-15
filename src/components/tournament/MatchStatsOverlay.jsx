@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, Clipboard, MoreHorizontal, Pencil } from 'lucide-react'
-import { teamName } from '../../lib/tournament'
+import { teamName, isDefaultTeamName } from '../../lib/tournament'
 import GameStats from '../GameStats'
 import { BigButton } from '../mixto/MixtoParts'
 import MatchClipsButton from './MatchClipsButton'
@@ -109,14 +109,16 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
                 const names = (t?.players || []).map(pid => {
                   const p = leaguePlayers.find(x => x.id === pid)
                   return p ? (p.displayName || p.nickname || p.name) : 'Unknown'
-                }).join(' · ')
+                }).join(' & ')
+                const tName = teamName(tournament.teams, teamId)
+                const showTeam = !isDefaultTeamName(tName)
                 return (
                   <div key={teamId} className={`flex justify-between items-start ${idx === 0 ? 'mb-4' : ''}`}>
                     <div className="flex-1 min-w-0 pr-3">
                       <div className={`text-[16px] ${isWinner ? 'font-bold text-accent' : 'font-medium text-text'}`}>
-                        {teamName(tournament.teams, teamId)}
+                        {names || tName}
                       </div>
-                      {names && <div className="text-[13px] text-dim mt-0.5">{names}</div>}
+                      {names && showTeam && <div className="text-[13px] text-dim mt-0.5">{tName}</div>}
                     </div>
                     <span className={`font-display text-[40px] leading-none flex-shrink-0 ${isWinner ? 'text-accent' : 'text-dim'}`}>
                       {score}

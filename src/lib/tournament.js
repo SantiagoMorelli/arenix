@@ -197,3 +197,33 @@ export function roundLabel(id) {
       third_place: '3rd Place', r16: 'Round of 16' }[id] || id
   )
 }
+
+// ─── Ready to close? ─────────────────────────────────────────────────────────
+/**
+ * Whether a running tournament has finished its games and only needs closing:
+ * the knockout final is played, or (with no knockout) every match is played.
+ * Returns { ready, thirdPending } — thirdPending when a 3rd-place match with
+ * both teams set is still unplayed.
+ */
+export function readyToClose(tournament) {
+  if (!tournament || tournament.status === 'completed' || tournament.phase === 'setup') {
+    return { ready: false, thirdPending: false }
+  }
+  const rounds = tournament.knockout?.rounds || []
+  if (rounds.length) {
+    const final = rounds.find(r => r.id === 'final')?.matches?.[0]
+    const third = rounds.find(r => r.id === 'third_place')?.matches?.[0]
+    return {
+      ready: !!final?.played,
+      thirdPending: !!(third && third.team1 && third.team2 && !third.played),
+    }
+  }
+  // A free-play style tournament adds games as it goes: "all played" says
+  // nothing there, so only the ⋯ menu closes it.
+  if (tournament.phase === 'freeplay') return { ready: false, thirdPending: false }
+  const all = [
+    ...(tournament.matches || []),
+    ...(tournament.groups || []).flatMap(g => g.matches || []),
+  ]
+  return { ready: all.length > 0 && all.every(m => m.played), thirdPending: false }
+}

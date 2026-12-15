@@ -33,6 +33,7 @@ import StartMatchModal from '../components/tournament/StartMatchModal'
 import ChampionCard from '../components/tournament/ChampionCard'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import YourNextMatchCard from '../components/tournament/YourNextMatchCard'
+import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
@@ -382,6 +383,15 @@ export default function TournamentDetail() {
           tournament={tournament}
           players={leaguePlayers}
           onOpenResults={() => setShowTournamentStats(true)}
+        />
+      )}
+
+      {/* ── Final played, not closed yet: visible close button for admins ── */}
+      {isAdmin && !isGuest && (
+        <CloseTournamentCard
+          tournament={tournament}
+          onClose={handleCloseTournament}
+          closing={closingTournament}
         />
       )}
 

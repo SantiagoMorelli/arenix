@@ -386,7 +386,7 @@ export default function FreePlayWizard() {
             </div>
 
             {leagueId && (
-              <div className="flex items-start gap-2.5 bg-free/10 border border-free/25 rounded-xl px-3.5 py-3">
+              <div className="flex items-start gap-2.5 bg-free/10 rounded-xl px-3.5 py-3">
                 <Bell size={18} className="shrink-0 mt-0.5 text-free" />
                 <div className="text-[14px] text-free leading-relaxed">
                   League players you add to this session will be notified when you finish.
@@ -410,7 +410,7 @@ export default function FreePlayWizard() {
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {players.map(p => (
-                    <div key={p.key} className="flex items-center gap-1.5 bg-surface border border-line rounded-full pl-3 pr-1.5 py-1.5 shrink-0">
+                    <div key={p.key} className="flex items-center gap-1.5 bg-surface rounded-full pl-3 pr-1.5 py-1.5 shrink-0">
                       <span className="text-[15px] font-semibold text-text leading-none">{p.name}</span>
                       {p.isGuest && <AppBadge text="Guest" variant="dim" />}
                       <button
@@ -551,7 +551,7 @@ export default function FreePlayWizard() {
                       ) : (
                         <div className="flex flex-wrap gap-1.5">
                           {teamPlayers.map(p => (
-                            <span key={p.key} className="text-[13px] font-semibold bg-bg border border-line rounded-full px-2.5 py-1 text-dim">
+                            <span key={p.key} className="text-[13px] font-semibold bg-bg rounded-full px-2.5 py-1 text-dim">
                               {p.name}
                             </span>
                           ))}
@@ -578,7 +578,7 @@ export default function FreePlayWizard() {
             )}
 
             {saveError && (
-              <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-[14px]">
+              <div className="p-3 rounded-xl bg-error/10 text-error text-[14px]">
                 {saveError}
               </div>
             )}
@@ -620,7 +620,7 @@ export default function FreePlayWizard() {
       {/* Discard confirm */}
       {showDiscard && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-6">
-          <div className="w-full max-w-[360px] bg-surface rounded-2xl p-5 flex flex-col gap-4 border border-line">
+          <div className="w-full max-w-[360px] bg-surface rounded-2xl p-5 flex flex-col gap-4">
             <div className="text-[15px] font-bold text-text">Discard session setup?</div>
             <div className="text-[15px] text-dim">
               You'll lose everything you've added in the wizard so far.
@@ -628,13 +628,13 @@ export default function FreePlayWizard() {
             <div className="flex gap-2">
               <button
                 onClick={() => setShowDiscard(false)}
-                className="flex-1 min-h-[44px] rounded-xl bg-alt text-text text-[15px] font-bold border-0 cursor-pointer"
+                className="flex-1 min-h-[48px] rounded-xl bg-alt text-text text-[15px] font-bold border-0 cursor-pointer"
               >
                 Keep editing
               </button>
               <button
                 onClick={handleDiscard}
-                className="flex-1 min-h-[44px] rounded-xl bg-error text-white text-[15px] font-bold border-0 cursor-pointer"
+                className="flex-1 min-h-[48px] rounded-xl bg-error text-white text-[15px] font-bold border-0 cursor-pointer"
               >
                 Discard
               </button>

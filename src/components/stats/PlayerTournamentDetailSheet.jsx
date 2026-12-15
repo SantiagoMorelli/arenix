@@ -53,15 +53,15 @@ export default function PlayerTournamentDetailSheet({
     >
       {/* Headline numbers */}
       <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+        <div className="bg-bg rounded-[12px] p-3 text-center">
           <div className="font-display text-[26px] text-accent leading-none">{data.points}</div>
           <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Points</div>
         </div>
-        <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+        <div className="bg-bg rounded-[12px] p-3 text-center">
           <div className="font-display text-[26px] text-error leading-none">{data.errors}</div>
           <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Errors</div>
         </div>
-        <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+        <div className="bg-bg rounded-[12px] p-3 text-center">
           <div className={`font-display text-[26px] leading-none ${netCls}`}>
             {net > 0 ? `+${net}` : net}
           </div>
@@ -72,11 +72,11 @@ export default function PlayerTournamentDetailSheet({
       {hasDetailedBreakdown && (
         <>
           <div className="grid grid-cols-2 gap-2 mb-4">
-            <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+            <div className="bg-bg rounded-[12px] p-3 text-center">
               <div className="font-display text-[18px] text-text leading-none">{data.matchesPlayed}</div>
               <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Matches</div>
             </div>
-            <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+            <div className="bg-bg rounded-[12px] p-3 text-center">
               <div className="font-display text-[18px] text-text leading-none">{data.setsPlayed}</div>
               <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Sets</div>
             </div>
@@ -89,7 +89,7 @@ export default function PlayerTournamentDetailSheet({
               const Icon = pt.icon
               const pct = (v / maxScored) * 100
               return (
-                <div key={pt.id} className="bg-bg border border-line rounded-[12px] px-3 py-2">
+                <div key={pt.id} className="bg-bg rounded-[12px] px-3 py-2">
                   <div className="flex items-center gap-2 mb-1">
                     <Icon size={13} className="text-accent" />
                     <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{pt.label}</span>
@@ -110,7 +110,7 @@ export default function PlayerTournamentDetailSheet({
               const Icon = es.icon
               const pct = (v / maxError) * 100
               return (
-                <div key={es.id} className="bg-bg border border-line rounded-[12px] px-3 py-2">
+                <div key={es.id} className="bg-bg rounded-[12px] px-3 py-2">
                   <div className="flex items-center gap-2 mb-1">
                     <Icon size={13} className="text-error" />
                     <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{es.label}</span>
@@ -131,15 +131,15 @@ export default function PlayerTournamentDetailSheet({
 
           <SectionLabel>Serving</SectionLabel>
           <div className="grid grid-cols-3 gap-2">
-            <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+            <div className="bg-bg rounded-[12px] p-3 text-center">
               <div className="font-display text-[20px] text-text leading-none">{data.serves}</div>
               <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Serves</div>
             </div>
-            <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+            <div className="bg-bg rounded-[12px] p-3 text-center">
               <div className="font-display text-[20px] text-success leading-none">{data.serveWinPct}%</div>
               <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Win rate</div>
             </div>
-            <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+            <div className="bg-bg rounded-[12px] p-3 text-center">
               <div className="font-display text-[20px] text-accent leading-none">{data.serveAces}</div>
               <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Aces</div>
             </div>

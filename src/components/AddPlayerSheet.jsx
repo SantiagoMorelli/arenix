@@ -57,7 +57,7 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Carlos Mendez"
             autoFocus
-            className="w-full border border-line rounded-lg px-3 py-2.5 text-[15px] text-text bg-bg outline-none focus:border-accent"
+            className="w-full border border-transparent rounded-lg px-3 py-2.5 text-[15px] text-text bg-bg outline-none focus:border-accent"
           />
         </div>
         <div>
@@ -93,14 +93,14 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
       <div className="flex gap-2">
         <button
           onClick={() => { reset(); onClose() }}
-          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-bold cursor-pointer"
+          className="flex-1 min-h-[48px] rounded-xl bg-alt text-accent text-[15px] font-bold cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={handleSave}
           disabled={saving || !name.trim()}
-          className="flex-1 min-h-[44px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 min-h-[48px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Add Player'}
         </button>

@@ -54,7 +54,7 @@ export default function MatchesTab({
           <SectionLabel color="free">Start a match</SectionLabel>
 
           {pendingGame ? (
-            <div className="bg-free/10 border border-free/30 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div className="bg-free/10 rounded-xl p-4 flex items-center justify-between gap-3">
               <div>
                 <div className="text-[15px] font-bold text-free">Match in progress</div>
                 <div className="text-[13px] text-dim mt-0.5">
@@ -126,7 +126,7 @@ export default function MatchesTab({
                 {startingMatch ? 'Starting…' : 'Start match'}
               </AppButton>
               {startError && (
-                <div className="mt-2 p-3 rounded-xl bg-error/10 border border-error/30 text-error text-[14px] font-mono break-all">
+                <div className="mt-2 p-3 rounded-xl bg-error/10 text-error text-[14px] font-mono break-all">
                   {startError}
                 </div>
               )}
@@ -155,7 +155,7 @@ export default function MatchesTab({
               <div
                 key={g.id}
                 onClick={() => onMatchClick && onMatchClick(m)}
-                className="bg-surface rounded-xl px-3.5 py-3 border border-line cursor-pointer hover:bg-alt transition-colors"
+                className="bg-surface rounded-xl px-3.5 py-3 cursor-pointer hover:bg-alt transition-colors"
               >
                 <div className="text-[12px] font-bold text-dim mb-1.5">
                   {label}

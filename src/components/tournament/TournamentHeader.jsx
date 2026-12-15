@@ -34,7 +34,7 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-50 bg-surface border border-line rounded-xl shadow-lg overflow-hidden min-w-[220px]">
+          <div className="absolute right-0 top-10 z-50 bg-surface rounded-xl shadow-lg overflow-hidden min-w-[220px]">
             <button
               onClick={() => { setOpen(false); onCloseTournament() }}
               disabled={fullyDone || closingTournament}

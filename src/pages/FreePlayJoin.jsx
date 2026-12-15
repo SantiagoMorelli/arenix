@@ -29,10 +29,10 @@ const EyeIcon    = () => <Svg size={14}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11
 // ─── Standings tables (reused from FreePlaySession, local copy) ───────────────
 function TeamsRankingTable({ rows }) {
   return (
-    <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+    <div className="bg-surface rounded-[18px] overflow-hidden">
       <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
         <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
-        <span className="flex-1  text-[12px] font-bold text-dim">TEAM</span>
+        <span className="flex-1 text-[12px] font-bold text-dim">TEAM</span>
         <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
         <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
         <span className="w-7 text-center text-[12px] font-bold text-dim">PTS</span>
@@ -60,10 +60,10 @@ function TeamsRankingTable({ rows }) {
 
 function PlayersRankingTable({ rows }) {
   return (
-    <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+    <div className="bg-surface rounded-[18px] overflow-hidden">
       <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
         <span className="w-[30px] text-[12px] font-bold text-dim text-center">#</span>
-        <span className="flex-1  text-[12px] font-bold text-dim">PLAYER</span>
+        <span className="flex-1 text-[12px] font-bold text-dim">PLAYER</span>
         <span className="w-10 text-center text-[12px] font-bold text-dim">W</span>
         <span className="w-10 text-center text-[12px] font-bold text-dim">L</span>
         <span className="w-12 text-center text-[12px] font-bold text-dim">PTS</span>
@@ -99,7 +99,7 @@ function TabBar({ active, onChange }) {
           key={t}
           onClick={() => onChange(t)}
           className={`flex-1 py-2 rounded-xl text-[14px] font-bold capitalize transition-all border-0 cursor-pointer
-            ${active === t ? 'bg-free text-white' : 'bg-surface border border-line text-dim'}`}
+            ${active === t ? 'bg-free text-white' : 'bg-surface text-dim'}`}
         >
           {t}
         </button>
@@ -123,6 +123,7 @@ export default function FreePlayJoin() {
 
   useEffect(() => {
     let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- show the loading state before fetching the session
     setLoading(true)
     setError(null)
 
@@ -275,7 +276,7 @@ export default function FreePlayJoin() {
                   const s1 = useSets ? (g.sets || []).filter(s => s.winner === 1).length : (g.score1 ?? 0)
                   const s2 = useSets ? (g.sets || []).filter(s => s.winner === 2).length : (g.score2 ?? 0)
                   return (
-                    <div key={g.id} className="bg-surface rounded-xl px-3.5 py-3 border border-line">
+                    <div key={g.id} className="bg-surface rounded-xl px-3.5 py-3">
                       <div className="text-[12px] font-bold text-dim mb-1.5">
                         Match {i + 1}
                       </div>
@@ -303,7 +304,7 @@ export default function FreePlayJoin() {
 
             {/* In-progress match notice */}
             {fpSession.games.some(g => !g.played) && (
-              <div className="mt-2 flex items-center gap-2 bg-free/10 border border-free/30 rounded-xl px-3.5 py-3">
+              <div className="mt-2 flex items-center gap-2 bg-free/10 rounded-xl px-3.5 py-3">
                 <span className="text-[18px]">🏐</span>
                 <div>
                   <div className="text-[15px] font-bold text-free">Match in progress</div>
@@ -332,7 +333,7 @@ export default function FreePlayJoin() {
             {fpSession.players.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {fpSession.players.map(p => (
-                  <div key={p.id} className="flex items-center gap-1.5 bg-surface border border-line rounded-full pl-3 pr-3 py-1.5 shrink-0">
+                  <div key={p.id} className="flex items-center gap-1.5 bg-surface rounded-full pl-3 pr-3 py-1.5 shrink-0">
                     <span className="text-[15px] font-semibold text-text leading-none">{p.name}</span>
                     {p.isGuest && <AppBadge text="Guest" variant="dim" />}
                   </div>
@@ -369,7 +370,7 @@ export default function FreePlayJoin() {
                           <span className="text-[13px] text-dim">No players</span>
                         ) : (
                           tPlayers.map(p => (
-                            <span key={p.id} className="text-[12px] font-semibold bg-bg border border-line rounded-full px-2 py-0.5 text-dim">
+                            <span key={p.id} className="text-[12px] font-semibold bg-bg rounded-full px-2 py-0.5 text-dim">
                               {p.name}
                             </span>
                           ))

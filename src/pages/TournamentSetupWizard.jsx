@@ -77,6 +77,7 @@ export default function TournamentSetupWizard() {
   // ── Group preview — regenerate when step/format/group-count changes ──────
   useEffect(() => {
     if (step === 3 && effectiveFormat === 'group') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- rebuild the group preview when step 3 opens
       setPreviewGroups(buildPreviewGroups(teams, selectedGroups))
       setSelectedTeamId(null)
     }
@@ -352,7 +353,7 @@ export default function TournamentSetupWizard() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setShowAddPlayer(true)}
-                      className="w-[34px] h-[34px] rounded-[10px] bg-surface border border-line flex items-center justify-center text-dim cursor-pointer flex-shrink-0"
+                      className="w-[34px] h-[34px] rounded-[10px] bg-surface flex items-center justify-center text-dim cursor-pointer flex-shrink-0"
                     >
                       <Plus size={16} />
                     </button>
@@ -483,7 +484,7 @@ export default function TournamentSetupWizard() {
                         </div>
                       )}
                       {!notEnough && leftover > 0 && (
-                        <div className="text-[14px] bg-error/10 border border-error/40 text-error rounded-xl px-3.5 py-2.5 leading-relaxed">
+                        <div className="text-[14px] bg-error/10 text-error rounded-xl px-3.5 py-2.5 leading-relaxed">
                           <strong>{invitedPlayers.length} players</strong> don&apos;t divide evenly into teams of <strong>{teamSize}</strong> — <strong>{leftover}</strong> player{leftover > 1 ? 's' : ''} would be left out. Go back and invite <strong>{teamSize - leftover}</strong> more, or remove <strong>{leftover}</strong>.
                         </div>
                       )}
@@ -497,7 +498,7 @@ export default function TournamentSetupWizard() {
                         </button>
                       ) : (
                         <button onClick={propose} disabled={!canGenerate}
-                          className="w-full min-h-[50px] rounded-xl bg-surface border border-line text-accent font-bold text-[14px] cursor-pointer disabled:opacity-40 flex items-center justify-center gap-2">
+                          className="w-full min-h-[50px] rounded-xl bg-surface text-accent font-bold text-[14px] cursor-pointer disabled:opacity-40 flex items-center justify-center gap-2">
                           <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                           </svg>
@@ -518,7 +519,7 @@ export default function TournamentSetupWizard() {
                       </div>
                       <div className="flex flex-col gap-2">
                         {displayTeams.map(tm => (
-                          <div key={tm.id} className="bg-accent/10 border border-accent/20 rounded-xl px-3.5 py-3 flex items-center gap-3">
+                          <div key={tm.id} className="bg-accent/10 rounded-xl px-3.5 py-3 flex items-center gap-3">
                             <div className="text-[15px] font-bold text-accent leading-snug w-16 flex-shrink-0">
                               {tm.name}
                             </div>
@@ -526,7 +527,7 @@ export default function TournamentSetupWizard() {
                               {tm.players.map(pid => {
                                 const pl = invitedPlayers.find(p => p.id === pid)
                                 return pl ? (
-                                  <span key={pid} className="flex items-center gap-1.5 bg-surface border border-line rounded-full px-2.5 py-1 text-[13px] font-medium text-text">
+                                  <span key={pid} className="flex items-center gap-1.5 bg-surface rounded-full px-2.5 py-1 text-[13px] font-medium text-text">
                                     <span
                                       className="w-2 h-2 rounded-full flex-shrink-0"
                                       style={{ backgroundColor: playerColor(pl.name) }}
@@ -550,7 +551,7 @@ export default function TournamentSetupWizard() {
                           Confirm teams
                         </button>
                       ) : (
-                        <div className="w-full min-h-[50px] rounded-xl bg-success/10 border border-success/40 text-success font-bold text-[14px] flex items-center justify-center gap-2">
+                        <div className="w-full min-h-[50px] rounded-xl bg-success/10 text-success font-bold text-[14px] flex items-center justify-center gap-2">
                           <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="20 6 9 17 4 12"/>
                           </svg>
@@ -776,7 +777,7 @@ export default function TournamentSetupWizard() {
                             className={`px-2 py-1.5 rounded-lg mb-1 cursor-pointer transition-colors ${
                               selectedTeamId === teamId
                                 ? 'bg-accent text-white'
-                                : 'bg-bg text-text border border-line'
+                                : 'bg-bg text-text'
                             }`}
                           >
                             <div className="text-[14px] font-medium">{team.name}</div>

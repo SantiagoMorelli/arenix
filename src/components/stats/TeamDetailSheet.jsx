@@ -42,15 +42,15 @@ export default function TeamDetailSheet({
     >
       {/* Headline numbers */}
       <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+        <div className="bg-bg rounded-[12px] p-3 text-center">
           <div className="font-display text-[24px] text-success leading-none">{totals.wins}</div>
           <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Wins</div>
         </div>
-        <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+        <div className="bg-bg rounded-[12px] p-3 text-center">
           <div className="font-display text-[24px] text-accent leading-none">{totals.pointsScored}</div>
           <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Points</div>
         </div>
-        <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
+        <div className="bg-bg rounded-[12px] p-3 text-center">
           <div className="font-display text-[24px] text-error leading-none">{totals.mistakes}</div>
           <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Mistakes</div>
         </div>

@@ -60,7 +60,7 @@ function Podium({ tournament, leaguePlayers }) {
   return (
     <div className="px-4">
       {/* Champion highlight */}
-      <div className="bg-gradient-to-br from-accent/15 to-surface border border-accent/40 rounded-[14px] p-5 mb-4 text-center">
+      <div className="bg-gradient-to-br from-accent/15 to-surface rounded-[14px] p-5 mb-4 text-center">
         <div className="flex justify-center mb-1.5">
           <Trophy size={36} className="text-accent" />
         </div>
@@ -104,7 +104,7 @@ function StandingsSection({ tournament, leaguePlayers, tbOptions, isAdmin = fals
 
   return (
     <div className="px-4">
-      <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
+      <div className="bg-surface rounded-[18px] overflow-hidden">
         <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
           <div className="flex items-center gap-2">
             <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
@@ -213,7 +213,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
             <button
                 onClick={handleExport}
                 aria-label="Copy tournament stats for AI coach"
-                className="flex items-center gap-1 text-[11px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
+                className="flex items-center gap-1 text-[12px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
             >
                 <Clipboard size={10} />
                 Copy AI

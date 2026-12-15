@@ -180,6 +180,7 @@ export default function Settings() {
                       sublabel={u.email || u.id.slice(0, 8)}
                       trailing={
                         <Switch
+                          label={`Can create leagues: ${u.full_name || u.email || 'user'}`}
                           on={u.can_create_league}
                           onChange={() => toggleCreateLeague(u.id, u.can_create_league)}
                           label={`${u.full_name || 'User'} can create leagues`}

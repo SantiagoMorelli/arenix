@@ -42,6 +42,7 @@ export function useFreePlay(id) {
     }
   }, [id])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the session when the screen opens
   useEffect(() => { fetch() }, [fetch])
 
   // ── Permission flags ───────────────────────────────────────────────────────

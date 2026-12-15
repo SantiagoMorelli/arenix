@@ -112,7 +112,7 @@ export function generateRoundRobinSchedule(teamIds, prefix = "") {
 
 // ── Match Results & Knockout Logic (Shared between Old and New App) ──────────
 
-export function advanceKnockout(knockout, teams) {
+export function advanceKnockout(knockout) {
   const rounds = knockout.rounds.map(r => ({ ...r, matches: r.matches.map(m => ({ ...m })) }));
 
   for (let ri = 0; ri < rounds.length; ri++) {
@@ -200,7 +200,7 @@ export function saveMatchResult(tour, matchId, score1, score2, winnerTeamId, log
         ),
       };
     });
-    updated.knockout = advanceKnockout({ ...updated.knockout, rounds }, updated.teams);
+    updated.knockout = advanceKnockout({ ...updated.knockout, rounds });
     const finalRound = updated.knockout.rounds.find(r => r.id === "final");
     if (finalRound?.matches[0]?.played) {
       updated.phase  = "completed";

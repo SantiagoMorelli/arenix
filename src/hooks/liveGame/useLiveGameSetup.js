@@ -47,6 +47,7 @@ export function useLiveGameSetup({ teams, tournamentMatches, preloadMatchId }) {
     if (!preloadMatchId || !tournamentMatches) return;
     const match = tournamentMatches.find(m => m.id === preloadMatchId);
     if (!match) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fills in the fixture's teams when the match opens
     setActiveTourMatchId(preloadMatchId);
     setTeam1Id(match.team1);
     setTeam2Id(match.team2);

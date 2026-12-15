@@ -16,6 +16,7 @@ export default function TeamCard({ team, players, onEdit, onDelete, readonly }) 
           <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={onEdit}
+              aria-label={`Edit ${team.name}`}
               className="w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-free hover:bg-free/10 transition-colors bg-transparent border-0 cursor-pointer"
             >
               <Pencil size={16} strokeWidth={2} />

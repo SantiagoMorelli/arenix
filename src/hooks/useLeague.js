@@ -26,6 +26,7 @@ export function useLeague(leagueId) {
     }
   }, [leagueId])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the league when the screen opens
   useEffect(() => { fetch() }, [fetch])
 
   return { league, loading, error, refetch: fetch }

@@ -46,7 +46,7 @@ export function simulateTournamentElo(matches, teamPlayers, players) {
   };
 
   // Helper to update team player Elos
-  const updateTeamElos = (teamId, oldTeamAvg, opponentAvg, actualScore, kFactor, isTeam1) => {
+  const updateTeamElos = (teamId, oldTeamAvg, opponentAvg, actualScore, kFactor) => {
     const pIds = teamPlayers.filter(tp => tp.team_id === teamId).map(tp => tp.player_id);
     const expectedScore = calculateExpectedScore(oldTeamAvg, opponentAvg);
     const delta = kFactor * (actualScore - expectedScore);
@@ -87,8 +87,8 @@ export function simulateTournamentElo(matches, teamPlayers, players) {
     const t1Names = getTeamPlayerNames(match.team1_id);
     const t2Names = getTeamPlayerNames(match.team2_id);
 
-    const t1Result = updateTeamElos(match.team1_id, t1Avg, t2Avg, t1Score, kFactor, true);
-    const t2Result = updateTeamElos(match.team2_id, t2Avg, t1Avg, t2Score, kFactor, false);
+    const t1Result = updateTeamElos(match.team1_id, t1Avg, t2Avg, t1Score, kFactor);
+    const t2Result = updateTeamElos(match.team2_id, t2Avg, t1Avg, t2Score, kFactor);
 
     auditLog.push(`## Match ${matchNumber}: ${match.source_type.toUpperCase()} (K = ${kFactor})`);
     auditLog.push(`**Team 1**: ${t1Names}`);

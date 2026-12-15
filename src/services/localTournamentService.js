@@ -180,7 +180,7 @@ export async function saveLocalMatchResult(id, matchId, score1, score2, winnerTe
 export async function saveLocalKnockout(id, rounds) {
   return update(id, current => ({
     ...current,
-    knockout: advanceKnockout({ rounds }, current.teams),
+    knockout: advanceKnockout({ rounds }),
     phase:    'knockout',
   }))
 }

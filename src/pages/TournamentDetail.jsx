@@ -118,6 +118,7 @@ export default function TournamentDetail() {
       tournament &&
       tournament.status !== 'completed'
     ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- closes stats opened by stale navigation state
       setShowTournamentStats(false)
     }
   }, [location.state?.showStats, tournament])

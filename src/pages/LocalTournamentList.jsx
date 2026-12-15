@@ -46,6 +46,7 @@ export default function LocalTournamentList() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the list when the screen opens
   useEffect(() => { load() }, [load])
 
   const handleDelete = (t) => setConfirm({

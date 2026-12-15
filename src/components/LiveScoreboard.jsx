@@ -2,6 +2,7 @@ import { useState, lazy, Suspense } from 'react'
 import {
   Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User,
   Undo2, MoreHorizontal, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
+  ChevronRight, Check, Flag,
 } from 'lucide-react'
 import { Sheet } from './mixto/MixtoParts'
 import MatchFinishedScreen from './MatchFinishedScreen'
@@ -117,17 +118,22 @@ export default function LiveScoreboard({
   // ── End-match confirm ────────────────────────────────────────────────────
   if (live.pendingEnd) {
     return (
-      <div className="absolute inset-0 z-50 bg-bg/95 flex flex-col items-center justify-center p-6 backdrop-blur-sm">
-        <div className="text-[18px] font-bold mb-4">End Match Early?</div>
-        <div className="text-[12px] text-dim text-center mb-8 max-w-[280px]">
-          Are you sure you want to finish the match right now? The current score will be recorded as the final result.
+      <div className="absolute inset-0 z-50 bg-bg flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
+        <div className="flex-1 flex flex-col justify-center max-w-[440px] w-full mx-auto">
+          <span className="w-14 h-14 rounded-[16px] bg-error/15 text-error flex items-center justify-center mb-4">
+            <Flag size={26} />
+          </span>
+          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight">End match early?</h1>
+          <p className="m-0 mt-2 text-[16px] text-dim leading-snug">
+            The current score will be recorded as the final result.
+          </p>
         </div>
-        <div className="flex gap-4 w-full max-w-[280px]">
-          <button onClick={live.cancelEnd} className="flex-1 py-3.5 rounded-xl border border-line bg-surface text-[14px] font-semibold text-text">
+        <div className="flex gap-2 max-w-[440px] w-full mx-auto">
+          <button type="button" onClick={live.cancelEnd} className="flex-1 h-14 rounded-[16px] bg-surface text-text text-[17px] font-semibold border-0 cursor-pointer">
             Cancel
           </button>
-          <button onClick={live.confirmEnd} className={`flex-1 py-3.5 rounded-xl ${C.bg} border-0 text-[14px] font-bold text-white shadow-lg`}>
-            End Match
+          <button type="button" onClick={live.confirmEnd} className="flex-1 h-14 rounded-[16px] bg-error text-white text-[17px] font-bold border-0 cursor-pointer">
+            End match
           </button>
         </div>
       </div>
@@ -139,36 +145,23 @@ export default function LiveScoreboard({
     const ptTeamName = live.pendingPoint.teamNum === 1 ? t1Name : t2Name
     const ptTeamC = live.pendingPoint.teamNum === 1 ? T1 : T2
     return (
-      <div className="absolute inset-0 z-50 bg-bg flex flex-col pt-12 pb-6 px-4">
-        <div className="text-center mb-8">
-          <div className={`text-[28px] font-black ${ptTeamC.text} mb-2`}>Point for {ptTeamName}</div>
-          <div className="text-[13px] text-dim font-medium uppercase tracking-widest">Select action</div>
-        </div>
-        <div className="flex flex-col gap-3 flex-1">
-          {live.POINT_TYPES.filter(pt => pt.id !== 'ace' || live.pendingPoint?.teamNum === live.serverTeam).map(pt => {
-            const PtIcon = POINT_TYPE_ICON[pt.id] || Zap
-            return (
-              <button
-                key={pt.id}
-                onClick={() => live.confirmPointType(pt.id)}
-                className="w-full bg-surface border border-line/50 p-4 rounded-2xl flex items-center justify-between shadow-sm active:scale-95 transition-transform"
-              >
-                <div className="flex items-center gap-4">
-                  <PtIcon size={26} className={`shrink-0 ${ptTeamC.text}`} />
-                  <div className="text-left">
-                    <div className="text-[16px] font-bold text-text mb-1">{pt.label}</div>
-                    <div className="text-[12px] text-dim">{pt.desc}</div>
-                  </div>
-                </div>
-                <span className={`text-[18px] ${ptTeamC.text} font-bold`}>→</span>
-              </button>
-            )
-          })}
-        </div>
-        <button onClick={() => live.setPendingPoint(null)} className="w-full py-4 mt-4 rounded-xl text-dim font-bold tracking-widest uppercase border-0 bg-transparent active:bg-surface transition-colors">
-          Cancel
-        </button>
-      </div>
+      <PickOverlay
+        eyebrow="How was the point won?"
+        title={`Point for ${ptTeamName}`}
+        titleClass={ptTeamC.text}
+        onCancel={() => live.setPendingPoint(null)}
+      >
+        {live.POINT_TYPES.filter(pt => pt.id !== 'ace' || live.pendingPoint?.teamNum === live.serverTeam).map(pt => (
+          <PickRow
+            key={pt.id}
+            icon={POINT_TYPE_ICON[pt.id] || Zap}
+            iconClass={pt.id === 'error' ? 'bg-error/15 text-error' : `${ptTeamC.bg10} ${ptTeamC.text}`}
+            label={pt.label}
+            desc={pt.desc}
+            onClick={() => live.confirmPointType(pt.id)}
+          />
+        ))}
+      </PickOverlay>
     )
   }
 
@@ -180,36 +173,23 @@ export default function LiveScoreboard({
     const rivalWasServing = live.currentServer.team === erroringTeam
     const visibleSubtypes = ERROR_SUBTYPES.filter(es => es.id !== 'serve' || rivalWasServing)
     return (
-      <div className="absolute inset-0 z-50 bg-bg flex flex-col pt-12 pb-6 px-4">
-        <div className="text-center mb-8">
-          <div className="text-[24px] font-black text-error mb-2">Rival error</div>
-          <div className="text-[13px] text-dim font-medium uppercase tracking-widest">What action caused the error?</div>
-        </div>
-        <div className="flex flex-col gap-3 flex-1">
-          {visibleSubtypes.map(es => {
-            const EsIcon = ERROR_SUBTYPE_ICON[es.id] || HelpCircle
-            return (
-              <button
-                key={es.id}
-                onClick={() => live.confirmErrorSubtype(es.id)}
-                className="w-full bg-surface border border-line/50 p-4 rounded-2xl flex items-center justify-between shadow-sm active:scale-95 transition-transform"
-              >
-                <div className="flex items-center gap-4">
-                  <EsIcon size={24} className="shrink-0 text-error" />
-                  <div className="text-left">
-                    <div className="text-[16px] font-bold text-text mb-1">{es.label}</div>
-                    <div className="text-[12px] text-dim">{es.desc}</div>
-                  </div>
-                </div>
-                <span className="text-[18px] text-error font-bold">→</span>
-              </button>
-            )
-          })}
-        </div>
-        <button onClick={live.cancelErrorSubtype} className="w-full py-4 mt-4 rounded-xl text-dim font-bold tracking-widest uppercase border-0 bg-transparent active:bg-surface transition-colors">
-          Cancel
-        </button>
-      </div>
+      <PickOverlay
+        eyebrow="What caused the error?"
+        title="Rival error"
+        titleClass="text-error"
+        onCancel={live.cancelErrorSubtype}
+      >
+        {visibleSubtypes.map(es => (
+          <PickRow
+            key={es.id}
+            icon={ERROR_SUBTYPE_ICON[es.id] || HelpCircle}
+            iconClass="bg-error/15 text-error"
+            label={es.label}
+            desc={es.desc}
+            onClick={() => live.confirmErrorSubtype(es.id)}
+          />
+        ))}
+      </PickOverlay>
     )
   }
 
@@ -221,52 +201,56 @@ export default function LiveScoreboard({
     const scoringTeamC = live.pendingPlayerSelect.teamNum === 1 ? T1 : T2
     const roster = live.serveRotation.filter(r => r.team === teamNum)
     return (
-      <div className="absolute inset-0 z-50 bg-bg flex flex-col pt-12 pb-6 px-4">
-        <div className="text-center mb-10">
-          <div className={`text-[24px] font-black mb-2 ${isError ? 'text-error' : scoringTeamC.text}`}>
-            {isError ? 'Who made the error?' : 'Who scored the point?'}
-          </div>
-          <div className="text-[13px] text-dim">
-            {isL2Picker ? 'Tap a player, or Rival Error' : 'Tap a player to assign the point'}
-          </div>
-        </div>
-        <div className="flex flex-col gap-4 flex-1 justify-center">
-          {roster.map(r => (
-            <button
-              key={r.playerId}
-              onClick={() => live.confirmPlayer(r.playerId)}
-              className={`w-full p-5 rounded-2xl border-2 flex items-center justify-center gap-3 text-[18px] font-bold shadow-md active:scale-95 transition-transform ${
-                isError ? 'border-error/30 bg-error/10 text-error' : `${scoringTeamC.border}/30 ${scoringTeamC.bg10} ${scoringTeamC.text}`
-              }`}
-            >
-              <User size={18} className="shrink-0" /> {live.playerName(r.playerId)}
-            </button>
-          ))}
-          {isL2Picker && (
-            <button
-              onClick={() => live.confirmPlayer(null)}
-              className="w-full p-5 rounded-2xl border-2 border-error/30 bg-error/10 text-error flex items-center justify-center gap-3 text-[18px] font-bold shadow-md active:scale-95 transition-transform"
-            >
-              <X size={18} className="shrink-0" /> Rival Error
-            </button>
-          )}
-        </div>
-        <button onClick={live.cancelPlayerSelect} className="w-full py-4 mt-4 rounded-xl text-dim font-bold tracking-widest uppercase border-0 bg-transparent active:bg-surface transition-colors">
-          Cancel
-        </button>
-      </div>
+      <PickOverlay
+        eyebrow={isL2Picker ? 'Tap a player, or Rival error' : 'Tap a player to assign the point'}
+        title={isError ? 'Who made the error?' : 'Who scored the point?'}
+        titleClass={isError ? 'text-error' : scoringTeamC.text}
+        onCancel={live.cancelPlayerSelect}
+        center
+      >
+        {roster.map(r => (
+          <button
+            key={r.playerId}
+            type="button"
+            onClick={() => live.confirmPlayer(r.playerId)}
+            className={`w-full min-h-[76px] px-5 rounded-[20px] border-0 cursor-pointer flex items-center justify-center gap-3 text-[20px] font-bold active:scale-[0.98] transition-transform ${
+              isError ? 'bg-error/15 text-error' : `${scoringTeamC.bg10} ${scoringTeamC.text}`
+            }`}
+          >
+            <User size={20} className="shrink-0" />
+            <span className="truncate">{live.playerName(r.playerId)}</span>
+          </button>
+        ))}
+        {isL2Picker && (
+          <button
+            type="button"
+            onClick={() => live.confirmPlayer(null)}
+            className="w-full min-h-[76px] px-5 rounded-[20px] border-0 cursor-pointer bg-error/15 text-error flex items-center justify-center gap-3 text-[20px] font-bold active:scale-[0.98] transition-transform"
+          >
+            <X size={20} className="shrink-0" /> Rival error
+          </button>
+        )}
+      </PickOverlay>
     )
   }
 
   // ── Side-change overlay ──────────────────────────────────────────────────
   if (live.pendingSideChange) {
     return (
-      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col items-center justify-center p-6 text-white text-center`}>
-        <div className="text-[64px] mb-4 drop-shadow-xl animate-bounce">🔄</div>
-        <div className="text-[32px] font-black tracking-wider uppercase mb-3 text-shadow-sm">Switch Sides!</div>
-        <div className="text-[16px] font-medium opacity-90 mb-10">Total points is a multiple of 7</div>
-        <button onClick={live.confirmSideChange} className={`w-full max-w-[280px] bg-white ${C.text} font-black text-[18px] py-4 rounded-2xl shadow-xl active:scale-95 transition-transform`}>
-          Sides Switched ✓
+      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-white`}>
+        <div className="flex-1 flex flex-col items-center justify-center text-center">
+          <span className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center mb-6">
+            <ArrowLeftRight size={48} strokeWidth={2.25} />
+          </span>
+          <div className="text-[40px] font-bold tracking-tight leading-none mb-3">Switch sides</div>
+          <div className="text-[17px] font-medium opacity-90">Total points is a multiple of 7</div>
+        </div>
+        <button
+          type="button"
+          onClick={live.confirmSideChange}
+          className={`w-full max-w-[440px] mx-auto h-16 rounded-[18px] bg-white ${C.text} text-[18px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] transition-transform`}
+        >
+          <Check size={22} strokeWidth={2.75} /> Sides switched
         </button>
       </div>
     )
@@ -589,5 +573,51 @@ function LogLine({ entry, live, t1Name, t2Name, compact = false }) {
         </span>
       )}
     </div>
+  )
+}
+
+/**
+ * Full-screen picker used by the point-type, error and player dialogs:
+ * a small line, a big coloured title, the choices, and Cancel at the bottom.
+ */
+function PickOverlay({ eyebrow, title, titleClass, onCancel, center = false, children }) {
+  return (
+    <div className="absolute inset-0 z-50 bg-bg flex flex-col px-4 pt-[max(40px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]">
+      <div className="max-w-[440px] w-full mx-auto px-1 pb-5">
+        <div className="text-[15px] text-dim mb-0.5">{eyebrow}</div>
+        <h1 className={`m-0 text-[30px] font-bold tracking-tight leading-tight ${titleClass}`}>{title}</h1>
+      </div>
+      <div className={`flex-1 min-h-0 overflow-y-auto max-w-[440px] w-full mx-auto flex flex-col gap-2.5 ${center ? 'justify-center' : ''}`}>
+        {children}
+      </div>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="w-full max-w-[440px] mx-auto h-14 mt-3 rounded-[16px] bg-surface text-text text-[17px] font-semibold border-0 cursor-pointer active:bg-alt"
+      >
+        Cancel
+      </button>
+    </div>
+  )
+}
+
+/** One big choice row: tinted icon, label, short description. */
+function PickRow({ icon, iconClass, label, desc, onClick }) {
+  const PickIcon = icon
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full min-h-[72px] bg-surface rounded-[18px] px-4 py-3 flex items-center gap-4 border-0 cursor-pointer text-left active:scale-[0.98] active:bg-alt transition-transform"
+    >
+      <span className={`w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 ${iconClass}`}>
+        <PickIcon size={24} />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[18px] font-bold text-text leading-tight">{label}</span>
+        {desc && <span className="block text-[14px] text-dim leading-snug mt-0.5">{desc}</span>}
+      </span>
+      <ChevronRight size={20} className="text-dim shrink-0" />
+    </button>
   )
 }

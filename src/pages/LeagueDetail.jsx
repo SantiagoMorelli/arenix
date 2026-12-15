@@ -13,6 +13,7 @@ import RankingsTab from '../components/league/RankingsTab'
 import TournamentsTab from '../components/league/TournamentsTab'
 import SettingsTab from '../components/league/SettingsTab'
 import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
+import AccountButtons from '../components/AccountButtons'
 import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
@@ -158,9 +159,15 @@ export default function LeagueDetail() {
         Log in
       </button>
     )
-  } else if (!roleLoading && !isAdmin) {
-    // Non-admin member: overflow menu with league info + leave action
-    headerActions = <LeagueHeaderMenu league={league} />
+  } else {
+    // Signed in: bell + profile, and for non-admin members the overflow
+    // menu with league info + leave action
+    headerActions = (
+      <>
+        {!roleLoading && !isAdmin && <LeagueHeaderMenu league={league} />}
+        <AccountButtons />
+      </>
+    )
   }
 
   return (

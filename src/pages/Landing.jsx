@@ -8,25 +8,18 @@
  */
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, Plus, Search, WifiOff, Zap } from 'lucide-react'
+import { Plus, Search, WifiOff, Zap } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import SplashScreen from '../components/SplashScreen'
 import { useToast } from '../contexts/ToastContext'
 import { getPublicLeagues, getMyLeagues } from '../services/leagueService'
 import { joinLeague } from '../services/inviteService'
 import { getFreePlays } from '../services/freePlayService'
-import {
-  getMyNotifications,
-  markAllRead,
-  subscribeToNotifications,
-  isNotifAllowed,
-} from '../services/notificationService'
-import NotificationPanel from '../components/NotificationPanel'
-import NotificationToast from '../components/NotificationToast'
+import AccountButtons from '../components/AccountButtons'
 import SectionTitle from '../components/tournament/SectionTitle'
 import { Skeleton } from '../components/ScreenSkeleton'
 import {
-  BrandLockup, UserAvatar, LeagueBadge, ListCard, ListRow, IconTile,
+  BrandLockup, LeagueBadge, ListCard, ListRow, IconTile,
   SectionAction, LiveNowCard,
 } from '../components/home/HomeParts'
 import PublicLeagueList from '../components/home/PublicLeagueList'
@@ -172,9 +165,6 @@ export default function Landing() {
   const [myLeagues,        setMyLeagues]        = useState([])
   const [myLeaguesLoaded,  setMyLeaguesLoaded]  = useState(false)
   const [showCreateLeague, setShowCreateLeague] = useState(false)
-  const [showNotifs,       setShowNotifs]       = useState(false)
-  const [notifications,    setNotifications]    = useState([])
-  const [toastNotif,       setToastNotif]       = useState(null)
   const [joinPending,      setJoinPending]      = useState(null)
   const [joining,          setJoining]          = useState(false)
 
@@ -185,40 +175,17 @@ export default function Landing() {
   useEffect(() => {
     if (!isLoggedIn) return
     getFreePlays().then(setFreePlays).catch(console.error)
-    getMyNotifications().then(setNotifications).catch(console.error)
     getMyLeagues()
       .then(setMyLeagues)
       .catch(console.error)
       .finally(() => setMyLeaguesLoaded(true))
   }, [isLoggedIn])
 
-  useEffect(() => {
-    if (!profile?.id) return
-    const unsubscribe = subscribeToNotifications(profile.id, newNotif => {
-      setNotifications(prev => [newNotif, ...prev])
-      if (isNotifAllowed(newNotif.type, profile?.notification_prefs)) {
-        setToastNotif(newNotif)
-      }
-    })
-    return () => unsubscribe?.()
-  }, [profile?.id, profile?.notification_prefs])
-
   const joinedIds = useMemo(() => new Set(myLeagues.map(l => l.id)), [myLeagues])
   const live = useMemo(() => liveTournaments(publicLeagues, joinedIds), [publicLeagues, joinedIds])
 
   const canCreate     = isSuperAdmin || canCreateLeague
   const firstName     = profile?.full_name?.split(' ')[0] || 'there'
-  const visibleNotifs = notifications.filter(n => isNotifAllowed(n.type, profile?.notification_prefs))
-  const unreadCount   = visibleNotifs.filter(n => !n.read).length
-
-  async function handleMarkAllRead() {
-    await markAllRead()
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
-  }
-
-  function handleRead(id) {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
-  }
 
   function handleLeagueCreated(newLeague) {
     setMyLeagues(prev => [{ ...newLeague, myRole: 'admin', myRoles: ['admin'] }, ...prev])
@@ -247,14 +214,6 @@ export default function Landing() {
 
   return (
     <>
-    <NotificationToast notification={toastNotif} onDismiss={() => setToastNotif(null)} />
-    <NotificationPanel
-      isOpen={showNotifs}
-      onClose={() => setShowNotifs(false)}
-      notifications={visibleNotifs}
-      onMarkAllRead={handleMarkAllRead}
-      onRead={handleRead}
-    />
     {showCreateLeague && (
       <CreateLeagueModal onClose={() => setShowCreateLeague(false)} onCreated={handleLeagueCreated} />
     )}
@@ -274,23 +233,7 @@ export default function Landing() {
         <div className="flex items-center justify-between h-12">
           <BrandLockup />
           {isLoggedIn ? (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowNotifs(v => !v)}
-                className="relative w-10 h-10 flex items-center justify-center rounded-full bg-alt text-text border-0 cursor-pointer active:opacity-70"
-                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-              >
-                <Bell size={19} />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-error text-white text-[11px] font-bold px-1 leading-none">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-              <button onClick={() => navigate('/profile')} className="bg-transparent border-0 p-0 cursor-pointer active:opacity-70" aria-label="Profile">
-                <UserAvatar name={profile?.full_name} userId={profile?.id} size={40} />
-              </button>
-            </div>
+            <AccountButtons />
           ) : (
             <div className="flex items-center gap-1">
               <button

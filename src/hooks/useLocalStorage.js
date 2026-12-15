@@ -14,7 +14,9 @@ export function useLocalStorage(key, defaultValue) {
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(state));
-    } catch {} // quota exceeded or private browsing — data still lives in memory
+    } catch {
+      // quota exceeded or private browsing — data still lives in memory
+    }
   }, [key, state]);
 
   return [state, setState];

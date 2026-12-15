@@ -27,6 +27,7 @@ export function useLocalTournament(id) {
     }
   }, [id])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the tournament when the screen opens
   useEffect(() => { fetch() }, [fetch])
 
   return {

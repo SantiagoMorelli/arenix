@@ -195,7 +195,7 @@ export default function MatchFlow({
   );
 }
 
-function PointDetailPanel({ point, getTeam, firstName, team1Id, team2Id, setsCount }) {
+function PointDetailPanel({ point, firstName, setsCount }) {
   const isTeam1  = point.team === 1;
   const accentCls = isTeam1 ? "bg-accent" : "bg-free";
   const textCls   = isTeam1 ? "text-accent" : "text-free";

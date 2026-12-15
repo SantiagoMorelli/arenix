@@ -14,6 +14,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
 
   useEffect(() => {
     if (!hasLeague || tab !== 'league') return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- shows the spinner while league players load
     setLoading(true)
     getLeaguePlayers(session.league_id)
       .then(setLeague)

@@ -5,13 +5,6 @@
 
 const PCT_FMT = (n) => `${Math.round((n || 0) * 100)}%`
 
-function formatDuration(ms) {
-  if (!ms || ms < 0) return '0:00';
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
 
 export function buildMatchCoachExport(match, tournament, allPlayerIds, s1, s2, t1Ids, t2Ids, getPlayer, matchStats) {
   const lines = [];

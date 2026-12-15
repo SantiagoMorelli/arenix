@@ -76,12 +76,11 @@ export function useLiveGameScoring({
   // currentServer updates when the index advances.
   const { o1: _o1, o2: _o2 } = getRotationInputs();
 
+  // We stringify to get value-level equality for the array contents.
+  const o1Key = JSON.stringify(_o1);
+  const o2Key = JSON.stringify(_o2);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const serveRotation = useMemo(() => buildServeRotation(_o1, _o2), [
-    // We stringify to get value-level equality for the array contents.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    JSON.stringify(_o1), JSON.stringify(_o2),
-  ]);
+  const serveRotation = useMemo(() => buildServeRotation(_o1, _o2), [o1Key, o2Key]);
 
   const currentServer = useMemo(
     () => serveRotation[serveIndex % serveRotation.length],

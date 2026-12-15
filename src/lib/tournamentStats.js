@@ -16,7 +16,7 @@
  *   team:             1 | 2  — team that won the point
  *   setNum, t1, t2, timestamp, streak
  */
-import { getMatchDuration, getLongestRally } from './utils'
+import { getMatchDuration, getLongestRally } from './utils.js'
 
 /**
  * Maps a raw errorType value (any era) to the canonical action-based id.

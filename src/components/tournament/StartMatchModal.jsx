@@ -1,4 +1,5 @@
-import { X } from 'lucide-react'
+import { Play, PencilLine } from 'lucide-react'
+import { Sheet } from '../mixto/MixtoParts'
 import { teamName } from '../../lib/tournament'
 import { BallSpinner } from '../ui-new'
 import MatchClipsButton from './MatchClipsButton'
@@ -34,114 +35,91 @@ export default function StartMatchModal({
   const t2 = teamName(tournament.teams, match.team2)
 
   return (
-    <div className="absolute inset-0 z-50 bg-bg/90 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-surface rounded-[20px] w-full max-w-[320px] border border-line shadow-2xl overflow-hidden relative">
-        {/* Modal Header */}
-        <div className="flex justify-between items-center p-4 border-b border-line bg-alt">
-          <span className="text-[15px] font-bold text-dim">
-            {showScoreForm ? 'Enter Final Score' : 'Start Match'}
-          </span>
+    <Sheet open title={showScoreForm ? 'Final score' : 'Start match'} onClose={onClose}>
+      {!showScoreForm ? (
+        <div className="flex flex-col gap-2">
+          <div className="bg-surface rounded-[18px] px-4 py-3 mb-2">
+            <TeamLine name={t1} players={n1} tone="text-accent" />
+            <div className="text-[13px] font-semibold text-dim my-1.5">vs</div>
+            <TeamLine name={t2} players={n2} tone="text-free" />
+          </div>
           <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-bg flex items-center justify-center border-0 cursor-pointer text-text hover:text-error transition-colors"
+            onClick={onPlayLive}
+            disabled={checkingScorer}
+            className="w-full h-14 rounded-[16px] bg-accent text-white font-bold text-[17px] flex items-center justify-center gap-2 border-0 cursor-pointer active:opacity-90 transition-opacity disabled:opacity-60"
           >
-            <X size={16} strokeWidth={2} />
+            {checkingScorer ? <BallSpinner size={18} color="#fff" /> : <Play size={20} fill="currentColor" />}
+            {checkingScorer ? 'Checking…' : 'Play live'}
           </button>
+          <button
+            onClick={onShowScoreForm}
+            className="w-full h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] flex items-center justify-center gap-2 border-0 cursor-pointer active:bg-alt transition-colors"
+          >
+            <PencilLine size={18} /> Enter score
+          </button>
+          <MatchClipsButton match={match} drive={drive} title={`${t1} vs ${t2}`} />
         </div>
-
-        {/* Modal Body */}
-        <div className="p-5">
-          {!showScoreForm ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1 text-center pr-1">
-                  <div className="text-[14px] font-bold text-text">{t1}</div>
-                  {n1 && <div className="text-[12px] text-dim mt-0.5">{n1}</div>}
-                </div>
-                <span className="text-[13px] font-bold text-dim px-3 pt-0.5 flex-shrink-0">VS</span>
-                <div className="flex-1 text-center pl-1">
-                  <div className="text-[14px] font-bold text-text">{t2}</div>
-                  {n2 && <div className="text-[12px] text-dim mt-0.5">{n2}</div>}
-                </div>
-              </div>
-              <button
-                onClick={onPlayLive}
-                disabled={checkingScorer}
-                className="w-full py-3.5 rounded-xl bg-accent text-white font-bold text-[14px] flex items-center justify-center gap-2 border-0 cursor-pointer shadow-[0_4px_12px_rgba(var(--c-accent),0.25)] hover:opacity-90 transition-all disabled:opacity-60"
-              >
-                <span className="text-[18px]">🏐</span> {checkingScorer ? 'Checking...' : 'Play Live'}
-              </button>
-
-              <button
-                onClick={onShowScoreForm}
-                className="w-full py-3.5 rounded-xl bg-alt text-text font-semibold text-[14px] flex items-center justify-center gap-2 border border-line cursor-pointer hover:bg-bg transition-colors"
-              >
-                <span className="text-[18px]">✏️</span> Enter Score
-              </button>
-
-              <MatchClipsButton match={match} drive={drive} title={`${t1} vs ${t2}`} />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex gap-3 items-start">
-                <div className="flex-1">
-                  <div className="text-[14px] font-semibold text-dim text-center truncate">{t1}</div>
-                  {n1 && <div className="text-[12px] text-dim text-center mb-1">{n1}</div>}
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={manualScore1}
-                    onChange={e => onScore1Change(e.target.value)}
-                    placeholder="0"
-                    className="w-full text-center text-[24px] font-bold bg-bg rounded-[18px] py-3 focus:border-accent focus:outline-none"
-                  />
-                </div>
-                <div className="font-display text-[28px] text-dim pt-[30px] flex-shrink-0">—</div>
-                <div className="flex-1">
-                  <div className="text-[14px] font-semibold text-dim text-center truncate">{t2}</div>
-                  {n2 && <div className="text-[12px] text-dim text-center mb-1">{n2}</div>}
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={manualScore2}
-                    onChange={e => onScore2Change(e.target.value)}
-                    placeholder="0"
-                    className="w-full text-center text-[24px] font-bold bg-bg rounded-[18px] py-3 focus:border-accent focus:outline-none"
-                  />
-                </div>
-              </div>
-              <div className="text-[13px] text-center text-dim mt-1">
-                {(manualScore1 !== '' && manualScore1 === manualScore2)
-                  ? <span className="text-error font-bold">Matches cannot end in a tie.</span>
-                  : 'Enter the final score.'}
-              </div>
-
-              <div className="flex gap-2 mt-2">
-                <button
-                  onClick={() => onShowScoreForm(false)}
-                  className="flex-1 py-3 rounded-xl bg-alt text-text font-semibold text-[15px] border border-line cursor-pointer"
-                >
-                  Back
-                </button>
-                <button
-                  onClick={onSaveScore}
-                  disabled={savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)}
-                  className="flex-1 py-3 rounded-xl bg-accent text-white font-bold text-[15px] border-0 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                  {savingScore ? (
-                    <>
-                      <BallSpinner size={14} color="#fff" />
-                      Saving…
-                    </>
-                  ) : 'Save Result'}
-                </button>
-              </div>
-            </div>
-          )}
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-3 items-end">
+            <ScoreInput name={t1} players={n1} tone="text-accent" value={manualScore1} onChange={onScore1Change} />
+            <div className="font-display text-[32px] text-dim pb-3 flex-shrink-0">–</div>
+            <ScoreInput name={t2} players={n2} tone="text-free" value={manualScore2} onChange={onScore2Change} />
+          </div>
+          <div className="text-[14px] text-center">
+            {(manualScore1 !== '' && manualScore1 === manualScore2)
+              ? <span className="text-error font-semibold">Matches cannot end in a tie.</span>
+              : <span className="text-dim">Enter the final score.</span>}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => onShowScoreForm(false)}
+              className="flex-1 h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] border-0 cursor-pointer"
+            >
+              Back
+            </button>
+            <button
+              onClick={onSaveScore}
+              disabled={savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)}
+              className="flex-1 h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {savingScore ? (
+                <>
+                  <BallSpinner size={16} color="#fff" />
+                  Saving…
+                </>
+              ) : 'Save result'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
+    </Sheet>
+  )
+}
+
+function TeamLine({ name, players, tone }) {
+  return (
+    <div className="min-w-0">
+      <div className={`text-[17px] font-bold truncate ${tone}`}>{name}</div>
+      {players && <div className="text-[14px] text-dim truncate">{players}</div>}
     </div>
+  )
+}
+
+function ScoreInput({ name, players, tone, value, onChange }) {
+  return (
+    <label className="flex-1 min-w-0 flex flex-col">
+      <span className={`text-[15px] font-bold text-center truncate ${tone}`}>{name}</span>
+      {players && <span className="text-[13px] text-dim text-center truncate mb-1.5">{players}</span>}
+      <input
+        type="tel"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder="0"
+        className="w-full h-16 text-center font-display text-[40px] leading-none text-text bg-surface rounded-[16px] border border-transparent focus:border-accent focus:outline-none"
+      />
+    </label>
   )
 }

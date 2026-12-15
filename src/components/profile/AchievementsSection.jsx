@@ -2,7 +2,7 @@
  * Achievements grid with category filter chips, progress rings on locked
  * badges, and a pop animation on the recently-unlocked badge.
  *
- * Default filter: 'milestones'
+ * Default filter: 'all'
  * Tap any badge → AchievementDetailSheet slides up with full info.
  * Audio icon removed.
  */
@@ -12,8 +12,9 @@ import {
   Shield, ShieldCheck, Sparkles, Swords, Target, TrendingUp, Trophy,
   Users, Zap,
 } from 'lucide-react'
-import { SectionLabel } from '../ui-new'
-import { HelpToggle, InfoPanel } from '../stats/StatInfo'
+import { InfoPanel } from '../stats/StatInfo'
+import SectionTitle from '../tournament/SectionTitle'
+import SegmentedTabs from '../tournament/SegmentedTabs'
 import { CATEGORIES, summarizeByCategory } from '../../lib/achievements'
 import { PROFILE_EXPLANATIONS } from './profileExplanations'
 import AchievementDetailSheet from './AchievementDetailSheet'
@@ -72,9 +73,9 @@ function Badge({ achievement, isPopping, onClick }) {
     <button
       onClick={onClick}
       className={`
-        relative bg-surface border rounded-[12px] py-3 px-1.5 text-center w-full
+        relative bg-surface rounded-[18px] py-3.5 px-2 text-center w-full
         cursor-pointer transition-all active:scale-95
-        ${locked ? 'border-line opacity-50 grayscale' : `border ${colorClass.ring}`}
+        ${locked ? 'border-0 opacity-50 grayscale' : `border ${colorClass.ring}`}
         ${isPopping ? 'animate-unlock-pop' : ''}
       `}
     >
@@ -99,14 +100,13 @@ function Badge({ achievement, isPopping, onClick }) {
           />
         ))}
       </div>
-      <div className="text-[10px] font-semibold text-text leading-tight px-0.5">{achievement.name}</div>
+      <div className="text-[13px] font-semibold text-text leading-tight px-0.5">{achievement.name}</div>
     </button>
   )
 }
 
-export default function AchievementsSection({ achievements, recentlyUnlockedId }) {
-  const [filter, setFilter] = useState('milestones')
-  const [helpOpen, setHelpOpen] = useState(false)
+export default function AchievementsSection({ achievements, recentlyUnlockedId, helpMode = false }) {
+  const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(null)
 
   const summary = summarizeByCategory(achievements || [])
@@ -117,38 +117,23 @@ export default function AchievementsSection({ achievements, recentlyUnlockedId }
   const totalUnlocked = (achievements || []).filter(a => a.unlocked).length
   const total = (achievements || []).length
 
-  return (
-    <div className="mb-4">
-      {/* Header row: label + ? toggle */}
-      <div className="flex items-center justify-between mb-0">
-        <SectionLabel color="accent">
-          Achievements <span className="text-dim font-normal">· {totalUnlocked}/{total}</span>
-        </SectionLabel>
-        <div className="flex items-center -mt-1.5">
-          <HelpToggle on={helpOpen} onChange={setHelpOpen} />
-        </div>
-      </div>
+  const tabs = [
+    { id: 'all', label: 'All' },
+    ...CATEGORIES
+      .filter(c => (summary.find(x => x.id === c.id)?.total || 0) > 0)
+      .map(c => ({ id: c.id, label: c.label })),
+  ]
 
-      {/* Explanation panel */}
-      <InfoPanel open={helpOpen}>
+  return (
+    <section className="mb-6">
+      <SectionTitle aside={`${totalUnlocked} of ${total} unlocked`}>Achievements</SectionTitle>
+
+      <InfoPanel open={helpMode}>
         {PROFILE_EXPLANATIONS.achievements}
       </InfoPanel>
 
-      {/* Category chips */}
-      <div className="flex gap-1.5 mb-3 overflow-x-auto snap-x snap-mandatory pb-0.5 mt-2.5">
-        <CategoryChip id="all" label="All" total={total} unlocked={totalUnlocked}
-          active={filter === 'all'} onClick={() => setFilter('all')} />
-        {CATEGORIES.map(c => {
-          const s = summary.find(x => x.id === c.id) || { unlocked: 0, total: 0 }
-          return (
-            <CategoryChip key={c.id} id={c.id} label={c.label}
-              total={s.total} unlocked={s.unlocked}
-              active={filter === c.id} onClick={() => setFilter(c.id)} />
-          )
-        })}
-      </div>
+      <SegmentedTabs items={tabs} active={filter} onChange={setFilter} size="sub" className="mb-3" />
 
-      {/* Grid */}
       <div className="grid grid-cols-3 gap-2">
         {filtered.map(a => (
           <Badge
@@ -160,30 +145,11 @@ export default function AchievementsSection({ achievements, recentlyUnlockedId }
         ))}
       </div>
 
-      {/* Detail sheet */}
       <AchievementDetailSheet
         achievement={selected}
         open={!!selected}
         onClose={() => setSelected(null)}
       />
-    </div>
-  )
-}
-
-function CategoryChip({ label, total, unlocked, active, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`
-        flex-shrink-0 snap-start px-2.5 py-1 rounded-full
-        text-[11px] font-semibold whitespace-nowrap
-        cursor-pointer border transition-colors
-        ${active
-          ? 'bg-accent text-white border-accent'
-          : 'bg-surface text-dim border-line'}
-      `}
-    >
-      {label} <span className={active ? 'opacity-90' : 'opacity-60'}>· {unlocked}/{total}</span>
-    </button>
+    </section>
   )
 }

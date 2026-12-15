@@ -11,8 +11,8 @@ function StatRow({ icon, label, value, sub, color = 'text-text' }) {
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-[12px] text-text">{label}</div>
-        {sub && <div className="text-[10px] text-dim">{sub}</div>}
+        <div className="text-[14px] text-text">{label}</div>
+        {sub && <div className="text-[12px] text-dim">{sub}</div>}
       </div>
       <div className={`font-display text-[20px] leading-none ${color}`}>
         {value}
@@ -26,7 +26,7 @@ export default function ServingPanel({ stats }) {
   const value = stats.value || {}
   if (value.totalServes === 0) {
     return (
-      <div className="text-center text-[12px] text-dim py-6">
+      <div className="text-center text-[14px] text-dim py-6">
         No serves recorded yet.
       </div>
     )
@@ -57,7 +57,7 @@ export default function ServingPanel({ stats }) {
           size={92}
         />
         <div className="flex-1 min-w-0">
-          <div className="text-[10px] uppercase tracking-wide text-dim mb-1">
+          <div className="text-[12px] uppercase tracking-wide text-dim mb-1">
             {value.totalServes} serves · where they went
           </div>
           <SplitBar segments={outcomeSegments} />
@@ -77,7 +77,7 @@ export default function ServingPanel({ stats }) {
         />
       )}
       {stats.sampleSize < stats.totalMatches && (
-        <div className="text-[10px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
+        <div className="text-[12px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
       )}
     </div>
   )

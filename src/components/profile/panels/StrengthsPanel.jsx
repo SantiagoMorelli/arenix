@@ -22,7 +22,7 @@ export default function StrengthsPanel({ stats }) {
   const value = stats.value || {}
   if (value.totalScoring === 0 && value.totalErrors === 0) {
     return (
-      <div className="text-center text-[12px] text-dim py-6">
+      <div className="text-center text-[14px] text-dim py-6">
         No scoring data yet.
       </div>
     )
@@ -55,7 +55,7 @@ export default function StrengthsPanel({ stats }) {
             })()}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] uppercase tracking-wide text-dim">Top shot</div>
+            <div className="text-[12px] uppercase tracking-wide text-dim">Top shot</div>
             <div className="text-[16px] font-bold text-text">
               {SHOT_META[value.topShot]?.label || value.topShot}
             </div>
@@ -76,11 +76,11 @@ export default function StrengthsPanel({ stats }) {
           return (
             <div key={s.key}>
               <div className="flex justify-between items-center mb-1">
-                <span className="text-[11px] text-text flex items-center gap-1.5">
+                <span className="text-[13px] text-text flex items-center gap-1.5">
                   <s.meta.icon size={11} className={s.meta.text} />
                   {s.meta.label}
                 </span>
-                <span className="text-[11px] text-dim">
+                <span className="text-[13px] text-dim">
                   {s.count} <span className="text-dim/70">· {PCT(s.share)}</span>
                 </span>
               </div>
@@ -95,7 +95,7 @@ export default function StrengthsPanel({ stats }) {
                       { value: s.errors, color: 'bg-error',    label: 'Mistakes' },
                     ]}
                   />
-                  <div className="flex justify-between items-center mt-1 text-[10px] text-dim">
+                  <div className="flex justify-between items-center mt-1 text-[12px] text-dim">
                     <span>
                       <span className={`font-semibold ${s.meta.text}`}>{s.count}</span> kills ·{' '}
                       <span className="font-semibold text-error">{s.errors}</span> mistakes
@@ -121,7 +121,7 @@ export default function StrengthsPanel({ stats }) {
         <div className="bg-bg rounded-xl p-3">
           <div className="flex items-center gap-2 mb-2.5">
             <AlertTriangle size={12} className="text-error" />
-            <div className="text-[10px] uppercase tracking-wide text-dim">
+            <div className="text-[12px] uppercase tracking-wide text-dim">
               Error breakdown <span className="text-text font-bold">· {value.totalErrors}</span>
             </div>
           </div>
@@ -129,8 +129,8 @@ export default function StrengthsPanel({ stats }) {
             {errorEntries.map(([k, v]) => (
               <div key={k}>
                 <div className="flex justify-between items-center mb-0.5">
-                  <span className="text-[11px] text-text">{ERROR_LABEL[k] || k}</span>
-                  <span className="text-[11px] text-dim">
+                  <span className="text-[13px] text-text">{ERROR_LABEL[k] || k}</span>
+                  <span className="text-[13px] text-dim">
                     {v} <span className="text-dim/70">· {PCT(v / (value.totalErrors || 1))}</span>
                   </span>
                 </div>
@@ -146,7 +146,7 @@ export default function StrengthsPanel({ stats }) {
         </div>
       )}
       {stats.sampleSize < stats.totalMatches && (
-        <div className="text-[10px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
+        <div className="text-[12px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
       )}
     </div>
   )

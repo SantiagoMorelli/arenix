@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings as SettingsIcon, ChevronLeft } from 'lucide-react'
-import { SectionLabel, AppToast, PillTabs } from '../components/ui-new'
-import { HelpToggle, InfoPanel } from '../components/stats/StatInfo'
+import { Settings as SettingsIcon, Plus } from 'lucide-react'
+import { AppToast } from '../components/ui-new'
+import { InfoPanel } from '../components/stats/StatInfo'
 import { PROFILE_EXPLANATIONS } from '../components/profile/profileExplanations'
 import { useAuth } from '../contexts/AuthContext'
 import { usePlayerStats } from '../hooks/usePlayerStats'
@@ -13,7 +13,13 @@ import { buildCoachExport } from '../lib/playerStatsExport'
 import { computePlayerLeagueRecord } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
 
-import ProfileHeroCard from '../components/profile/ProfileHeroCard'
+import {
+  ProfileNav, ProfileTop, PerformanceCard, RecentMatches, MatchList, EmptyCard,
+} from '../components/profile/ProfileParts'
+import { headlineStats, profileDisplayName } from '../components/profile/profileUtils'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
+import SectionTitle from '../components/tournament/SectionTitle'
+import { LeagueBadge } from '../components/home/HomeParts'
 import AchievementsSection from '../components/profile/AchievementsSection'
 import PlayerStatsSection from '../components/profile/PlayerStatsSection'
 import TournamentDrillSheet from '../components/profile/sheets/TournamentDrillSheet'
@@ -22,196 +28,78 @@ import PointDrillSheet from '../components/profile/sheets/PointDrillSheet'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-function formatShortDate(ms) {
-  if (!ms) return ''
-  return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
 const PROFILE_TABS = [
-  { id: 'stats',   label: 'Stats'   },
-  { id: 'leagues', label: 'Leagues' },
-  { id: 'matches', label: 'Matches' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'stats',    label: 'Stats'    },
+  { id: 'matches',  label: 'Matches'  },
+  { id: 'leagues',  label: 'Leagues'  },
 ]
-
-// ─── Stats tab (slim summary) ─────────────────────────────────────────────────
-function StatsTab({ stats, helpMode }) {
-  const PCT = (n) => `${Math.round((n || 0) * 100)}%`
-  const l1Sample = stats.winRate?.sampleSize ?? stats.totalMatches
-  const l1Total = stats.winRate?.totalMatches ?? stats.totalMatches
-  const l2 = stats.perMatchAverages
-  const l3 = stats.serving
-  const acesPerMatch = (l3?.sampleSize || 0) > 0
-    ? (((l3?.value?.aces || 0) / l3.sampleSize).toFixed(1))
-    : '-'
-  const pointsPerMatch = (l2?.sampleSize || 0) > 0
-    ? (l2?.value?.pointsPerMatch || 0).toFixed(1)
-    : '-'
-  const rows = [
-    { l: 'Points per match', v: pointsPerMatch },
-    { l: 'Aces per match',   v: acesPerMatch },
-    { l: 'Serve win %',      v: PCT(stats.serving?.value?.serveWinPct) },
-    { l: 'Side-out %',       v: PCT(stats.pressure?.value?.sideOutPct) },
-    { l: 'Best win streak',  v: stats.bestWinStreak?.value || 0 },
-    { l: 'Tournaments won',  v: stats.tournamentWins || 0 },
-  ]
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-0">
-        <SectionLabel color="dim">Performance</SectionLabel>
-      </div>
-      <InfoPanel open={helpMode}>
-        {PROFILE_EXPLANATIONS.performance}
-      </InfoPanel>
-      <div className="bg-surface rounded-xl border border-line px-3.5 mb-2 mt-2.5">
-        {rows.map((s, i) => (
-          <div
-            key={s.l}
-            className={`flex justify-between items-center py-2 ${i < rows.length - 1 ? 'border-b border-line' : ''}`}
-          >
-            <span className="text-[12px] text-text">{s.l}</span>
-            <span className="text-[12px] font-bold text-accent">{s.v}</span>
-          </div>
-        ))}
-      </div>
-      {l1Sample < l1Total && (
-        <div className="text-[10px] text-dim mt-1 px-1">
-          based on {l1Sample} of {l1Total} matches
-        </div>
-      )}
-    </div>
-  )
-}
 
 // ─── Leagues tab ──────────────────────────────────────────────────────────────
 function LeaguesTab({ leagues, navigate, profile, helpMode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between mb-0">
-        <SectionLabel color="accent">My Leagues</SectionLabel>
-      </div>
+    <section>
+      <SectionTitle aside={leagues.length ? `${leagues.length} ${leagues.length === 1 ? 'league' : 'leagues'}` : null}>
+        My leagues
+      </SectionTitle>
       <InfoPanel open={helpMode}>
         {PROFILE_EXPLANATIONS.leagues}
       </InfoPanel>
 
-      {leagues.length === 0 && (
-        <div className="text-center text-[13px] text-dim py-8 border border-dashed border-line rounded-xl">
-          You are not in any leagues yet.
-        </div>
-      )}
+      {leagues.length === 0 ? (
+        <EmptyCard>You are not in any leagues yet.</EmptyCard>
+      ) : (
+        <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
+          {leagues.map((lg) => {
+            const myPlayer = lg.players?.find(p => p.userId === profile?.id)
+            const { wins, losses } = myPlayer
+              ? computePlayerLeagueRecord(myPlayer.id, lg)
+              : { wins: 0, losses: 0 }
+            const sorted = [...(lg.players || [])].map(p => {
+              const { score } = computePlayerLeagueRecord(p.id, lg)
+              return { ...p, _score: score }
+            }).sort((a, b) => b._score - a._score)
+            const myRank = myPlayer ? sorted.findIndex(p => p.id === myPlayer.id) + 1 : 0
+            const isAdmin = lg.members?.find(m => m.userId === profile?.id)?.roles?.includes('admin')
+            const tournaments = lg.tournaments?.length || 0
+            const sub = [
+              myRank > 0 ? `#${myRank} of ${lg.players?.length || 0}` : `${lg.players?.length || 0} players`,
+              `${wins}W ${losses}L`,
+              `${tournaments} ${tournaments === 1 ? 'tournament' : 'tournaments'}`,
+            ].join(' · ')
 
-      {leagues.map((lg) => {
-        const myPlayer = lg.players?.find(p => p.userId === profile?.id)
-        const { wins, losses } = myPlayer
-          ? computePlayerLeagueRecord(myPlayer.id, lg)
-          : { wins: 0, losses: 0 }
-        const sorted = [...(lg.players || [])].map(p => {
-          const { score } = computePlayerLeagueRecord(p.id, lg)
-          return { ...p, _score: score }
-        }).sort((a, b) => b._score - a._score)
-        const myRank = myPlayer ? sorted.findIndex(p => p.id === myPlayer.id) + 1 : 0
-        const role = lg.members?.find(m => m.userId === profile?.id)?.roles?.includes('admin') ? 'admin' : 'player'
-
-        return (
-          <div
-            key={lg.id}
-            onClick={() => navigate(`/league/${lg.id}`)}
-            className="bg-surface rounded-xl px-3.5 py-3 border border-line cursor-pointer active:opacity-80 transition-opacity"
-          >
-            <div className="flex justify-between items-start mb-2">
-              <div className="flex-1 min-w-0 mr-2">
-                <div className="text-[14px] font-bold text-text truncate">{lg.name}</div>
-                <div className="text-[11px] text-dim">
-                  Season {lg.season} · {lg.players?.length || 0} players
-                </div>
-              </div>
-              <div className="flex gap-1 flex-shrink-0">
-                {myRank > 0 && (
-                  <span className="text-[9px] font-bold text-accent bg-accent/15 px-2 py-[3px] rounded-md">
-                    #{myRank}
-                  </span>
-                )}
-                {role === 'admin' && (
-                  <span className="text-[9px] font-bold text-free bg-free/15 px-2 py-[3px] rounded-md">
+            return (
+              <button
+                key={lg.id}
+                type="button"
+                onClick={() => navigate(`/league/${lg.id}`)}
+                className="w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 cursor-pointer active:bg-alt/60 transition-colors"
+              >
+                <LeagueBadge league={lg} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[16px] font-semibold text-text leading-snug truncate">{lg.name}</span>
+                  <span className="block text-[14px] text-dim leading-snug truncate mt-0.5">{sub}</span>
+                </span>
+                {isAdmin && (
+                  <span className="text-[13px] font-semibold text-accent bg-accent/15 px-2.5 py-1 rounded-full shrink-0">
                     Admin
                   </span>
                 )}
-              </div>
-            </div>
-            <div className="flex gap-2">
-              {[
-                { n: wins,   l: 'Wins'   },
-                { n: losses, l: 'Losses' },
-                { n: lg.tournaments?.length || 0, l: 'Tournaments' },
-              ].map(s => (
-                <div key={s.l} className="flex-1 bg-bg rounded-lg py-1.5 px-1 text-center">
-                  <div className="text-[13px] font-bold text-text">{s.n}</div>
-                  <div className="text-[8px] text-dim">{s.l}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )
-      })}
-
-      <div
-        onClick={() => navigate('/')}
-        className="border border-dashed border-accent/50 rounded-xl py-3.5 text-center text-[12px] font-semibold text-accent cursor-pointer mt-1 active:opacity-80 transition-opacity"
-      >
-        + Join a League
-      </div>
-    </div>
-  )
-}
-
-// ─── Matches tab ──────────────────────────────────────────────────────────────
-function MatchesTab({ matches, helpMode, onMatchPress }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between mb-0">
-        <SectionLabel color="dim">Recent Matches</SectionLabel>
-      </div>
-      <InfoPanel open={helpMode}>
-        {PROFILE_EXPLANATIONS.matches}
-      </InfoPanel>
-
-      {matches.length === 0 && (
-        <div className="text-center text-[13px] text-dim py-8 border border-dashed border-line rounded-xl">
-          No matches played yet.
+              </button>
+            )
+          })}
         </div>
       )}
 
-      {matches.slice(0, 30).map((m) => (
-        <div
-          key={m.matchId}
-          onClick={() => onMatchPress?.(m)}
-          className="bg-surface rounded-xl px-3.5 py-2.5 border border-line cursor-pointer active:opacity-80 transition-opacity"
-        >
-          <div className="flex justify-between items-center mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-dim">{formatShortDate(m.date)}</span>
-              <span className="text-[9px] font-semibold px-1.5 py-[2px] rounded text-accent bg-accent/15">
-                {m.tournamentName}
-              </span>
-            </div>
-            <span className={`text-[10px] font-bold ${m.won ? 'text-success' : 'text-error'}`}>
-              {m.won ? 'WIN' : 'LOSS'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-text flex-1 truncate">vs {m.opponentName}</span>
-            <div className="flex items-center gap-1 px-2">
-              <span className={`text-[16px] font-extrabold ${m.score1 > m.score2 ? 'text-success' : 'text-text'}`}>{m.score1}</span>
-              <span className="text-[10px] text-dim">–</span>
-              <span className={`text-[16px] font-extrabold ${m.score2 > m.score1 ? 'text-success' : 'text-text'}`}>{m.score2}</span>
-            </div>
-            <span className="text-[12px] font-semibold text-text flex-1 text-right truncate">
-              {m.points != null ? `${m.points} pts` : ''}
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
+      <button
+        type="button"
+        onClick={() => navigate('/explore')}
+        className="w-full mt-2 flex items-center justify-center gap-2 bg-surface rounded-[18px] min-h-[52px] text-[15px] font-semibold text-accent border-0 cursor-pointer active:opacity-80 transition-opacity"
+      >
+        <Plus size={18} />
+        Join a league
+      </button>
+    </section>
   )
 }
 
@@ -219,14 +107,12 @@ function MatchesTab({ matches, helpMode, onMatchPress }) {
 export default function Profile() {
   const navigate = useNavigate()
   const { profile } = useAuth()
-  const [activeTab, setActiveTab] = useState('stats')
+  const [activeTab, setActiveTab] = useState('overview')
   const [toast, setToast] = useState(null)
   const [recentlyUnlockedId, setRecentlyUnlockedId] = useState(null)
 
-  // Per-tab help mode
-  const [statsHelpMode, setStatsHelpMode] = useState(false)
-  const [leaguesHelpMode, setLeaguesHelpMode] = useState(false)
-  const [matchesHelpMode, setMatchesHelpMode] = useState(false)
+  // One (?) for the whole screen
+  const [helpMode, setHelpMode] = useState(false)
 
   // Drill-down sheet stack
   const [drillTournament, setDrillTournament] = useState(null)
@@ -263,16 +149,8 @@ export default function Profile() {
   const firstLeague = rawLeagues[0]?.name || null
   const subLine = [handle, firstLeague].filter(Boolean).join(' · ') || null
 
-  // ── Hero stats ──
-  const heroStats = useMemo(() => {
-    if (!bundle) return []
-    const PCT = (n) => `${Math.round((n || 0) * 100)}%`
-    return [
-      { value: String(bundle.totalMatches || 0), label: 'Matches', colorClass: 'text-accent' },
-      { value: PCT(bundle.winRate?.value), label: 'Win rate', colorClass: 'text-success' },
-      { value: bundle.bestRank ? `#${bundle.bestRank}` : '-', label: 'Best rank', colorClass: 'text-free' },
-    ]
-  }, [bundle])
+  // ── Headline numbers ──
+  const heroStats = useMemo(() => headlineStats(bundle), [bundle])
 
   async function handleExport() {
     if (!bundle || !profile) return
@@ -352,106 +230,83 @@ export default function Profile() {
     })
   }
 
-  // ── Tab-level help toggle helper ──
-  function helpToggleForTab(tab) {
-    if (tab === 'stats')   return { on: statsHelpMode,   onChange: setStatsHelpMode }
-    if (tab === 'leagues') return { on: leaguesHelpMode, onChange: setLeaguesHelpMode }
-    if (tab === 'matches') return { on: matchesHelpMode, onChange: setMatchesHelpMode }
-    return { on: false, onChange: () => {} }
-  }
-
-  const currentHelp = helpToggleForTab(activeTab)
-
   if (loading) {
     return <ScreenSkeleton variant="profile" />
   }
 
+  const recentMatches = bundle?.recentMatches || []
+
   return (
     <div className="screen bg-bg text-text">
 
-      {/* Header */}
-      <div className="screen__top flex items-center gap-2.5 px-4 py-3 text-text bg-bg">
+      <ProfileNav onBack={() => navigate('/')} helpMode={helpMode} onHelpChange={setHelpMode}>
         <button
-          onClick={() => navigate('/')}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1"
-          aria-label="Back"
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <span className="text-[18px] font-bold flex-1">Profile</span>
-        <button
+          type="button"
           onClick={() => navigate('/settings')}
-          className="cursor-pointer bg-transparent border-0 p-1 text-dim"
           aria-label="Settings"
+          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-dim"
         >
-          <SettingsIcon size={18} />
+          <SettingsIcon size={20} />
         </button>
-      </div>
+      </ProfileNav>
 
       {/* Toast (in-flow at the top) */}
       <AppToast toast={toast} onDismiss={() => setToast(null)} />
 
-      {/* Scrollable content */}
       <main className="screen__body">
-        <div className="px-4 pb-6 pt-2">
+        <div className="px-4 pb-8">
 
-          {/* Sticky hero */}
-          <div className="sticky top-0 z-20 -mx-4 px-4 pt-2 pb-2 bg-bg">
-            <ProfileHeroCard
-              profile={profile}
-              stats={heroStats}
-              subLine={subLine}
-            />
-          </div>
-
-          {/* Achievements */}
-          <AchievementsSection
-            achievements={evaluated}
-            recentlyUnlockedId={recentlyUnlockedId}
+          <ProfileTop
+            profile={profile}
+            name={profileDisplayName(profile)}
+            subLine={subLine}
+            stats={heroStats}
           />
 
-          {/* Player Stats — headline section */}
-          {bundle && (
+          <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg">
+            <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} />
+          </div>
+
+          {activeTab === 'overview' && (
+            <>
+              <RecentMatches
+                matches={recentMatches}
+                onSeeAll={() => setActiveTab('matches')}
+                onPress={handleMatchPress}
+                helpMode={helpMode}
+              />
+              {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
+              <AchievementsSection
+                achievements={evaluated}
+                recentlyUnlockedId={recentlyUnlockedId}
+                helpMode={helpMode}
+              />
+            </>
+          )}
+
+          {activeTab === 'stats' && bundle && (
             <PlayerStatsSection
               stats={bundle}
               onOpenDrill={openTournamentDrill}
               onExport={handleExport}
+              helpMode={helpMode}
             />
           )}
 
-          {/* Tabs row with help toggle */}
-          <div className="flex items-center gap-1 mb-3">
-            <PillTabs
-              items={PROFILE_TABS}
-              active={activeTab}
-              onChange={(id) => {
-                setActiveTab(id)
-                // reset help mode when switching tabs
-                setStatsHelpMode(false)
-                setLeaguesHelpMode(false)
-                setMatchesHelpMode(false)
-              }}
-              className="mb-0 flex-1"
-            />
-            <HelpToggle on={currentHelp.on} onChange={currentHelp.onChange} />
-          </div>
-
-          {bundle && activeTab === 'stats'   && (
-            <StatsTab stats={bundle} helpMode={statsHelpMode} />
+          {activeTab === 'matches' && (
+            <section>
+              <SectionTitle aside={recentMatches.length > 30 ? 'Last 30' : null}>Matches</SectionTitle>
+              <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
+              <MatchList matches={recentMatches} onPress={handleMatchPress} />
+            </section>
           )}
+
           {activeTab === 'leagues' && (
             <LeaguesTab
               leagues={rawLeagues}
               navigate={navigate}
               profile={profile}
-              helpMode={leaguesHelpMode}
-            />
-          )}
-          {bundle && activeTab === 'matches' && (
-            <MatchesTab
-              matches={bundle.recentMatches || []}
-              helpMode={matchesHelpMode}
-              onMatchPress={handleMatchPress}
+              helpMode={helpMode}
             />
           )}
 

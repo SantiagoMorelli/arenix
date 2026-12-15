@@ -1,15 +1,13 @@
 /**
- * Headline section: 4 sub-tabs (Serving / Pressure / Strengths / Playstyle),
- * a "View by tournament" drill-down trigger, and a clipboard export button.
- *
- * Help mode: master ? toggle (same pattern as GameStats) shows an InfoPanel
- * describing the section, then passes helpMode down to each panel so they
- * can reveal per-stat explanations.
+ * Detailed player stats: 4 sub-tabs (Serving / Pressure / Strengths /
+ * Playstyle), a "View by tournament" drill-down and a clipboard export.
+ * Help comes from the screen's one (?) toggle, passed in as `helpMode`.
  */
 import { useState } from 'react'
 import { Clipboard, ChevronRight } from 'lucide-react'
-import { PillTabs, SectionLabel } from '../ui-new'
-import { HelpToggle, InfoPanel } from '../stats/StatInfo'
+import { InfoPanel } from '../stats/StatInfo'
+import SectionTitle from '../tournament/SectionTitle'
+import SegmentedTabs from '../tournament/SegmentedTabs'
 import { PROFILE_EXPLANATIONS } from './profileExplanations'
 import ServingPanel from './panels/ServingPanel'
 import PressurePanel from './panels/PressurePanel'
@@ -30,114 +28,63 @@ const TAB_EXPLANATION = {
   playstyle: PROFILE_EXPLANATIONS.playstyle,
 }
 
-function EmptyState() {
-  return (
-    <div className="text-center text-[13px] text-dim py-8 border border-dashed border-line rounded-xl">
-      Play your first tournament match to unlock stats.
-    </div>
-  )
-}
-
-export default function PlayerStatsSection({ stats, onOpenDrill, onExport }) {
+export default function PlayerStatsSection({ stats, onOpenDrill, onExport, helpMode = false }) {
   const [tab, setTab] = useState('serving')
-  const [helpMode, setHelpMode] = useState(false)
-  const [tabHelpOpen, setTabHelpOpen] = useState(false)
   const hasData = (stats?.totalMatches || 0) > 0
 
-  // Reset the per-tab panel when the master toggle turns off
-  function handleHelpToggle(val) {
-    setHelpMode(val)
-    if (!val) setTabHelpOpen(false)
-  }
-
-  // Also reset per-tab panel when switching tabs
-  function handleTabChange(id) {
-    setTab(id)
-    setTabHelpOpen(false)
-  }
-
   return (
-    <div className="mb-4">
-      {/* Header row: label + ? toggle + copy button */}
-      <div className="flex items-center justify-between mb-0">
-        <SectionLabel color="free">Player stats</SectionLabel>
-        <div className="flex items-center gap-1.5">
-          <HelpToggle on={helpMode} onChange={handleHelpToggle} />
+    <section className="mb-6">
+      <SectionTitle
+        aside={hasData && onExport ? (
           <button
+            type="button"
             onClick={onExport}
             aria-label="Copy stats for AI coach"
-            className="flex items-center gap-1.5 text-[11px] font-semibold text-free bg-free/15 px-2.5 py-1 rounded-md cursor-pointer border-0"
+            className="flex items-center gap-1.5 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
           >
-            <Clipboard size={12} />
+            <Clipboard size={15} />
             Copy for coach
           </button>
-        </div>
-      </div>
+        ) : null}
+      >
+        Player stats
+      </SectionTitle>
 
-      {/* Section-level explanation */}
-      <InfoPanel open={helpMode && !tabHelpOpen}>
+      <InfoPanel open={helpMode}>
         {PROFILE_EXPLANATIONS.playerStats}
       </InfoPanel>
 
-      <div className="bg-surface border border-line rounded-[14px] p-3 mt-2.5">
-        {hasData ? (
-          <>
-            {/* Sub-tab row + per-tab ? button */}
-            <div className="flex items-center gap-1 mb-0">
-              <PillTabs
-                items={SUB_TABS}
-                active={tab}
-                onChange={handleTabChange}
-                accent="free"
-                className="mb-0 flex-1"
-              />
-              {helpMode && (
-                <button
-                  type="button"
-                  onClick={() => setTabHelpOpen(o => !o)}
-                  aria-pressed={tabHelpOpen}
-                  aria-label={tabHelpOpen ? 'Hide explanation' : 'Show explanation'}
-                  className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none ${
-                    tabHelpOpen ? 'bg-text/10 text-text' : 'bg-transparent text-dim/60 hover:text-text'
-                  }`}
-                >
-                  <span className="text-[11px] font-bold leading-none">?</span>
-                </button>
-              )}
-            </div>
+      {hasData ? (
+        <>
+          <SegmentedTabs items={SUB_TABS} active={tab} onChange={setTab} size="sub" className="mb-3" />
 
-            {/* Per-tab explanation panel */}
-            <InfoPanel open={helpMode && tabHelpOpen}>
-              {TAB_EXPLANATION[tab]}
-            </InfoPanel>
+          <InfoPanel open={helpMode}>
+            {TAB_EXPLANATION[tab]}
+          </InfoPanel>
 
-            <div className="mt-3">
-              {tab === 'serving'    && <ServingPanel    stats={stats.serving}   helpMode={helpMode} />}
-              {tab === 'pressure'   && <PressurePanel   stats={stats.pressure}  helpMode={helpMode} />}
-              {tab === 'strengths'  && <StrengthsPanel  stats={stats.strengths} helpMode={helpMode} />}
-              {tab === 'playstyle'  && <PlaystylePanel  stats={stats.playstyle} helpMode={helpMode} />}
-            </div>
+          <div className="bg-surface rounded-[18px] p-4">
+            {tab === 'serving'    && <ServingPanel    stats={stats.serving}   helpMode={helpMode} />}
+            {tab === 'pressure'   && <PressurePanel   stats={stats.pressure}  helpMode={helpMode} />}
+            {tab === 'strengths'  && <StrengthsPanel  stats={stats.strengths} helpMode={helpMode} />}
+            {tab === 'playstyle'  && <PlaystylePanel  stats={stats.playstyle} helpMode={helpMode} />}
+          </div>
 
-            {(stats.byTournament?.length || 0) > 0 && (
-              <button
-                onClick={onOpenDrill}
-                className="
-                  w-full mt-3 flex items-center justify-between
-                  bg-alt rounded-xl px-3 py-2.5 cursor-pointer border-0
-                  active:opacity-80 transition-opacity
-                "
-              >
-                <span className="text-[12px] font-semibold text-text">
-                  View by tournament
-                </span>
-                <ChevronRight size={16} className="text-dim" />
-              </button>
-            )}
-          </>
-        ) : (
-          <EmptyState />
-        )}
-      </div>
-    </div>
+          {onOpenDrill && (stats.byTournament?.length || 0) > 0 && (
+            <button
+              type="button"
+              onClick={onOpenDrill}
+              className="w-full mt-2 flex items-center justify-between bg-surface rounded-[18px] px-4 min-h-[52px] cursor-pointer border-0 active:opacity-80 transition-opacity"
+            >
+              <span className="text-[15px] font-semibold text-text">View by tournament</span>
+              <ChevronRight size={18} className="text-dim" />
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="bg-surface rounded-[18px] py-8 px-4 text-center text-[14px] text-dim">
+          Play your first tournament match to unlock stats.
+        </div>
+      )}
+    </section>
   )
 }

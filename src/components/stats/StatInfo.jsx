@@ -101,7 +101,7 @@ export function InfoPanel({ open, children }) {
       }`}
     >
       <div className="overflow-hidden min-h-0">
-        <div className="bg-alt/60 border border-line/60 rounded-[10px] px-3 py-2.5 text-[11px] leading-[1.55] text-dim italic">
+        <div className="bg-alt/60 border border-line/60 rounded-[12px] px-3 py-2.5 text-[13px] leading-[1.5] text-dim">
           {children}
         </div>
       </div>

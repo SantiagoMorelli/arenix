@@ -1,76 +1,25 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Camera } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { uploadAvatar } from '../services/profileService'
 import { BallSpinner } from '../components/ui-new'
+import ScreenSkeleton from '../components/ScreenSkeleton'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
+import { PageNav, PageTitle, TextField, BigButton } from '../components/mixto/MixtoParts'
 
-// ─── SVG icons ────────────────────────────────────────────────────────────────
-const Svg = ({ children, size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    {children}
-  </svg>
-)
-const BackIcon   = () => <Svg><polyline points="15 18 9 12 15 6" /></Svg>
-const CameraIcon = () => (
-  <Svg size={22}>
-    <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
-    <circle cx="12" cy="13" r="4" />
-  </Svg>
-)
+const GENDERS = [
+  { id: 'male',   label: 'Male'   },
+  { id: 'female', label: 'Female' },
+  { id: 'other',  label: 'Other'  },
+]
 
-// ─── Field wrapper ─────────────────────────────────────────────────────────────
-function Field({ label, children }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-bold uppercase tracking-widest text-dim">{label}</span>
-      {children}
-    </div>
-  )
-}
-
-// ─── Gender pill selector ──────────────────────────────────────────────────────
-function GenderPills({ value, onChange }) {
-  const options = [
-    { id: 'male',   label: 'Male'   },
-    { id: 'female', label: 'Female' },
-    { id: 'other',  label: 'Other'  },
-  ]
-  return (
-    <div className="flex bg-alt rounded-[10px] p-[3px]">
-      {options.map(o => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          className={`
-            flex-1 py-2 rounded-[8px] text-[13px] font-semibold
-            cursor-pointer border-0 transition-colors
-            ${value === o.id
-              ? 'bg-surface text-accent shadow-sm'
-              : 'bg-transparent text-dim'}
-          `}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-// ─── Avatar display ────────────────────────────────────────────────────────────
 function AvatarDisplay({ src, initial }) {
   if (src) {
-    return (
-      <img
-        src={src}
-        alt="avatar"
-        className="w-24 h-24 rounded-2xl object-cover"
-      />
-    )
+    return <img src={src} alt="" className="w-24 h-24 rounded-full object-cover" />
   }
   return (
-    <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-accent to-free flex items-center justify-center text-[36px] font-extrabold text-white">
+    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-accent to-free flex items-center justify-center text-[36px] font-bold text-white">
       {initial}
     </div>
   )
@@ -78,35 +27,28 @@ function AvatarDisplay({ src, initial }) {
 
 // ─── Edit Profile page ────────────────────────────────────────────────────────
 export default function EditProfile() {
-  const navigate  = useNavigate()
-  const { profile, updateProfile } = useAuth()
+  const { profile } = useAuth()
+  // Wait for the profile so the form starts with its values.
+  if (!profile) return <ScreenSkeleton variant="profile" />
+  return <EditProfileForm key={profile.id} profile={profile} />
+}
 
-  const [form, setForm] = useState({
-    full_name: '',
-    nickname:  '',
-    gender:    '',
-    country:   '',
-  })
+function EditProfileForm({ profile }) {
+  const navigate  = useNavigate()
+  const { updateProfile } = useAuth()
+
+  const [form, setForm] = useState(() => ({
+    full_name: profile.full_name || '',
+    nickname:  profile.nickname  || '',
+    gender:    profile.gender    || '',
+    country:   profile.country   || '',
+  }))
   const [photoFile,    setPhotoFile]    = useState(null)
-  const [photoPreview, setPhotoPreview] = useState(null)
+  const [photoPreview, setPhotoPreview] = useState(() => (profile.avatar_url?.startsWith('http') ? profile.avatar_url : null))
   const [saving,       setSaving]       = useState(false)
   const [error,        setError]        = useState(null)
 
   const fileInputRef = useRef(null)
-
-  useEffect(() => {
-    if (profile) {
-      setForm({
-        full_name: profile.full_name || '',
-        nickname:  profile.nickname  || '',
-        gender:    profile.gender    || '',
-        country:   profile.country   || '',
-      })
-      if (profile.avatar_url?.startsWith('http')) {
-        setPhotoPreview(profile.avatar_url)
-      }
-    }
-  }, [profile])
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
@@ -155,33 +97,35 @@ export default function EditProfile() {
   return (
     <div className="screen bg-bg text-text">
 
-      {/* ── Header ── */}
-      <div className="screen__top flex items-center gap-2.5 px-4 py-3">
-        <button
-          onClick={() => navigate(-1)}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text"
-        >
-          <BackIcon />
-        </button>
-        <span className="text-[18px] font-bold">Edit Profile</span>
-      </div>
+      <PageNav onBack={() => navigate(-1)} />
 
-      {/* ── Scrollable content ── */}
       <main className="screen__body">
-        <div className="px-4 pb-8 flex flex-col gap-5">
+        <div className="px-4 pb-10">
 
-          {/* ── Avatar picker ── */}
-          <div className="flex flex-col items-center gap-2 pt-2">
-            <div
-              className="relative cursor-pointer"
+          <PageTitle title="Edit profile" />
+
+          <div className="flex items-center gap-4 mb-7">
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
+              aria-label="Change photo"
+              className="relative shrink-0 rounded-full bg-transparent border-0 p-0 cursor-pointer"
             >
               <AvatarDisplay src={currentPreview} initial={initial} />
-              <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center text-white">
-                <CameraIcon />
-              </div>
+              <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center border-[3px] border-bg">
+                <Camera size={16} />
+              </span>
+            </button>
+            <div className="min-w-0">
+              <div className="text-[16px] font-semibold text-text">Profile photo</div>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="bg-transparent border-0 p-0 mt-0.5 text-[15px] font-semibold text-accent cursor-pointer"
+              >
+                {currentPreview ? 'Change photo' : 'Add a photo'}
+              </button>
             </div>
-            <span className="text-[12px] text-dim">Tap to change photo</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -191,65 +135,47 @@ export default function EditProfile() {
             />
           </div>
 
-          {/* ── Nickname ── */}
-          <Field label="Nickname">
-            <input
+          <div className="flex flex-col gap-5">
+            <TextField
+              label="Full name"
+              type="text"
+              autoComplete="name"
+              value={form.full_name}
+              onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
+              placeholder="e.g. Santiago Morelli"
+            />
+            <TextField
+              label="Nickname"
               type="text"
               value={form.nickname}
               onChange={e => setForm(f => ({ ...f, nickname: e.target.value }))}
               placeholder="e.g. Santi"
-              className="w-full bg-surface border border-line rounded-xl px-3.5 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
+              hint="Shown on your profile and in scores instead of your first name."
             />
-          </Field>
-
-          {/* ── Full name ── */}
-          <Field label="Full Name">
-            <input
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[14px] font-semibold text-text">Gender</span>
+              <SegmentedTabs items={GENDERS} active={form.gender} onChange={val => setForm(f => ({ ...f, gender: val }))} />
+            </div>
+            <TextField
+              label="Country"
               type="text"
-              value={form.full_name}
-              onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-              placeholder="e.g. Santiago Morelli"
-              className="w-full bg-surface border border-line rounded-xl px-3.5 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
-            />
-          </Field>
-
-          {/* ── Gender ── */}
-          <Field label="Gender">
-            <GenderPills
-              value={form.gender}
-              onChange={val => setForm(f => ({ ...f, gender: val }))}
-            />
-          </Field>
-
-          {/* ── Country ── */}
-          <Field label="Country">
-            <input
-              type="text"
+              autoComplete="country-name"
               value={form.country}
               onChange={e => setForm(f => ({ ...f, country: e.target.value }))}
               placeholder="e.g. Argentina"
-              className="w-full bg-surface border border-line rounded-xl px-3.5 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-accent"
             />
-          </Field>
 
-          {/* ── Error ── */}
-          {error && (
-            <div className="text-[13px] text-error bg-error/10 border border-error/30 rounded-xl px-3.5 py-3">
-              {error}
-            </div>
-          )}
-
-          {/* ── Save ── */}
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="w-full bg-accent text-white font-bold text-[14px] py-3.5 rounded-xl cursor-pointer border-0 disabled:opacity-60 flex items-center justify-center gap-2"
-          >
-            {saving && (
-              <BallSpinner size={16} color="#fff" />
+            {error && (
+              <div role="alert" className="text-[14px] font-semibold text-error bg-error/10 rounded-[14px] px-4 py-3">
+                {error}
+              </div>
             )}
-            {saving ? 'Saving…' : 'Save Changes'}
-          </button>
+
+            <BigButton onClick={handleSave} disabled={saving} className="flex items-center justify-center gap-2 mt-1">
+              {saving && <BallSpinner size={16} color="#fff" />}
+              {saving ? 'Saving…' : 'Save changes'}
+            </BigButton>
+          </div>
 
         </div>
       </main>

@@ -45,7 +45,7 @@ export default function ServeBreakdown({ pointLog, allIds, t1Ids, getPlayer, hel
               <ExpandableStatCard
                 ariaLabel={`Show serve detail for ${firstName(pid)}`}
                 chevronColor="text-dim/60"
-                header={<PlayerServeRow sv={sv} isTeam1={isTeam1} name={firstName(pid)} />}
+                header={<PlayerServeRow sv={sv} isTeam1={isTeam1} name={firstName(pid)} photoUrl={getPlayer(pid)?.avatarUrl} />}
               >
                 {sv.count > 0 ? (
                   <ServeDetail
@@ -70,7 +70,7 @@ export default function ServeBreakdown({ pointLog, allIds, t1Ids, getPlayer, hel
 
 // ── Collapsed row ──────────────────────────────────────────────────────────
 
-function PlayerServeRow({ sv, isTeam1, name }) {
+function PlayerServeRow({ sv, isTeam1, name, photoUrl = null }) {
   const avatarBg  = isTeam1 ? "bg-accent/20 text-accent" : "bg-free/20 text-free";
   const ringCls   = isTeam1 ? "ring-accent/30" : "ring-free/30";
   const pctColor  = sv.pct >= 60 ? "text-success" : sv.pct >= 40 ? "text-text" : "text-error";
@@ -79,9 +79,13 @@ function PlayerServeRow({ sv, isTeam1, name }) {
   return (
     <div className="flex items-center gap-2.5 px-2.5 py-2.5">
       {/* Avatar */}
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[14px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
-        {initials}
-      </div>
+      {photoUrl?.startsWith("http") ? (
+        <img src={photoUrl} alt="" loading="lazy" className={`w-8 h-8 rounded-full object-cover flex-shrink-0 ring-1 ${ringCls}`} />
+      ) : (
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[14px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
+          {initials}
+        </div>
+      )}
 
       {/* Name + chips */}
       <div className="flex-1 min-w-0">

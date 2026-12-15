@@ -1,5 +1,6 @@
 import { Trophy, ChevronRight } from 'lucide-react'
 import { getPodiumTeams } from '../../lib/leagueInsights'
+import PlayerAvatar from '../PlayerAvatar'
 
 /**
  * ChampionCard — top of a finished tournament (Mixto style): the champion
@@ -23,6 +24,21 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
     }).join(' & ')
   }
   const teamLabel = teamId => teams.find(t => t.id === teamId)?.name || ''
+  const teamPlayers = teamId => {
+    const team = teams.find(t => t.id === teamId)
+    return (team?.players || []).map(pid => players.find(x => x.id === pid)).filter(Boolean)
+  }
+  const avatars = (teamId, size) => {
+    const list = teamPlayers(teamId)
+    if (!list.length) return null
+    return (
+      <div className="flex -space-x-2 shrink-0">
+        {list.map(p => (
+          <PlayerAvatar key={p.id} player={p} className={`${size} rounded-full ring-2 ring-surface`} />
+        ))}
+      </div>
+    )
+  }
 
   const championId = podium?.firstTeamId
   const others = [
@@ -46,6 +62,7 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
               <div className="text-[13px] text-dim truncate">{teamLabel(championId)}</div>
             )}
           </div>
+          {avatars(championId, 'w-10 h-10 text-[14px]')}
         </div>
       ) : (
         <div className="px-4 pt-4 pb-3 text-[16px] font-semibold text-text">Tournament complete</div>
@@ -58,6 +75,7 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
               <span className="w-6 h-6 rounded-full bg-alt text-dim text-[12px] font-bold flex items-center justify-center shrink-0">
                 {o.rank}
               </span>
+              {avatars(o.id, 'w-7 h-7 text-[11px]')}
               <div className="flex-1 min-w-0">
                 <div className="text-[15px] font-semibold text-text truncate">
                   {playerNames(o.id) || teamLabel(o.id)}

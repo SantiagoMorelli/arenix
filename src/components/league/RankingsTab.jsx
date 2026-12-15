@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import SectionTitle from '../tournament/SectionTitle'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
-import { playerAvatarStyle, playerInitials } from '../../lib/utils'
+import PlayerAvatar from '../PlayerAvatar'
 import EloSparkline from './EloSparkline'
 import PlayerStatsSheet from './PlayerStatsSheet'
 import LeagueLeaders from './LeagueLeaders'
@@ -171,12 +171,11 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                   onClick={() => setSheetPlayer(player)}
                   className="flex-1 min-w-0 flex flex-col items-center bg-transparent border-0 p-0 cursor-pointer active:opacity-80 transition-opacity"
                 >
-                  <div
-                    className={`${first ? 'w-14 h-14 text-[20px]' : 'w-11 h-11 text-[16px]'} rounded-[12px] flex items-center justify-center font-semibold text-white mb-1.5 ${isMe ? 'ring-2 ring-accent' : ''}`}
-                    style={playerAvatarStyle(player.id || player.name)}
-                  >
-                    {playerInitials(label)}
-                  </div>
+                  <PlayerAvatar
+                    player={player}
+                    label={label}
+                    className={`${first ? 'w-14 h-14 text-[20px]' : 'w-11 h-11 text-[16px]'} rounded-[12px] mb-1.5 ${isMe ? 'ring-2 ring-accent' : ''}`}
+                  />
                   <div className="flex items-center gap-1 max-w-full px-1">
                     <span className={`text-[14px] truncate ${isMe ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
                       {label}
@@ -216,12 +215,7 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                     <span className="font-display w-7 text-[20px] leading-none flex-shrink-0 text-dim">
                       {i + 4}
                     </span>
-                    <div
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-[14px] font-semibold text-white flex-shrink-0"
-                      style={playerAvatarStyle(player.id || player.name)}
-                    >
-                      {playerInitials(label)}
-                    </div>
+                    <PlayerAvatar player={player} label={label} className="w-9 h-9 rounded-full text-[14px]" />
                     <div className="flex-1 min-w-0 ml-2.5">
                       <div className="flex items-center gap-1.5">
                         <span className={`text-[15px] truncate ${isMe ? 'font-bold text-text' : 'font-semibold text-text'}`}>

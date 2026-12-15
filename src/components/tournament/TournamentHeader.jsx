@@ -2,8 +2,19 @@ import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import StatusBadge from './StatusBadge'
 import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
+import { fetchTournamentDrive, fetchTournamentClips } from '../../services/driveService'
 
-function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament }) {
+/** Drive data is optional: if it can't be read, export without it. */
+async function driveExtras(tournamentId) {
+  try {
+    const [drive, clips] = await Promise.all([fetchTournamentDrive(tournamentId), fetchTournamentClips(tournamentId)])
+    return { drive, clips }
+  } catch {
+    return null
+  }
+}
+
+function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders }) {
   const [open, setOpen] = useState(false)
   const fullyDone = isEloProcessed && isCompleted
   const needsRecovery = isEloProcessed && !isCompleted
@@ -52,10 +63,10 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
             )}
             {isCompleted && league && (
               <button
-                onClick={() => {
+                onClick={async () => {
                   setOpen(false)
                   try {
-                    downloadTournamentStoryExport(league, tournament.id)
+                    downloadTournamentStoryExport(league, tournament.id, await driveExtras(tournament.id))
                   } catch (err) {
                     console.error('Story export failed:', err)
                   }
@@ -63,6 +74,15 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
                 className="w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 text-text"
               >
                 🎬 Download Story Export
+              </button>
+            )}
+            {drive?.enabled && onCreateDriveFolders && (
+              <button
+                onClick={() => { setOpen(false); onCreateDriveFolders() }}
+                disabled={creatingFolders}
+                className="w-full px-4 py-3 text-left text-[13px] font-semibold hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-2 text-text"
+              >
+                📁 {creatingFolders ? 'Creating folders…' : 'Create Drive folders'}
               </button>
             )}
             <div className="h-px bg-line w-full" />
@@ -80,7 +100,7 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
   )
 }
 
-export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament }) {
+export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders }) {
   return (
     <div className="screen__top flex items-center gap-2.5 px-4 pt-3 pb-2.5">
       <button
@@ -106,6 +126,9 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
           isEloProcessed={tournament.elo_processed}
           isCompleted={tournament.status === 'completed'}
           closingTournament={closingTournament}
+          drive={drive}
+          onCreateDriveFolders={onCreateDriveFolders}
+          creatingFolders={creatingFolders}
         />
       )}
     </div>

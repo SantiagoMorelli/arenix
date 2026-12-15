@@ -4,6 +4,7 @@ import { SectionLabel } from '../components/ui-new'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
+import DriveConnectionCard from '../components/DriveConnectionCard'
 import { updatePassword } from '../services/authService'
 import {
   listAllProfiles,
@@ -282,6 +283,7 @@ export default function Settings() {
           {/* ── Admin Area ── */}
           {isSuperAdmin && (
             <>
+              <DriveConnectionCard />
               <SectionLabel color="error">Admin: User Permissions</SectionLabel>
               <div className="bg-surface rounded-xl border border-line mb-3 overflow-hidden">
                 {loadingUsers ? (

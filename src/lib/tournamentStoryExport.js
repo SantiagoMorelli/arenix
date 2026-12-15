@@ -11,6 +11,7 @@ import { calculateExpectedScore } from './elo.js'
 import { computePlayerStats, computeMatchRecords } from './tournamentStats.js'
 import { computeEloTimelines, getPodiumTeams } from './leagueInsights.js'
 import { calcOverallStandings } from './standings.js'
+import { attachDriveToExport } from './storyExportDrive.js'
 
 export const STORY_EXPORT_VERSION = 1
 const BASE_ELO = 1000
@@ -344,8 +345,13 @@ export function buildTournamentStoryExport(league, tournamentId) {
 }
 
 /** Triggers a browser download of the story pack as JSON. */
-export function downloadTournamentStoryExport(league, tournamentId) {
-  const data = buildTournamentStoryExport(league, tournamentId)
+/**
+ * extras (optional): { drive: tournament_drive row, clips: match_clips rows }
+ * → adds tournament.drive and matches[].clips, like /api/story-export.
+ */
+export function downloadTournamentStoryExport(league, tournamentId, extras = null) {
+  const base = buildTournamentStoryExport(league, tournamentId)
+  const data = extras ? attachDriveToExport(base, extras.drive, extras.clips) : base
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

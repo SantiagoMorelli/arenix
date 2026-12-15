@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronLeft, Clipboard } from 'lucide-react'
 import { teamName } from '../../lib/tournament'
 import GameStats from '../GameStats'
+import MatchClipsButton from './MatchClipsButton'
 import EditMatchModal from '../EditMatchModal'
 import { buildMatchCoachExport } from '../../lib/matchStatsExport'
 import { useToast } from '../../contexts/ToastContext'
@@ -23,7 +24,7 @@ const STATS_T = {
   newMatch: 'New Match',
 }
 
-export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3 }) {
+export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null }) {
   const [showMenu, setShowMenu] = useState(false)
   const [editingMatch, setEditingMatch] = useState(null)
   const { addToast } = useToast()
@@ -91,6 +92,12 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
           </div>
           <div className="text-[11px] text-dim">{match.label || 'Result'}</div>
         </div>
+        <MatchClipsButton
+          match={match}
+          drive={drive}
+          variant="icon"
+          title={`${teamName(tournament.teams, match.team1)} vs ${teamName(tournament.teams, match.team2)}`}
+        />
         {isAdmin && (
           <div className="relative flex-shrink-0">
             <button

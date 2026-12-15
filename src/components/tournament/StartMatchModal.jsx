@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { teamName } from '../../lib/tournament'
 import { BallSpinner } from '../ui-new'
+import MatchClipsButton from './MatchClipsButton'
 
 export default function StartMatchModal({
   match,
@@ -17,6 +18,7 @@ export default function StartMatchModal({
   onScore2Change,
   onSaveScore,
   onClose,
+  drive = null,
 }) {
   const getNames = id => {
     const t = tournament.teams.find(x => x.id === id)
@@ -76,6 +78,8 @@ export default function StartMatchModal({
               >
                 <span className="text-[18px]">✏️</span> Enter Score
               </button>
+
+              <MatchClipsButton match={match} drive={drive} title={`${t1} vs ${t2}`} />
             </div>
           ) : (
             <div className="flex flex-col gap-4">

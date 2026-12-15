@@ -1,19 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getFreePlays } from '../services/freePlayService'
-import { AppCard, AppBadge, BallSpinner } from '../components/ui-new'
-
-// ─── Icons ────────────────────────────────────────────────────────────────────
-const Svg = ({ children, size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    {children}
-  </svg>
-)
-const BackIcon  = () => <Svg><polyline points="15 18 9 12 15 6" /></Svg>
-const PlusIcon  = () => <Svg><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></Svg>
-const PlayIcon  = () => <Svg><circle cx="12" cy="12" r="10" /><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" /></Svg>
-const UsersIcon = () => <Svg size={16}><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></Svg>
+import { Plus, PlayCircle, Users } from 'lucide-react'
+import { PageNav, PageTitle, GroupLabel, GroupCard, Row, BigButton } from '../components/mixto/MixtoParts'
+import { Skeleton } from '../components/ScreenSkeleton'
 
 function formatDate(val) {
   if (!val) return ''
@@ -40,100 +30,88 @@ export default function FreePlayList() {
   const activeSessions   = sessions.filter(s => s.status !== 'finished')
   const finishedSessions = sessions.filter(s => s.status === 'finished')
 
+  const count = activeSessions.length
+
   return (
     <div className="screen bg-bg text-text">
-      {/* Header */}
-      <div className="screen__top flex items-center justify-between px-4 pt-5 pb-4">
+      <PageNav onBack={() => navigate('/')}>
         <button
-          onClick={() => navigate('/')}
-          className="w-10 h-10 flex items-center justify-center bg-surface border border-line rounded-xl text-text"
-        >
-          <BackIcon />
-        </button>
-        <div className="text-center">
-          <div className="text-[18px] font-black text-free uppercase tracking-widest">Free Play</div>
-          <div className="text-[11px] text-dim">Quick match · Any players</div>
-        </div>
-        <button
+          type="button"
           onClick={handleNew}
-          className="w-10 h-10 flex items-center justify-center bg-free/15 border border-free/30 rounded-xl text-free"
+          aria-label="New session"
+          className="h-9 px-3.5 rounded-full bg-free/15 text-free text-[14px] font-semibold border-0 cursor-pointer flex items-center gap-1.5"
         >
-          <PlusIcon />
+          <Plus size={16} /> New
         </button>
-      </div>
+      </PageNav>
 
-      {/* Content */}
-      <div className="screen__body px-4 pb-8">
-        {loading ? (
-          <div className="flex items-center justify-center h-40">
-            <BallSpinner size={32} color="var(--c-free)" />
-          </div>
-        ) : sessions.length === 0 ? (
-          /* Empty state */
-          <div className="flex flex-col items-center justify-center h-60 gap-4 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-free/10 flex items-center justify-center text-free">
-              <PlayIcon />
-            </div>
-            <div>
-              <div className="text-[15px] font-bold text-text mb-1">No sessions yet</div>
-              <div className="text-[12px] text-dim">Create one to start playing</div>
-            </div>
-            <button
-              onClick={handleNew}
-              className="mt-2 px-6 py-3 rounded-xl bg-free text-white font-bold text-[14px] border-0 cursor-pointer active:scale-[0.98] transition-transform"
-            >
-              Start New Session
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 pt-1">
-            {/* Active sessions */}
-            {activeSessions.length > 0 && (
-              <div>
-                <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-2">Active</div>
-                <div className="flex flex-col gap-2">
-                  {activeSessions.map(s => (
-                    <SessionCard key={s.id} session={s} onClick={() => navigate(`/free-play/${s.id}`)} />
-                  ))}
-                </div>
-              </div>
-            )}
+      <main className="screen__body">
+        <div className="px-4 pb-10">
+          <PageTitle
+            eyebrow={loading ? 'Quick matches with any players' : count ? `${count} active ${count === 1 ? 'session' : 'sessions'}` : 'Quick matches with any players'}
+            title="Free play"
+          />
 
-            {/* Finished sessions */}
-            {finishedSessions.length > 0 && (
-              <div>
-                <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-2 mt-2">Finished</div>
-                <div className="flex flex-col gap-2">
-                  {finishedSessions.map(s => (
-                    <SessionCard key={s.id} session={s} onClick={() => navigate(`/free-play/${s.id}`)} />
-                  ))}
+          {loading ? (
+            <div className="bg-surface rounded-[18px] p-4 flex flex-col gap-4">
+              {[0, 1, 2].map(i => (
+                <div key={i} className="flex items-center gap-3">
+                  <Skeleton className="w-10 h-10" rounded="rounded-[12px]" />
+                  <div className="flex-1 flex flex-col gap-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3.5 w-1/3" />
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          ) : sessions.length === 0 ? (
+            <div className="bg-surface rounded-[18px] px-5 py-8 text-center">
+              <span className="w-14 h-14 rounded-full bg-free/15 text-free flex items-center justify-center mx-auto mb-4">
+                <PlayCircle size={28} />
+              </span>
+              <div className="text-[18px] font-bold text-text">No sessions yet</div>
+              <div className="text-[15px] text-dim mt-1 mb-6">Start one, add players and play.</div>
+              <BigButton tone="free" onClick={handleNew}>Start a session</BigButton>
+            </div>
+          ) : (
+            <>
+              {activeSessions.length > 0 && (
+                <>
+                  <GroupLabel>Active</GroupLabel>
+                  <GroupCard className="mb-6">
+                    {activeSessions.map(s => (
+                      <SessionRow key={s.id} session={s} onClick={() => navigate(`/free-play/${s.id}`)} />
+                    ))}
+                  </GroupCard>
+                </>
+              )}
+              {finishedSessions.length > 0 && (
+                <>
+                  <GroupLabel>Finished</GroupLabel>
+                  <GroupCard>
+                    {finishedSessions.map(s => (
+                      <SessionRow key={s.id} session={s} onClick={() => navigate(`/free-play/${s.id}`)} />
+                    ))}
+                  </GroupCard>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </main>
     </div>
   )
 }
 
-function SessionCard({ session, onClick }) {
+function SessionRow({ session, onClick }) {
   const isFinished = session.status === 'finished'
   return (
-    <AppCard onClick={onClick} className="flex items-center gap-3">
-      <div className={`w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 ${isFinished ? 'bg-alt text-dim' : 'bg-free/15 text-free'}`}>
-        <PlayIcon />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-[14px] font-bold text-text truncate">{session.name || 'Free Play'}</div>
-        <div className="text-[11px] text-dim flex items-center gap-1.5 mt-0.5">
-          <span>{formatDate(session.created_at)}</span>
-          {session.league_id && (
-            <span className="flex items-center gap-0.5 text-dim"><UsersIcon /> League</span>
-          )}
-        </div>
-      </div>
-      <AppBadge text={isFinished ? 'Finished' : 'Active'} variant={isFinished ? 'dim' : 'free'} />
-    </AppCard>
+    <Row
+      icon={session.league_id ? <Users size={20} /> : <PlayCircle size={20} />}
+      tone={isFinished ? 'dim' : 'free'}
+      label={session.name || 'Free play'}
+      sublabel={[formatDate(session.created_at), session.league_id ? 'League players' : null].filter(Boolean).join(' · ')}
+      onClick={onClick}
+    />
   )
 }

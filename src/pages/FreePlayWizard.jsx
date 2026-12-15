@@ -56,29 +56,29 @@ function TeamModal({ players, team, onSave, onClose }) {
       <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[85vh]">
         <div className="px-6 pt-5 pb-4 shrink-0">
           <div className="flex items-center justify-between mb-4">
-            <div className="text-[16px] font-black text-text uppercase tracking-widest">
+            <div className="text-[16px] font-bold text-text">
               {isEdit ? 'Edit Team' : 'New Team'}
             </div>
             <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-bold text-dim uppercase tracking-wide">Team name</label>
+            <label className="text-[13px] font-bold text-dim">Team name</label>
             <input
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Team Sunset"
               autoFocus
-              className="w-full bg-bg border border-line rounded-xl px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+              className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
             />
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-2">
-          <div className="text-[11px] font-bold text-dim uppercase tracking-wide mb-3">
+          <div className="text-[13px] font-bold text-dim mb-3">
             Players ({selected.size} selected)
           </div>
           {players.length === 0 ? (
-            <div className="text-[13px] text-dim py-4 text-center">Go back to step 2 and add players first</div>
+            <div className="text-[15px] text-dim py-4 text-center">Go back to step 2 and add players first</div>
           ) : (
             <div className="flex flex-col gap-2">
               {players.map(p => {
@@ -92,7 +92,7 @@ function TeamModal({ players, team, onSave, onClose }) {
                   >
                     <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
                       ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
-                      {on && <span className="text-white text-[11px] font-black leading-none">✓</span>}
+                      {on && <span className="text-white text-[13px] font-bold leading-none">✓</span>}
                     </div>
                     <span className="text-[14px] font-semibold flex-1">{p.name}</span>
                     {p.isGuest && <AppBadge text="Guest" variant="dim" />}
@@ -309,17 +309,18 @@ export default function FreePlayWizard() {
 
       {/* Header */}
       <div className="screen__top">
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex items-center gap-3 px-4 pt-1.5">
           <button
             onClick={goBack}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-surface border border-line cursor-pointer text-text flex-shrink-0"
+            aria-label="Back"
+            className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text flex-shrink-0"
           >
             <BackIcon />
           </button>
-          <div>
-            <div className="text-[18px] font-bold leading-tight">New Session</div>
-            <div className="text-[11px] text-dim">Step {step + 1} of {totalSteps}</div>
-          </div>
+        </div>
+        <div className="px-4 pb-4">
+          <div className="text-[14px] text-dim mb-0.5">Step {step + 1} of {totalSteps}</div>
+          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight">New session</h1>
         </div>
         <div className="px-4 pb-3">
           <div className="h-1 bg-alt rounded-full overflow-hidden">
@@ -338,8 +339,8 @@ export default function FreePlayWizard() {
         {step === 0 && (
           <div className="flex flex-col gap-5 pt-1">
             <div>
-              <div className="text-[11px] font-bold text-free uppercase tracking-widest mb-2">Session name</div>
-              <div className="bg-surface border border-line rounded-xl px-4 py-3.5">
+              <div className="text-[13px] font-bold text-free mb-2">Session name</div>
+              <div className="bg-surface rounded-[18px] px-4 py-3.5">
                 <input
                   value={name}
                   onChange={e => setName(e.target.value)}
@@ -351,19 +352,19 @@ export default function FreePlayWizard() {
             </div>
 
             <div>
-              <div className="text-[11px] font-bold text-free uppercase tracking-widest mb-2">
+              <div className="text-[13px] font-bold text-free mb-2">
                 Link to league <span className="normal-case font-normal text-dim">(optional)</span>
               </div>
               {leaguesLoading ? (
-                <div className="bg-surface border border-line rounded-xl px-4 py-3.5 text-[13px] text-dim">
+                <div className="bg-surface rounded-[18px] px-4 py-3.5 text-[15px] text-dim">
                   Loading…
                 </div>
               ) : leagues.length === 0 ? (
-                <div className="bg-surface border border-line rounded-xl px-4 py-3.5 text-[13px] text-dim">
+                <div className="bg-surface rounded-[18px] px-4 py-3.5 text-[15px] text-dim">
                   No leagues yet — you can still play a standalone session.
                 </div>
               ) : (
-                <div className="bg-surface border border-line rounded-xl px-4 py-3.5">
+                <div className="bg-surface rounded-[18px] px-4 py-3.5">
                   <select
                     value={leagueId}
                     onChange={e => setLeagueId(e.target.value)}
@@ -378,7 +379,7 @@ export default function FreePlayWizard() {
               )}
             </div>
 
-            <div className="text-[12px] text-dim leading-relaxed">
+            <div className="text-[14px] text-dim leading-relaxed">
               A session groups the players, teams and matches you play today.
               Linking a league lets you pull in league players for this session.
             </div>
@@ -386,7 +387,7 @@ export default function FreePlayWizard() {
             {leagueId && (
               <div className="flex items-start gap-2.5 bg-free/10 border border-free/25 rounded-xl px-3.5 py-3">
                 <span className="text-[16px] shrink-0 mt-0.5">🔔</span>
-                <div className="text-[12px] text-free leading-relaxed">
+                <div className="text-[14px] text-free leading-relaxed">
                   League players you add to this session will be notified when you finish.
                 </div>
               </div>
@@ -400,16 +401,16 @@ export default function FreePlayWizard() {
 
             {/* Current roster */}
             <div>
-              <div className="text-[11px] font-bold text-free uppercase tracking-widest mb-2">
+              <div className="text-[13px] font-bold text-free mb-2">
                 Players ({players.length})
               </div>
               {players.length === 0 ? (
-                <div className="text-[13px] text-dim">No players yet. Add some below.</div>
+                <div className="text-[15px] text-dim">No players yet. Add some below.</div>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {players.map(p => (
                     <div key={p.key} className="flex items-center gap-1.5 bg-surface border border-line rounded-full pl-3 pr-1.5 py-1.5 shrink-0">
-                      <span className="text-[13px] font-semibold text-text leading-none">{p.name}</span>
+                      <span className="text-[15px] font-semibold text-text leading-none">{p.name}</span>
                       {p.isGuest && <AppBadge text="Guest" variant="dim" />}
                       <button
                         onClick={() => removePlayer(p.key)}
@@ -434,7 +435,7 @@ export default function FreePlayWizard() {
                   <button
                     key={t.id}
                     onClick={() => setPlayerTab(t.id)}
-                    className={`flex-1 py-2 rounded-lg text-[13px] font-bold transition-all border-0 cursor-pointer
+                    className={`flex-1 py-2 rounded-lg text-[15px] font-bold transition-all border-0 cursor-pointer
                       ${playerTab === t.id ? 'bg-free text-white' : 'bg-transparent text-dim'}`}
                   >
                     {t.label}
@@ -446,7 +447,7 @@ export default function FreePlayWizard() {
             {/* League tab */}
             {hasLeague && playerTab === 'league' && (
               <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2 bg-surface border border-line rounded-xl px-3 py-2.5">
+                <div className="flex items-center gap-2 bg-surface rounded-[18px] px-3 py-2.5">
                   <span className="text-dim shrink-0"><SearchIcon /></span>
                   <input
                     value={search}
@@ -460,7 +461,7 @@ export default function FreePlayWizard() {
                     <BallSpinner size={24} color="var(--c-free)" />
                   </div>
                 ) : filteredLeaguePlayers.length === 0 ? (
-                  <div className="text-center text-[13px] text-dim py-8">
+                  <div className="text-center text-[15px] text-dim py-8">
                     {search ? 'No players match your search' : 'All league players added'}
                   </div>
                 ) : (
@@ -469,7 +470,7 @@ export default function FreePlayWizard() {
                       <button
                         key={p.id}
                         onClick={() => addLeaguePlayer(p)}
-                        className="flex items-center justify-between w-full bg-surface border border-line rounded-xl px-4 py-3 text-left active:bg-alt transition-colors cursor-pointer"
+                        className="flex items-center justify-between w-full bg-surface rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors cursor-pointer"
                       >
                         <div className="text-[14px] font-semibold text-text">{p.name}</div>
                         <AppBadge text={p.level || 'beginner'} variant="dim" />
@@ -484,20 +485,20 @@ export default function FreePlayWizard() {
             {(playerTab === 'guest' || !hasLeague) && (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] font-bold text-dim uppercase tracking-wide">Guest name</label>
+                  <label className="text-[13px] font-bold text-dim">Guest name</label>
                   <input
                     value={guestName}
                     onChange={e => setGuestName(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && addGuest()}
                     placeholder="e.g. Maria"
-                    className="w-full bg-surface border border-line rounded-xl px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+                    className="w-full bg-surface rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
                   />
                 </div>
                 <AppButton variant="free" onClick={addGuest} disabled={!guestName.trim()}>
                   Add Guest
                 </AppButton>
                 {!hasLeague && (
-                  <div className="text-[12px] text-dim">
+                  <div className="text-[14px] text-dim">
                     No league linked — only guest players can be added.
                   </div>
                 )}
@@ -511,10 +512,10 @@ export default function FreePlayWizard() {
         {step === 2 && (
           <div className="flex flex-col gap-4 pt-1">
             <div>
-              <div className="text-[11px] font-bold text-free uppercase tracking-widest mb-2">
+              <div className="text-[13px] font-bold text-free mb-2">
                 Teams ({teams.length})
               </div>
-              <div className="text-[12px] text-dim leading-relaxed mb-3">
+              <div className="text-[14px] text-dim leading-relaxed mb-3">
                 Create teams now or skip and create them later inside the session.
               </div>
             </div>
@@ -526,7 +527,7 @@ export default function FreePlayWizard() {
                     .map(k => players.find(p => p.key === k))
                     .filter(Boolean)
                   return (
-                    <div key={t.key} className="bg-surface border border-line rounded-xl p-3">
+                    <div key={t.key} className="bg-surface rounded-[18px] p-3">
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="text-[14px] font-bold text-text flex-1 min-w-0 truncate">{t.name}</div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -545,11 +546,11 @@ export default function FreePlayWizard() {
                         </div>
                       </div>
                       {teamPlayers.length === 0 ? (
-                        <div className="text-[12px] text-dim">No players assigned</div>
+                        <div className="text-[14px] text-dim">No players assigned</div>
                       ) : (
                         <div className="flex flex-wrap gap-1.5">
                           {teamPlayers.map(p => (
-                            <span key={p.key} className="text-[11px] font-semibold bg-bg border border-line rounded-full px-2.5 py-1 text-dim">
+                            <span key={p.key} className="text-[13px] font-semibold bg-bg border border-line rounded-full px-2.5 py-1 text-dim">
                               {p.name}
                             </span>
                           ))}
@@ -570,13 +571,13 @@ export default function FreePlayWizard() {
             </AppButton>
 
             {players.length === 0 && (
-              <div className="text-[12px] text-error/80">
+              <div className="text-[14px] text-error/80">
                 You have no players in this session. You can still finish and add players later.
               </div>
             )}
 
             {saveError && (
-              <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-[12px]">
+              <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-[14px]">
                 {saveError}
               </div>
             )}
@@ -619,20 +620,20 @@ export default function FreePlayWizard() {
       {showDiscard && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-6">
           <div className="w-full max-w-[360px] bg-surface rounded-2xl p-5 flex flex-col gap-4 border border-line">
-            <div className="text-[15px] font-black text-text">Discard session setup?</div>
-            <div className="text-[13px] text-dim">
+            <div className="text-[15px] font-bold text-text">Discard session setup?</div>
+            <div className="text-[15px] text-dim">
               You'll lose everything you've added in the wizard so far.
             </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setShowDiscard(false)}
-                className="flex-1 min-h-[44px] rounded-xl bg-alt text-text text-[13px] font-bold border-0 cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-xl bg-alt text-text text-[15px] font-bold border-0 cursor-pointer"
               >
                 Keep editing
               </button>
               <button
                 onClick={handleDiscard}
-                className="flex-1 min-h-[44px] rounded-xl bg-error text-white text-[13px] font-bold border-0 cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-xl bg-error text-white text-[15px] font-bold border-0 cursor-pointer"
               >
                 Discard
               </button>

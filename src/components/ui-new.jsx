@@ -29,7 +29,7 @@ export function AppCard({ children, className = '', onClick, gradient = false })
 
   return (
     <div
-      className={`${bg} rounded-xl border border-line p-3 ${onClick ? 'cursor-pointer active:opacity-80 transition-opacity' : ''} ${className}`}
+      className={`${bg} rounded-[18px] p-3.5 ${onClick ? 'cursor-pointer active:opacity-80 transition-opacity' : ''} ${className}`}
       onClick={onClick}
     >
       {children}
@@ -54,7 +54,7 @@ const BADGE_VARIANTS = {
 export function AppBadge({ text, variant = 'dim' }) {
   return (
     <span
-      className={`inline-block text-[10px] font-bold uppercase tracking-[0.5px] px-2 py-[3px] rounded-md ${BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.dim}`}
+      className={`inline-block text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.dim}`}
     >
       {text}
     </span>
@@ -75,7 +75,7 @@ const BTN_VARIANTS = {
   free:    'bg-free text-white hover:bg-free/90',
   success: 'bg-success text-white hover:bg-success/90',
   error:   'bg-error text-white hover:bg-error/90',
-  outline: 'border border-line text-text bg-transparent hover:bg-alt',
+  outline: 'bg-alt text-text hover:bg-alt/80',
 }
 
 export function AppButton({
@@ -90,9 +90,9 @@ export function AppButton({
       onClick={onClick}
       disabled={disabled}
       className={`
-        w-full min-h-[44px] rounded-xl
-        flex items-center justify-center
-        text-[14px] font-bold
+        w-full min-h-[48px] rounded-[14px] border-0
+        flex items-center justify-center gap-2
+        text-[16px] font-bold
         transition-opacity
         ${BTN_VARIANTS[variant] ?? BTN_VARIANTS.accent}
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
@@ -110,17 +110,20 @@ export function AppButton({
  *   children  ReactNode
  *   color     "dim" | "accent" | "free" | "success"
  */
+// Mixto: section headings are plain text colour whatever the old colour
+// prop said; colour is kept for numbers and badges.
 const LABEL_COLORS = {
-  dim:     'text-dim',
-  accent:  'text-accent',
-  free:    'text-free',
-  success: 'text-success',
+  dim:     'text-text',
+  accent:  'text-text',
+  free:    'text-text',
+  success: 'text-text',
+  error:   'text-error',
 }
 
 export function SectionLabel({ children, color = 'dim' }) {
   return (
     <div
-      className={`text-[12px] font-bold tracking-wide uppercase mb-2.5 ${LABEL_COLORS[color] ?? LABEL_COLORS.dim}`}
+      className={`text-[18px] font-bold tracking-tight leading-tight mb-2.5 ${LABEL_COLORS[color] ?? LABEL_COLORS.dim}`}
     >
       {children}
     </div>
@@ -139,7 +142,7 @@ export function Label({ htmlFor, children, className = '' }) {
   return (
     <label
       htmlFor={htmlFor}
-      className={`text-[11px] font-semibold tracking-[0.4px] uppercase text-dim mb-1 block ${className}`}
+      className={`text-[14px] font-semibold text-text mb-1.5 block ${className}`}
     >
       {children}
     </label>
@@ -172,7 +175,7 @@ export function BottomNav({ items, active, onChange }) {
             {item.icon}
           </span>
           <span
-            className={`text-[10px] font-semibold ${active === item.id ? 'text-accent' : 'text-dim'}`}
+            className={`text-[12px] font-semibold ${active === item.id ? 'text-accent' : 'text-dim'}`}
           >
             {item.label}
           </span>
@@ -192,21 +195,22 @@ export function BottomNav({ items, active, onChange }) {
  *   accent  "accent" | "free"  — highlight color for the active pill (default: accent)
  *   className string  — extra classes for the container (e.g. to override margin)
  */
+// Mixto: the selected segment reads in the text colour, like SegmentedTabs.
 const PILL_ACTIVE_COLOR = {
-  accent: 'text-accent',
-  free:   'text-free',
+  accent: 'text-text',
+  free:   'text-text',
 }
 
 export function PillTabs({ items, active, onChange, accent = 'accent', className = 'mx-4 mb-3.5' }) {
   const activeColor = PILL_ACTIVE_COLOR[accent] ?? PILL_ACTIVE_COLOR.accent
   return (
-    <div className={`flex bg-alt rounded-[10px] p-[3px] flex-shrink-0 ${className}`}>
+    <div className={`flex bg-alt rounded-[10px] p-0.5 flex-shrink-0 ${className}`}>
       {items.map(item => (
         <button
           key={item.id}
           onClick={() => onChange(item.id)}
           className={`
-            flex-1 py-2 rounded-lg text-[11px] font-semibold cursor-pointer border-0
+            flex-1 h-9 px-2 rounded-lg text-[14px] font-semibold cursor-pointer border-0 whitespace-nowrap
             transition-all
             ${active === item.id ? `bg-surface ${activeColor} shadow-sm` : 'bg-transparent text-dim'}
           `}
@@ -255,14 +259,14 @@ export function AppToast({ toast, onDismiss }) {
       {toast && (
         <div
           onClick={onDismiss}
-          className="bg-surface border border-line rounded-2xl px-3 py-2.5 flex gap-2.5 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
+          className="bg-surface rounded-[18px] px-3.5 py-3 flex gap-3 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
         >
           <div className={`w-9 h-9 rounded-[10px] flex-shrink-0 flex items-center justify-center text-[16px] ${meta.chipCls}`}>
             {meta.icon}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-bold text-text leading-snug">{toast.title}</div>
-            {toast.body && <div className="text-[11px] text-dim truncate">{toast.body}</div>}
+            <div className="text-[15px] font-semibold text-text leading-snug">{toast.title}</div>
+            {toast.body && <div className="text-[13px] text-dim truncate">{toast.body}</div>}
           </div>
         </div>
       )}
@@ -324,18 +328,18 @@ export function AppSheet({ open, onClose, title, icon, children }) {
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-end">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative z-[151] w-full bg-surface rounded-t-2xl px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-2xl">
+      <div className="relative z-[151] w-full bg-surface rounded-t-[24px] px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-2xl">
         <div className="w-9 h-1 bg-line rounded-full mx-auto mb-3" />
         {(title || icon) && (
           <div className="flex items-center gap-2 mb-3">
             {icon && <div className="flex-shrink-0">{icon}</div>}
-            <div className="flex-1 text-[15px] font-bold text-text leading-tight">{title}</div>
+            <div className="flex-1 text-[20px] font-bold text-text leading-tight tracking-tight">{title}</div>
             <button
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
+              className="w-9 h-9 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
               aria-label="Close"
             >
-              <X size={14} />
+              <X size={18} />
             </button>
           </div>
         )}
@@ -376,9 +380,9 @@ export function ConfirmModal({
         className="absolute inset-0 bg-black/60"
         onClick={onCancel}
       />
-      <div className="relative z-[201] w-full max-w-sm bg-surface rounded-2xl border border-line shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5">
-        <div className="text-[16px] font-bold text-text leading-snug mb-2">{title}</div>
-        <div className="text-[13px] text-dim leading-relaxed mb-5">{message}</div>
+      <div className="relative z-[201] w-full max-w-sm bg-surface rounded-[22px] shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5">
+        <div className="text-[20px] font-bold text-text leading-snug tracking-tight mb-2">{title}</div>
+        <div className="text-[15px] text-dim leading-relaxed mb-5">{message}</div>
         <div className="flex gap-3">
           <AppButton
             variant="outline"
@@ -415,7 +419,7 @@ export function IconButton({ children, onClick, badge, ariaLabel }) {
         onClick={onClick}
         aria-label={ariaLabel}
         className="
-          w-[38px] h-[38px] rounded-xl
+          w-10 h-10 rounded-full
           bg-alt
           flex items-center justify-center
           cursor-pointer border-0
@@ -429,9 +433,9 @@ export function IconButton({ children, onClick, badge, ariaLabel }) {
         <span
           className="
             absolute -top-1 -right-1
-            min-w-[16px] h-4 px-0.5
+            min-w-[18px] h-[18px] px-1
             rounded-full bg-error
-            text-white text-[9px] font-bold
+            text-white text-[11px] font-bold
             flex items-center justify-center
           "
         >

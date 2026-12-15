@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useFreePlay } from '../hooks/useFreePlay'
 import { getMyLeagues } from '../services/leagueService'
-import { PillTabs, BallSpinner } from '../components/ui-new'
+import { Trophy, ChevronRight } from 'lucide-react'
+import ScreenSkeleton from '../components/ScreenSkeleton'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
 import FreePlayStatsScreen from '../components/FreePlayStatsScreen'
 import SessionHeader from '../components/freeplay/SessionHeader'
@@ -135,19 +137,15 @@ export default function FreePlaySession() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg">
-        <BallSpinner size={36} color="var(--c-free)" />
-      </div>
-    )
+    return <ScreenSkeleton variant="tournament" />
   }
 
   if (error || !session) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3">
-        <div className="text-[15px] font-bold">Session not found</div>
-        <button onClick={() => navigate('/free-play')} className="text-[13px] text-free font-semibold bg-transparent border-0 cursor-pointer">
-          ← Back to Free Play
+        <div className="text-[20px] font-bold">Session not found</div>
+        <button onClick={() => navigate('/free-play')} className="text-[15px] text-free font-semibold bg-transparent border-0 cursor-pointer">
+          Back to free play
         </button>
       </div>
     )
@@ -173,13 +171,13 @@ export default function FreePlaySession() {
 
       {/* ── End confirm banner ── */}
       {confirmEnd && (
-        <div className="bg-error/10 border-b border-error/20 px-4 py-3 flex items-center justify-between shrink-0">
-          <span className="text-[13px] font-bold text-error">End this session?</span>
+        <div className="bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0">
+          <span className="text-[15px] font-bold text-error">End this session?</span>
           <div className="flex gap-3">
-            <button onClick={() => setConfirmEnd(false)} className="text-[13px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
+            <button onClick={() => setConfirmEnd(false)} className="text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
               Cancel
             </button>
-            <button onClick={handleFinishSession} className="text-[13px] font-bold text-white bg-error px-3 py-1 rounded-lg border-0 cursor-pointer">
+            <button onClick={handleFinishSession} className="text-[15px] font-bold text-white bg-error h-9 px-4 rounded-full border-0 cursor-pointer">
               Finish
             </button>
           </div>
@@ -188,13 +186,13 @@ export default function FreePlaySession() {
 
       {/* ── Delete confirm banner ── */}
       {confirmDelete && (
-        <div className="bg-error/10 border-b border-error/20 px-4 py-3 flex items-center justify-between shrink-0">
-          <span className="text-[13px] font-bold text-error">Delete this session?</span>
+        <div className="bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0">
+          <span className="text-[15px] font-bold text-error">Delete this session?</span>
           <div className="flex gap-3">
-            <button onClick={() => setConfirmDelete(false)} className="text-[13px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
+            <button onClick={() => setConfirmDelete(false)} className="text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
               Cancel
             </button>
-            <button onClick={handleDeleteSession} className="text-[13px] font-bold text-white bg-error px-3 py-1 rounded-lg border-0 cursor-pointer">
+            <button onClick={handleDeleteSession} className="text-[15px] font-bold text-white bg-error h-9 px-4 rounded-full border-0 cursor-pointer">
               Delete
             </button>
           </div>
@@ -203,7 +201,7 @@ export default function FreePlaySession() {
 
       {/* ── Copied toast ── */}
       {copied && (
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-free text-white text-[12px] font-bold px-4 py-2 rounded-full shadow-lg pointer-events-none">
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-free text-white text-[14px] font-semibold px-4 py-2 rounded-full shadow-lg pointer-events-none">
           Link copied!
         </div>
       )}
@@ -211,24 +209,23 @@ export default function FreePlaySession() {
       {/* ── Session Complete Banner ── */}
       {isFinished && (
         <button
+          type="button"
           onClick={() => setShowSessionStats(true)}
-          className="mx-4 mb-3 w-[calc(100%-2rem)] min-h-[44px] rounded-xl bg-free/15 border border-free/40 flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-free/20 transition-colors"
+          className="mx-4 mb-3 w-[calc(100%-2rem)] min-h-[60px] rounded-[18px] bg-surface border-0 flex items-center gap-3 px-4 py-2.5 cursor-pointer text-left active:opacity-80 transition-opacity"
         >
-          <div className="flex items-center gap-2.5">
-            <span className="text-[20px]">🏆</span>
-            <div className="text-left">
-              <div className="text-[13px] font-bold text-free leading-tight">Session Complete</div>
-              <div className="text-[11px] text-dim">See full stats &amp; awards</div>
-            </div>
-          </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-free flex-shrink-0">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
+          <span className="w-10 h-10 rounded-full bg-free/15 text-free flex items-center justify-center shrink-0">
+            <Trophy size={20} />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[16px] font-semibold text-text leading-tight">Session complete</span>
+            <span className="block text-[14px] text-dim">See full stats and awards</span>
+          </span>
+          <ChevronRight size={18} className="text-dim shrink-0" />
         </button>
       )}
 
       {/* ── Tabs nav ── */}
-      <PillTabs
+      <SegmentedTabs
         items={[
           { id: 'players',  label: 'Players' },
           { id: 'teams',    label: 'Teams' },
@@ -236,7 +233,7 @@ export default function FreePlaySession() {
         ]}
         active={activeTab}
         onChange={setActiveTab}
-        accent="free"
+        className="mx-4 mb-3 shrink-0"
       />
 
       {/* ── Body ── */}

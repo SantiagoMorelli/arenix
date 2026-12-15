@@ -140,7 +140,7 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
           <div className="flex flex-col items-center justify-center py-12 px-4 text-center h-full gap-6">
             <div className="text-[48px]">📋</div>
             <div>
-              <div className="text-[18px] font-bold text-text mb-1">Match Result</div>
+              <div className="text-[20px] font-bold text-text mb-1">Match result</div>
               <div className="text-[13px] text-dim">No detailed stats were recorded for this match.</div>
             </div>
 

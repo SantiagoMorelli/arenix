@@ -46,7 +46,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
       <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[80vh]">
         <div className="px-6 pt-5 pb-4 shrink-0">
           <div className="flex items-center justify-between mb-4">
-            <div className="text-[16px] font-black text-text uppercase tracking-widest">Add Player</div>
+            <div className="text-[20px] font-bold text-text">Add player</div>
             <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
           </div>
 
@@ -56,7 +56,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  className={`flex-1 py-2 rounded-lg text-[13px] font-bold transition-all border-0 cursor-pointer capitalize
+                  className={`flex-1 py-2 rounded-lg text-[15px] font-bold transition-all border-0 cursor-pointer capitalize
                     ${tab === t ? 'bg-free text-white' : 'bg-transparent text-dim'}`}
                 >
                   {t === 'league' ? 'From League' : 'Guest'}
@@ -69,7 +69,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
         <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-6">
           {tab === 'league' ? (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 bg-bg border border-line rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-2 bg-bg rounded-[18px] px-3 py-2.5">
                 <span className="text-dim shrink-0"><Search size={16} strokeWidth={2} /></span>
                 <input
                   value={search}
@@ -85,7 +85,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
                   <BallSpinner size={24} color="var(--c-free)" />
                 </div>
               ) : filtered.length === 0 ? (
-                <div className="text-center text-[13px] text-dim py-8">
+                <div className="text-center text-[15px] text-dim py-8">
                   {search ? 'No players match your search' : 'All league players are already added'}
                 </div>
               ) : (
@@ -94,7 +94,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
                     key={p.id}
                     onClick={() => handleAddLeague(p)}
                     disabled={adding}
-                    className="flex items-center justify-between w-full bg-bg border border-line rounded-xl px-4 py-3 text-left active:bg-alt transition-colors disabled:opacity-50 cursor-pointer"
+                    className="flex items-center justify-between w-full bg-bg rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <div className="text-[14px] font-semibold text-text">{p.name}</div>
                     <AppBadge text={p.level || 'beginner'} variant="dim" />
@@ -105,14 +105,14 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
           ) : (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-dim uppercase tracking-wide">Player name</label>
+                <label className="text-[13px] font-bold text-dim">Player name</label>
                 <input
                   value={guestName}
                   onChange={e => setGuestName(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleAddGuest()}
                   placeholder="e.g. Maria"
                   autoFocus
-                  className="w-full bg-bg border border-line rounded-xl px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
+                  className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text placeholder:text-dim focus:outline-none focus:border-free"
                 />
               </div>
               <AppButton

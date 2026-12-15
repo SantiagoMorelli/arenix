@@ -42,7 +42,7 @@ export default function TeamsTab({ session, isFinished, isAdmin, onNewTeam, onEd
       </SectionLabel>
 
       {session.teams.length === 0 ? (
-        <div className="text-[13px] text-dim mb-4">No teams yet — create one below.</div>
+        <div className="text-[15px] text-dim mb-4">No teams yet — create one below.</div>
       ) : (
         <div className="flex flex-col gap-3 mb-4">
           {session.teams.map(team => (

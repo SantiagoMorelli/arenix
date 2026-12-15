@@ -1,0 +1,88 @@
+import { teamName } from '../../lib/tournament'
+
+/**
+ * MatchCard — one design for every tournament match (pending or played),
+ * used in the Matches tab and in the knockout results.
+ *
+ * Layout ("Mixto" style): meta line on top, then one row per team with the
+ * team name, its players underneath and the score on the right in Bebas.
+ * The loser of a played match is dimmed; nothing else changes colour.
+ *
+ * Props:
+ *   match     tournament match ({ team1, team2, played, winner, score1, score2 })
+ *   label     string — group / round name shown top-left
+ *   teams     tournament.teams
+ *   players   league players (for the names under each team)
+ *   onStart   fn(match) — shows "Start match" on a pending match when given
+ *   onClick   fn(match) — makes a played match tappable (opens its stats)
+ */
+export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick }) {
+  const ready = !m.played && m.team1 && m.team2
+  const tappable = m.played && typeof onClick === 'function'
+
+  const names = id => {
+    const t = teams.find(x => x.id === id)
+    return (t?.players || []).map(pid => {
+      const p = players.find(x => x.id === pid)
+      return p ? (p.displayName || p.nickname || p.name) : 'Unknown'
+    }).join(' · ')
+  }
+
+  const tone = id => (!m.played || m.winner === id ? 'text-text' : 'text-dim')
+
+  const row = (id, score) => (
+    <div className="flex items-center gap-3 py-1">
+      <div className="flex-1 min-w-0">
+        <div className={`text-[17px] font-semibold leading-snug truncate ${tone(id)}`}>
+          {id ? teamName(teams, id) : 'TBD'}
+        </div>
+        {id && names(id) && <div className="text-[13px] text-dim truncate">{names(id)}</div>}
+      </div>
+      {m.played && (
+        <div className={`font-display text-[38px] leading-none ${tone(id)}`}>{score}</div>
+      )}
+    </div>
+  )
+
+  const status = m.played
+    ? <span className="text-dim font-semibold">Final</span>
+    : ready
+      ? <span className="text-accent font-semibold">Up next</span>
+      : <span className="text-dim font-semibold">Waiting</span>
+
+  const body = (
+    <>
+      <div className="flex items-center justify-between gap-3 text-[13px] mb-1">
+        <span className="text-dim truncate">{label}</span>
+        {status}
+      </div>
+      {row(m.team1, m.score1)}
+      {row(m.team2, m.score2)}
+    </>
+  )
+
+  if (tappable) {
+    return (
+      <button
+        onClick={() => onClick(m)}
+        className="w-full text-left bg-surface rounded-[18px] px-4 py-3 border-0 cursor-pointer hover:bg-alt transition-colors"
+      >
+        {body}
+      </button>
+    )
+  }
+
+  return (
+    <div className="bg-surface rounded-[18px] px-4 py-3">
+      {body}
+      {ready && typeof onStart === 'function' && (
+        <button
+          onClick={() => onStart(m)}
+          className="mt-2 w-full h-11 rounded-xl border-0 bg-alt text-accent text-[15px] font-semibold cursor-pointer"
+        >
+          Start match
+        </button>
+      )}
+    </div>
+  )
+}

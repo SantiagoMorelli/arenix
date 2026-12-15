@@ -11,7 +11,7 @@
  * start of a match — and defaults to a no-op so the caller can opt out.
  */
 import { useState } from 'react'
-import { ChevronLeft, Check } from 'lucide-react'
+import { ChevronLeft, ChevronUp, Check } from 'lucide-react'
 import { teamName } from '../lib/tournament'
 
 const REMINDER_KEY = 'bv_battery_reminder_seen'
@@ -73,12 +73,13 @@ export default function LiveMatchSetup({
       <div className="flex items-center justify-between mt-2 mb-6">
         <button 
           onClick={onBack}
-          className="w-10 h-10 flex items-center justify-center bg-surface border border-line rounded-xl text-text"
+          aria-label="Back"
+          className="w-10 h-10 flex items-center justify-center bg-surface border border-line rounded-xl text-text transition hover:bg-alt active:scale-95"
         >
           <ChevronLeft size={20} />
         </button>
-        <h1 className="text-[20px] font-black text-accent uppercase tracking-widest m-0">
-          Match Setup
+        <h1 className="font-display text-[26px] leading-none text-text tracking-[1.5px] m-0">
+          Match <span className="text-accent">Setup</span>
         </h1>
         <div className="w-10" /> {/* Spacer */}
       </div>
@@ -115,12 +116,18 @@ export default function LiveMatchSetup({
               <div className="flex flex-col gap-2">
                 {live.t1ServeOrder.map((pid, idx) => (
                   <div key={pid} className={`flex items-center gap-2 p-2 rounded-lg border ${idx === 0 ? 'bg-accent/10 border-accent/40 text-accent' : 'bg-bg border-line text-text'}`}>
-                    <span className="text-[10px] font-bold w-4 h-4 rounded-full bg-current text-white flex items-center justify-center shrink-0">
+                    <span className={`text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-accent text-white' : 'bg-alt text-dim'}`}>
                       {idx + 1}
                     </span>
                     <span className="text-[12px] font-bold truncate flex-1">{live.playerName(pid)}</span>
                     {idx > 0 && (
-                      <button onClick={() => handleMoveUp1(idx)} className="text-[14px] text-dim bg-transparent border-0 cursor-pointer p-0 leading-none shrink-0">↑</button>
+                      <button
+                        onClick={() => handleMoveUp1(idx)}
+                        aria-label="Move up"
+                        className="w-7 h-7 -my-1 -mr-1 rounded-md flex items-center justify-center text-dim bg-transparent border-0 cursor-pointer shrink-0 hover:bg-alt hover:text-text active:scale-90 transition"
+                      >
+                        <ChevronUp size={16} />
+                      </button>
                     )}
                   </div>
                 ))}
@@ -133,12 +140,18 @@ export default function LiveMatchSetup({
               <div className="flex flex-col gap-2">
                 {live.t2ServeOrder.map((pid, idx) => (
                   <div key={pid} className={`flex items-center gap-2 p-2 rounded-lg border ${idx === 0 ? 'bg-free/10 border-free/40 text-free' : 'bg-bg border-line text-text'}`}>
-                    <span className="text-[10px] font-bold w-4 h-4 rounded-full bg-current text-white flex items-center justify-center shrink-0">
+                    <span className={`text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-free text-white' : 'bg-alt text-dim'}`}>
                       {idx + 1}
                     </span>
                     <span className="text-[12px] font-bold truncate flex-1">{live.playerName(pid)}</span>
                     {idx > 0 && (
-                      <button onClick={() => handleMoveUp2(idx)} className="text-[14px] text-dim bg-transparent border-0 cursor-pointer p-0 leading-none shrink-0">↑</button>
+                      <button
+                        onClick={() => handleMoveUp2(idx)}
+                        aria-label="Move up"
+                        className="w-7 h-7 -my-1 -mr-1 rounded-md flex items-center justify-center text-dim bg-transparent border-0 cursor-pointer shrink-0 hover:bg-alt hover:text-text active:scale-90 transition"
+                      >
+                        <ChevronUp size={16} />
+                      </button>
                     )}
                   </div>
                 ))}

@@ -5,7 +5,7 @@ import {
   ChevronDown, Plus, Bell, Check, WifiOff,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { BallSpinner } from '../components/ui-new'
+import { BallSpinner, BrandMark } from '../components/ui-new'
 import { useToast } from '../contexts/ToastContext'
 import { getPublicLeagues, getMyLeagues, createLeague } from '../services/leagueService'
 import { joinLeague } from '../services/inviteService'
@@ -54,20 +54,6 @@ function tournamentDisplayStatus(t) {
   if (t.status === 'completed') return 'completed'
   if (!t.phase || t.phase === 'setup') return 'open'
   return 'live'
-}
-
-// ── Brand mark ────────────────────────────────────────────────────────────────
-
-function LandingMark({ size = 26 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="14" fill="color-mix(in srgb, var(--c-accent) 18%, transparent)" />
-      <circle cx="16" cy="16" r="9" fill="none" stroke="var(--c-accent)" strokeWidth="1.6" />
-      <path d="M7 16 Q 16 6 25 16" stroke="var(--c-accent)" strokeWidth="1.6" fill="none" />
-      <path d="M7 16 Q 16 26 25 16" stroke="var(--c-accent)" strokeWidth="1.6" fill="none" />
-      <line x1="16" y1="7" x2="16" y2="25" stroke="var(--c-accent)" strokeWidth="1.6" />
-    </svg>
-  )
 }
 
 // ── User avatar ───────────────────────────────────────────────────────────────
@@ -552,8 +538,8 @@ function CreateLeagueModal({ onClose, onCreated }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm overlay-enter">
+      <div className="sheet-enter w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 flex flex-col gap-5">
 
         <div className="flex items-center justify-between">
           <span className="font-display text-[20px] text-text leading-none tracking-wide">NEW LEAGUE</span>
@@ -636,8 +622,8 @@ function CreateLeagueModal({ onClose, onCreated }) {
 function JoinConfirmModal({ league, onClose, onConfirm, joining }) {
   const hue = hueFromString(league.id || league.name)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 flex flex-col gap-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm overlay-enter">
+      <div className="sheet-enter w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <span className="font-display text-[20px] text-text leading-none tracking-wide">JOIN LEAGUE</span>
           <button
@@ -841,8 +827,8 @@ export default function Landing() {
         {/* ── Brand bar ── */}
         <div className="flex items-center justify-between px-4 pt-[14px] pb-[6px]">
           <div className="flex items-center gap-2">
-            <LandingMark size={26} />
-            <span className="font-display text-[22px] text-text leading-none" style={{ letterSpacing: 1.5 }}>
+            <BrandMark size={26} />
+            <span className="font-display text-[22px] text-text leading-none tracking-[1.5px]">
               ARENIX
             </span>
           </div>
@@ -891,7 +877,7 @@ export default function Landing() {
 
         {/* ── Hero ── */}
         <div className="px-4 pt-1 pb-4">
-          <div className="font-display text-[32px] leading-[1.05] text-text mb-2" style={{ letterSpacing: 0.5 }}>
+          <div className="font-display text-[32px] leading-[1.05] text-text mb-2 tracking-[0.5px]">
             {isLoggedIn ? (
               <>
                 WELCOME BACK,<br />

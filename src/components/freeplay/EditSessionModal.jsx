@@ -15,8 +15,8 @@ export default function EditSessionModal({ session, leagues, onSave, onClose }) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm overlay-enter">
+      <div className="sheet-enter w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 flex flex-col gap-5">
         <div className="flex items-center justify-between">
           <div className="text-[16px] font-black text-text uppercase tracking-widest">Edit Session</div>
           <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>

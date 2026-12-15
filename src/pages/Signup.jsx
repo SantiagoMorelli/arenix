@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { signUp } from '../services/authService'
 import { useAuth } from '../contexts/AuthContext'
+import { BrandLockup } from '../components/ui-new'
 
 const Svg = ({ children, size = 20 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24"
@@ -58,12 +59,9 @@ export default function Signup() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-bg text-text items-center justify-center px-6">
+    <div className="flex flex-col min-h-dvh bg-bg text-text items-center justify-center px-6 py-10 route-enter">
 
-      <div className="text-[32px] font-black text-accent tracking-widest uppercase mb-1">
-        ARENIX
-      </div>
-      <div className="text-[13px] text-dim mb-10">Beach Volleyball Tournament Manager</div>
+      <BrandLockup tagline="Beach Volleyball Tournament Manager" />
 
       <div className="w-full max-w-[360px] bg-surface border border-line rounded-2xl p-6">
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { X, ChevronLeft } from 'lucide-react'
 
 /**
  * New Tailwind-based UI primitives.
@@ -29,7 +29,7 @@ export function AppCard({ children, className = '', onClick, gradient = false })
 
   return (
     <div
-      className={`${bg} rounded-xl border border-line p-3 ${onClick ? 'cursor-pointer active:opacity-80 transition-opacity' : ''} ${className}`}
+      className={`${bg} rounded-[14px] border border-line p-3 ${onClick ? 'cursor-pointer tap hover:border-dim/40' : ''} ${className}`}
       onClick={onClick}
     >
       {children}
@@ -93,9 +93,9 @@ export function AppButton({
         w-full min-h-[44px] rounded-xl
         flex items-center justify-center
         text-[14px] font-bold
-        transition-opacity
+        transition-[transform,background-color,opacity] duration-150
         ${BTN_VARIANTS[variant] ?? BTN_VARIANTS.accent}
-        ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+        ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer active:scale-[.98]'}
         ${className}
       `}
     >
@@ -164,7 +164,8 @@ export function BottomNav({ items, active, onChange }) {
             flex-1 flex flex-col items-center gap-0.5
             min-h-[44px] py-1
             cursor-pointer bg-transparent border-0
-            transition-colors
+            transition-[color,transform] active:scale-95
+            ${active === item.id ? '' : 'hover:[&>span]:text-text'}
           `}
         >
           {/* Icon — colour applied by parent via className on the svg */}
@@ -208,7 +209,7 @@ export function PillTabs({ items, active, onChange, accent = 'accent', className
           className={`
             flex-1 py-2 rounded-lg text-[11px] font-semibold cursor-pointer border-0
             transition-all
-            ${active === item.id ? `bg-surface ${activeColor} shadow-sm` : 'bg-transparent text-dim'}
+            ${active === item.id ? `bg-surface ${activeColor} shadow-sm` : 'bg-transparent text-dim hover:text-text'}
           `}
         >
           {item.label}
@@ -248,7 +249,7 @@ export function AppToast({ toast, onDismiss }) {
 
   return (
     <div
-      className={`fixed top-4 left-4 right-4 z-[60] transition-all duration-300 ease-out ${
+      className={`fixed top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 sm:left-1/2 sm:right-auto sm:w-[448px] sm:-translate-x-1/2 z-[60] transition-all duration-300 ease-out ${
         visible ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0 pointer-events-none'
       }`}
     >
@@ -284,12 +285,10 @@ export function PageHeader({ title, onBack, rightSlot }) {
       {onBack ? (
         <button
           onClick={onBack}
-          className="w-[38px] h-[38px] rounded-xl bg-alt flex items-center justify-center cursor-pointer border-0 transition-opacity active:opacity-70 flex-shrink-0"
+          className="w-[38px] h-[38px] rounded-xl bg-alt text-text flex items-center justify-center cursor-pointer border-0 transition active:scale-95 hover:bg-line flex-shrink-0"
           aria-label="Back"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
+          <ChevronLeft size={18} strokeWidth={2.5} />
         </button>
       ) : (
         <div className="w-[38px] flex-shrink-0" />
@@ -322,9 +321,9 @@ export function AppSheet({ open, onClose, title, icon, children }) {
   // Portal to <body>: ancestors with overflow/transform (e.g. .screen__body's
   // momentum scrolling) would otherwise clip the fixed overlay on iOS.
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex items-end">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative z-[151] w-full bg-surface rounded-t-2xl px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-2xl">
+    <div className="fixed inset-0 z-[150] flex items-end justify-center">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] overlay-enter" onClick={onClose} />
+      <div className="sheet-enter relative z-[151] w-full sm:max-w-[480px] bg-surface rounded-t-[20px] border-t border-x border-line px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-[0_-12px_40px_rgba(0,0,0,0.35)]">
         <div className="w-9 h-1 bg-line rounded-full mx-auto mb-3" />
         {(title || icon) && (
           <div className="flex items-center gap-2 mb-3">
@@ -332,7 +331,7 @@ export function AppSheet({ open, onClose, title, icon, children }) {
             <div className="flex-1 text-[15px] font-bold text-text leading-tight">{title}</div>
             <button
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
+              className="w-8 h-8 rounded-full bg-alt flex items-center justify-center text-dim hover:text-text cursor-pointer border-0 flex-shrink-0 transition active:scale-90"
               aria-label="Close"
             >
               <X size={14} />
@@ -373,10 +372,10 @@ export function ConfirmModal({
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center px-5">
       <div
-        className="absolute inset-0 bg-black/60"
+        className="absolute inset-0 bg-black/60 backdrop-blur-[2px] overlay-enter"
         onClick={onCancel}
       />
-      <div className="relative z-[201] w-full max-w-sm bg-surface rounded-2xl border border-line shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5">
+      <div role="alertdialog" aria-modal="true" className="pop-enter relative z-[201] w-full max-w-sm bg-surface rounded-[20px] border border-line shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5">
         <div className="text-[16px] font-bold text-text leading-snug mb-2">{title}</div>
         <div className="text-[13px] text-dim leading-relaxed mb-5">{message}</div>
         <div className="flex gap-3">
@@ -416,10 +415,10 @@ export function IconButton({ children, onClick, badge, ariaLabel }) {
         aria-label={ariaLabel}
         className="
           w-[38px] h-[38px] rounded-xl
-          bg-alt
+          bg-alt text-text
           flex items-center justify-center
           cursor-pointer border-0
-          transition-opacity active:opacity-70
+          transition hover:bg-line active:scale-95
         "
       >
         {children}
@@ -466,5 +465,37 @@ export function BallSpinner({ size = 36, color = 'var(--c-accent)' }) {
         <line x1="16" y1="7" x2="16" y2="25" stroke={color} strokeWidth={sw} strokeLinecap="round" />
       </g>
     </svg>
+  )
+}
+
+/* ─── BrandMark ───────────────────────────────────────────────────────────── */
+/**
+ * Arenix logo: volleyball inside an accent halo. Static twin of BallSpinner.
+ * Props:
+ *   size  number — px (default 26)
+ */
+export function BrandMark({ size = 26 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <circle cx="16" cy="16" r="14" fill="color-mix(in srgb, var(--c-accent) 18%, transparent)" />
+      <circle cx="16" cy="16" r="9" fill="none" stroke="var(--c-accent)" strokeWidth="1.6" />
+      <path d="M7 16 Q 16 6 25 16" stroke="var(--c-accent)" strokeWidth="1.6" fill="none" />
+      <path d="M7 16 Q 16 26 25 16" stroke="var(--c-accent)" strokeWidth="1.6" fill="none" />
+      <line x1="16" y1="7" x2="16" y2="25" stroke="var(--c-accent)" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+/* ─── BrandLockup ─────────────────────────────────────────────────────────── */
+/** Mark + "ARENIX" wordmark (Bebas) + optional tagline, centred. Auth screens. */
+export function BrandLockup({ tagline }) {
+  return (
+    <div className="flex flex-col items-center mb-8">
+      <div className="flex items-center gap-2.5">
+        <BrandMark size={40} />
+        <span className="font-display text-[40px] leading-none tracking-[2px] text-text">ARENIX</span>
+      </div>
+      {tagline && <div className="text-[13px] text-dim mt-2">{tagline}</div>}
+    </div>
   )
 }

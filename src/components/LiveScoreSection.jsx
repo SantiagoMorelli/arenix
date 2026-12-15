@@ -235,8 +235,8 @@ function LiveScoreSection({ teams, players, setsPerMatch = 1, preloadMatchId = n
 
       {/* ── Point type bottom sheet ── */}
       {pendingPoint && (
-        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center">
-          <div className="bg-bg rounded-t-[24px] px-5 pt-4 pb-9 w-full max-w-[480px] shadow-[0_-12px_40px_rgba(0,0,0,0.25)]">
+        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center overlay-enter">
+          <div className="sheet-enter bg-bg rounded-t-[24px] px-5 pt-4 pb-9 w-full max-w-[480px] shadow-[0_-12px_40px_rgba(0,0,0,0.25)]">
             <div className="w-9 h-1 bg-alt rounded-full mx-auto mb-3.5" />
             <div className="text-center mb-4">
               <div className={`inline-block rounded-[10px] px-4 py-1.5 ${pendingPoint.teamNum === 1 ? "bg-accent/15" : "bg-free/15"}`}>
@@ -284,8 +284,8 @@ function LiveScoreSection({ teams, players, setsPerMatch = 1, preloadMatchId = n
 
       {/* ── Error subtype bottom sheet ── */}
       {pendingErrorSubtype && (
-        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center">
-          <div className="bg-bg rounded-t-[24px] px-5 pt-4 pb-9 w-full max-w-[480px] shadow-[0_-12px_40px_rgba(0,0,0,0.25)]">
+        <div className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center overlay-enter">
+          <div className="sheet-enter bg-bg rounded-t-[24px] px-5 pt-4 pb-9 w-full max-w-[480px] shadow-[0_-12px_40px_rgba(0,0,0,0.25)]">
             <div className="w-9 h-1 bg-alt rounded-full mx-auto mb-3.5" />
             <div className="text-center mb-4">
               <div className="inline-block rounded-[10px] px-4 py-1.5 bg-error/10">
@@ -330,8 +330,8 @@ function LiveScoreSection({ teams, players, setsPerMatch = 1, preloadMatchId = n
         const selectOrder   = selectTeamNum === 1 ? t1ServeOrder : t2ServeOrder;
         const isTeam1Color  = selectTeamNum === 1;
         return (
-          <div className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center">
-            <div className="bg-bg rounded-t-[24px] px-5 pt-4 pb-9 w-full max-w-[480px] shadow-[0_-12px_40px_rgba(0,0,0,0.25)]">
+          <div className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center overlay-enter">
+            <div className="sheet-enter bg-bg rounded-t-[24px] px-5 pt-4 pb-9 w-full max-w-[480px] shadow-[0_-12px_40px_rgba(0,0,0,0.25)]">
               <div className="w-9 h-1 bg-alt rounded-full mx-auto mb-3.5" />
               <div className="text-center mb-4">
                 <div className={`inline-block rounded-[10px] px-4 py-1.5 ${isTeam1Color ? "bg-accent/15" : "bg-free/15"}`}>

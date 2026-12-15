@@ -320,8 +320,8 @@ export default function Settings() {
       {/* ── Delete Account modal ── */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowDeleteConfirm(false)} />
-          <div className="relative z-10 w-full bg-surface rounded-t-[24px] p-5 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
+          <div className="absolute inset-0 bg-black/40 overlay-enter" onClick={() => setShowDeleteConfirm(false)} />
+          <div className="sheet-enter relative z-10 w-full sm:max-w-[480px] bg-surface rounded-t-[24px] p-5 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[16px] font-bold text-error">Delete Account</span>
               <button onClick={() => setShowDeleteConfirm(false)} className="text-dim text-[20px] bg-transparent border-0 cursor-pointer leading-none">×</button>
@@ -353,8 +353,8 @@ export default function Settings() {
       {/* ── Change Password modal ── */}
       {showChangePwd && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowChangePwd(false)} />
-          <div className="relative z-10 w-full bg-surface rounded-t-[24px] p-5 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
+          <div className="absolute inset-0 bg-black/40 overlay-enter" onClick={() => setShowChangePwd(false)} />
+          <div className="sheet-enter relative z-10 w-full sm:max-w-[480px] bg-surface rounded-t-[24px] p-5 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
             <div className="flex items-center justify-between mb-4">
               <span className="text-[16px] font-bold text-text">Change Password</span>
               <button onClick={() => setShowChangePwd(false)} className="text-dim text-[20px] bg-transparent border-0 cursor-pointer leading-none">×</button>

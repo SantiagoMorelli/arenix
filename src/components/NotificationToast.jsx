@@ -20,7 +20,7 @@ export default function NotificationToast({ notification, onDismiss }) {
 
   return (
     <div
-      className={`fixed top-4 left-4 right-4 z-[60] transition-all duration-300 ease-out ${
+      className={`fixed top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 sm:left-1/2 sm:right-auto sm:w-[448px] sm:-translate-x-1/2 z-[60] transition-all duration-300 ease-out ${
         visible ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0 pointer-events-none'
       }`}
     >

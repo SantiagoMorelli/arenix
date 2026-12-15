@@ -84,13 +84,17 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
           <div className="text-[11px] font-bold text-accent uppercase tracking-wide mb-2">
             Pending ({pending.length})
           </div>
-          {pending.map(m => (
+          {pending.map((m, i) => {
+            const isNext = i === 0
+            return (
             <div
               key={m.id}
-              className="bg-gradient-to-r from-surface to-alt rounded-xl p-3.5 mb-2.5 border border-accent/40"
+              className={`rounded-[14px] p-3.5 mb-2.5 border ${isNext
+                ? 'bg-gradient-to-br from-accent/10 via-surface to-surface border-accent/50 shadow-[0_6px_24px_-12px_var(--c-accent)]'
+                : 'bg-surface border-line'}`}
             >
-              <div className="text-[10px] font-bold text-accent uppercase tracking-wide mb-2.5">
-                {m.label} · UP NEXT
+              <div className={`text-[10px] font-bold uppercase tracking-wide mb-2.5 ${isNext ? 'text-accent' : 'text-dim'}`}>
+                {m.label}{isNext && ' · Up next'}
               </div>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex-1 text-center">
@@ -106,13 +110,16 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
               {canScore && (
                 <button
                   onClick={() => onStartMatch(m)}
-                  className="w-full py-2.5 rounded-lg text-[12px] font-bold text-white bg-accent border-0 cursor-pointer"
+                  className={`w-full py-2.5 rounded-[10px] text-[12px] font-bold cursor-pointer transition active:scale-[.98] ${isNext
+                    ? 'text-white bg-accent border-0 hover:bg-accent/90'
+                    : 'text-accent bg-transparent border border-line hover:bg-alt hover:border-accent/40'}`}
                 >
                   Start Match
                 </button>
               )}
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

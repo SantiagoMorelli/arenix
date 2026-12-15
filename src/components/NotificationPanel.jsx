@@ -44,10 +44,10 @@ export default function NotificationPanel({ isOpen, onClose, notifications = [],
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col">
+    <div className="fixed inset-0 z-50 flex flex-col items-center">
 
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/35" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/35 overlay-enter" onClick={onClose} />
 
       {/* Panel */}
       <div
@@ -56,7 +56,7 @@ export default function NotificationPanel({ isOpen, onClose, notifications = [],
         aria-modal="true"
         aria-label="Notifications"
         tabIndex={-1}
-        className="relative z-10 bg-bg rounded-b-[20px] max-h-[85%] flex flex-col shadow-[0_12px_40px_rgba(0,0,0,0.3)] outline-none"
+        className="relative z-10 w-full sm:max-w-[480px] bg-bg rounded-b-[20px] max-h-[85%] flex flex-col shadow-[0_12px_40px_rgba(0,0,0,0.3)] outline-none"
       >
 
         {/* Header */}

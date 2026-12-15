@@ -56,10 +56,10 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
             className={`
               flex items-center px-3.5 py-2.5
               ${i < rows.length - 1 ? 'border-b border-line' : ''}
-              ${i === 0 ? 'bg-accent/15' : ''}
+              ${i === 0 ? 'bg-gradient-to-r from-accent/[0.14] via-accent/[0.05] to-transparent shadow-[inset_3px_0_0_var(--c-accent)]' : ''}
             `}
           >
-            <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-accent' : 'text-dim'}`}>
+            <span className={`w-[22px] font-display text-[19px] leading-none ${i === 0 ? 'text-accent' : 'text-dim'}`}>
               {i + 1}
             </span>
             <div className="flex-1 overflow-hidden pr-2">

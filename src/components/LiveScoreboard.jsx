@@ -456,7 +456,7 @@ export default function LiveScoreboard({
               <div className={`absolute top-4 w-4 h-4 ${(currentSrv.team === 1 ? T1 : T2).bg} rounded-full ${(currentSrv.team === 1 ? T1 : T2).shadow} animate-pulse`} />
             )}
 
-            <div className="text-[16px] font-bold text-text uppercase tracking-widest text-center px-4 max-w-full truncate">
+            <div className="text-[16px] leading-tight font-bold text-text uppercase tracking-wider text-center px-3 max-w-full line-clamp-2 break-words">
               {live.side.t1 === 'left' ? t1Name : t2Name}
             </div>
             <div className="text-[11px] text-dim text-center px-4 max-w-full mb-2 leading-tight">
@@ -493,7 +493,7 @@ export default function LiveScoreboard({
               <div className={`absolute top-4 w-4 h-4 ${(currentSrv.team === 1 ? T1 : T2).bg} rounded-full ${(currentSrv.team === 1 ? T1 : T2).shadow} animate-pulse`} />
             )}
 
-            <div className="text-[16px] font-bold text-text uppercase tracking-widest text-center px-4 max-w-full truncate">
+            <div className="text-[16px] leading-tight font-bold text-text uppercase tracking-wider text-center px-3 max-w-full line-clamp-2 break-words">
               {live.side.t2 === 'right' ? t2Name : t1Name}
             </div>
             <div className="text-[11px] text-dim text-center px-4 max-w-full mb-2 leading-tight">

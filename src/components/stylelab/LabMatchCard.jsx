@@ -29,14 +29,14 @@ export default function LabMatchCard({ dir, m, teams, label, canScore }) {
   const tone = id => (!winner || winner === id ? 'text-(--l-text)' : 'text-(--l-dim)')
   const meta = [label, m.court].filter(Boolean).join(' · ')
 
-  if (dir === 'clean') {
+  if (dir === 'clean' || dir === 'mix') {
     const row = (team, id, score) => (
       <div className="flex items-center gap-3 py-1">
         <div className="flex-1 min-w-0">
           <div className={`text-[17px] font-semibold truncate ${tone(id)}`}>{team.name}</div>
           {team.players.length > 0 && <div className="text-[13px] text-(--l-dim) truncate">{team.players.join(' · ')}</div>}
         </div>
-        {hasScore && <div className={`text-[28px] font-bold leading-none ${tone(id)}`}>{score}</div>}
+        {hasScore && <div className={`leading-none ${dir === 'mix' ? 'lab-display text-[38px]' : 'text-[28px] font-bold'} ${tone(id)}`}>{score}</div>}
       </div>
     )
     return (

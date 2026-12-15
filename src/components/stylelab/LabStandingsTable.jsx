@@ -7,7 +7,7 @@ const fmtPd = pd => (pd > 0 ? `+${pd}` : `${pd}`)
 export default function LabStandingsTable({ dir, rows, teams, qualify }) {
   const data = rows.map((r, i) => ({ ...r, rank: i + 1, pd: r.pf - r.pa, team: teams[r.team], q: i < qualify }))
 
-  if (dir === 'clean') {
+  if (dir === 'clean' || dir === 'mix') {
     // Few columns, big numbers. PF/PA left out: PD already says it.
     return (
       <div className="bg-(--l-surface) rounded-(--l-radius) px-4 py-1">
@@ -29,7 +29,7 @@ export default function LabStandingsTable({ dir, rows, teams, qualify }) {
             <span className="w-8 text-center text-[15px] text-(--l-dim)">{r.p}</span>
             <span className="w-8 text-center text-[15px] text-(--l-text)">{r.w}</span>
             <span className="w-10 text-center text-[15px] text-(--l-dim)">{fmtPd(r.pd)}</span>
-            <span className="w-10 text-right text-[17px] font-bold text-(--l-text)">{r.pts}</span>
+            <span className={`w-10 text-right ${dir === 'mix' ? 'lab-display text-[26px] leading-none text-(--l-accent)' : 'text-[17px] font-bold text-(--l-text)'}`}>{r.pts}</span>
           </div>
         ))}
       </div>

@@ -2,6 +2,7 @@
 export default function LabSectionTitle({ dir, children, aside }) {
   const cls = {
     clean: 'text-[20px] font-bold tracking-tight text-(--l-text)',
+    mix: 'text-[20px] font-bold tracking-tight text-(--l-text)',
     dense: 'text-[13px] font-bold uppercase tracking-wide text-(--l-dim)',
     beach: 'lab-display text-[26px] font-extrabold uppercase tracking-tight text-(--l-text)',
     tidy: 'text-[13px] font-bold uppercase tracking-wider text-(--l-dim)',

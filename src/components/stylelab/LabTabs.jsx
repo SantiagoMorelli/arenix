@@ -5,7 +5,7 @@
 export default function LabTabs({ dir, items, active, onChange, size = 'main' }) {
   const sub = size === 'sub'
 
-  if (dir === 'clean') {
+  if (dir === 'clean' || dir === 'mix') {
     // iOS segmented control.
     return (
       <div className={`flex bg-(--l-surface2) rounded-[10px] p-0.5 ${sub ? 'mb-4' : 'mx-4 mb-4'}`}>

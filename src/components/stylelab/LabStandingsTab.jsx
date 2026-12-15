@@ -6,6 +6,7 @@ import { LabMatchList } from './LabMatchCard'
 function AdminAction({ dir }) {
   const cls = {
     clean: 'h-12 rounded-xl bg-(--l-accent) text-(--l-on-accent) text-[16px] font-semibold',
+    mix: 'h-12 rounded-xl bg-(--l-accent) text-(--l-on-accent) text-[16px] font-bold',
     dense: 'h-11 rounded-lg bg-(--l-accent) text-(--l-on-accent) text-[14px] font-semibold',
     beach: 'lab-display h-13 rounded-full bg-(--l-accent) text-(--l-on-accent) text-[20px] font-bold uppercase tracking-wide',
     tidy: 'h-12 rounded-xl bg-(--l-accent) text-(--l-on-accent) text-[15px] font-bold',
@@ -25,7 +26,7 @@ export default function LabStandingsTab({ dir, t, admin }) {
     <div className={dir === 'dense' ? 'px-3' : 'px-4'}>
       {t.groups.map(g => (
         <div key={g.id}>
-          <LabSectionTitle dir={dir} aside={dir === 'clean' ? `Top ${t.qualifyPerGroup} go through` : null}>
+          <LabSectionTitle dir={dir} aside={dir === 'clean' || dir === 'mix' ? `Top ${t.qualifyPerGroup} go through` : null}>
             {g.name}
           </LabSectionTitle>
           <LabStandingsTable dir={dir} rows={g.standings} teams={t.teams} qualify={t.qualifyPerGroup} />

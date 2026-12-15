@@ -28,7 +28,7 @@ export default function LabControls({ dirKey, onDir, light, onLight, admin, onAd
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-3 gap-1">
         {DIRECTIONS.map((d, i) => (
           <button
             key={d.key}

@@ -129,3 +129,32 @@
   --l-live: #16A34A;
   --l-qualify: #E8850C;
 }
+
+/* 5 · Mixto — Limpio's structure with Arenix colors and fonts */
+.lab-mix {
+  --l-font-body: 'DM Sans', system-ui, sans-serif;
+  --l-font-display: 'Bebas Neue', 'Impact', sans-serif;
+  --l-radius: 18px;
+  --l-bg: #0F1923;
+  --l-surface: #1A2734;
+  --l-surface2: #243447;
+  --l-line: #2A3A4A;
+  --l-text: #E8ECF1;
+  --l-dim: #7A8EA0;
+  --l-accent: #F5A623;
+  --l-on-accent: #0F1923;
+  --l-live: #2ECC71;
+  --l-qualify: #F5A623;
+}
+.lab-mix.lab-light {
+  --l-bg: #F5F6F8;
+  --l-surface: #FFFFFF;
+  --l-surface2: #EDF0F4;
+  --l-line: #E2E5EB;
+  --l-text: #1A1D23;
+  --l-dim: #6B7280;
+  --l-accent: #E8850C;
+  --l-on-accent: #FFFFFF;
+  --l-live: #16A34A;
+  --l-qualify: #E8850C;
+}

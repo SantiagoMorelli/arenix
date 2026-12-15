@@ -37,8 +37,9 @@ function IconBtn({ children, label }) {
 export default function LabHeader({ dir, t, admin }) {
   const menu = admin ? <IconBtn label="Menu"><MoreHorizontal size={22} /></IconBtn> : null
 
-  if (dir === 'clean') {
+  if (dir === 'clean' || dir === 'mix') {
     // iOS large-title pattern: small nav row, then a big left-aligned title.
+    // Also used by `mix` (Limpio's structure with Arenix colors).
     return (
       <div className="px-4 pt-2 pb-3">
         <div className="flex items-center justify-between h-11">

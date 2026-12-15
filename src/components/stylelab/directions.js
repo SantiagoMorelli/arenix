@@ -28,6 +28,12 @@ export const DIRECTIONS = [
     ref: 'Arenix de hoy',
     summary: 'Mismos colores y letras de hoy, con 4 tamaños fijos y un solo tipo de tarjeta.',
   },
+  {
+    key: 'mix',
+    name: 'Mixto',
+    ref: 'Limpio + Arenix',
+    summary: 'Estructura de Limpio con el azul y naranja de Arenix, DM Sans, y Bebas solo en marcadores y puntos.',
+  },
 ]
 
 /** Google Fonts the lab needs beyond the ones index.html already loads. */

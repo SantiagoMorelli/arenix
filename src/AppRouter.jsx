@@ -49,6 +49,7 @@ const FreePlayLiveMatch    = lazy(() => import('./pages/FreePlayLiveMatch'))
 const FreePlayJoin         = lazy(() => import('./pages/FreePlayJoin'))
 const LeaguePublicView     = lazy(() => import('./pages/LeaguePublicView'))
 const PlayerProfile        = lazy(() => import('./pages/PlayerProfile'))
+const Explore              = lazy(() => import('./pages/Explore'))
 const ChartTest            = lazy(() => import('./pages/ChartTest'))
 const DebugStorage         = lazy(() => import('./pages/DebugStorage'))
 const LocalTournamentList   = lazy(() => import('./pages/LocalTournamentList'))
@@ -121,6 +122,7 @@ export default function AppRouter() {
           {/* ── Semi-public: Home (branches to GuestHome when not logged in) ── */}
           <Route element={<MainLayout />}>
             <Route path="/"        element={<Home />}                                     />
+            <Route path="/explore" element={<Explore />}                                  />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           </Route>
 

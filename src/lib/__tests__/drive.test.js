@@ -1,4 +1,4 @@
-/* global Buffer */
+/* global Buffer, process */
 import { describe, it, expect } from 'vitest'
 import { randomBytes } from 'node:crypto'
 import { encrypt, decrypt, makeState, readState } from '../../../api/_lib/secrets.js'
@@ -6,6 +6,7 @@ import { buildAuthUrl, getFile, startResumableUpload, emailFromIdToken } from '.
 import { ensureTournamentFolders } from '../../../api/_lib/driveFolders.js'
 import { clipFileName } from '../../../api/drive/clips.js'
 import { attachDriveToExport } from '../storyExportDrive.js'
+import { downloadToken } from '../../../api/drive/download-token.js'
 
 const KEY = randomBytes(32).toString('base64')
 
@@ -196,5 +197,26 @@ describe('attachDriveToExport', () => {
     expect(out.tournament.drive).toBeNull()
     expect(out.matches.every(m => Array.isArray(m.clips) && m.clips.length === 0)).toBe(true)
     expect(out.matches.every(m => Array.isArray(m.interviews) && m.interviews.length === 0)).toBe(true)
+  })
+})
+
+describe('download-token', () => {
+  const req = (auth) => ({ headers: auth ? { authorization: auth } : {} })
+
+  it('refuses without the export token', async () => {
+    process.env.EXPORT_API_TOKEN = 'secret-export'
+    await expect(downloadToken(req(), { getToken: async () => 'T', db: {} })).rejects.toMatchObject({ status: 401 })
+    await expect(downloadToken(req('Bearer wrong'), { getToken: async () => 'T', db: {} })).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('returns a short-lived drive.file token from Arenix\'s connection', async () => {
+    process.env.EXPORT_API_TOKEN = 'secret-export'
+    const out = await downloadToken(req('Bearer secret-export'), { getToken: async () => 'ya29.abc', db: {} })
+    expect(out).toEqual({ accessToken: 'ya29.abc', tokenType: 'Bearer', expiresIn: 3300, scope: 'drive.file' })
+  })
+
+  it('refuses when the server has no export token set', async () => {
+    delete process.env.EXPORT_API_TOKEN
+    await expect(downloadToken(req('Bearer '), { getToken: async () => 'T', db: {} })).rejects.toMatchObject({ status: 401 })
   })
 })

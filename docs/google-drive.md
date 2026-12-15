@@ -40,6 +40,7 @@ creates itself, never anything else in that Drive.
 | Turn a league on (super admin) | League → Settings → Google Drive → `POST /api/drive/settings` |
 | Folders | `POST /api/drive/folders`, logic in `api/_lib/driveFolders.js` |
 | Clip upload | `POST /api/drive/clips` (`start` / `finish` / `fail`) + `src/services/driveService.js` |
+| Download token for the Mac | `GET /api/drive/download-token` (bearer `EXPORT_API_TOKEN`) |
 
 All writes use the service key on the server. Clients can only read
 `drive_leagues`, `tournament_drive` and `match_clips` rows of leagues they
@@ -93,6 +94,20 @@ for match in export.matches:
         file = talksDir / talk.fileName
 # Anything else in talksDir is a tournament-level interview (start or end of the day).
 ```
+
+A clip that Google Drive desktop has not synced yet can be downloaded straight
+from Google, with no Google sign-in on the Mac:
+
+```
+GET  <APP_URL>/api/drive/download-token        Authorization: Bearer $ARENIX_EXPORT_TOKEN
+  → { accessToken, expiresIn: 3300, scope: "drive.file" }
+GET  https://www.googleapis.com/drive/v3/files/<clip.driveFileId>?alt=media
+     Authorization: Bearer <accessToken>
+```
+
+The token uses Arenix's own Google connection with the `drive.file` scope, so
+it only opens files Arenix created (never the rest of the Drive). It lasts
+about an hour; ask for a new one when it runs out.
 
 When `export.tournament.drive` is null (e.g. Good Vibes 3, whose folder was
 made by hand), keep the old lookup by tournament name.

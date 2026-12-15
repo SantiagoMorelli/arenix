@@ -52,7 +52,7 @@ export default function TopPerformers({
 
     return (
       <>
-        <div className={`text-[11px] font-bold ${teamColor} mb-0.5 mt-2 first:mt-0 pl-[42px]`}>
+        <div className={`text-[13px] font-bold ${teamColor} mb-0.5 mt-2 first:mt-0 pl-[42px]`}>
           {tName(isTeam1 ? team1Id : team2Id)}
         </div>
         {ids.map(pid => (
@@ -60,10 +60,10 @@ export default function TopPerformers({
             key={pid}
             ariaLabel={`Show stats for ${firstName(pid)}`}
             chevronColor={isTeam1 ? "text-accent/60" : "text-free/60"}
-            className="border-b border-line last:border-b-0"
+            className="border-b border-line/50 last:border-b-0"
             header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, maxPts, errorsByType(pid))}
           >
-            <div className="bg-bg/60 border border-line rounded-[10px] px-3 py-2.5 mb-2">
+            <div className="bg-bg/60 rounded-[14px] px-3 py-2.5 mb-2">
               <PlayerMoments
                 pid={pid}
                 pointLog={pointLog}
@@ -122,16 +122,16 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}) {
   return (
     <div className="flex items-center gap-2.5 py-2.5">
       {/* Avatar */}
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[14px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
         {initials}
       </div>
 
       {/* Name + bar + secondary stats */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1 mb-1">
-          <span className="text-[12px] font-semibold text-text truncate">{firstName(pid)}</span>
-          {isMVP && <Flame size={11} className={`flex-shrink-0 ${teamColor}`} />}
-          <span className={`flex-shrink-0 text-[11px] font-bold px-1 py-px rounded ${netCls}`}>
+          <span className="text-[14px] font-semibold text-text truncate">{firstName(pid)}</span>
+          {isMVP && <Flame size={13} className={`flex-shrink-0 ${teamColor}`} />}
+          <span className={`flex-shrink-0 text-[13px] font-bold px-1 py-px rounded-full ${netCls}`}>
             {net > 0 ? "+" : ""}{net} net
           </span>
         </div>
@@ -142,8 +142,8 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}) {
           <div className="flex items-center gap-2">
             {secondary.map(s => (
               <span key={s.key} className={`flex items-center gap-0.5 ${s.textCls}`}>
-                <s.Icon size={9} />
-                <span className="text-[12px] font-semibold">{s.value}</span>
+                <s.Icon size={11} />
+                <span className="text-[14px] font-semibold">{s.value}</span>
               </span>
             ))}
             {secondary.length > 0 && errSecondary.length > 0 && (
@@ -151,8 +151,8 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}) {
             )}
             {errSecondary.map(s => (
               <span key={`err-${s.id}`} className="flex items-center gap-0.5 text-error">
-                <s.icon size={9} />
-                <span className="text-[12px] font-semibold">{s.value}</span>
+                <s.icon size={11} />
+                <span className="text-[14px] font-semibold">{s.value}</span>
               </span>
             ))}
           </div>
@@ -162,14 +162,14 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}) {
       {/* PTS — dominant */}
       <div className="flex-shrink-0 text-right min-w-[30px]">
         <div className={`font-display text-[22px] leading-none ${teamColor}`}>{pts}</div>
-        <div className="text-[10px] text-dim">pts</div>
+        <div className="text-[12px] text-dim">pts</div>
       </div>
 
       {/* ERR — only when non-zero */}
       {err > 0 && (
         <div className="flex-shrink-0 text-right min-w-[24px]">
           <div className="font-display text-[18px] leading-none text-error">{err}</div>
-          <div className="text-[10px] text-dim">err</div>
+          <div className="text-[12px] text-dim">err</div>
         </div>
       )}
     </div>

@@ -131,12 +131,12 @@ function Tile({ selected, onClick, disabled, icon, primary, primaryClass, second
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
-      className={`flex-1 bg-alt rounded-[10px] px-2.5 py-2.5 text-center border-0 cursor-pointer transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none ${selected ? "ring-2 ring-text" : ""} ${disabled ? "opacity-60 cursor-default" : ""}`}
+      className={`flex-1 bg-alt rounded-[12px] px-2.5 py-2.5 text-center border-0 cursor-pointer transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none ${selected ? "ring-2 ring-text" : ""} ${disabled ? "opacity-60 cursor-default" : ""}`}
     >
       {icon}
       <div className={`font-display text-[24px] leading-none mb-0.5 ${primaryClass}`}>{primary}</div>
-      {secondary && <div className="text-[12px] text-dim truncate px-1">{secondary}</div>}
-      <div className="text-[11px] text-dim mt-1">{label}</div>
+      {secondary && <div className="text-[14px] text-dim truncate px-1">{secondary}</div>}
+      <div className="text-[13px] text-dim mt-1">{label}</div>
     </button>
   );
 }
@@ -151,7 +151,7 @@ function BestStreakDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt })
 
   return (
     <div>
-      <div className="text-[11px] text-dim mb-1.5">
+      <div className="text-[13px] text-dim mb-1.5">
         <span className={`${accent} font-bold`}>{teamName}</span> ran <span className={`${accent} font-bold`}>{run.length}</span> straight
       </div>
       <ul className="space-y-1">
@@ -162,7 +162,7 @@ function BestStreakDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt })
             t1={p.t1}
             t2={p.t2}
             rightSlot={
-              <span className={`flex items-center gap-1 ${accent} font-bold text-[12px] truncate`}>
+              <span className={`flex items-center gap-1 ${accent} font-bold text-[14px] truncate`}>
                 <span className="truncate">{p.scoringPlayerId ? firstName(p.scoringPlayerId) : "—"}</span>
               </span>
             }
@@ -182,7 +182,7 @@ function TiedDetail({ pointLog, firstName, fmt }) {
 
   return (
     <div>
-      <div className="text-[11px] text-dim mb-1.5">
+      <div className="text-[13px] text-dim mb-1.5">
         Score was tied {moments.length} {moments.length === 1 ? "time" : "times"}
       </div>
       <ul className="space-y-1">
@@ -197,7 +197,7 @@ function TiedDetail({ pointLog, firstName, fmt }) {
               t1={m.t1}
               t2={m.t2}
               rightSlot={
-                <span className="text-text text-[12px] truncate">
+                <span className="text-text text-[14px] truncate">
                   {lastScorer ? `tied by ${lastScorer}` : "tied"}
                 </span>
               }
@@ -218,7 +218,7 @@ function ClutchDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt }) {
 
   return (
     <div>
-      <div className="text-[11px] text-dim mb-1.5">
+      <div className="text-[13px] text-dim mb-1.5">
         {moments.length} {moments.length === 1 ? "point" : "points"} played with the score within 2
       </div>
       <ul className="space-y-1">
@@ -235,8 +235,8 @@ function ClutchDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt }) {
               t1={m.t1}
               t2={m.t2}
               rightSlot={
-                <span className={`flex items-center gap-1 ${accent} font-bold text-[12px] truncate min-w-0`}>
-                  <Icon size={10} className="flex-shrink-0" />
+                <span className={`flex items-center gap-1 ${accent} font-bold text-[14px] truncate min-w-0`}>
+                  <Icon size={12} className="flex-shrink-0" />
                   <span className="truncate">{scorer || teamLabel}</span>
                 </span>
               }
@@ -254,12 +254,12 @@ function ClutchDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt }) {
 function MomentRow({ t, t1, t2, rightSlot, stripe }) {
   return (
     <li
-      className={`flex items-center justify-between gap-2 text-[12px] px-2.5 py-1.5 rounded-[6px] ${stripe ? "bg-alt" : "bg-bg/40"}`}
+      className={`flex items-center justify-between gap-2 text-[14px] px-2.5 py-1.5 rounded-[12px] ${stripe ? "bg-alt" : "bg-bg/40"}`}
     >
-      <span className="text-dim font-mono text-[12px] w-10 flex-shrink-0">{t || "—"}</span>
+      <span className="text-dim font-mono text-[14px] w-12 flex-shrink-0">{t || "—"}</span>
       <span className="font-display text-[14px] leading-none flex-shrink-0">
         <span className="text-accent">{t1}</span>
-        <span className="text-dim text-[12px] mx-0.5">–</span>
+        <span className="text-dim text-[14px] mx-0.5">–</span>
         <span className="text-free">{t2}</span>
       </span>
       <span className="min-w-0 flex-1 flex items-center justify-end">{rightSlot}</span>

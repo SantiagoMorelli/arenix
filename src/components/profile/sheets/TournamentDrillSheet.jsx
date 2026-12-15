@@ -37,26 +37,26 @@ export default function TournamentDrillSheet({ open, onClose, tournaments, onSel
                 <div className="text-[13px] font-bold text-text truncate">
                   {t.tournamentName}
                 </div>
-                <div className="text-[10px] text-dim truncate">
+                <div className="text-[12px] text-dim truncate">
                   {t.leagueName} · {formatDate(t.date)}
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-1">
-                  <span className="text-[9px] font-bold text-text bg-alt px-1.5 py-[2px] rounded">
+                  <span className="text-[11px] font-bold text-text bg-alt px-1.5 py-[2px] rounded">
                     {t.matches.length} match{t.matches.length === 1 ? '' : 'es'}
                   </span>
-                  <span className="text-[9px] font-bold text-success bg-success/15 px-1.5 py-[2px] rounded">
+                  <span className="text-[11px] font-bold text-success bg-success/15 px-1.5 py-[2px] rounded">
                     {t.wins}W
                   </span>
-                  <span className="text-[9px] font-bold text-error bg-error/15 px-1.5 py-[2px] rounded">
+                  <span className="text-[11px] font-bold text-error bg-error/15 px-1.5 py-[2px] rounded">
                     {t.losses}L
                   </span>
                   {t.finishRank && (
-                    <span className="text-[9px] font-bold text-accent bg-accent/15 px-1.5 py-[2px] rounded">
+                    <span className="text-[11px] font-bold text-accent bg-accent/15 px-1.5 py-[2px] rounded">
                       #{t.finishRank}
                     </span>
                   )}
                   {t.serves > 0 && (
-                    <span className="text-[9px] font-bold text-free bg-free/15 px-1.5 py-[2px] rounded">
+                    <span className="text-[11px] font-bold text-free bg-free/15 px-1.5 py-[2px] rounded">
                       {PCT(t.serveWinPct)} serve
                     </span>
                   )}

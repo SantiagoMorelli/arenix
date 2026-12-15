@@ -52,17 +52,17 @@ export default function MatchBreakdownSheet({
       <div className="bg-gradient-to-br from-accent/10 to-surface border border-accent/30 rounded-[14px] p-4 mb-4">
         <div className="flex items-center justify-between">
           <div className={`flex-1 text-center ${winnerSide === 1 ? 'text-accent' : 'text-dim'}`}>
-            <div className="text-[11px] font-bold uppercase tracking-[0.5px] truncate">{team1.teamName}</div>
+            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{team1.teamName}</div>
             <div className="font-display text-[40px] leading-none mt-1">{match.score1 || 0}</div>
           </div>
           <div className="text-[12px] font-bold text-dim px-3">vs</div>
           <div className={`flex-1 text-center ${winnerSide === 2 ? 'text-accent' : 'text-dim'}`}>
-            <div className="text-[11px] font-bold uppercase tracking-[0.5px] truncate">{team2.teamName}</div>
+            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{team2.teamName}</div>
             <div className="font-display text-[40px] leading-none mt-1">{match.score2 || 0}</div>
           </div>
         </div>
         {match.sets?.length > 0 && (
-          <div className="text-[11px] text-dim text-center mt-3">
+          <div className="text-[12px] text-dim text-center mt-3">
             {match.sets.map((s, i) => (
               <span key={i}>
                 {i > 0 && <span className="mx-1.5">·</span>}
@@ -85,9 +85,9 @@ export default function MatchBreakdownSheet({
             <div key={pt.id} className="bg-bg border border-line rounded-[12px] px-3 py-2.5">
               <div className="flex items-center gap-2 mb-1.5">
                 <Icon size={14} className="text-dim" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.5px] text-dim flex-1">{pt.label}</span>
+                <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{pt.label}</span>
                 <span className="font-display text-[14px] text-text">{v1}</span>
-                <span className="text-[11px] text-dim mx-1">·</span>
+                <span className="text-[12px] text-dim mx-1">·</span>
                 <span className="font-display text-[14px] text-free">{v2}</span>
               </div>
               <div className="flex h-1.5 rounded-full overflow-hidden bg-alt">
@@ -103,9 +103,9 @@ export default function MatchBreakdownSheet({
       <SectionLabel>Errors</SectionLabel>
       <div className="bg-bg border border-line rounded-[12px] px-3 py-2.5 mb-4">
         <div className="flex items-center gap-3">
-          <span className="text-[11px] font-bold uppercase tracking-[0.5px] text-dim flex-1">Errors committed</span>
+          <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">Errors committed</span>
           <span className="font-display text-[16px] text-error">{team1.byType.error || 0}</span>
-          <span className="text-[11px] text-dim mx-1">·</span>
+          <span className="text-[12px] text-dim mx-1">·</span>
           <span className="font-display text-[16px] text-error">{team2.byType.error || 0}</span>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function MatchBreakdownSheet({
           <div key={team.teamId} className="bg-bg border border-line rounded-[12px] p-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[12px] font-bold text-text truncate">{team.teamName}</span>
-              <span className="text-[10px] text-dim uppercase tracking-[0.5px]">{team.total} pts</span>
+              <span className="text-[12px] text-dim tracking-[0.5px]">{team.total} pts</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {team.perPlayer
@@ -139,7 +139,7 @@ export default function MatchBreakdownSheet({
       </div>
 
       {lead && lead.maxLead > 0 && (
-        <div className="text-[11px] text-dim text-center mt-3">
+        <div className="text-[12px] text-dim text-center mt-3">
           Biggest lead: {lead.maxLead} pts · Lead changes: {lead.changes}
         </div>
       )}

@@ -55,7 +55,7 @@ export default function StatRing({
           </div>
         )}
         {label && (
-          <div className="text-[9px] uppercase tracking-wide text-dim mt-1 leading-tight">
+          <div className="text-[11px] text-dim mt-1 leading-tight">
             {label}
           </div>
         )}

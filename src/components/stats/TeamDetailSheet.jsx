@@ -44,20 +44,20 @@ export default function TeamDetailSheet({
       <div className="grid grid-cols-3 gap-2 mb-4">
         <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
           <div className="font-display text-[24px] text-success leading-none">{totals.wins}</div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Wins</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Wins</div>
         </div>
         <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
           <div className="font-display text-[24px] text-accent leading-none">{totals.pointsScored}</div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Points</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Points</div>
         </div>
         <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
           <div className="font-display text-[24px] text-error leading-none">{totals.mistakes}</div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Mistakes</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Mistakes</div>
         </div>
       </div>
 
       <SectionLabel>Players</SectionLabel>
-      <div className="bg-bg rounded-[14px] border border-line overflow-hidden">
+      <div className="bg-bg rounded-[18px] overflow-hidden">
         {totals.perPlayer.length === 0 ? (
           <div className="text-[13px] text-dim text-center py-4">No players on this team.</div>
         ) : (
@@ -72,7 +72,7 @@ export default function TeamDetailSheet({
               >
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-semibold text-text truncate">{p.name}</div>
-                  <div className="text-[10px] text-dim mt-0.5">
+                  <div className="text-[12px] text-dim mt-0.5">
                     +{p.points} pts · −{p.errors} err
                   </div>
                 </div>
@@ -86,7 +86,7 @@ export default function TeamDetailSheet({
         )}
       </div>
 
-      <div className="text-[11px] text-dim text-center mt-3">
+      <div className="text-[12px] text-dim text-center mt-3">
         Net = points scored − errors committed
       </div>
     </AppSheet>

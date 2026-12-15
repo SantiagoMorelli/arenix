@@ -55,17 +55,17 @@ export default function PlayerTournamentDetailSheet({
       <div className="grid grid-cols-3 gap-2 mb-4">
         <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
           <div className="font-display text-[26px] text-accent leading-none">{data.points}</div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Points</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Points</div>
         </div>
         <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
           <div className="font-display text-[26px] text-error leading-none">{data.errors}</div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Errors</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Errors</div>
         </div>
         <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
           <div className={`font-display text-[26px] leading-none ${netCls}`}>
             {net > 0 ? `+${net}` : net}
           </div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Net</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Net</div>
         </div>
       </div>
 
@@ -74,11 +74,11 @@ export default function PlayerTournamentDetailSheet({
           <div className="grid grid-cols-2 gap-2 mb-4">
             <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
               <div className="font-display text-[18px] text-text leading-none">{data.matchesPlayed}</div>
-              <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Matches</div>
+              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Matches</div>
             </div>
             <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
               <div className="font-display text-[18px] text-text leading-none">{data.setsPlayed}</div>
-              <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Sets</div>
+              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Sets</div>
             </div>
           </div>
 
@@ -92,7 +92,7 @@ export default function PlayerTournamentDetailSheet({
                 <div key={pt.id} className="bg-bg border border-line rounded-[12px] px-3 py-2">
                   <div className="flex items-center gap-2 mb-1">
                     <Icon size={13} className="text-accent" />
-                    <span className="text-[11px] font-bold uppercase tracking-[0.5px] text-dim flex-1">{pt.label}</span>
+                    <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{pt.label}</span>
                     <span className="font-display text-[14px] text-text">{v}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-alt overflow-hidden">
@@ -113,7 +113,7 @@ export default function PlayerTournamentDetailSheet({
                 <div key={es.id} className="bg-bg border border-line rounded-[12px] px-3 py-2">
                   <div className="flex items-center gap-2 mb-1">
                     <Icon size={13} className="text-error" />
-                    <span className="text-[11px] font-bold uppercase tracking-[0.5px] text-dim flex-1">{es.label}</span>
+                    <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{es.label}</span>
                     <span className="font-display text-[14px] text-text">{v}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-alt overflow-hidden">
@@ -124,7 +124,7 @@ export default function PlayerTournamentDetailSheet({
             })}
           </div>
           {data.errorsByType.untyped > 0 && (
-            <div className="text-[11px] text-dim text-center -mt-2 mb-3">
+            <div className="text-[12px] text-dim text-center -mt-2 mb-3">
               "Untyped" = errors logged before subtypes were captured.
             </div>
           )}
@@ -133,18 +133,18 @@ export default function PlayerTournamentDetailSheet({
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
               <div className="font-display text-[20px] text-text leading-none">{data.serves}</div>
-              <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Serves</div>
+              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Serves</div>
             </div>
             <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
               <div className="font-display text-[20px] text-success leading-none">{data.serveWinPct}%</div>
-              <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Win rate</div>
+              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Win rate</div>
             </div>
             <div className="bg-bg border border-line rounded-[12px] p-3 text-center">
               <div className="font-display text-[20px] text-accent leading-none">{data.serveAces}</div>
-              <div className="text-[10px] font-bold text-dim uppercase tracking-[0.5px] mt-1">Aces</div>
+              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Aces</div>
             </div>
           </div>
-          <div className="text-[10px] text-dim text-center mt-2">
+          <div className="text-[12px] text-dim text-center mt-2">
             Win rate = points your team won on this player's serves
           </div>
         </>

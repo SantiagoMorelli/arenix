@@ -151,8 +151,8 @@ function Tile({ selected, onClick, disabled, icon, primary, primaryClass, second
     >
       {icon}
       <div className={`text-[12px] font-bold leading-tight ${primaryClass}`}>{primary}</div>
-      {secondary && <div className="text-[10px] text-dim mt-0.5 truncate px-1">{secondary}</div>}
-      <div className="text-[9px] text-dim uppercase mt-1">{label}</div>
+      {secondary && <div className="text-[12px] text-dim mt-0.5 truncate px-1">{secondary}</div>}
+      <div className="text-[11px] text-dim mt-1">{label}</div>
     </button>
   );
 }
@@ -165,9 +165,9 @@ function LeadMomentsDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPoi
 
   return (
     <div>
-      <div className="text-[9px] text-dim uppercase tracking-wide mb-1.5 flex items-center justify-between">
+      <div className="text-[11px] text-dim mb-1.5 flex items-center justify-between">
         <span>{moments.length === 1 ? "Reached at" : `Reached ${moments.length} times`}</span>
-        <span className="text-dim/60 font-normal normal-case text-[8px]">Tap to find</span>
+        <span className="text-dim/60 font-normal normal-case text-[10px]">Tap to find</span>
       </div>
       <ul className="space-y-1">
         {moments.map((m, i) => {
@@ -180,15 +180,15 @@ function LeadMomentsDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPoi
                 type="button"
                 onClick={() => onPointSelect?.(isSelected ? null : m.pointId)}
                 aria-pressed={isSelected}
-                className={`w-full flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-[6px] border-0 cursor-pointer text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${isSelected ? "bg-text/10 ring-1 ring-text/40" : (i % 2 === 0 ? "bg-alt" : "bg-bg/40")}`}
+                className={`w-full flex items-center justify-between text-[12px] px-2.5 py-1.5 rounded-[6px] border-0 cursor-pointer text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${isSelected ? "bg-text/10 ring-1 ring-text/40" : (i % 2 === 0 ? "bg-alt" : "bg-bg/40")}`}
               >
-                <span className="text-dim font-mono text-[10px] w-10">{fmt(m.timestamp) || "—"}</span>
+                <span className="text-dim font-mono text-[12px] w-10">{fmt(m.timestamp) || "—"}</span>
                 <span className="font-display text-[14px] leading-none">
                   <span className="text-accent">{m.t1}</span>
-                  <span className="text-dim text-[10px] mx-0.5">–</span>
+                  <span className="text-dim text-[12px] mx-0.5">–</span>
                   <span className="text-free">{m.t2}</span>
                 </span>
-                <span className={`${teamColor} font-bold text-[10px] uppercase tracking-wide`}>+{m.lead} {teamName}</span>
+                <span className={`${teamColor} font-bold text-[12px]`}>+{m.lead} {teamName}</span>
               </button>
             </li>
           );
@@ -206,9 +206,9 @@ function LeadChangesDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPoi
 
   return (
     <div>
-      <div className="text-[9px] text-dim uppercase tracking-wide mb-1.5 flex items-center justify-between">
+      <div className="text-[11px] text-dim mb-1.5 flex items-center justify-between">
         <span>{changes.length} lead {changes.length === 1 ? "change" : "changes"}</span>
-        <span className="text-dim/60 font-normal normal-case text-[8px]">Tap to find</span>
+        <span className="text-dim/60 font-normal normal-case text-[10px]">Tap to find</span>
       </div>
       <ul className="space-y-1">
         {changes.map((c, i) => {
@@ -223,15 +223,15 @@ function LeadChangesDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPoi
                 type="button"
                 onClick={() => onPointSelect?.(isSelected ? null : c.pointId)}
                 aria-pressed={isSelected}
-                className={`w-full flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-[6px] border-0 cursor-pointer text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${isSelected ? "bg-text/10 ring-1 ring-text/40" : (i % 2 === 0 ? "bg-alt" : "bg-bg/40")}`}
+                className={`w-full flex items-center justify-between gap-2 text-[12px] px-2.5 py-1.5 rounded-[6px] border-0 cursor-pointer text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${isSelected ? "bg-text/10 ring-1 ring-text/40" : (i % 2 === 0 ? "bg-alt" : "bg-bg/40")}`}
               >
-                <span className="text-dim font-mono text-[10px] w-10 flex-shrink-0">{fmt(c.timestamp) || "—"}</span>
+                <span className="text-dim font-mono text-[12px] w-10 flex-shrink-0">{fmt(c.timestamp) || "—"}</span>
                 <span className="font-display text-[14px] leading-none flex-shrink-0">
                   <span className="text-accent">{c.t1}</span>
-                  <span className="text-dim text-[10px] mx-0.5">–</span>
+                  <span className="text-dim text-[12px] mx-0.5">–</span>
                   <span className="text-free">{c.t2}</span>
                 </span>
-                <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide truncate min-w-0 justify-end flex-1">
+                <span className="flex items-center gap-1 text-[12px] font-bold truncate min-w-0 justify-end flex-1">
                   <span className={`${fromColor} truncate`}>{fromName}</span>
                   <ArrowRight size={10} className="text-dim flex-shrink-0" />
                   <span className={`${toColor} truncate`}>{toName}</span>

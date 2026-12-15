@@ -38,7 +38,7 @@ export default function StartMatchModal({
       <div className="bg-surface rounded-[20px] w-full max-w-[320px] border border-line shadow-2xl overflow-hidden relative">
         {/* Modal Header */}
         <div className="flex justify-between items-center p-4 border-b border-line bg-alt">
-          <span className="text-[13px] font-bold text-dim uppercase tracking-wide">
+          <span className="text-[15px] font-bold text-dim">
             {showScoreForm ? 'Enter Final Score' : 'Start Match'}
           </span>
           <button
@@ -56,12 +56,12 @@ export default function StartMatchModal({
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1 text-center pr-1">
                   <div className="text-[14px] font-bold text-text">{t1}</div>
-                  {n1 && <div className="text-[10px] text-dim mt-0.5">{n1}</div>}
+                  {n1 && <div className="text-[12px] text-dim mt-0.5">{n1}</div>}
                 </div>
-                <span className="text-[11px] font-bold text-dim px-3 pt-0.5 flex-shrink-0">VS</span>
+                <span className="text-[13px] font-bold text-dim px-3 pt-0.5 flex-shrink-0">VS</span>
                 <div className="flex-1 text-center pl-1">
                   <div className="text-[14px] font-bold text-text">{t2}</div>
-                  {n2 && <div className="text-[10px] text-dim mt-0.5">{n2}</div>}
+                  {n2 && <div className="text-[12px] text-dim mt-0.5">{n2}</div>}
                 </div>
               </div>
               <button
@@ -85,8 +85,8 @@ export default function StartMatchModal({
             <div className="flex flex-col gap-4">
               <div className="flex gap-3 items-start">
                 <div className="flex-1">
-                  <div className="text-[12px] font-semibold text-dim text-center truncate">{t1}</div>
-                  {n1 && <div className="text-[10px] text-dim text-center mb-1">{n1}</div>}
+                  <div className="text-[14px] font-semibold text-dim text-center truncate">{t1}</div>
+                  {n1 && <div className="text-[12px] text-dim text-center mb-1">{n1}</div>}
                   <input
                     type="tel"
                     inputMode="numeric"
@@ -94,13 +94,13 @@ export default function StartMatchModal({
                     value={manualScore1}
                     onChange={e => onScore1Change(e.target.value)}
                     placeholder="0"
-                    className="w-full text-center text-[24px] font-bold bg-bg border border-line rounded-xl py-3 focus:border-accent focus:outline-none"
+                    className="w-full text-center text-[24px] font-bold bg-bg rounded-[18px] py-3 focus:border-accent focus:outline-none"
                   />
                 </div>
                 <div className="font-display text-[28px] text-dim pt-[30px] flex-shrink-0">—</div>
                 <div className="flex-1">
-                  <div className="text-[12px] font-semibold text-dim text-center truncate">{t2}</div>
-                  {n2 && <div className="text-[10px] text-dim text-center mb-1">{n2}</div>}
+                  <div className="text-[14px] font-semibold text-dim text-center truncate">{t2}</div>
+                  {n2 && <div className="text-[12px] text-dim text-center mb-1">{n2}</div>}
                   <input
                     type="tel"
                     inputMode="numeric"
@@ -108,11 +108,11 @@ export default function StartMatchModal({
                     value={manualScore2}
                     onChange={e => onScore2Change(e.target.value)}
                     placeholder="0"
-                    className="w-full text-center text-[24px] font-bold bg-bg border border-line rounded-xl py-3 focus:border-accent focus:outline-none"
+                    className="w-full text-center text-[24px] font-bold bg-bg rounded-[18px] py-3 focus:border-accent focus:outline-none"
                   />
                 </div>
               </div>
-              <div className="text-[11px] text-center text-dim mt-1">
+              <div className="text-[13px] text-center text-dim mt-1">
                 {(manualScore1 !== '' && manualScore1 === manualScore2)
                   ? <span className="text-error font-bold">Matches cannot end in a tie.</span>
                   : 'Enter the final score.'}
@@ -121,14 +121,14 @@ export default function StartMatchModal({
               <div className="flex gap-2 mt-2">
                 <button
                   onClick={() => onShowScoreForm(false)}
-                  className="flex-1 py-3 rounded-xl bg-alt text-text font-semibold text-[13px] border border-line cursor-pointer"
+                  className="flex-1 py-3 rounded-xl bg-alt text-text font-semibold text-[15px] border border-line cursor-pointer"
                 >
                   Back
                 </button>
                 <button
                   onClick={onSaveScore}
                   disabled={savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)}
-                  className="flex-1 py-3 rounded-xl bg-accent text-white font-bold text-[13px] border-0 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="flex-1 py-3 rounded-xl bg-accent text-white font-bold text-[15px] border-0 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {savingScore ? (
                     <>

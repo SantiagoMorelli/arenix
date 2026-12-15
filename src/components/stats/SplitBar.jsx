@@ -43,7 +43,7 @@ export default function SplitBar({
           {segments.map((seg, i) => (
             <div key={i} className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-sm ${seg.color}`} />
-              <span className="text-[10px] text-dim">
+              <span className="text-[12px] text-dim">
                 {seg.label}
                 {' '}
                 <span className="text-text font-semibold">{Math.max(0, seg.value || 0)}</span>

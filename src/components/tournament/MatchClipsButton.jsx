@@ -11,7 +11,7 @@ function sizeLabel(bytes) {
 
 function InterviewBadge() {
   return (
-    <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-accent/10 text-accent text-[10px] font-bold uppercase tracking-wide">
+    <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-accent/10 text-accent text-[12px] font-bold">
       Interview
     </span>
   )
@@ -78,17 +78,17 @@ function MatchClipsSheet({ match, open, onClose, canUpload, title }) {
                 <Mic size={16} className="mr-2" /> Add interview
               </AppButton>
             </div>
-            <div className="text-[11px] text-dim text-center -mt-1">
+            <div className="text-[13px] text-dim text-center -mt-1">
               Clips go to the tournament&apos;s clips folder in Google Drive, post-match interviews to its entrevistas folder. Keep the app open until it finishes.
             </div>
           </>
         )}
 
         {uploads.length > 0 && (
-          <div className="bg-alt rounded-xl border border-line overflow-hidden">
+          <div className="bg-alt rounded-[18px] overflow-hidden">
             {uploads.map((u, i) => (
               <div key={u.key} className={`px-3 py-2 ${i < uploads.length - 1 ? 'border-b border-line' : ''}`}>
-                <div className="flex items-center gap-2 text-[12px]">
+                <div className="flex items-center gap-2 text-[14px]">
                   {u.status === 'done' && <CheckCircle2 size={14} className="text-success flex-shrink-0" />}
                   {u.status === 'error' && <AlertCircle size={14} className="text-error flex-shrink-0" />}
                   {(u.status === 'uploading' || u.status === 'queued') && <Loader2 size={14} className="text-accent animate-spin flex-shrink-0" />}
@@ -103,23 +103,23 @@ function MatchClipsSheet({ match, open, onClose, canUpload, title }) {
                     <div className="h-full bg-accent transition-all" style={{ width: `${Math.round(u.progress * 100)}%` }} />
                   </div>
                 )}
-                {u.error && <div className="text-[11px] text-error mt-1">{u.error}</div>}
+                {u.error && <div className="text-[13px] text-error mt-1">{u.error}</div>}
               </div>
             ))}
           </div>
         )}
 
-        <div className="text-[11px] font-bold text-dim uppercase tracking-wide mt-1">
+        <div className="text-[13px] font-bold text-dim mt-1">
           {clips?.length ? `${clips.length} file${clips.length === 1 ? '' : 's'}` : 'Files'}
         </div>
         {clips === null ? (
-          <div className="text-[13px] text-dim py-2 text-center">Loading…</div>
+          <div className="text-[15px] text-dim py-2 text-center">Loading…</div>
         ) : clips.length === 0 ? (
-          <div className="text-[13px] text-dim py-2 text-center">No clips or interviews for this match yet.</div>
+          <div className="text-[15px] text-dim py-2 text-center">No clips or interviews for this match yet.</div>
         ) : (
-          <div className="bg-alt rounded-xl border border-line overflow-hidden">
+          <div className="bg-alt rounded-[18px] overflow-hidden">
             {clips.map((c, i) => (
-              <div key={c.id} className={`px-3 py-2 flex items-center gap-2 text-[12px] ${i < clips.length - 1 ? 'border-b border-line' : ''}`}>
+              <div key={c.id} className={`px-3 py-2 flex items-center gap-2 text-[14px] ${i < clips.length - 1 ? 'border-b border-line' : ''}`}>
                 <span className="flex-1 truncate text-text">{c.original_name || c.file_name}</span>
                 {c.kind === 'interview' && <InterviewBadge />}
                 <span className="text-dim flex-shrink-0">{c.status === 'uploading' ? 'Uploading' : sizeLabel(c.size_bytes)}</span>

@@ -110,7 +110,7 @@ export default function MatchFlow({
     <div ref={wrapperRef} className="mt-3 pt-3 border-t border-line/60">
       {/* Header */}
       <div className="flex items-center justify-between mb-2 gap-2">
-        <span className="text-[9px] text-dim uppercase tracking-wide flex items-center gap-1.5">
+        <span className="text-[11px] text-dim flex items-center gap-1.5">
           Match flow
           <HelpInlineButton helpMode={helpMode} open={helpOpen} onToggle={() => setHelpOpen(o => !o)} />
         </span>
@@ -119,7 +119,7 @@ export default function MatchFlow({
             { key: "t1", name: tName(team1Id), color: "bg-accent" },
             { key: "t2", name: tName(team2Id), color: "bg-free"   },
           ].map(({ key, name, color }) => (
-            <span key={key} className="flex items-center gap-1.5 text-[9px] text-dim">
+            <span key={key} className="flex items-center gap-1.5 text-[11px] text-dim">
               <span className={`w-3 h-0.5 rounded ${color}`} />
               {name}
             </span>
@@ -190,7 +190,7 @@ export default function MatchFlow({
         )}
       </div>
 
-      <p className="text-[9px] text-dim/50 text-center mt-1.5">Tap a point to see details</p>
+      <p className="text-[11px] text-dim/50 text-center mt-1.5">Tap a point to see details</p>
     </div>
   );
 }
@@ -223,7 +223,7 @@ function PointDetailPanel({ point, getTeam, firstName, team1Id, team2Id, setsCou
             <span className="text-dim text-[15px] mx-0.5">–</span>
             <span className="text-free">{point.t2}</span>
           </span>
-          <span className="text-[8px] text-dim">
+          <span className="text-[10px] text-dim">
             Pt {point.pointNum ?? ""}
             {setsCount > 1 && point.setNum != null ? ` · S${point.setNum + 1}` : ""}
           </span>
@@ -234,12 +234,12 @@ function PointDetailPanel({ point, getTeam, firstName, team1Id, team2Id, setsCou
           <div className={`inline-flex items-center gap-0.5 ${bgCls} rounded-[5px] px-1.5 py-0.5 flex-shrink-0`}>
             <PtIcon size={9} className={isError ? "text-error" : textCls} />
             {ErrIcon && <ErrIcon size={9} className="text-error" />}
-            <span className={`text-[9px] font-bold ${isError ? "text-error" : textCls}`}>
+            <span className={`text-[11px] font-bold ${isError ? "text-error" : textCls}`}>
               {isError ? (ErrIcon ? errSubtype.label : "Error") : (ptType?.label || "Point")}
             </span>
           </div>
           {player && (
-            <span className="flex items-center gap-1 text-[10px] text-text truncate min-w-0">
+            <span className="flex items-center gap-1 text-[12px] text-text truncate min-w-0">
               <span className={`w-[5px] h-[5px] rounded-full flex-shrink-0 ${isTeam1 ? "bg-accent" : "bg-free"}`} />
               {firstName(player)}
             </span>
@@ -248,7 +248,7 @@ function PointDetailPanel({ point, getTeam, firstName, team1Id, team2Id, setsCou
 
         {/* Row 3: server */}
         {point.serverPlayerId && (
-          <div className="flex items-center gap-1.5 text-[10px]">
+          <div className="flex items-center gap-1.5 text-[12px]">
             <span className={`w-[5px] h-[5px] rounded-full flex-shrink-0 ${srvTeam1 ? "bg-accent" : "bg-free"}`} />
             <span className="text-dim/70">srv</span>
             <span className="text-text truncate">{firstName(point.serverPlayerId)}</span>

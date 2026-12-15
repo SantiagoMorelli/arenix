@@ -46,10 +46,6 @@ const MatchFinishedScreen = ({
   const derivedWinnerTeam = t1Sets > t2Sets ? 1 : t2Sets > t1Sets ? 2 : (winner === 1 ? 1 : 2);
   const winnerIsTeam1 = derivedWinnerTeam === 1;
   const winnerColor = winnerIsTeam1 ? "text-accent" : "text-free";
-  const winnerBorder = winnerIsTeam1 ? "border-accent/40" : "border-free/40";
-  const winnerGradient = winnerIsTeam1
-    ? "bg-gradient-to-br from-accent/15 to-surface"
-    : "bg-gradient-to-br from-free/15 to-surface";
 
   const t1Ids = teamPlayerIds(team1Id);
   const t2Ids = teamPlayerIds(team2Id);
@@ -72,88 +68,82 @@ const MatchFinishedScreen = ({
   const framingTone = framing ? (TONES[framing.tone] ?? TONES.dim) : null;
   const FramingIcon = framing ? (ICONS[framing.icon] ?? Trophy) : null;
 
+  const winnerName = tName(derivedWinnerTeam === 1 ? team1Id : team2Id);
+  const scoreOf = (teamNum) => sets.length === 1
+    ? (teamNum === 1 ? sets[0].s1 : sets[0].s2)
+    : (teamNum === 1 ? t1Sets : t2Sets);
+
+  const teamColumn = (teamNum) => {
+    const isWinner = derivedWinnerTeam === teamNum;
+    const tone = teamNum === 1 ? "text-accent" : "text-free";
+    const pill = teamNum === 1 ? "bg-accent" : "bg-free";
+    const teamId = teamNum === 1 ? team1Id : team2Id;
+    return (
+      <div className="flex-1 min-w-0 text-center">
+        <div className="flex items-center justify-center gap-1.5 min-h-[24px]">
+          <span className={`text-[16px] font-bold truncate ${tone}`}>{tName(teamId)}</span>
+          {isWinner && (
+            <span className={`text-[12px] font-bold ${pill} text-white px-2 py-0.5 rounded-full leading-none shrink-0`}>Win</span>
+          )}
+        </div>
+        <div className={`font-display text-[80px] leading-none mt-1 ${isWinner ? tone : "text-dim"}`}>
+          {scoreOf(teamNum)}
+        </div>
+        <div className="text-[14px] text-dim mt-1 truncate">
+          {teamPlayerIds(teamId).map(pid => firstName(pid)).join(" · ")}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div>
+    <div className="max-w-[440px] w-full mx-auto">
 
       {pendingUndo && (
-        <div className="bg-error text-white px-4 py-2.5 flex items-center justify-between text-[13px] font-bold rounded-xl mb-3">
-          <span>Undo last point?</span>
-          <div className="flex gap-4">
-            <button onClick={onCancelUndo} className="bg-transparent border-0 text-white/70 cursor-pointer">Cancel</button>
-            <button onClick={onConfirmUndo} className="bg-white text-error px-3 py-1 rounded cursor-pointer">Yes</button>
-          </div>
+        <div className="bg-error text-white rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 mb-4">
+          <span className="flex-1 text-[16px] font-bold">Undo last point?</span>
+          <button onClick={onCancelUndo} className="h-10 px-4 rounded-full bg-transparent border-0 text-white/80 text-[15px] font-semibold cursor-pointer">Cancel</button>
+          <button onClick={onConfirmUndo} className="h-10 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer">Yes</button>
         </div>
       )}
 
       {hasHistory && !pendingUndo && (
         <button
           onClick={onRequestUndo}
-          className="flex items-center gap-1.5 text-dim text-[13px] font-semibold mb-3 bg-transparent border-0 cursor-pointer px-0 py-1"
+          className="h-11 px-4 rounded-full bg-surface text-text text-[15px] font-semibold border-0 cursor-pointer inline-flex items-center gap-1.5 mb-4"
         >
-          <Undo2 size={16} />
+          <Undo2 size={18} />
           <span>Undo last point</span>
         </button>
       )}
 
-      {/* Winner banner */}
-      <div className={`${winnerGradient} ${winnerBorder} border rounded-[14px] px-4 py-4 mb-3`}>
-        {/* Trophy */}
-        <div className="flex justify-center mb-3">
-          <Trophy size={28} className={winnerColor} />
-        </div>
+      {/* Title */}
+      <div className="pb-5">
+        <div className="text-[14px] text-dim mb-0.5">Match finished</div>
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight flex items-center gap-2">
+          <Trophy size={26} className={`shrink-0 ${winnerColor}`} />
+          <span className="truncate">{winnerName} win</span>
+        </h1>
+      </div>
 
-        {/* Two-column score */}
-        <div className="flex items-center gap-0.5">
-          {/* Team 1 */}
-          <div className="flex-1 text-center">
-            <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-accent">
-                {tName(team1Id)}
-              </span>
-              {winnerIsTeam1 && (
-                <span className="text-[9px] font-bold bg-accent text-bg px-1.5 py-0.5 rounded-[4px] leading-none">WIN</span>
-              )}
-            </div>
-            <div className={`font-display text-[48px] leading-none ${winnerIsTeam1 ? "text-accent" : "text-accent/50"}`}>
-              {sets.length === 1 ? sets[0].s1 : t1Sets}
-            </div>
-            <div className="text-[10px] text-dim mt-1.5">
-              {teamPlayerIds(team1Id).map(pid => firstName(pid)).join(" · ")}
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="text-[20px] text-dim/40 flex-shrink-0 pb-6">—</div>
-
-          {/* Team 2 */}
-          <div className="flex-1 text-center">
-            <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-free">
-                {tName(team2Id)}
-              </span>
-              {!winnerIsTeam1 && (
-                <span className="text-[9px] font-bold bg-free text-bg px-1.5 py-0.5 rounded-[4px] leading-none">WIN</span>
-              )}
-            </div>
-            <div className={`font-display text-[48px] leading-none ${!winnerIsTeam1 ? "text-free" : "text-free/50"}`}>
-              {sets.length === 1 ? sets[0].s2 : t2Sets}
-            </div>
-            <div className="text-[10px] text-dim mt-1.5">
-              {teamPlayerIds(team2Id).map(pid => firstName(pid)).join(" · ")}
-            </div>
-          </div>
+      {/* Score card */}
+      <div className="bg-surface rounded-[18px] px-3 py-4 mb-3">
+        <div className="flex items-start gap-1">
+          {teamColumn(1)}
+          <div className="font-display text-[32px] text-dim/50 flex-shrink-0 pt-12">–</div>
+          {teamColumn(2)}
         </div>
 
         {/* Multi-set breakdown */}
         {sets.length > 1 && (
-          <div className="flex justify-center gap-1.5 mt-3">
+          <div className="flex justify-center gap-2 mt-4">
             {sets.map((s, i) => (
-              <div key={i} className="bg-bg rounded-[8px] px-2.5 py-[5px] text-center">
-                <div className="text-[9px] text-dim mb-1">Set {i + 1}</div>
-                <div className="flex gap-[3px] items-center justify-center">
-                  <span className={`text-[13px] font-bold ${s.winner === 1 ? "text-accent" : "text-accent/60"}`}>{s.s1}</span>
-                  <span className="text-[9px] text-dim">-</span>
-                  <span className={`text-[13px] font-bold ${s.winner === 2 ? "text-free" : "text-free/60"}`}>{s.s2}</span>
+              <div key={i} className="bg-alt/60 rounded-[12px] px-3 py-1.5 text-center">
+                <div className="text-[12px] text-dim">Set {i + 1}</div>
+                <div className="flex gap-1 items-center justify-center font-display text-[22px] leading-tight">
+                  <span className={s.winner === 1 ? "text-accent" : "text-dim"}>{s.s1}</span>
+                  <span className="text-dim">-</span>
+                  <span className={s.winner === 2 ? "text-free" : "text-dim"}>{s.s2}</span>
                 </div>
               </div>
             ))}
@@ -163,20 +153,20 @@ const MatchFinishedScreen = ({
 
       {/* Match Story one-liner */}
       {framing && (
-        <div className={`border rounded-[14px] px-4 py-3.5 mb-3 ${framingTone.card}`}>
+        <div className="bg-surface rounded-[18px] px-4 py-3.5 mb-3">
           <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 ${framingTone.chip}`}>
-              <FramingIcon size={18} />
+            <div className={`w-11 h-11 rounded-[12px] flex items-center justify-center flex-shrink-0 ${framingTone.chip}`}>
+              <FramingIcon size={20} />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-[16px] font-bold text-text leading-snug">{framing.headline}</div>
-              <div className="text-[12px] text-dim leading-relaxed mt-0.5">{framing.detail}</div>
+              <div className="text-[17px] font-bold text-text leading-snug">{framing.headline}</div>
+              <div className="text-[14px] text-dim leading-snug mt-0.5">{framing.detail}</div>
             </div>
           </div>
         </div>
       )}
 
-      <div className="text-[11px] text-dim text-center mb-3">
+      <div className="text-[14px] text-dim text-center my-4">
         {onSaveResult && activeTourMatchId
           ? "Full stats will be on the match card after saving."
           : "Full stats will be on the match card."}
@@ -187,27 +177,27 @@ const MatchFinishedScreen = ({
         const finalS1 = sets.reduce((acc, s) => acc + (s.winner === 1 ? 1 : 0), 0);
         const finalS2 = sets.reduce((acc, s) => acc + (s.winner === 2 ? 1 : 0), 0);
         return (
-          <AppButton
-            variant="success"
+          <button
+            type="button"
             disabled={isSaving}
             onClick={() => !isSaving && onSaveResult(activeTourMatchId, finalS1, finalS2, winnerTeamId, log, sets)}
-            className="mb-2.5"
+            className="w-full h-14 rounded-[16px] bg-success text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSaving ? (
-              <span className="flex items-center gap-2">
-                <BallSpinner size={16} color="#fff" />
+              <>
+                <BallSpinner size={18} color="#fff" />
                 Saving…
-              </span>
+              </>
             ) : (
-              <span className="flex items-center gap-2">
-                <Check size={16} /> Save result
-              </span>
+              <>
+                <Check size={20} strokeWidth={2.5} /> Save result
+              </>
             )}
-          </AppButton>
+          </button>
         );
       })()}
       {reset && (
-        <AppButton variant="accent" onClick={reset}>
+        <AppButton variant="accent" onClick={reset} className="h-14 rounded-[16px]">
           New match
         </AppButton>
       )}

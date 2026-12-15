@@ -1,0 +1,89 @@
+/**
+ * AccountButtons — the signed-in user's notifications bell (with unread
+ * badge, panel and live toast) and their avatar linking to /profile.
+ * Used in the top bar of the home screen and the league screen, so the
+ * bell is reachable wherever the app opens.
+ */
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Bell } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import {
+  getMyNotifications,
+  markAllRead,
+  subscribeToNotifications,
+  isNotifAllowed,
+} from '../services/notificationService'
+import NotificationPanel from './NotificationPanel'
+import NotificationToast from './NotificationToast'
+import { UserAvatar } from './home/HomeParts'
+
+export default function AccountButtons() {
+  const navigate = useNavigate()
+  const { session, profile } = useAuth()
+  const isLoggedIn = !!session
+
+  const [showNotifs,    setShowNotifs]    = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const [toastNotif,    setToastNotif]    = useState(null)
+
+  useEffect(() => {
+    if (!isLoggedIn) return
+    getMyNotifications().then(setNotifications).catch(console.error)
+  }, [isLoggedIn])
+
+  useEffect(() => {
+    if (!profile?.id) return
+    const unsubscribe = subscribeToNotifications(profile.id, newNotif => {
+      setNotifications(prev => [newNotif, ...prev])
+      if (isNotifAllowed(newNotif.type, profile?.notification_prefs)) {
+        setToastNotif(newNotif)
+      }
+    })
+    return () => unsubscribe?.()
+  }, [profile?.id, profile?.notification_prefs])
+
+  if (!isLoggedIn) return null
+
+  const visibleNotifs = notifications.filter(n => isNotifAllowed(n.type, profile?.notification_prefs))
+  const unreadCount   = visibleNotifs.filter(n => !n.read).length
+
+  async function handleMarkAllRead() {
+    await markAllRead()
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
+  }
+
+  function handleRead(id) {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
+  }
+
+  return (
+    <>
+      <NotificationToast notification={toastNotif} onDismiss={() => setToastNotif(null)} />
+      <NotificationPanel
+        isOpen={showNotifs}
+        onClose={() => setShowNotifs(false)}
+        notifications={visibleNotifs}
+        onMarkAllRead={handleMarkAllRead}
+        onRead={handleRead}
+      />
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => setShowNotifs(v => !v)}
+          className="relative w-10 h-10 flex items-center justify-center rounded-full bg-alt text-text border-0 cursor-pointer active:opacity-70"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        >
+          <Bell size={19} />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-error text-white text-[11px] font-bold px-1 leading-none">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+        <button onClick={() => navigate('/profile')} className="bg-transparent border-0 p-0 cursor-pointer active:opacity-70" aria-label="Profile">
+          <UserAvatar name={profile?.full_name} userId={profile?.id} size={40} />
+        </button>
+      </div>
+    </>
+  )
+}

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import { Trophy, ChevronRight } from 'lucide-react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
@@ -31,6 +30,7 @@ import MatchesTab from '../components/tournament/MatchesTab'
 import StatsTab from '../components/tournament/StatsTab'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import StartMatchModal from '../components/tournament/StartMatchModal'
+import ChampionCard from '../components/tournament/ChampionCard'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
@@ -366,21 +366,13 @@ export default function TournamentDetail() {
         creatingFolders={creatingFolders}
       />
 
-      {/* ── Tournament Complete Banner ── */}
+      {/* ── Champion + podium (finished tournament) ── */}
       {tournament.status === 'completed' && (
-        <button
-          onClick={() => setShowTournamentStats(true)}
-          className="mx-4 mb-4 w-[calc(100%-2rem)] rounded-[18px] bg-surface border-0 flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-alt transition-colors text-left"
-        >
-          <span className="w-10 h-10 rounded-full bg-accent/15 text-accent flex items-center justify-center shrink-0">
-            <Trophy size={20} />
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-[16px] font-semibold text-text leading-tight">Tournament complete</span>
-            <span className="block text-[13px] text-dim">See full stats and awards</span>
-          </span>
-          <ChevronRight size={18} className="text-dim shrink-0" />
-        </button>
+        <ChampionCard
+          tournament={tournament}
+          players={leaguePlayers}
+          onOpenResults={() => setShowTournamentStats(true)}
+        />
       )}
 
       {/* ── Tabs ── */}

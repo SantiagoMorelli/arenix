@@ -3,7 +3,7 @@ import {
   Flame, TrendingUp, Percent, Sigma, Trophy, Zap,
   ArrowUp, ArrowDown, ChevronRight, ChevronDown, ChevronUp,
 } from 'lucide-react'
-import { SectionLabel } from '../ui-new'
+import SectionTitle from '../tournament/SectionTitle'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
 import { playerAvatarStyle, playerInitials } from '../../lib/utils'
 import EloSparkline from './EloSparkline'
@@ -32,11 +32,11 @@ function TitleTrophies({ count }) {
   return (
     <span className="flex items-center gap-0.5 text-accent flex-shrink-0" title={`${count} title${count === 1 ? '' : 's'}`}>
       {count <= 3 ? (
-        Array.from({ length: count }, (_, i) => <Trophy key={i} size={11} />)
+        Array.from({ length: count }, (_, i) => <Trophy key={i} size={13} />)
       ) : (
         <>
-          <Trophy size={11} />
-          <span className="text-[10px] font-bold leading-none">×{count}</span>
+          <Trophy size={13} />
+          <span className="text-[12px] font-bold leading-none">×{count}</span>
         </>
       )}
     </span>
@@ -82,16 +82,16 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
     <>
       {/* ════ Your position hero ════ */}
       {view === 'ranking' && myRank && (
-        <div className="bg-gradient-to-br from-surface to-alt rounded-[14px] border border-line mt-2 mb-4 p-3.5">
+        <div className="bg-surface rounded-[18px] mb-6 p-4">
           <div className="flex items-center gap-2.5">
             <div className="flex-1">
-              <div className="text-[11px] font-bold text-accent tracking-[1.2px] uppercase mb-1">Your Position</div>
+              <div className="text-[13px] font-medium text-dim mb-1">Your position</div>
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-[40px] leading-none text-accent">#{myRank}</span>
-                <span className="text-[12px] text-dim">of {rankedPlayers.length} · {myPlayer.elo ?? 1000} ELO</span>
+                <span className="font-display text-[44px] leading-none text-accent">#{myRank}</span>
+                <span className="text-[15px] text-dim">of {rankedPlayers.length} · {myPlayer.elo ?? 1000} ELO</span>
               </div>
               {myMove && myMove.delta !== 0 ? (
-                <div className={`flex items-center gap-1 mt-1.5 text-[11px] font-semibold ${myMove.delta > 0 ? 'text-success' : 'text-error'}`}>
+                <div className={`flex items-center gap-1 mt-1.5 text-[13px] font-semibold ${myMove.delta > 0 ? 'text-success' : 'text-error'}`}>
                   {myMove.delta > 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
                   {myMove.delta > 0 ? 'Up' : 'Down'} {Math.abs(myMove.delta)} since last tournament
                 </div>
@@ -100,10 +100,10 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                   {myStreak.last5.map((r, i) => (
                     <span
                       key={i}
-                      className={`w-2 h-2 rounded-full ${r === 'W' ? 'bg-success' : 'bg-error/60'}`}
+                      className={`w-2.5 h-2.5 rounded-full ${r === 'W' ? 'bg-success' : 'bg-error/60'}`}
                     />
                   ))}
-                  <span className="text-[10px] text-dim ml-1">last {myStreak.last5.length}</span>
+                  <span className="text-[13px] text-dim ml-1">last {myStreak.last5.length}</span>
                 </div>
               )}
             </div>
@@ -119,8 +119,8 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
       {/* ════ Stat highlights strip ════ */}
       {view === 'stats' && highlights.length > 0 && (
         <>
-          <SectionLabel color="accent">Highlights</SectionLabel>
-          <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-4 [scrollbar-width:none]">
+          <SectionTitle>Highlights</SectionTitle>
+          <div className="flex gap-2.5 overflow-x-auto -mx-4 px-4 pb-1 mb-6 [scrollbar-width:none]">
             {highlights.map(tile => {
               const Icon = HIGHLIGHT_ICONS[tile.id] || Trophy
               return (
@@ -130,14 +130,14 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                     const p = rankedPlayers.find(pl => pl.id === tile.playerId)
                     if (p) setSheetPlayer(p)
                   }}
-                  className="min-w-[124px] bg-surface border border-line rounded-xl p-3 flex flex-col items-start gap-1 cursor-pointer active:opacity-80 transition-opacity text-left"
+                  className="min-w-[140px] bg-surface border-0 rounded-[18px] p-4 flex flex-col items-start gap-1 cursor-pointer hover:bg-alt active:opacity-80 transition-colors text-left"
                 >
-                  <div className="flex items-center gap-1.5 text-accent">
-                    <Icon size={14} />
-                    <span className="text-[10px] font-bold uppercase tracking-wide">{tile.label}</span>
+                  <div className="flex items-center gap-1.5">
+                    <Icon size={16} className="text-accent" />
+                    <span className="text-[13px] font-medium text-dim">{tile.label}</span>
                   </div>
-                  <div className="font-display text-[26px] leading-none text-text">{tile.primary}</div>
-                  <div className="text-[11px] text-dim leading-tight">
+                  <div className="font-display text-[28px] leading-none text-accent mt-0.5">{tile.primary}</div>
+                  <div className="text-[13px] text-dim leading-tight">
                     <span className="text-text font-medium">{tile.playerName}</span>
                     <span> · {tile.secondary}</span>
                   </div>
@@ -150,12 +150,12 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
 
       {/* ════ Leaderboard ════ */}
       {view === 'ranking' && <>
-      <SectionLabel color="accent">Top Players</SectionLabel>
+      <SectionTitle aside="By ELO">Top players</SectionTitle>
 
       {rankedPlayers.length > 0 ? (
         <>
           {/* Top-3 podium (2nd – 1st – 3rd) */}
-          <div className="flex items-end gap-2 mb-2">
+          <div className="flex items-end gap-2.5 mb-2.5">
             {[2, 1, 3].map(rank => {
               const player = rankedPlayers[rank - 1]
               if (!player) return <div key={rank} className="flex-1" />
@@ -178,19 +178,19 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                     {playerInitials(label)}
                   </div>
                   <div className="flex items-center gap-1 max-w-full px-1">
-                    <span className={`text-[12px] truncate ${isMe ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
+                    <span className={`text-[14px] truncate ${isMe ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
                       {label}
                     </span>
                     {streak?.current >= 3 && <Flame size={11} className="text-accent flex-shrink-0" />}
                   </div>
-                  <span className={`font-display leading-none text-text ${first ? 'text-[22px]' : 'text-[17px]'} mt-0.5`}>
+                  <span className={`font-display leading-none text-accent ${first ? 'text-[26px]' : 'text-[21px]'} mt-0.5`}>
                     {player.elo ?? 1000}
                   </span>
-                  <span className="text-[10px] text-dim mb-1.5">{player.wins}W - {player.losses}L</span>
+                  <span className="text-[13px] text-dim mb-1.5">{player.wins}W - {player.losses}L</span>
                   <div
-                    className={`w-full ${heights[rank]} rounded-t-[10px] bg-gradient-to-b from-alt to-surface border border-b-0 border-line flex items-start justify-center`}
+                    className={`w-full ${heights[rank]} rounded-t-[14px] bg-surface flex items-start justify-center`}
                   >
-                    <span className={`w-5 h-5 rounded-full ${MEDAL_BG[rank]} text-white text-[11px] font-bold flex items-center justify-center mt-1.5`}>
+                    <span className={`w-5 h-5 rounded-full ${MEDAL_BG[rank]} text-white text-[12px] font-bold flex items-center justify-center mt-1.5`}>
                       {rank}
                     </span>
                   </div>
@@ -201,7 +201,7 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
 
           {/* Rank 4+ list (top 10 by default, expandable) */}
           {rankedPlayers.length > 3 && (
-            <div className="bg-surface rounded-[14px] overflow-hidden border border-line mb-4">
+            <div className="bg-surface rounded-[18px] overflow-hidden mb-6">
               {rankedPlayers.slice(3, showAllPlayers ? undefined : 10).map((player, i, arr) => {
                 const isMe   = player.userId && player.userId === currentUserId
                 const label  = player.displayName || player.name
@@ -211,33 +211,33 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                   <button
                     key={player.id}
                     onClick={() => setSheetPlayer(player)}
-                    className={`w-full flex items-center px-3.5 py-[11px] cursor-pointer bg-transparent border-0 text-left active:opacity-80 transition-opacity ${i < arr.length - 1 ? 'border-b border-line' : ''} ${isMe ? 'bg-accent/10' : ''}`}
+                    className={`w-full flex items-center px-4 py-3 cursor-pointer bg-transparent border-0 text-left active:opacity-80 transition-opacity ${i < arr.length - 1 ? 'border-b border-line' : ''} ${isMe ? 'bg-accent/10' : ''}`}
                   >
-                    <span className="font-display w-7 text-[18px] leading-none flex-shrink-0 text-dim">
+                    <span className="font-display w-7 text-[20px] leading-none flex-shrink-0 text-dim">
                       {i + 4}
                     </span>
                     <div
-                      className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[13px] font-semibold text-white flex-shrink-0"
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-[14px] font-semibold text-white flex-shrink-0"
                       style={playerAvatarStyle(player.id || player.name)}
                     >
                       {playerInitials(label)}
                     </div>
                     <div className="flex-1 min-w-0 ml-2.5">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-[13px] truncate ${isMe ? 'font-bold text-text' : 'font-medium text-text'}`}>
+                        <span className={`text-[15px] truncate ${isMe ? 'font-bold text-text' : 'font-semibold text-text'}`}>
                           {label}
                         </span>
-                        {isMe && <span className="text-[10px] font-bold text-accent flex-shrink-0">YOU</span>}
+                        {isMe && <span className="text-[12px] font-bold text-accent flex-shrink-0">You</span>}
                         <TitleTrophies count={titlesByPlayer.get(player.id)} />
                         {streak?.current >= 3 && (
-                          <span className="flex items-center gap-0.5 text-[10px] font-bold text-accent flex-shrink-0">
-                            <Flame size={11} />{streak.current}
+                          <span className="flex items-center gap-0.5 text-[12px] font-bold text-accent flex-shrink-0">
+                            <Flame size={13} />{streak.current}
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-dim mt-0.5">{player.wins}W - {player.losses}L</div>
+                      <div className="text-[13px] text-dim mt-0.5">{player.wins}W - {player.losses}L</div>
                     </div>
-                    <span className="font-display text-[18px] text-text leading-none ml-2">{player.elo ?? 1000}</span>
+                    <span className="font-display text-[22px] text-accent leading-none ml-2">{player.elo ?? 1000}</span>
                     <ChevronRight size={15} className="text-dim ml-1.5 flex-shrink-0" />
                   </button>
                 )
@@ -245,7 +245,7 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
               {rankedPlayers.length > 10 && (
                 <button
                   onClick={() => setShowAllPlayers(v => !v)}
-                  className="w-full flex items-center justify-center gap-1 py-2.5 border-t border-line bg-transparent text-accent text-[12px] font-bold cursor-pointer active:opacity-80 transition-opacity"
+                  className="w-full flex items-center justify-center gap-1 py-3 border-0 border-t border-line bg-transparent text-accent text-[14px] font-semibold cursor-pointer active:opacity-80 transition-opacity"
                 >
                   {showAllPlayers ? (
                     <>Show top 10 <ChevronUp size={14} /></>
@@ -256,10 +256,10 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
               )}
             </div>
           )}
-          {rankedPlayers.length <= 3 && <div className="mb-4" />}
+          {rankedPlayers.length <= 3 && <div className="mb-6" />}
         </>
       ) : (
-        <div className="text-[13px] text-dim text-center py-6 mb-4">No players yet</div>
+        <div className="text-[15px] text-dim text-center py-8 mb-4">No players yet</div>
       )}
       </>}
 

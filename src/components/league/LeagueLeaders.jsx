@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   Trophy, Target, Zap, Shield, Hand, Send, Bomb, Medal, ChevronRight,
 } from 'lucide-react'
-import { SectionLabel, AppCard } from '../ui-new'
+import SectionTitle from '../tournament/SectionTitle'
 import { rankPlayersByStat } from '../../lib/tournamentStats'
 import { AWARD_TAGLINES } from '../stats/awardCopy'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
@@ -52,44 +52,37 @@ export default function LeagueLeaders({ leaderStats, leaguePlayers }) {
 
   return (
     <>
-      <SectionLabel color="accent">League Leaders</SectionLabel>
-      <div className="text-[11px] text-dim -mt-1.5 mb-2.5">
-        All tournaments — completed and live
-      </div>
+      <SectionTitle aside="All tournaments">League Leaders</SectionTitle>
 
-      <div className="grid grid-cols-2 gap-2 mb-1">
+      <div className="grid grid-cols-2 gap-2.5 mb-2">
         {cards.map(({ award, winner, ranked }) => {
           const { Icon, funny } = award
-          const accentText = funny ? 'text-error' : 'text-accent'
           return (
-            <AppCard
+            <button
               key={award.id}
-              className={`flex flex-col gap-1 ${funny ? 'bg-error/10 border-error/30' : ''}`}
+              type="button"
               onClick={() => setActiveAward({ award, ranked })}
+              className="w-full text-left bg-surface rounded-[18px] border-0 p-4 flex flex-col gap-1 cursor-pointer hover:bg-alt transition-colors"
             >
-              <div className="flex items-center justify-between">
-                <Icon size={18} className={accentText} />
-                <ChevronRight size={14} className="text-dim" />
+              <div className="flex items-center justify-between mb-1.5">
+                <span className={`w-9 h-9 rounded-full flex items-center justify-center ${funny ? 'bg-error/15 text-error' : 'bg-accent/15 text-accent'}`}>
+                  <Icon size={18} />
+                </span>
+                <ChevronRight size={16} className="text-dim" />
               </div>
-              <div className={`text-[10px] font-bold uppercase tracking-[0.5px] ${accentText}`}>
-                {award.title}
-              </div>
-              <div className="text-[13px] font-bold text-text leading-tight truncate">
-                {winner.name}
-              </div>
-              <div className="flex items-baseline gap-1">
-                <span className={`font-display text-[22px] leading-none ${funny ? 'text-error' : 'text-text'}`}>
+              <div className="text-[13px] font-medium text-dim leading-tight">{award.title}</div>
+              <div className="text-[16px] font-semibold text-text leading-tight truncate">{winner.name}</div>
+              <div className="flex items-baseline gap-1.5 mt-0.5">
+                <span className={`font-display text-[26px] leading-none ${funny ? 'text-error' : 'text-accent'}`}>
                   {winner.value}
                 </span>
-                <span className={`text-[10px] font-semibold ${funny ? 'text-error/70' : 'text-dim'}`}>
-                  {award.valueLabel}
-                </span>
+                <span className="text-[13px] text-dim">{award.valueLabel}</span>
               </div>
-            </AppCard>
+            </button>
           )
         })}
       </div>
-      <div className="text-[11px] text-dim text-center mb-4">
+      <div className="text-[13px] text-dim text-center mb-6">
         Tap an award to see the full ranking
       </div>
 

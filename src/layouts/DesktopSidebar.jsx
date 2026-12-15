@@ -16,27 +16,13 @@ import { Home, Zap, WifiOff, User, Settings, LogIn } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getMyLeagues } from '../services/leagueService'
 import { BrandMark } from '../components/ui-new'
-
-const DESKTOP_QUERY = '(min-width: 1024px)'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 
 // Routes that stay full-focus on desktop: no rail.
 const HIDDEN_PATTERNS = [
   /^\/login/, /^\/signup/, /\/match(\/|$)/, /^\/free-play\/join/,
   /^\/free-play\/[^/]+\/join/, /^\/debug-storage/, /^\/chart-test/,
 ]
-
-function useIsDesktop() {
-  const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches
-  )
-  useEffect(() => {
-    const mq = window.matchMedia(DESKTOP_QUERY)
-    const onChange = e => setIsDesktop(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return isDesktop
-}
 
 function initialsOf(name) {
   return (name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')

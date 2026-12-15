@@ -14,6 +14,8 @@ import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
 import { ChevronLeft, Home, Users, Trophy, Settings } from 'lucide-react'
+import LeagueDesktopDashboard from '../components/league/LeagueDesktopDashboard'
+import { useIsDesktop } from '../hooks/useMediaQuery'
 
 // Tabs visible to guests and non-admin members; admins also get Players + Settings
 const BASE_NAV_ITEMS = [
@@ -35,6 +37,7 @@ export default function LeagueDetail() {
   const location             = useLocation()
   const [activeTab, setActiveTab] = useState(location.state?.tab || 'home')
   const { showError }        = useToast()
+  const isDesktop            = useIsDesktop()
 
   const { league, loading, error, refetch } = useLeague(id)
   const { isAdmin, isSuperAdmin, loading: roleLoading } = useLeagueRole(id)
@@ -137,6 +140,86 @@ export default function LeagueDetail() {
 
   // Settings tab appears only once the role is known and the user is admin
   const navItems = !roleLoading && isAdmin && !isGuest ? ADMIN_NAV_ITEMS : BASE_NAV_ITEMS
+
+  // ── Desktop composition (≥1024px): header with top tabs + dashboard ──────
+  if (isDesktop) {
+    const desktopTabs = navItems.map(it => ({ ...it, label: it.id === 'home' ? 'Overview' : it.label }))
+    const players     = (league.players || []).length
+    const tourCount   = (league.tournaments || []).length
+    const narrow      = effectiveTab === 'players' || effectiveTab === 'settings'
+
+    return (
+      <div className="screen screen--wide bg-bg text-text">
+        <header className="screen__top border-b border-line bg-gradient-to-b from-surface/70 to-bg">
+          <div className="flex items-end gap-6 pt-7 pb-0">
+            <div className="flex-1 min-w-0 pb-5">
+              <div className="text-[13px] text-dim mb-1.5">
+                Season {league.season || new Date().getFullYear()}
+                {league.location && <> · {league.location}</>}
+              </div>
+              <h1 className="font-display text-[52px] leading-[0.9] tracking-[1px] text-text m-0 truncate">{league.name}</h1>
+              <div className="flex items-center gap-5 mt-3 text-[13px] text-dim">
+                <span><strong className="text-text font-semibold">{players}</strong> players</span>
+                <span><strong className="text-text font-semibold">{tourCount}</strong> tournaments</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pb-5 shrink-0">
+              {isGuest && (
+                <button
+                  onClick={() => navigate(`/login?next=/league/${id}`)}
+                  className="h-10 px-4 rounded-[11px] bg-accent text-white text-[13px] font-bold border-0 hover:bg-accent/90 transition-colors"
+                >
+                  Log in to join
+                </button>
+              )}
+              {!isGuest && !roleLoading && !isAdmin && <LeagueHeaderMenu league={league} />}
+            </div>
+          </div>
+          <nav className="flex gap-1 -mb-px" aria-label="League sections">
+            {desktopTabs.map(it => {
+              const active = effectiveTab === it.id
+              return (
+                <button
+                  key={it.id}
+                  onClick={() => setActiveTab(it.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-2 h-11 px-4 text-[13px] font-semibold border-0 border-b-2 bg-transparent transition-colors [&>svg]:w-4 [&>svg]:h-4 ${
+                    active ? 'border-accent text-accent' : 'border-transparent text-dim hover:text-text'
+                  }`}
+                >
+                  {it.icon}{it.label}
+                </button>
+              )
+            })}
+          </nav>
+        </header>
+
+        <main className="screen__body pt-6">
+          <div className={narrow || effectiveTab === 'tournaments' ? 'max-w-[760px] mx-auto' : ''}>
+            {effectiveTab === 'home' && (
+              <LeagueDesktopDashboard league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} />
+            )}
+            {effectiveTab === 'players' && !isGuest && isAdmin && (
+              <LeaguePlayersTab
+                league={league}
+                isAdmin={isAdmin}
+                onAdd={handleAddPlayer}
+                onDelete={handleDeletePlayer}
+                onUpdate={handleUpdatePlayer}
+                currentUserId={profile?.id}
+              />
+            )}
+            {effectiveTab === 'tournaments' && (
+              <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} />
+            )}
+            {effectiveTab === 'settings' && !isGuest && isAdmin && (
+              <SettingsTab league={league} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} refetch={refetch} currentUserId={profile?.id} />
+            )}
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="screen bg-bg text-text">

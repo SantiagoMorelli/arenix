@@ -185,6 +185,7 @@ describe('calcOverallStandings', () => {
     expect(calcOverallStandings(teams, [], players)).toMatchInlineSnapshot(`
       [
         {
+          "_unresolvedTie": true,
           "id": "tA",
           "losses": 0,
           "name": "Alpha",
@@ -196,6 +197,7 @@ describe('calcOverallStandings', () => {
           "wins": 0,
         },
         {
+          "_unresolvedTie": true,
           "id": "tB",
           "losses": 0,
           "name": "Beta",
@@ -207,6 +209,7 @@ describe('calcOverallStandings', () => {
           "wins": 0,
         },
         {
+          "_unresolvedTie": true,
           "id": "tC",
           "losses": 0,
           "name": "Gamma",
@@ -236,6 +239,8 @@ describe('calcOverallStandings', () => {
     ).toMatchInlineSnapshot(`
       [
         {
+          "_resolvedExplicitly": true,
+          "_unresolvedTie": true,
           "id": "tB",
           "losses": 0,
           "name": "Beta",
@@ -247,6 +252,8 @@ describe('calcOverallStandings', () => {
           "wins": 0,
         },
         {
+          "_resolvedExplicitly": true,
+          "_unresolvedTie": true,
           "id": "tA",
           "losses": 0,
           "name": "Alpha",

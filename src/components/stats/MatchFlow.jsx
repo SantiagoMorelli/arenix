@@ -43,8 +43,6 @@ export default function MatchFlow({
     return () => document.removeEventListener("pointerdown", handler);
   }, [selected, setSelectedId]);
 
-  if (pointLog.length === 0) return null;
-
   const tName     = id => getTeam(id)?.name    || "?";
   const firstName = id => (getPlayer(id)?.name || "—").split(" ")[0];
 
@@ -77,6 +75,8 @@ export default function MatchFlow({
       setPanelPos({ x: data.chartX ?? cw / 2, y: data.chartY ?? ch / 2, cw, ch });
     }
   }, [pointLog, selectedId, setSelectedId]);
+
+  if (pointLog.length === 0) return null;
 
   const getPanelStyle = () => {
     if (!panelPos) return { display: "none" };

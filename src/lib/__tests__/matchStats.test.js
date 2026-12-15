@@ -263,6 +263,10 @@ describe('calcServeStats', () => {
       {
         "aces": 1,
         "count": 4,
+        "errors": 0,
+        "inPlay": 3,
+        "inPlayLost": 1,
+        "inPlayWon": 2,
         "pct": 75,
       }
     `)
@@ -273,6 +277,10 @@ describe('calcServeStats', () => {
       {
         "aces": 0,
         "count": 0,
+        "errors": 0,
+        "inPlay": 0,
+        "inPlayLost": 0,
+        "inPlayWon": 0,
         "pct": 0,
       }
     `)

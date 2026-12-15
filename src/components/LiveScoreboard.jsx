@@ -179,11 +179,11 @@ function ScoreboardView({
 
   const getTeamPlayerNames = (teamId) => {
     const team = teams.find(tm => tm.id === teamId)
-    if (!team) return ''
+    if (!team) return []
     const ids = team.players?.length > 0
       ? team.players
       : [team.player1, team.player2].filter(Boolean)
-    return ids.map(pid => (players || []).find(p => p.id === pid)?.name || '?').join(', ')
+    return ids.map(pid => (players || []).find(p => p.id === pid)?.name || '?')
   }
 
   // ── End-match confirm ────────────────────────────────────────────────────
@@ -384,9 +384,15 @@ function ScoreboardView({
         onClick={onTap}
         className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-4 pb-4 relative active:scale-[0.98] transition-[transform,background-color] ${isLast ? c.bg10 : 'bg-surface'}`}
       >
-        <div className={`text-[18px] font-bold leading-tight text-center max-w-full truncate ${c.text}`}>{name}</div>
-        <div className="text-[14px] text-dim text-center max-w-full leading-snug line-clamp-2 mt-0.5">
-          {getTeamPlayerNames(teamId)}
+        <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate ${c.text}`}>{name}</div>
+        {/* One player per line, big enough to read at a glance from the
+            referee's stand; a long name is cut with … rather than wrapping. */}
+        <div className="w-full flex flex-col items-center mt-1 gap-0.5">
+          {(getTeamPlayerNames(teamId) || []).map((pname, i) => (
+            <div key={i} className="text-[18px] font-semibold text-text text-center max-w-full leading-tight truncate">
+              {pname}
+            </div>
+          ))}
         </div>
         <div className="flex-1 flex items-center justify-center w-full">
           <div className={`font-display leading-none text-[length:clamp(120px,36vw,220px)] ${isLast ? c.text : 'text-text'}`}>

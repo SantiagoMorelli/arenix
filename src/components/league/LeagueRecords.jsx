@@ -1,19 +1,25 @@
 import { useNavigate } from 'react-router-dom'
 import { Dumbbell, Scale, Flame, Star, ChevronRight } from 'lucide-react'
-import { SectionLabel, AppCard } from '../ui-new'
+import SectionTitle from '../tournament/SectionTitle'
 
 function RecordCard(props) {
   const { Icon, title, line1, line2, onClick } = props
   return (
-    <AppCard className="flex flex-col gap-1" onClick={onClick}>
-      <div className="flex items-center justify-between">
-        <Icon size={18} className="text-accent" />
-        <ChevronRight size={14} className="text-dim" />
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full text-left bg-surface rounded-[18px] border-0 p-4 flex flex-col gap-1 cursor-pointer hover:bg-alt transition-colors"
+    >
+      <div className="flex items-center justify-between mb-1.5">
+        <span className="w-9 h-9 rounded-full flex items-center justify-center bg-accent/15 text-accent">
+          <Icon size={18} />
+        </span>
+        <ChevronRight size={16} className="text-dim" />
       </div>
-      <div className="text-[10px] font-bold text-accent uppercase tracking-[0.5px]">{title}</div>
-      <div className="text-[13px] font-bold text-text leading-snug">{line1}</div>
-      {line2 && <div className="text-[11px] text-dim leading-tight">{line2}</div>}
-    </AppCard>
+      <div className="text-[13px] font-medium text-dim leading-tight">{title}</div>
+      <div className="text-[15px] font-semibold text-text leading-snug">{line1}</div>
+      {line2 && <div className="text-[13px] text-dim leading-tight">{line2}</div>}
+    </button>
   )
 }
 
@@ -31,8 +37,8 @@ export default function LeagueRecords({ records, league, onSelectPlayer }) {
 
   return (
     <>
-      <SectionLabel color="accent">League Records</SectionLabel>
-      <div className="grid grid-cols-2 gap-2 mb-4">
+      <SectionTitle>League Records</SectionTitle>
+      <div className="grid grid-cols-2 gap-2.5 mb-4">
         {biggestBlowout && (
           <RecordCard
             Icon={Dumbbell}

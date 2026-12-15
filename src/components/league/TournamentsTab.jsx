@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Trophy, Plus, ChevronRight, Crown } from 'lucide-react'
-import { SectionLabel } from '../ui-new'
+import SectionTitle from '../tournament/SectionTitle'
 import { getTournamentPodium } from '../../lib/leagueInsights'
 
 function formatDate(val) {
@@ -45,20 +45,17 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
 
   return (
     <>
-      <div className="flex justify-between items-center mb-2.5">
-        <span className="text-[12px] font-bold text-accent tracking-wide uppercase">Tournaments</span>
-        {canCreate && (
-          <button
-            onClick={() => navigate(`/league/${league.id}/tournament/new`)}
-            className="flex items-center gap-1 text-[11px] font-semibold text-accent cursor-pointer bg-transparent border-0"
-          >
-            <Plus size={14} /> New
-          </button>
-        )}
-      </div>
+      {canCreate && (
+        <button
+          onClick={() => navigate(`/league/${league.id}/tournament/new`)}
+          className="w-full h-11 mb-5 rounded-full bg-accent text-white text-[15px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-1.5 active:opacity-80 transition-opacity"
+        >
+          <Plus size={18} /> New tournament
+        </button>
+      )}
 
       {tournaments.length === 0 && (
-        <div className="text-[13px] text-dim text-center py-6">
+        <div className="text-[15px] text-dim text-center py-8">
           No tournaments yet{canCreate && ' — '}
           {canCreate && (
             <button
@@ -74,24 +71,24 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
       {/* ════ Live now ════ */}
       {!hideLive && live.length > 0 && (
         <>
-          <SectionLabel color="success">Live now</SectionLabel>
-          <div className="flex flex-col gap-2 mb-4">
+          <SectionTitle>Live now</SectionTitle>
+          <div className="flex flex-col gap-2.5 mb-6">
             {live.map(t => (
               <div
                 key={t.id}
                 onClick={() => goTo(t)}
-                className="bg-success/5 rounded-xl p-3.5 flex items-center gap-3 border border-success/40 cursor-pointer active:opacity-80 transition-opacity"
+                className="bg-success/10 rounded-[18px] px-4 py-3 flex items-center gap-3 cursor-pointer active:opacity-80 transition-opacity"
               >
-                <div className="w-10 h-10 rounded-[10px] bg-success/15 flex items-center justify-center flex-shrink-0 text-success">
+                <div className="w-10 h-10 rounded-full bg-success/15 flex items-center justify-center flex-shrink-0 text-success">
                   <Trophy size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[14px] font-bold text-text truncate">{t.name}</div>
-                  <div className="text-[11px] text-dim">{tournamentMeta(t)}</div>
+                  <div className="text-[16px] font-semibold text-text leading-tight truncate">{t.name}</div>
+                  <div className="text-[13px] text-dim">{tournamentMeta(t)}</div>
                 </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-success bg-success/15 px-[9px] py-[5px] rounded-md tracking-[0.4px] flex-shrink-0">
-                  <span className="dot-pulse w-[5px] h-[5px] rounded-full bg-success" />
-                  LIVE
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-success bg-success/15 px-2.5 py-1 rounded-full flex-shrink-0">
+                  <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
+                  Live
                 </span>
               </div>
             ))}
@@ -102,23 +99,23 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
       {/* ════ Upcoming ════ */}
       {upcoming.length > 0 && (
         <>
-          <SectionLabel color="accent">Upcoming</SectionLabel>
-          <div className="flex flex-col gap-2 mb-4">
+          <SectionTitle>Upcoming</SectionTitle>
+          <div className="flex flex-col gap-2.5 mb-6">
             {upcoming.map(t => (
               <div
                 key={t.id}
                 onClick={() => goTo(t)}
-                className="bg-surface rounded-xl p-3.5 flex items-center gap-3 border border-line cursor-pointer active:opacity-80 transition-opacity"
+                className="bg-surface rounded-[18px] px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-alt active:opacity-80 transition-colors"
               >
-                <div className="w-10 h-10 rounded-[10px] bg-accent/15 flex items-center justify-center flex-shrink-0 text-accent">
+                <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center flex-shrink-0 text-accent">
                   <Trophy size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[14px] font-bold text-text truncate">{t.name}</div>
-                  <div className="text-[11px] text-dim">{tournamentMeta(t)}</div>
+                  <div className="text-[16px] font-semibold text-text leading-tight truncate">{t.name}</div>
+                  <div className="text-[13px] text-dim">{tournamentMeta(t)}</div>
                 </div>
-                <span className="text-[10px] font-bold text-accent bg-accent/10 px-[9px] py-[5px] rounded-md tracking-[0.4px] flex-shrink-0">
-                  SETUP
+                <span className="text-[12px] font-semibold text-accent bg-accent/10 px-2.5 py-1 rounded-full flex-shrink-0">
+                  Setup
                 </span>
               </div>
             ))}
@@ -129,8 +126,8 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
       {/* ════ Completed ════ */}
       {completed.length > 0 && (
         <>
-          <SectionLabel>Completed</SectionLabel>
-          <div className="flex flex-col gap-2 mb-4">
+          <SectionTitle>Completed</SectionTitle>
+          <div className="flex flex-col gap-2.5 mb-6">
             {completed.map(t => {
               const podium    = getTournamentPodium(t, league?.players || [])
               const dateLabel = formatDate(t.date)
@@ -138,30 +135,30 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
                 <div
                   key={t.id}
                   onClick={() => goTo(t)}
-                  className="bg-surface rounded-xl p-3.5 flex flex-col gap-2.5 border border-line cursor-pointer active:opacity-80 transition-opacity"
+                  className="bg-surface rounded-[18px] px-4 py-3 flex flex-col gap-2.5 cursor-pointer hover:bg-alt active:opacity-80 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-[10px] bg-alt flex items-center justify-center flex-shrink-0 text-dim">
+                    <div className="w-10 h-10 rounded-full bg-alt flex items-center justify-center flex-shrink-0 text-dim">
                       <Trophy size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[14px] font-bold text-text truncate">{t.name}</div>
-                      <div className="text-[11px] text-dim">{tournamentMeta(t)}</div>
+                      <div className="text-[16px] font-semibold text-text leading-tight truncate">{t.name}</div>
+                      <div className="text-[13px] text-dim">{tournamentMeta(t)}</div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {dateLabel && <span className="text-[10px] text-dim">{dateLabel}</span>}
+                      {dateLabel && <span className="text-[13px] text-dim">{dateLabel}</span>}
                       <ChevronRight size={16} className="text-dim" />
                     </div>
                   </div>
                   {podium?.first && (
-                    <div className="pt-2.5 border-t border-line/50 flex items-center gap-2 min-w-0">
-                      <span className="w-[22px] h-[22px] rounded-full bg-accent/15 text-accent flex items-center justify-center flex-shrink-0">
-                        <Crown size={12} />
+                    <div className="pt-2.5 border-t border-line flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-accent/15 text-accent flex items-center justify-center flex-shrink-0">
+                        <Crown size={14} />
                       </span>
-                      <span className="text-[10px] font-bold text-accent tracking-[0.4px] uppercase flex-shrink-0">
+                      <span className="text-[13px] font-medium text-dim flex-shrink-0">
                         Champion
                       </span>
-                      <span className="text-[12px] font-semibold text-text truncate">
+                      <span className="text-[15px] font-semibold text-text truncate">
                         {podium.first}
                       </span>
                     </div>

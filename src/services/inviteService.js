@@ -114,7 +114,7 @@ export async function joinLeague(leagueId) {
       createNotification(
         adminId,
         'member_joined',
-        'New player joined 👋',
+        'New player joined',
         `${joinerName} joined ${leagueName}`,
         { leagueId },
       )
@@ -193,7 +193,7 @@ export async function addMemberRole(leagueId, userId, role) {
     await createNotification(
       userId,
       'role_admin',
-      "You're now an admin 🛡️",
+      "You're now an admin",
       `Admin in ${leagueRow?.name || 'the league'}`,
       { leagueId },
     )
@@ -249,7 +249,7 @@ export async function grantMemberPermission(leagueId, userId, permission) {
     await createNotification(
       userId,
       'scorer_assigned',
-      "You're a scorer 📋",
+      "You're a scorer",
       `You can now score matches in ${leagueRow?.name || 'the league'}`,
       { leagueId },
     )

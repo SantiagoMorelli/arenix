@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { X, AlertCircle, CheckCircle2, Info } from 'lucide-react'
 
 /**
  * New Tailwind-based UI primitives.
@@ -233,15 +233,16 @@ export function PillTabs({ items, active, onChange, accent = 'accent', className
  *   onDismiss  fn — called when the toast auto-dismisses or is tapped
  */
 const TOAST_VARIANTS = {
-  error:   { icon: '⚠️', chipCls: 'bg-error/15 text-error',   autoDismissMs: 5000 },
-  success: { icon: '✓',  chipCls: 'bg-success/15 text-success', autoDismissMs: 3500 },
-  info:    { icon: 'ℹ',  chipCls: 'bg-accent/15 text-accent', autoDismissMs: 3500 },
+  error:   { icon: AlertCircle,  chipCls: 'bg-error/15 text-error',   autoDismissMs: 5000 },
+  success: { icon: CheckCircle2, chipCls: 'bg-success/15 text-success', autoDismissMs: 3500 },
+  info:    { icon: Info,         chipCls: 'bg-accent/15 text-accent', autoDismissMs: 3500 },
 }
 
 export function AppToast({ toast, onDismiss }) {
   const timerRef = useRef(null)
   const visible  = !!toast
   const meta     = toast ? (TOAST_VARIANTS[toast.variant] ?? TOAST_VARIANTS.info) : null
+  const ToastIcon = meta?.icon
 
   useEffect(() => {
     if (!toast) return
@@ -261,8 +262,8 @@ export function AppToast({ toast, onDismiss }) {
           onClick={onDismiss}
           className="bg-surface rounded-[18px] px-3.5 py-3 flex gap-3 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
         >
-          <div className={`w-9 h-9 rounded-[10px] flex-shrink-0 flex items-center justify-center text-[16px] ${meta.chipCls}`}>
-            {meta.icon}
+          <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center ${meta.chipCls}`}>
+            <ToastIcon size={19} />
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-[15px] font-semibold text-text leading-snug">{toast.title}</div>

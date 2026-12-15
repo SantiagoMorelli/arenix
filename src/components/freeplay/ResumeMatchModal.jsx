@@ -1,24 +1,28 @@
+import { RotateCcw } from 'lucide-react'
+
 export default function ResumeMatchModal({ game, session, onConfirm, onCancel }) {
   const tName = (tid) => session.teams.find(t => t.id === tid)?.name || '?'
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6">
-      <div className="bg-surface border border-free rounded-2xl max-w-[320px] w-full p-6 text-center shadow-[0_0_24px_rgba(0,188,212,0.2)]">
-        <div className="text-[30px] mb-3">🔄</div>
-        <div className="text-[16px] font-bold text-text mb-1">Resume match?</div>
-        <div className="text-[14px] text-dim mb-1">
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-5">
+      <div className="bg-surface rounded-[24px] max-w-[340px] w-full p-5 shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
+        <div className="w-11 h-11 rounded-full bg-free/15 text-free flex items-center justify-center mb-3">
+          <RotateCcw size={22} />
+        </div>
+        <div className="text-[22px] font-bold text-text mb-1.5">Resume match?</div>
+        <div className="text-[15px] font-semibold text-text mb-1">
           {tName(game.team1Id)} vs {tName(game.team2Id)}
         </div>
-        <div className="text-[13px] text-dim mb-6">You&apos;ll be taken to the match setup screen.</div>
+        <div className="text-[14px] text-dim mb-6">You&apos;ll be taken to the match setup screen.</div>
         <button
           onClick={onConfirm}
-          className="w-full py-3 bg-free text-white font-bold rounded-xl mb-3 border-0 cursor-pointer active:scale-[0.98] transition-transform"
+          className="w-full h-14 bg-free text-white text-[16px] font-bold rounded-[16px] mb-2.5 border-0 cursor-pointer active:opacity-90"
         >
-          Resume Match
+          Resume match
         </button>
         <button
           onClick={onCancel}
-          className="w-full py-3 bg-bg text-dim font-bold rounded-[18px] cursor-pointer active:opacity-70 transition-opacity"
+          className="w-full h-12 bg-transparent text-text text-[16px] font-semibold rounded-[16px] border-0 cursor-pointer active:opacity-70"
         >
           Cancel
         </button>

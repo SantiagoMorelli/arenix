@@ -1,3 +1,4 @@
+import { Check, Bell } from 'lucide-react'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -92,7 +93,7 @@ function TeamModal({ players, team, onSave, onClose }) {
                   >
                     <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
                       ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
-                      {on && <span className="text-white text-[13px] font-bold leading-none">✓</span>}
+                      {on && <Check size={14} strokeWidth={3} className="text-white" />}
                     </div>
                     <span className="text-[14px] font-semibold flex-1">{p.name}</span>
                     {p.isGuest && <AppBadge text="Guest" variant="dim" />}
@@ -386,7 +387,7 @@ export default function FreePlayWizard() {
 
             {leagueId && (
               <div className="flex items-start gap-2.5 bg-free/10 border border-free/25 rounded-xl px-3.5 py-3">
-                <span className="text-[16px] shrink-0 mt-0.5">🔔</span>
+                <Bell size={18} className="shrink-0 mt-0.5 text-free" />
                 <div className="text-[14px] text-free leading-relaxed">
                   League players you add to this session will be notified when you finish.
                 </div>

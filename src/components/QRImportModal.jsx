@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
+import { ChevronLeft, AlertCircle } from 'lucide-react'
 import useFocusTrap from '../hooks/useFocusTrap'
 
 export default function QRImportModal({ onImport, onClose }) {
@@ -45,29 +46,30 @@ export default function QRImportModal({ onImport, onClose }) {
       aria-labelledby="qr-import-title"
       className="fixed inset-0 z-50 bg-bg flex flex-col"
     >
-      <div className="flex items-center justify-between px-4 py-3 bg-surface border-b border-line shrink-0">
+      <div className="shrink-0 px-5 pt-[calc(env(safe-area-inset-top)+12px)]">
         <button
           ref={cancelBtnRef}
           onClick={onClose}
-          className="text-[13px] font-bold text-dim border-0 bg-transparent cursor-pointer"
+          className="h-11 -ml-2 pl-1 pr-3 flex items-center gap-0.5 text-[16px] font-semibold text-accent border-0 bg-transparent cursor-pointer"
         >
+          <ChevronLeft size={22} />
           Cancel
         </button>
-        <div id="qr-import-title" className="text-[14px] font-bold text-text">Scan QR Code</div>
-        <div className="w-14" />
+        <div id="qr-import-title" className="text-[30px] font-bold text-text leading-tight mt-1">Scan QR code</div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-start pt-8 px-4">
-        <p className="text-[12px] text-dim text-center mb-5 max-w-[280px] leading-relaxed">
+      <div className="flex-1 flex flex-col items-center justify-start pt-5 px-5">
+        <p className="text-[15px] text-dim mb-6 w-full leading-relaxed">
           Point the camera at the QR code shown on the scorer's phone to resume
           the game. The point log from the other device will be automatically
           merged when you save the final result.
         </p>
-        <div id="qr-import-reader" className="w-full max-w-[300px] rounded-xl overflow-hidden" />
+        <div id="qr-import-reader" className="w-full max-w-[320px] rounded-[18px] overflow-hidden bg-surface" />
         {error && (
-          <p className="mt-5 text-[12px] text-error text-center font-medium max-w-[280px]">
-            {error}
-          </p>
+          <div className="mt-5 w-full max-w-[320px] flex items-start gap-2.5 bg-error/10 text-error rounded-[16px] px-4 py-3">
+            <AlertCircle size={18} className="shrink-0 mt-0.5" />
+            <p className="text-[14px] font-medium leading-snug">{error}</p>
+          </div>
         )}
       </div>
     </div>

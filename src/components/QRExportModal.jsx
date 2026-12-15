@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { QrCode } from 'lucide-react'
 import useFocusTrap from '../hooks/useFocusTrap'
 
 /**
@@ -28,27 +29,30 @@ export default function QRExportModal({ payload, onClose, onDone }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg/95 flex flex-col items-center justify-center p-6 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 bg-bg/95 flex flex-col items-center justify-center p-5 backdrop-blur-sm">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="qr-export-title"
-        className="bg-surface border border-line rounded-2xl p-6 max-w-[320px] w-full text-center shadow-lg"
+        className="bg-surface rounded-[24px] p-5 max-w-[340px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.3)]"
       >
-        <div id="qr-export-title" className="text-[16px] font-bold text-text mb-1">Export Game</div>
-        <div className="text-[12px] text-dim mb-5 leading-relaxed">
+        <div className="w-11 h-11 rounded-full bg-accent/15 text-accent flex items-center justify-center mb-3">
+          <QrCode size={22} />
+        </div>
+        <div id="qr-export-title" className="text-[22px] font-bold text-text mb-1.5">Hand off this match</div>
+        <div className="text-[14px] text-dim mb-5 leading-relaxed">
           Scan this QR with another phone to resume from the current score.
           When you tap Done, the point log is saved so it will be merged into
           the full match stats when the other device finishes the game.
         </div>
-        <div className="bg-white p-4 rounded-xl flex items-center justify-center mb-5">
+        <div className="bg-white p-4 rounded-[18px] flex items-center justify-center mb-5">
           <QRCodeSVG value={data} size={220} />
         </div>
         <button
           ref={doneBtnRef}
           onClick={handleDone}
-          className="w-full py-3 bg-alt border border-line rounded-xl text-[14px] font-bold text-text active:opacity-70"
+          className="w-full h-14 bg-accent text-white rounded-[16px] text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
         >
           Done
         </button>

@@ -1,24 +1,28 @@
+import { AlertTriangle } from 'lucide-react'
+
 export default function ScorerConflictModal({ scorerName, onGoBack, onContinue }) {
   return (
-    <div className="absolute inset-0 z-[60] bg-black/60 flex items-center justify-center p-6">
-      <div className="bg-surface border border-line p-6 rounded-2xl max-w-[320px] w-full text-center">
-        <div className="text-[32px] mb-3">⚠️</div>
-        <div className="text-[16px] font-bold mb-2 text-text">Already being scored</div>
-        <div className="text-[13px] text-dim mb-6">
+    <div className="absolute inset-0 z-[60] bg-black/60 flex items-center justify-center p-5">
+      <div className="bg-surface p-5 rounded-[24px] max-w-[340px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.3)]">
+        <div className="w-11 h-11 rounded-full bg-accent/15 text-accent flex items-center justify-center mb-3">
+          <AlertTriangle size={22} />
+        </div>
+        <div className="text-[22px] font-bold mb-1.5 text-text">Already being scored</div>
+        <div className="text-[15px] text-dim mb-6 leading-relaxed">
           <strong className="text-text">{scorerName}</strong> is already scoring this match.
           If you continue, only the first saved result will count.
         </div>
         <button
           onClick={onGoBack}
-          className="w-full py-3 bg-bg border border-line text-text font-bold rounded-xl mb-3 cursor-pointer"
+          className="w-full h-14 bg-alt text-text text-[16px] font-bold rounded-[16px] mb-2.5 border-0 cursor-pointer active:opacity-80"
         >
-          Go Back
+          Go back
         </button>
         <button
           onClick={onContinue}
-          className="w-full py-3 bg-accent text-white font-bold rounded-xl border-0 cursor-pointer"
+          className="w-full h-14 bg-accent text-white text-[16px] font-bold rounded-[16px] border-0 cursor-pointer active:opacity-90"
         >
-          Continue Anyway
+          Continue anyway
         </button>
       </div>
     </div>

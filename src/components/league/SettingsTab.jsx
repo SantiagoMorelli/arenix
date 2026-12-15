@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../contexts/ToastContext'
@@ -443,7 +444,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
                         : 'border-line text-dim bg-alt hover:bg-surface'
                     }`}
                   >
-                    {isLoading ? '…' : canScore ? 'Can Score ✓' : 'Can Score'}
+                    {isLoading ? '…' : canScore ? <span className="inline-flex items-center gap-1">Can score <Check size={14} strokeWidth={3} /></span> : 'Can score'}
                   </button>
                 </div>
               )}

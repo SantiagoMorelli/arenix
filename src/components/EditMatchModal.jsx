@@ -175,7 +175,7 @@ export default function EditMatchModal({
         <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-alt">
           <div>
             <div id="edit-match-title" className="text-[14px] font-bold text-text">Edit Match Result</div>
-            <div className="text-[11px] text-dim mt-0.5">{t1Name} vs {t2Name}</div>
+            <div className="text-[13px] text-dim mt-0.5">{t1Name} vs {t2Name}</div>
           </div>
           <button
             onClick={onClose}
@@ -194,7 +194,7 @@ export default function EditMatchModal({
             return (
               <div key={i}>
                 {hasSets && editSets.length > 1 && (
-                  <div className="text-[10px] font-bold text-dim uppercase tracking-wide mb-1.5">
+                  <div className="text-[12px] font-bold text-dim mb-1.5">
                     Set {i + 1}
                     {setWinner && (
                       <span className="ml-2 text-accent">
@@ -209,44 +209,44 @@ export default function EditMatchModal({
                 <div className="flex items-center gap-3">
                   {/* Team 1 */}
                   <div className="flex-1 text-center">
-                    <div className={`text-[11px] font-bold mb-1.5 truncate ${setWinner === 1 || (!hasSets && matchWinner === match.team1) ? 'text-accent' : 'text-dim'}`}>
+                    <div className={`text-[13px] font-bold mb-1.5 truncate ${setWinner === 1 || (!hasSets && matchWinner === match.team1) ? 'text-accent' : 'text-dim'}`}>
                       {t1Name}
                     </div>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => adjust(i, 1, -1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg border border-line rounded-xl text-[18px] font-bold text-dim active:bg-alt cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-dim active:bg-alt cursor-pointer"
                       >
                         −
                       </button>
-                      <span className="w-8 text-center text-[22px] font-black text-text">{s.s1}</span>
+                      <span className="w-8 text-center text-[22px] font-bold text-text">{s.s1}</span>
                       <button
                         onClick={() => adjust(i, 1, +1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg border border-line rounded-xl text-[18px] font-bold text-accent active:bg-accent/10 cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-accent active:bg-accent/10 cursor-pointer"
                       >
                         +
                       </button>
                     </div>
                   </div>
 
-                  <div className="text-[12px] font-bold text-dim shrink-0">VS</div>
+                  <div className="text-[14px] font-bold text-dim shrink-0">VS</div>
 
                   {/* Team 2 */}
                   <div className="flex-1 text-center">
-                    <div className={`text-[11px] font-bold mb-1.5 truncate ${setWinner === 2 || (!hasSets && matchWinner === match.team2) ? 'text-accent' : 'text-dim'}`}>
+                    <div className={`text-[13px] font-bold mb-1.5 truncate ${setWinner === 2 || (!hasSets && matchWinner === match.team2) ? 'text-accent' : 'text-dim'}`}>
                       {t2Name}
                     </div>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => adjust(i, 2, -1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg border border-line rounded-xl text-[18px] font-bold text-dim active:bg-alt cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-dim active:bg-alt cursor-pointer"
                       >
                         −
                       </button>
-                      <span className="w-8 text-center text-[22px] font-black text-text">{s.s2}</span>
+                      <span className="w-8 text-center text-[22px] font-bold text-text">{s.s2}</span>
                       <button
                         onClick={() => adjust(i, 2, +1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg border border-line rounded-xl text-[18px] font-bold text-accent active:bg-accent/10 cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-accent active:bg-accent/10 cursor-pointer"
                       >
                         +
                       </button>
@@ -258,7 +258,7 @@ export default function EditMatchModal({
           })}
 
           {/* Match winner summary */}
-          <div className="text-center text-[12px] font-semibold mt-1">
+          <div className="text-center text-[14px] font-semibold mt-1">
             {matchWinner && !isTie ? (
               <span className="text-success">
                 {matchWinner === match.team1 ? t1Name : t2Name} wins {newScore1}–{newScore2}
@@ -269,7 +269,7 @@ export default function EditMatchModal({
           </div>
 
           {error && (
-            <div className="text-[12px] text-error font-medium text-center">{error}</div>
+            <div className="text-[14px] text-error font-medium text-center">{error}</div>
           )}
 
           {/* Action buttons */}
@@ -291,7 +291,7 @@ export default function EditMatchModal({
             <button
               onClick={handleReopen}
               disabled={reopening}
-              className="w-full min-h-[44px] rounded-xl bg-alt border border-line text-text font-semibold text-[13px] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] rounded-xl bg-alt border border-line text-text font-semibold text-[15px] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {reopening ? (
                 <>
@@ -304,7 +304,7 @@ export default function EditMatchModal({
             </button>
           </div>
 
-          <div className="text-[10px] text-dim text-center leading-relaxed -mt-1">
+          <div className="text-[12px] text-dim text-center leading-relaxed -mt-1">
             Reopen lets you continue scoring from the existing point history.
           </div>
         </div>

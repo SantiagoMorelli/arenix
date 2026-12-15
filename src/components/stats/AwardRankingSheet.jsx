@@ -30,13 +30,13 @@ export default function AwardRankingSheet({
         </div>
       ) : null}
     >
-      {tagline && <div className="text-[11px] text-dim -mt-1 mb-3">{tagline}</div>}
+      {tagline && <div className="text-[12px] text-dim -mt-1 mb-3">{tagline}</div>}
       {entries.length === 0 ? (
         <div className="text-[13px] text-dim text-center py-6">
           No qualifying players yet.
         </div>
       ) : (
-        <div className="bg-bg rounded-[14px] border border-line overflow-hidden">
+        <div className="bg-bg rounded-[18px] overflow-hidden">
           {entries.map((row, i) => (
             <div
               key={row.pid}
@@ -48,7 +48,7 @@ export default function AwardRankingSheet({
               <div className="flex-1 min-w-0 pr-2">
                 <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
                 {row.secondary != null && secondaryLabel && (
-                  <div className="text-[10px] text-dim mt-0.5 truncate">
+                  <div className="text-[12px] text-dim mt-0.5 truncate">
                     {row.secondary} {secondaryLabel}
                   </div>
                 )}
@@ -58,7 +58,7 @@ export default function AwardRankingSheet({
                   {row.value}
                 </span>
                 {valueLabel && (
-                  <span className="text-[10px] text-dim ml-1 uppercase tracking-[0.4px]">{valueLabel}</span>
+                  <span className="text-[12px] text-dim ml-1 tracking-[0.4px]">{valueLabel}</span>
                 )}
               </div>
             </div>

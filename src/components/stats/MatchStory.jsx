@@ -58,7 +58,7 @@ export default function MatchStory({ story, helpMode = false }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-[13px] font-bold text-text leading-snug">{insight.headline}</div>
-                    <div className="text-[11px] text-dim leading-relaxed mt-0.5">{insight.detail}</div>
+                    <div className="text-[12px] text-dim leading-relaxed mt-0.5">{insight.detail}</div>
                   </div>
                 </div>
               );
@@ -93,7 +93,7 @@ function HowYouPlayed({ personal, viewerTeam }) {
 
   return (
     <div className={`border rounded-[14px] px-4 py-3.5 mb-3 ${tone.card}`}>
-      <div className={`text-[12px] font-bold tracking-wide uppercase mb-2.5 flex items-center justify-between gap-2 ${tone.label === "free" ? "text-free" : "text-accent"}`}>
+      <div className={`text-[12px] font-bold mb-2.5 flex items-center justify-between gap-2 ${tone.label === "free" ? "text-free" : "text-accent"}`}>
         <span>How you played</span>
         {personal.isTopScorer && <AppBadge text="Top scorer" variant="success" />}
       </div>
@@ -104,7 +104,7 @@ function HowYouPlayed({ personal, viewerTeam }) {
             <div className={`font-display text-[22px] leading-none ${chip.valueClass || "text-text"}`}>
               {chip.value}
             </div>
-            <div className="text-[8px] text-dim uppercase mt-1">{chip.label}</div>
+            <div className="text-[10px] text-dim mt-1">{chip.label}</div>
           </div>
         ))}
       </div>

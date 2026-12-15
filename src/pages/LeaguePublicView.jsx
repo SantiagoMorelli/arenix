@@ -13,7 +13,9 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { getLeagueIdByInviteCode } from '../services/inviteService'
 import { useAuth } from '../contexts/AuthContext'
-import { BallSpinner } from '../components/ui-new'
+import { Link2Off } from 'lucide-react'
+import SplashScreen from '../components/SplashScreen'
+import { BigButton } from '../components/mixto/MixtoParts'
 
 export default function LeaguePublicView() {
   const { code }    = useParams()
@@ -60,23 +62,20 @@ export default function LeaguePublicView() {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen bg-bg text-text gap-4 px-6 text-center">
-        <div className="text-[40px]">🔗</div>
-        <div className="text-[17px] font-bold">Link not found</div>
-        <div className="text-[13px] text-dim max-w-[280px]">{error}</div>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-2 px-5 py-2.5 rounded-xl bg-accent text-white font-bold text-[13px] border-0 cursor-pointer"
-        >
+        <div className="w-16 h-16 rounded-full bg-accent/15 text-accent flex items-center justify-center">
+          <Link2Off size={28} />
+        </div>
+        <div className="text-[22px] font-bold">Link not found</div>
+        <div className="text-[15px] text-dim max-w-[300px]">{error}</div>
+        <BigButton className="mt-2 max-w-[280px]" onClick={() => navigate('/')}>
           Go to home
-        </button>
+        </BigButton>
       </div>
     )
   }
 
   // Loading / resolving
   return (
-    <div className="flex items-center justify-center min-h-screen bg-bg">
-      <BallSpinner size={36} />
-    </div>
+    <SplashScreen message="Opening league…" />
   )
 }

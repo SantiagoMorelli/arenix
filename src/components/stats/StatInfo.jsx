@@ -59,7 +59,7 @@ export function SectionLabelWithHelp({
 
   return (
     <>
-      <div className={`text-[12px] font-bold tracking-wide uppercase mb-2.5 flex items-center justify-between gap-2 ${colorClass}`}>
+      <div className={`text-[12px] font-bold mb-2.5 flex items-center justify-between gap-2 ${colorClass}`}>
         <span>{children}</span>
         {showIcon && (
           <HelpIconButton open={open} onClick={() => setOpen(o => !o)} />
@@ -136,7 +136,7 @@ export function HelpInlineButton({ helpMode, open, onToggle }) {
 export function HelpDiscoveryHint({ show, onDismiss }) {
   if (!show) return null;
   return (
-    <div className="flex items-center gap-2 bg-alt/60 border border-line/60 rounded-[10px] px-3 py-2 mb-3 text-[11px] text-dim">
+    <div className="flex items-center gap-2 bg-alt/60 border border-line/60 rounded-[10px] px-3 py-2 mb-3 text-[12px] text-dim">
       <HelpCircle size={13} className="flex-shrink-0" />
       <span className="flex-1">
         New to volleyball stats? Tap the <span className="font-bold text-text">?</span> above for plain-English explanations.

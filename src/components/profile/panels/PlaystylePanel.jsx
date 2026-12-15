@@ -75,9 +75,9 @@ export default function PlaystylePanel({ stats }) {
           <Icon size={18} className={meta.color} />
         </div>
         <div className="flex-1">
-          <div className="text-[12px] uppercase tracking-wide text-dim">Profile</div>
+          <div className="text-[14px] text-dim">Profile</div>
           <div className={`text-[18px] font-bold ${meta.color}`}>{value.label}</div>
-          <div className="text-[12px] text-dim mt-0.5">{meta.desc}</div>
+          <div className="text-[14px] text-dim mt-0.5">{meta.desc}</div>
         </div>
       </div>
 
@@ -93,7 +93,7 @@ export default function PlaystylePanel({ stats }) {
                 key={id}
                 type="button"
                 onClick={() => setOpenTrait(id)}
-                className={`inline-flex items-center gap-1 ${t.bg} ${t.color} rounded-full px-2 py-1 text-[12px] font-semibold border-0 cursor-pointer active:scale-95 transition-transform`}
+                className={`inline-flex items-center gap-1 ${t.bg} ${t.color} rounded-full px-2 py-1 text-[14px] font-semibold border-0 cursor-pointer active:scale-95 transition-transform`}
               >
                 <TIcon size={11} /> {t.label}
               </button>
@@ -113,11 +113,11 @@ export default function PlaystylePanel({ stats }) {
             <div className={`w-12 h-12 rounded-full ${openMeta.bg} flex items-center justify-center mx-auto mb-3`}>
               <OpenIcon size={22} className={openMeta.color} />
             </div>
-            <div className="text-[13px] text-text text-center leading-snug mb-4">
+            <div className="text-[15px] text-text text-center leading-snug mb-4">
               {openMeta.desc}
             </div>
             <div className="border-t border-line pt-3">
-              <div className="text-[12px] uppercase tracking-wide text-dim mb-1">How you earn it</div>
+              <div className="text-[14px] text-dim mb-1">How you earn it</div>
               <div className="text-[14px] text-dim leading-snug">{openMeta.how}</div>
             </div>
           </div>
@@ -151,10 +151,10 @@ export default function PlaystylePanel({ stats }) {
       {matches.length > 0 && (
         <div className="bg-bg rounded-xl p-3">
           <div className="flex items-center justify-between mb-2">
-            <div className="text-[12px] uppercase tracking-wide text-dim">
+            <div className="text-[14px] text-dim">
               Scoring share · last {matches.length}
             </div>
-            <div className="text-[12px] text-dim">
+            <div className="text-[14px] text-dim">
               avg <span className="text-text font-semibold">{PCT(avgShare)}</span>
               {' · '}peak <span className="text-text font-semibold">{PCT(peakShare)}</span>
             </div>
@@ -165,7 +165,7 @@ export default function PlaystylePanel({ stats }) {
               className="absolute left-0 right-0 border-t border-dashed border-line z-10"
               style={{ bottom: `${(avgShare / maxShare) * 100}%` }}
             >
-              <span className="absolute -top-2.5 right-0 text-[11px] text-dim bg-bg px-1">avg</span>
+              <span className="absolute -top-2.5 right-0 text-[13px] text-dim bg-bg px-1">avg</span>
             </div>
             {matches.map((m, i) => (
               <div
@@ -179,16 +179,16 @@ export default function PlaystylePanel({ stats }) {
           {/* Points-per-match labels, aligned under each bar */}
           <div className="flex gap-1 mt-1">
             {matches.map((m, i) => (
-              <span key={i} className="flex-1 text-center text-[11px] text-dim leading-none">
+              <span key={i} className="flex-1 text-center text-[13px] text-dim leading-none">
                 {m.points}
               </span>
             ))}
           </div>
-          <div className="text-[12px] text-dim mt-1 text-center">points scored per match</div>
+          <div className="text-[14px] text-dim mt-1 text-center">points scored per match</div>
         </div>
       )}
       {stats.sampleSize < stats.totalMatches && (
-        <div className="text-[12px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
+        <div className="text-[14px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
       )}
     </div>
   )

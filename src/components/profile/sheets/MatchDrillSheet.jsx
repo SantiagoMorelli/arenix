@@ -45,14 +45,14 @@ export default function MatchDrillSheet({
       {/* Summary */}
       <div className="bg-bg rounded-xl p-3 mb-3 flex items-center gap-3">
         <div className="flex-1">
-          <div className="text-[10px] uppercase tracking-wide text-dim">Record</div>
+          <div className="text-[12px] text-dim">Record</div>
           <div className="font-display text-[22px] text-text leading-none">
             {wins}-{losses}
           </div>
         </div>
         {tournament?.points != null && (
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-wide text-dim">My points</div>
+            <div className="text-[12px] text-dim">My points</div>
             <div className="font-display text-[22px] text-accent leading-none">
               {tournament.points}
             </div>
@@ -60,7 +60,7 @@ export default function MatchDrillSheet({
         )}
         {tournament?.aces != null && (
           <div className="flex-1">
-            <div className="text-[10px] uppercase tracking-wide text-dim">Aces</div>
+            <div className="text-[12px] text-dim">Aces</div>
             <div className="font-display text-[22px] text-success leading-none">
               {tournament.aces}
             </div>
@@ -84,26 +84,26 @@ export default function MatchDrillSheet({
                 key={m.id}
                 onClick={() => onSelect(a)}
                 className="
-                  bg-surface border border-line rounded-xl px-3 py-2 cursor-pointer
+                  bg-surface rounded-[18px] px-3 py-2 cursor-pointer
                   flex items-center gap-3 text-left
                   active:opacity-80 transition-opacity
                 "
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-[10px] text-dim">{formatDate(a.date)}</span>
-                    <span className={`text-[9px] font-bold px-1.5 py-[1px] rounded ${won ? 'text-success bg-success/15' : 'text-error bg-error/15'}`}>
+                    <span className="text-[12px] text-dim">{formatDate(a.date)}</span>
+                    <span className={`text-[11px] font-bold px-1.5 py-[1px] rounded ${won ? 'text-success bg-success/15' : 'text-error bg-error/15'}`}>
                       {won ? 'WIN' : 'LOSS'}
                     </span>
                   </div>
                   <div className="text-[12px] font-semibold text-text truncate">
                     vs {opp}
                   </div>
-                  <div className="text-[10px] text-dim">{setsStr || `${m.score1}-${m.score2}`}</div>
+                  <div className="text-[12px] text-dim">{setsStr || `${m.score1}-${m.score2}`}</div>
                 </div>
                 <div className="text-right flex-shrink-0">
                   <div className="font-display text-[18px] text-accent leading-none">{myPts}</div>
-                  <div className="text-[9px] text-dim mt-0.5 uppercase tracking-wide">Pts</div>
+                  <div className="text-[11px] text-dim mt-0.5">Pts</div>
                 </div>
                 <ChevronRight size={14} className="text-dim flex-shrink-0" />
               </button>

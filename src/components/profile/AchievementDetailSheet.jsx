@@ -56,7 +56,7 @@ export default function AchievementDetailSheet({ achievement, open, onClose }) {
 
         {/* Unlocked badge */}
         {!locked && (
-          <div className={`flex items-center gap-1 ${c.text} text-[11px] font-bold mb-1`}>
+          <div className={`flex items-center gap-1 ${c.text} text-[13px] font-bold mb-1`}>
             <CheckCircle2 size={13} />
             Unlocked
           </div>
@@ -64,14 +64,14 @@ export default function AchievementDetailSheet({ achievement, open, onClose }) {
 
         {/* Category chip */}
         {category && (
-          <span className="text-[10px] font-semibold text-dim bg-alt px-2.5 py-1 rounded-full">
+          <span className="text-[12px] font-semibold text-dim bg-alt px-2.5 py-1 rounded-full">
             {category.label}
           </span>
         )}
       </div>
 
       {/* Description */}
-      <div className="text-[13px] text-text font-semibold text-center mb-4 px-2 leading-snug">
+      <div className="text-[15px] text-text font-semibold text-center mb-4 px-2 leading-snug">
         {achievement.description}
       </div>
 
@@ -79,10 +79,10 @@ export default function AchievementDetailSheet({ achievement, open, onClose }) {
       {achievement.goal != null && (
         <div className="mb-4">
           <div className="flex justify-between items-center mb-1.5">
-            <span className="text-[11px] text-dim font-semibold uppercase tracking-wide">
+            <span className="text-[13px] text-dim font-semibold">
               Progress
             </span>
-            <span className={`text-[11px] font-bold ${locked ? 'text-dim' : c.text}`}>
+            <span className={`text-[13px] font-bold ${locked ? 'text-dim' : c.text}`}>
               {locked
                 ? `${current} / ${achievement.goal} ${achievement.goalLabel}`
                 : `${achievement.goal} / ${achievement.goal} ${achievement.goalLabel}`}
@@ -95,7 +95,7 @@ export default function AchievementDetailSheet({ achievement, open, onClose }) {
             />
           </div>
           {locked && (
-            <div className="text-[10px] text-dim mt-1 text-right">
+            <div className="text-[12px] text-dim mt-1 text-right">
               {pct}% complete
             </div>
           )}
@@ -105,10 +105,10 @@ export default function AchievementDetailSheet({ achievement, open, onClose }) {
       {/* How to unlock */}
       {achievement.hint && (
         <div className="bg-alt/60 border border-line/60 rounded-[10px] px-3.5 py-3">
-          <div className="text-[10px] font-bold uppercase tracking-wide text-dim mb-1.5">
+          <div className="text-[12px] font-bold text-dim mb-1.5">
             How to unlock
           </div>
-          <div className="text-[12px] leading-[1.6] text-dim italic">
+          <div className="text-[14px] leading-[1.6] text-dim italic">
             {achievement.hint}
           </div>
         </div>

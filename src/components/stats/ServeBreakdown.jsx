@@ -31,7 +31,7 @@ export default function ServeBreakdown({ pointLog, allIds, t1Ids, getPlayer, hel
       <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.serveBreakdown}>
         Serve breakdown
       </SectionLabelWithHelp>
-      <div className="text-[10px] text-dim mb-2 -mt-1">
+      <div className="text-[12px] text-dim mb-2 -mt-1">
         Win % = serves where the player's team won the point.{" "}
         <span className="text-success font-semibold">Green 60%+</span>,{" "}
         <span className="text-error font-semibold">red below 40%</span>.
@@ -57,7 +57,7 @@ export default function ServeBreakdown({ pointLog, allIds, t1Ids, getPlayer, hel
                     stats={sv}
                   />
                 ) : (
-                  <div className="px-3 pb-3 text-[11px] text-dim italic">No serves recorded.</div>
+                  <div className="px-3 pb-3 text-[12px] text-dim italic">No serves recorded.</div>
                 )}
               </ExpandableStatCard>
             </div>
@@ -79,7 +79,7 @@ function PlayerServeRow({ sv, isTeam1, name }) {
   return (
     <div className="flex items-center gap-2.5 px-2.5 py-2.5">
       {/* Avatar */}
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
         {initials}
       </div>
 
@@ -87,14 +87,14 @@ function PlayerServeRow({ sv, isTeam1, name }) {
       <div className="flex-1 min-w-0">
         <span className="text-[12px] font-semibold text-text truncate block mb-1">{name}</span>
         <div className="flex items-center gap-2.5">
-          <span className="text-[10px] text-dim">{sv.count} serves</span>
+          <span className="text-[12px] text-dim">{sv.count} serves</span>
           {sv.aces > 0 && (
-            <span className="flex items-center gap-0.5 text-success text-[10px] font-semibold">
+            <span className="flex items-center gap-0.5 text-success text-[12px] font-semibold">
               <Target size={9} />{sv.aces}
             </span>
           )}
           {sv.errors > 0 && (
-            <span className="text-[10px] text-error font-semibold">{sv.errors} err</span>
+            <span className="text-[12px] text-error font-semibold">{sv.errors} err</span>
           )}
         </div>
       </div>
@@ -104,12 +104,12 @@ function PlayerServeRow({ sv, isTeam1, name }) {
         {sv.count > 0 ? (
           <>
             <div className={`font-display text-[22px] leading-none ${pctColor}`}>{sv.pct}%</div>
-            <div className="text-[8px] text-dim uppercase tracking-wide">win</div>
+            <div className="text-[10px] text-dim">win</div>
           </>
         ) : (
           <>
             <div className="font-display text-[22px] leading-none text-dim">—</div>
-            <div className="text-[8px] text-dim uppercase tracking-wide">win</div>
+            <div className="text-[10px] text-dim">win</div>
           </>
         )}
       </div>
@@ -152,7 +152,7 @@ function ServeDetail({ pid, pointLog, isTeam1, firstName, startTs, stats }) {
 
       {/* Serve outcomes stacked bar */}
       <div>
-        <div className="text-[8px] font-bold text-dim uppercase tracking-wide mb-2">Serve outcomes</div>
+        <div className="text-[10px] font-bold text-dim mb-2">Serve outcomes</div>
         <div className="rounded-full overflow-hidden">
           <ResponsiveContainer width="100%" height={20}>
             <BarChart
@@ -175,8 +175,8 @@ function ServeDetail({ pid, pointLog, isTeam1, firstName, startTs, stats }) {
           {legendItems.map(item => (
             <span key={item.key} className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: item.fill }} />
-              <span className={`text-[9px] ${item.textCls}`}>{item.label}</span>
-              <span className={`text-[10px] font-bold ${item.textCls}`}>{item.value}</span>
+              <span className={`text-[11px] ${item.textCls}`}>{item.label}</span>
+              <span className={`text-[12px] font-bold ${item.textCls}`}>{item.value}</span>
             </span>
           ))}
         </div>
@@ -185,8 +185,8 @@ function ServeDetail({ pid, pointLog, isTeam1, firstName, startTs, stats }) {
       {/* Serve strip */}
       <div>
         <div className="flex items-baseline justify-between mb-1">
-          <span className="text-[8px] font-bold text-dim uppercase tracking-wide">Serves over time</span>
-          <span className={`text-[10px] font-bold ${accent}`}>{firstName(pid)}</span>
+          <span className="text-[10px] font-bold text-dim">Serves over time</span>
+          <span className={`text-[12px] font-bold ${accent}`}>{firstName(pid)}</span>
         </div>
         <SegmentStrip
           items={stripItems}
@@ -198,16 +198,16 @@ function ServeDetail({ pid, pointLog, isTeam1, firstName, startTs, stats }) {
 
       {/* Inline tile detail on tap */}
       {selected && (
-        <div className="px-2.5 py-1.5 rounded-[6px] bg-alt flex items-center gap-2 text-[11px]">
-          <span className="text-dim font-mono text-[10px]">
+        <div className="px-2.5 py-1.5 rounded-[6px] bg-alt flex items-center gap-2 text-[12px]">
+          <span className="text-dim font-mono text-[12px]">
             {startTs && selected.timestamp ? formatDuration(selected.timestamp - startTs) : "—"}
           </span>
           <span className="font-display text-[13px] leading-none">
             <span className="text-accent">{selected.t1}</span>
-            <span className="text-dim text-[10px] mx-0.5">–</span>
+            <span className="text-dim text-[12px] mx-0.5">–</span>
             <span className="text-free">{selected.t2}</span>
           </span>
-          <span className={`font-bold uppercase text-[10px] tracking-wide ${selected.won ? "text-success" : "text-error"}`}>
+          <span className={`font-bold text-[12px] ${selected.won ? "text-success" : "text-error"}`}>
             {selected.won ? "Won" : "Lost"}
           </span>
           <span className="flex items-center gap-1 text-text ml-auto">

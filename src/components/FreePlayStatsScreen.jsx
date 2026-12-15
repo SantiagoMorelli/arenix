@@ -171,7 +171,7 @@ function Podium({ rows, session }) {
         </div>
         <div className="font-display text-[28px] text-free leading-none mb-1">{champion.name || '?'}</div>
         <div className="text-[13px] text-dim mt-1">{getNames(champion.id)}</div>
-        <div className="text-[11px] font-bold text-free/60 uppercase tracking-[0.5px] mt-2">Champion</div>
+        <div className="text-[12px] font-bold text-free/60 tracking-[0.5px] mt-2">Champion</div>
       </div>
 
       {/* Podium visual */}
@@ -183,7 +183,7 @@ function Podium({ rows, session }) {
               <div className="text-[12px] font-bold text-text text-center leading-tight mb-1.5 px-1">
                 {getTeam(slot.id)?.name || '?'}
               </div>
-              <div className="text-[10px] text-dim text-center mb-1.5 px-1 leading-tight">
+              <div className="text-[12px] text-dim text-center mb-1.5 px-1 leading-tight">
                 {getNames(slot.id)}
               </div>
               <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
@@ -214,10 +214,10 @@ function AwardCard(props) {
       }`}
     >
       <Icon size={22} className={accentText} />
-      <div className={`text-[10px] font-bold uppercase tracking-[0.5px] ${accentText}`}>
+      <div className={`text-[12px] font-bold tracking-[0.5px] ${accentText}`}>
         {title}
       </div>
-      {tagline && <div className="text-[9px] text-dim leading-snug">{tagline}</div>}
+      {tagline && <div className="text-[11px] text-dim leading-snug">{tagline}</div>}
       <div className="text-[14px] font-bold text-text leading-tight">{playerName}</div>
       <div className={`text-[12px] font-semibold ${funny ? 'text-error/70' : 'text-dim'}`}>
         {value} {valueLabel}
@@ -275,7 +275,7 @@ function Awards({ playerStats, session }) {
           />
         ))}
       </div>
-      <div className="text-[11px] text-dim text-center mt-3">
+      <div className="text-[12px] text-dim text-center mt-3">
         Awards based on live matches only
       </div>
     </div>
@@ -297,16 +297,16 @@ function StandingsSection({ rows }) {
       <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
         <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-[20px] text-[10px] font-bold text-dim">#</span>
-            <span className="text-[10px] font-bold text-dim">TEAM</span>
+            <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
+            <span className="text-[12px] font-bold text-dim">TEAM</span>
           </div>
           <div className="flex items-center">
-              <span className="w-6 text-center text-[10px] font-bold text-dim">W</span>
-            <span className="w-6 text-center text-[10px] font-bold text-dim">L</span>
-            <span className="w-7 text-center text-[10px] font-bold text-dim">PF</span>
-            <span className="w-7 text-center text-[10px] font-bold text-dim">PA</span>
-            <span className="w-7 text-center text-[10px] font-bold text-dim">PD</span>
-            <span className="w-8 text-center text-[10px] font-bold text-dim">PTS</span>
+              <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
+            <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
+            <span className="w-7 text-center text-[12px] font-bold text-dim">PF</span>
+            <span className="w-7 text-center text-[12px] font-bold text-dim">PA</span>
+            <span className="w-7 text-center text-[12px] font-bold text-dim">PD</span>
+            <span className="w-8 text-center text-[12px] font-bold text-dim">PTS</span>
           </div>
         </div>
         {rows.map((row, i) => (
@@ -317,7 +317,7 @@ function StandingsSection({ rows }) {
             <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>{i + 1}</span>
             <div className="flex-1 overflow-hidden">
               <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
-              {row.playerNames && <div className="text-[10px] text-dim mt-0.5 truncate">{row.playerNames}</div>}
+              {row.playerNames && <div className="text-[12px] text-dim mt-0.5 truncate">{row.playerNames}</div>}
             </div>
             <span className="w-6 text-center text-[13px] font-semibold text-success">{row.wins}</span>
             <span className="w-6 text-center text-[13px] font-semibold text-error">{row.losses}</span>
@@ -342,9 +342,9 @@ function RecordCard(props) {
   return (
     <AppCard className="rounded-2xl p-4">
       <Icon size={20} className="text-free mb-1.5" />
-      <div className="text-[10px] font-bold text-free uppercase tracking-[0.5px] mb-1">{title}</div>
+      <div className="text-[12px] font-bold text-free tracking-[0.5px] mb-1">{title}</div>
       <div className="text-[13px] font-bold text-text leading-snug">{line1}</div>
-      {line2 && <div className="text-[11px] text-dim mt-0.5">{line2}</div>}
+      {line2 && <div className="text-[12px] text-dim mt-0.5">{line2}</div>}
     </AppCard>
   )
 }
@@ -441,9 +441,9 @@ function PlayerPodium({ ranking }) {
         <div className="font-display text-[28px] text-free leading-none mb-1">{champion.name}</div>
         <div className="text-[13px] text-dim mt-1">{fmtWL(champion)}</div>
         {champion.points > 0 && (
-          <div className="text-[11px] text-dim mt-0.5">{champion.points} pts scored</div>
+          <div className="text-[12px] text-dim mt-0.5">{champion.points} pts scored</div>
         )}
-        <div className="text-[11px] font-bold text-free/60 uppercase tracking-[0.5px] mt-2">Player of the Session</div>
+        <div className="text-[12px] font-bold text-free/60 tracking-[0.5px] mt-2">Player of the Session</div>
       </div>
 
       {/* Podium steps */}
@@ -455,7 +455,7 @@ function PlayerPodium({ ranking }) {
               <div className="text-[12px] font-bold text-text text-center leading-tight mb-1.5 px-1">
                 {slot.r.name}
               </div>
-              <div className="text-[10px] text-dim text-center mb-1.5 px-1 leading-tight">
+              <div className="text-[12px] text-dim text-center mb-1.5 px-1 leading-tight">
                 {fmtWL(slot.r)}
               </div>
               <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
@@ -492,20 +492,20 @@ function PlayerRankingsSection({ ranking }) {
         <div className="flex items-center border-b border-line bg-alt">
           {/* Fixed left */}
           <div className="flex items-center shrink-0 pl-3.5 pr-2 py-2">
-            <span className="w-[20px] text-[10px] font-bold text-dim">#</span>
-            <span className="w-[110px] text-[10px] font-bold text-dim">PLAYER</span>
+            <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
+            <span className="w-[110px] text-[12px] font-bold text-dim">PLAYER</span>
           </div>
           {/* Scrollable right */}
           <div className="overflow-x-auto flex-1">
             <div className="flex items-center py-2 pr-3.5 min-w-max">
-              <span className="w-6 text-center text-[10px] font-bold text-dim">W</span>
-              <span className="w-6 text-center text-[10px] font-bold text-dim">L</span>
-              <span className="w-10 text-center text-[10px] font-bold text-dim">WIN%</span>
-              <span className="w-7 text-center text-[10px] font-bold text-dim">Pts</span>
-              <span className="w-10 text-center text-[10px] font-bold text-dim">Aces</span>
-              <span className="w-10 text-center text-[10px] font-bold text-dim">Spikes</span>
-              <span className="w-10 text-center text-[10px] font-bold text-dim">Blocks</span>
-              <span className="w-10 text-center text-[10px] font-bold text-error">Errors</span>
+              <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
+              <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
+              <span className="w-10 text-center text-[12px] font-bold text-dim">WIN%</span>
+              <span className="w-7 text-center text-[12px] font-bold text-dim">Pts</span>
+              <span className="w-10 text-center text-[12px] font-bold text-dim">Aces</span>
+              <span className="w-10 text-center text-[12px] font-bold text-dim">Spikes</span>
+              <span className="w-10 text-center text-[12px] font-bold text-dim">Blocks</span>
+              <span className="w-10 text-center text-[12px] font-bold text-error">Errors</span>
             </div>
           </div>
         </div>
@@ -539,7 +539,7 @@ function PlayerRankingsSection({ ranking }) {
           </div>
         ))}
       </div>
-      <div className="text-[11px] text-dim text-center mt-3">
+      <div className="text-[12px] text-dim text-center mt-3">
         Swipe the table sideways to see all stats · Pts = points scored in live-tracked matches
       </div>
     </div>
@@ -608,13 +608,13 @@ export default function FreePlayStatsScreen({ session, onClose }) {
           <div className="text-[16px] font-bold text-text leading-tight truncate">
             Session Complete
           </div>
-          <div className="text-[11px] text-dim truncate">{session.name}</div>
+          <div className="text-[12px] text-dim truncate">{session.name}</div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={handleExport}
             aria-label="Copy session stats for AI coach"
-            className="flex items-center gap-1 text-[9px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
+            className="flex items-center gap-1 text-[11px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
           >
             <Clipboard size={10} />
             Copy AI

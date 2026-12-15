@@ -73,8 +73,8 @@ export default function PointDrillSheet({
             <Cell label="Duration" value={duration || '-'} />
           </div>
 
-          <div className="flex items-center gap-2 mb-3 text-[10px] text-dim">
-            <span className="uppercase tracking-wide">Longest rally</span>
+          <div className="flex items-center gap-2 mb-3 text-[12px] text-dim">
+            <span className="">Longest rally</span>
             <span className="font-bold text-text">{rally || '-'}</span>
           </div>
 
@@ -108,21 +108,21 @@ export default function PointDrillSheet({
                       ${playerActed ? 'border border-accent/50 bg-accent/5' : 'border border-line'}
                     `}
                   >
-                    <span className="text-[10px] text-dim font-mono w-9 flex-shrink-0">
+                    <span className="text-[12px] text-dim font-mono w-9 flex-shrink-0">
                       {e.t1}-{e.t2}
                     </span>
-                    <span className={`text-[9px] font-bold uppercase px-1.5 py-[1px] rounded ${ptColor}`}>
+                    <span className={`text-[11px] font-bold px-1.5 py-[1px] rounded ${ptColor}`}>
                       {POINT_LABEL[e.pointType] || e.pointType}
                     </span>
-                    <span className="text-[11px] text-text flex-1 min-w-0 truncate">
+                    <span className="text-[12px] text-text flex-1 min-w-0 truncate">
                       {nameFor(actorPid, leaguePlayers) || teamLabel}
                       {e.serverPlayerId && (
-                        <span className="text-dim ml-1.5 text-[9px]">
+                        <span className="text-dim ml-1.5 text-[11px]">
                           serve · {nameFor(e.serverPlayerId, leaguePlayers)}
                         </span>
                       )}
                     </span>
-                    <span className="text-[9px] text-dim flex-shrink-0">
+                    <span className="text-[11px] text-dim flex-shrink-0">
                       S{e.setNum || 1}
                     </span>
                   </div>
@@ -141,7 +141,7 @@ export default function PointDrillSheet({
 function Cell({ label, value }) {
   return (
     <div>
-      <div className="text-[9px] text-dim uppercase tracking-wide">{label}</div>
+      <div className="text-[11px] text-dim">{label}</div>
       <div className="font-display text-[16px] text-text leading-none mt-1">{value}</div>
     </div>
   )

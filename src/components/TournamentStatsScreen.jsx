@@ -66,7 +66,7 @@ function Podium({ tournament, leaguePlayers }) {
         </div>
         <div className="font-display text-[28px] text-accent leading-none mb-1">{champion?.name || '?'}</div>
         <div className="text-[13px] text-dim mt-1">{getNames(winnerTeamId)}</div>
-        <div className="text-[11px] font-bold text-accent/60 uppercase tracking-[0.5px] mt-2">Champion</div>
+        <div className="text-[12px] font-bold text-accent/60 tracking-[0.5px] mt-2">Champion</div>
       </div>
 
       {/* Podium visual */}
@@ -78,7 +78,7 @@ function Podium({ tournament, leaguePlayers }) {
               <div className="text-[12px] font-bold text-text text-center leading-tight mb-1.5 px-1">
                 {getTeam(slot.id)?.name || '?'}
               </div>
-              <div className="text-[10px] text-dim text-center mb-1.5 px-1 leading-tight">
+              <div className="text-[12px] text-dim text-center mb-1.5 px-1 leading-tight">
                 {getNames(slot.id)}
               </div>
               <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
@@ -107,19 +107,19 @@ function StandingsSection({ tournament, leaguePlayers, tbOptions, isAdmin = fals
       <div className="bg-surface rounded-[14px] overflow-hidden border border-line">
         <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-[20px] text-[10px] font-bold text-dim">#</span>
-            <span className="text-[10px] font-bold text-dim">TEAM</span>
+            <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
+            <span className="text-[12px] font-bold text-dim">TEAM</span>
           </div>
           <div className="flex items-center">
             {isAdmin && tbOptions?.tieBreakerMode !== 'id' && (
-              <span className="mr-3 text-[10px] font-bold text-dim uppercase">Tie-break: by {tbOptions?.tieBreakerMode}</span>
+              <span className="mr-3 text-[12px] font-bold text-dim">Tie-break: by {tbOptions?.tieBreakerMode}</span>
             )}
-            <span className="w-6 text-center text-[10px] font-bold text-dim">W</span>
-            <span className="w-6 text-center text-[10px] font-bold text-dim">L</span>
-            <span className="w-7 text-center text-[10px] font-bold text-dim">PF</span>
-            <span className="w-7 text-center text-[10px] font-bold text-dim">PA</span>
-            <span className="w-7 text-center text-[10px] font-bold text-dim">PD</span>
-            <span className="w-8 text-center text-[10px] font-bold text-dim">PTS</span>
+            <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
+            <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
+            <span className="w-7 text-center text-[12px] font-bold text-dim">PF</span>
+            <span className="w-7 text-center text-[12px] font-bold text-dim">PA</span>
+            <span className="w-7 text-center text-[12px] font-bold text-dim">PD</span>
+            <span className="w-8 text-center text-[12px] font-bold text-dim">PTS</span>
           </div>
         </div>
         {rows.map((row, i) => {
@@ -133,7 +133,7 @@ function StandingsSection({ tournament, leaguePlayers, tbOptions, isAdmin = fals
               <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
               <div className="flex-1 overflow-hidden pr-2">
                 <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
-                {row.playerNames && <div className="text-[10px] text-dim mt-0.5 truncate">{row.playerNames}</div>}
+                {row.playerNames && <div className="text-[12px] text-dim mt-0.5 truncate">{row.playerNames}</div>}
               </div>
               <span className="w-6 text-center text-[13px] font-semibold text-success flex-shrink-0">{row.wins}</span>
               <span className="w-6 text-center text-[13px] font-semibold text-error flex-shrink-0">{row.losses}</span>
@@ -148,7 +148,7 @@ function StandingsSection({ tournament, leaguePlayers, tbOptions, isAdmin = fals
         })}
         {rows.length > 0 && <StandingsLegend />}
       </div>
-      <div className="text-[11px] text-dim text-center mt-3">
+      <div className="text-[12px] text-dim text-center mt-3">
         Tap a team to see player stats
       </div>
     </div>
@@ -207,13 +207,13 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
           <div className="text-[16px] font-bold text-text leading-tight truncate">
             Tournament Complete
           </div>
-          <div className="text-[11px] text-dim truncate">{tournament.name}</div>
+          <div className="text-[12px] text-dim truncate">{tournament.name}</div>
           <div className="mt-1 flex items-center gap-2">
             <AppBadge text={`Scoring level: ${scoringLevel}`} variant="dim" />
             <button
                 onClick={handleExport}
                 aria-label="Copy tournament stats for AI coach"
-                className="flex items-center gap-1 text-[9px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
+                className="flex items-center gap-1 text-[11px] font-semibold text-free bg-free/15 px-2 py-0.5 rounded cursor-pointer border-0"
             >
                 <Clipboard size={10} />
                 Copy AI

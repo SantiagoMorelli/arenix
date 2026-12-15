@@ -51,23 +51,23 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
 
       <div className="flex flex-col gap-3 mb-4">
         <div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Full Name</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.6px] mb-1.5">Full Name</div>
           <input
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Carlos Mendez"
             autoFocus
-            className="w-full border border-line rounded-lg px-3 py-2.5 text-[13px] text-text bg-bg outline-none focus:border-accent"
+            className="w-full border border-line rounded-lg px-3 py-2.5 text-[15px] text-text bg-bg outline-none focus:border-accent"
           />
         </div>
         <div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Gender</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.6px] mb-1.5">Gender</div>
           <div className="flex gap-1.5">
             {GENDERS.map(g => (
               <button
                 key={g.k}
                 onClick={() => setGender(gender === g.k ? '' : g.k)}
-                className={`flex-1 py-2.5 rounded-lg text-[12px] font-semibold border cursor-pointer transition-colors ${gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text'}`}
+                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text'}`}
               >
                 {g.l}
               </button>
@@ -75,13 +75,13 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
           </div>
         </div>
         <div>
-          <div className="text-[10px] font-bold text-dim uppercase tracking-[0.6px] mb-1.5">Level</div>
+          <div className="text-[12px] font-bold text-dim tracking-[0.6px] mb-1.5">Level</div>
           <div className="flex gap-1.5">
             {LEVELS.map(lv => (
               <button
                 key={lv}
                 onClick={() => setLevel(lv.toLowerCase())}
-                className={`flex-1 py-2.5 rounded-lg text-[12px] font-semibold border cursor-pointer transition-colors ${level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text'}`}
+                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text'}`}
               >
                 {lv}
               </button>
@@ -93,14 +93,14 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
       <div className="flex gap-2">
         <button
           onClick={() => { reset(); onClose() }}
-          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[13px] font-bold cursor-pointer"
+          className="flex-1 min-h-[44px] rounded-xl bg-alt border border-line text-accent text-[15px] font-bold cursor-pointer"
         >
           Cancel
         </button>
         <button
           onClick={handleSave}
           disabled={saving || !name.trim()}
-          className="flex-1 min-h-[44px] rounded-xl bg-accent text-white text-[13px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 min-h-[44px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Add Player'}
         </button>

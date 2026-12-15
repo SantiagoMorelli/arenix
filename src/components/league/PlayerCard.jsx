@@ -30,7 +30,7 @@ export default function PlayerCard({ player, card }) {
   return (
     <div className={`relative rounded-2xl border p-4 ${TIER_CARD[card.tier]}`}>
       {card.rank != null && (
-        <span className={`absolute top-3 right-3 px-2 py-0.5 rounded-full text-[11px] font-bold ${TIER_RANK[card.tier]}`}>
+        <span className={`absolute top-3 right-3 px-2 py-0.5 rounded-full text-[13px] font-bold ${TIER_RANK[card.tier]}`}>
           #{card.rank}
         </span>
       )}
@@ -41,7 +41,7 @@ export default function PlayerCard({ player, card }) {
           <span className={`font-display text-[44px] leading-none ${card.tier === 'gold' ? 'text-accent' : 'text-text'}`}>
             {card.elo}
           </span>
-          <span className="text-[9px] font-bold text-dim uppercase tracking-[1.5px] mt-0.5">ELO</span>
+          <span className="text-[12px] font-bold text-dim tracking-[1.5px] mt-0.5">ELO</span>
         </div>
         <div className="w-px self-stretch bg-line" />
         <div className="flex items-center gap-2.5 min-w-0 pr-10">
@@ -54,7 +54,7 @@ export default function PlayerCard({ player, card }) {
           <div className="min-w-0">
             <div className="text-[15px] font-bold text-text truncate">{label}</div>
             {card.style && (
-              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-accent/15 text-accent text-[10px] font-bold uppercase tracking-[0.5px]">
+              <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-accent/15 text-accent text-[12px] font-bold tracking-[0.5px]">
                 {card.style}
               </span>
             )}
@@ -67,7 +67,7 @@ export default function PlayerCard({ player, card }) {
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-3 pt-3 border-t border-line/60">
           {card.bars.map(bar => (
             <div key={bar.key} className="flex items-center gap-2">
-              <span className="w-7 text-[9px] font-bold text-dim tracking-[0.5px] flex-shrink-0">{bar.label}</span>
+              <span className="w-7 text-[12px] font-bold text-dim tracking-[0.5px] flex-shrink-0">{bar.label}</span>
               <div className="flex-1 h-1.5 rounded-full bg-line/50 overflow-hidden">
                 <div
                   className={`h-full rounded-full ${BAR_FILL[bar.color]}`}
@@ -83,7 +83,7 @@ export default function PlayerCard({ player, card }) {
       )}
 
       {/* Honors footer */}
-      <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-line/60 text-[11px] text-dim">
+      <div className="flex items-center gap-3 mt-3 pt-2.5 border-t border-line/60 text-[13px] text-dim">
         <span><span className="font-bold text-text">{card.wins}W - {card.losses}L</span> record</span>
         {card.wins + card.losses > 0 && <span>{card.winPct}% wins</span>}
         {card.titles > 0 && (

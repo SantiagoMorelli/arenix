@@ -29,7 +29,7 @@ export default function MeterTrack({
     <div className="bg-bg rounded-xl p-3">
       {(title || valueText) && (
         <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-dim">
+          <div className="flex items-center gap-1.5 text-[12px] text-dim">
             {icon}
             {title}
           </div>
@@ -52,7 +52,7 @@ export default function MeterTrack({
         </div>
       </div>
 
-      <div className="flex justify-between mt-2 text-[9px] uppercase tracking-wide text-dim">
+      <div className="flex justify-between mt-2 text-[11px] text-dim">
         <span>{leftLabel}</span>
         <span>{rightLabel}</span>
       </div>

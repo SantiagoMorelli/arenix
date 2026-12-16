@@ -2,8 +2,7 @@
  * Home screen (rendered by Home.jsx at "/").
  *
  * Signed in: greeting as a large title, live tournaments, My leagues (for
- * everyone, not only admins), Free play, then Explore and the offline
- * tournament. Guests: the public leagues to explore, with Log in / Sign up
+ * everyone, not only admins), Free play, then Explore. Guests: the public leagues to explore, with Log in / Sign up
  * in the top bar (no extra sign-up banner further down).
  *
  * Laptops (lg, next to the side navigation): a dashboard. Greeting on the
@@ -13,7 +12,7 @@
  */
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Search, WifiOff, Zap } from 'lucide-react'
+import { Plus, Search, Zap } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK } from '../lib/desktop'
@@ -180,17 +179,6 @@ function FreePlay({ sessions, navigate }) {
   )
 }
 
-function OfflineRow({ navigate }) {
-  return (
-    <ListRow
-      onClick={() => navigate('/local')}
-      leading={<IconTile icon={<WifiOff size={19} />} tone="dim" />}
-      title="Tournament without signal"
-      subtitle="Runs on this phone, no account needed"
-    />
-  )
-}
-
 function MoreSection({ publicCount, navigate }) {
   return (
     <section>
@@ -202,7 +190,6 @@ function MoreSection({ publicCount, navigate }) {
           title="Explore leagues"
           subtitle={publicCount ? `${publicCount} public leagues` : 'Public leagues and tournaments'}
         />
-        <OfflineRow navigate={navigate} />
       </ListCard>
     </section>
   )
@@ -396,9 +383,6 @@ export default function Landing() {
               ) : (
                 <PublicLeaguesSkeleton />
               )}
-              <ListCard className="mt-6 max-w-[420px]">
-                <OfflineRow navigate={navigate} />
-              </ListCard>
             </>
           )}
         </div>
@@ -428,9 +412,6 @@ export default function Landing() {
               ) : (
                 <PublicLeaguesSkeleton />
               )}
-              <ListCard className="mt-6">
-                <OfflineRow navigate={navigate} />
-              </ListCard>
             </>
           )}
         </div>

@@ -5,14 +5,14 @@
  * Laptops (no side navigation on these pages): two halves, the brand and
  * what Arenix does on the left, the form centred on the right.
  */
-import { ChevronLeft, Radio, Trophy, WifiOff } from 'lucide-react'
+import { ChevronLeft, Radio, Trophy, Zap } from 'lucide-react'
 import { BrandLockup, BrandMark } from '../home/HomeParts'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 const HIGHLIGHTS = [
   { icon: <Radio size={20} />,   text: 'Score matches point by point, live for everyone' },
   { icon: <Trophy size={20} />,  text: 'Standings, brackets and player stats for your league' },
-  { icon: <WifiOff size={20} />, text: 'Run a tournament even without signal' },
+  { icon: <Zap size={20} />,     text: 'Free play: quick games with friends, no tournament needed' },
 ]
 
 function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {

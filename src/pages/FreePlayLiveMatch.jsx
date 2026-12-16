@@ -7,7 +7,7 @@ import SplashScreen from '../components/SplashScreen'
 import { saveFreePlayGame, saveFreePlayTeamServeOrder } from '../services/freePlayService'
 import { useToast } from '../contexts/ToastContext'
 import {
-  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair,
+  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
   RotateRow, StartButton, ResumePrompt, GuardScreen,
 } from '../components/live/LiveSetupParts'
 
@@ -105,8 +105,8 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
           selected={live.firstServingTeam}
           onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
           options={[
-            { key: 1, label: t1Name },
-            { key: 2, label: t2Name },
+            { key: 1, label: t1Name, icon: <ServeIcon /> },
+            { key: 2, label: t2Name, icon: <ServeIcon /> },
           ]}
         />
       </SetupSection>

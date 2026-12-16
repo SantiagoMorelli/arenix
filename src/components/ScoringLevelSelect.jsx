@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react'
+
 const LEVELS = [
   { value: 1, kicker: 'Level 1', title: 'Basic',    sub: 'Team points only' },
   { value: 2, kicker: 'Level 2', title: 'Players',  sub: 'Points and who scored them' },
@@ -42,7 +44,9 @@ export default function ScoringLevelSelect({ value, onChange, showInherit = fals
               <span className={`text-[13px] leading-snug ${active ? 'text-text/80' : 'text-dim'}`}>{opt.sub}</span>
             </span>
             {active && (
-              <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">Selected</span>
+              <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-accent inline-flex items-center gap-1">
+                <Check size={16} strokeWidth={3} className="shrink-0" /> Selected
+              </span>
             )}
           </button>
         )

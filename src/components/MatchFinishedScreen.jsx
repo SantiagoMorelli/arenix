@@ -1,7 +1,8 @@
-import { Loader2 } from "lucide-react";
+import { Trophy, Check, Undo2, Loader2 } from "lucide-react";
 import { AppButton } from "./ui-new";
 import { buildResultFraming } from "../lib/matchInsights";
 import { useAuth } from "../contexts/AuthContext";
+import { TONES, ICONS } from "./stats/storyTheme";
 import { describeTeamById } from "../lib/teamDisplay";
 import { MarcadorList, MarcadorStatRow } from "./Marcador";
 
@@ -52,6 +53,7 @@ const MatchFinishedScreen = ({
   const pointLog = log.filter(e => e.team);
   const derivedWinnerTeam = t1Sets > t2Sets ? 1 : t2Sets > t1Sets ? 2 : (winner === 1 ? 1 : 2);
   const toneText = tone === "free" ? "text-free" : "text-accent";
+  const winnerColor = derivedWinnerTeam === 1 ? "text-accent" : "text-free";
   const toneBg = tone === "free" ? "bg-free text-on-free" : "bg-accent text-on-accent";
 
   const t1Ids = teamPlayerIds(team1Id);
@@ -72,6 +74,8 @@ const MatchFinishedScreen = ({
     viewerPlayerId,
   });
   const framing = result?.framing;
+  const framingTone = framing ? (TONES[framing.tone] ?? TONES.dim) : null;
+  const FramingIcon = framing ? (ICONS[framing.icon] ?? Trophy) : null;
 
   const winnerName = teamInfo(derivedWinnerTeam === 1 ? team1Id : team2Id).title;
   const scoreOf = (teamNum) => sets.length === 1
@@ -123,16 +127,16 @@ const MatchFinishedScreen = ({
           <button
             type="button"
             onClick={onRequestUndo}
-            className={`h-11 px-1 shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${toneText} active:opacity-70`}
+            className={`h-11 px-1 shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-[15px] font-semibold inline-flex items-center gap-1.5 ${toneText} active:opacity-70`}
           >
-            Undo last point
+            <Undo2 size={18} className="shrink-0" /> Undo last point
           </button>
         )}
       </div>
 
       {/* Who won, first and big */}
       <h1 className="m-0 font-display font-normal text-[44px] leading-none text-text break-words md:text-[52px]">
-        {winnerName} win
+        <Trophy size={34} className={`inline-block shrink-0 align-baseline mr-2.5 ${winnerColor}`} />{winnerName} win
       </h1>
 
       {/* Final score: winner on top */}
@@ -150,7 +154,9 @@ const MatchFinishedScreen = ({
           {framing && (
             <div className={`py-3 ${multiSet ? 'border-b border-line' : ''}`}>
               <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Match story</span>
-              <span className="block text-[16px] font-semibold text-text">{framing.headline}</span>
+              <span className="block text-[16px] font-semibold text-text">
+                <FramingIcon size={18} className={`inline-block shrink-0 align-[-0.2em] mr-1.5 ${framingTone.text}`} />{framing.headline}
+              </span>
               <p className="m-0 mt-0.5 text-[15px] text-dim leading-snug">{framing.detail}</p>
             </div>
           )}
@@ -194,7 +200,9 @@ const MatchFinishedScreen = ({
                 Saving…
               </>
             ) : (
-              "Save result"
+              <>
+                <Check size={20} strokeWidth={2.5} /> Save result
+              </>
             )}
           </button>
         );

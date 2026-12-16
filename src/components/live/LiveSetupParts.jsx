@@ -6,7 +6,7 @@
  * The setup reads as numbered steps (kicker "Step 1" + Bebas question), each
  * answered with big pills. `tone` is 'accent' (league) or 'free' (free play).
  */
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp, ArrowLeft, ArrowLeftRight, RotateCcw, QrCode, Volleyball, BatteryMedium } from 'lucide-react'
 import { PageNav, PageTitle, Switch } from '../mixto/MixtoParts'
 
 const TONE = {
@@ -81,9 +81,9 @@ export function ServeOrderCard({ teamName, order, playerName, onMoveUp, onSwap, 
           <button
             type="button"
             onClick={onSwap}
-            className={`h-11 -my-1 px-1 shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${c.text} active:opacity-70`}
+            className={`h-11 -my-1 px-1 shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-[15px] font-semibold inline-flex items-center gap-1.5 ${c.text} active:opacity-70`}
           >
-            Swap order
+            <ArrowLeftRight size={16} className="shrink-0" /> Swap order
           </button>
         )}
       </div>
@@ -115,7 +115,7 @@ export function ServeOrderCard({ teamName, order, playerName, onMoveUp, onSwap, 
 
 /**
  * Two big pill choices side by side (or stacked with `stack`, for long team
- * names). `options` = [{ key, label }]; the selected one fills with the tone
+ * names). `options` = [{ key, label, icon }]; the selected one fills with the tone
  * colour. `disabled` greys both out.
  */
 export function ChoicePair({ options, selected, onSelect, tone = 'accent', disabled = false, stack = false }) {
@@ -131,8 +131,9 @@ export function ChoicePair({ options, selected, onSelect, tone = 'accent', disab
             disabled={disabled}
             aria-pressed={on}
             onClick={() => onSelect(o.key)}
-            className={`flex-1 min-w-0 min-h-14 px-5 rounded-full text-[16px] font-bold flex items-center justify-center border-0 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed md:min-h-16 md:text-[17px] ${on ? `${c.bg} ${c.on}` : 'bg-surface text-text enabled:active:bg-alt enabled:hover:bg-alt'}`}
+            className={`flex-1 min-w-0 min-h-14 px-5 rounded-full text-[16px] font-bold flex items-center justify-center gap-2 border-0 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed md:min-h-16 md:text-[17px] ${on ? `${c.bg} ${c.on}` : 'bg-surface text-text enabled:active:bg-alt enabled:hover:bg-alt'}`}
           >
+            {o.icon}
             <span className="truncate">{o.label}</span>
           </button>
         )
@@ -140,6 +141,8 @@ export function ChoicePair({ options, selected, onSelect, tone = 'accent', disab
     </div>
   )
 }
+
+export const ServeIcon = () => <Volleyball size={18} className="shrink-0" />
 
 /** Teams of 3 or more: rotate before the first serve. */
 export function RotateRow({ on, onChange, tone = 'accent' }) {
@@ -158,7 +161,9 @@ export function RotateRow({ on, onChange, tone = 'accent' }) {
 export function BatteryTip({ onDismiss }) {
   return (
     <div className="bg-surface rounded-[18px] px-4 pt-3.5 pb-1">
-      <div className={`${KICKER} text-dim`}>Before you start</div>
+      <div className={`${KICKER} text-dim flex items-center gap-1.5`}>
+        <BatteryMedium size={16} className="shrink-0" /> Before you start
+      </div>
       <div className="text-[15px] text-text leading-snug mt-1">
         Charge your phone before scoring. If it runs out, pass the match to another phone with a QR.
       </div>
@@ -209,6 +214,8 @@ export function QuietButton({ onClick, children }) {
   )
 }
 
+export const QrIcon = () => <QrCode size={17} />
+
 /**
  * "Resume match?" screen for an unfinished saved match. `onScanQR` is
  * optional (league matches only).
@@ -219,6 +226,7 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
     <div className="screen bg-bg text-text">
       <main className="screen__body px-4 flex flex-col justify-center">
         <div className="max-w-[440px] w-full mx-auto py-8">
+          <RotateCcw size={28} className={`${c.text} mb-3`} />
           <div className={`${KICKER} text-dim mb-1`}>Saved on this phone</div>
           <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Resume match?</h1>
           <p className="m-0 mt-2 text-[16px] text-dim leading-snug">{message}</p>
@@ -234,9 +242,9 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
               <button
                 type="button"
                 onClick={onScanQR}
-                className="w-full h-12 rounded-[14px] bg-surface text-text text-[16px] font-semibold border-0 cursor-pointer hover:bg-alt"
+                className="w-full h-12 rounded-[14px] bg-surface text-text text-[16px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-2 hover:bg-alt"
               >
-                Scan a QR instead
+                <QrCode size={18} /> Scan a QR instead
               </button>
             )}
             <button
@@ -267,9 +275,9 @@ export function GuardScreen({ title, text, backLabel, onBack, tone = 'accent' })
         <button
           type="button"
           onClick={onBack}
-          className={`mt-3 h-11 px-2 text-[15px] font-semibold bg-transparent border-0 cursor-pointer active:opacity-70 ${c.text}`}
+          className={`mt-3 h-11 px-2 text-[15px] font-semibold bg-transparent border-0 cursor-pointer inline-flex items-center gap-1.5 active:opacity-70 ${c.text}`}
         >
-          {backLabel}
+          <ArrowLeft size={18} className="shrink-0" /> {backLabel}
         </button>
       )}
     </div>

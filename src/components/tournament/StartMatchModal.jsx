@@ -3,6 +3,7 @@ import { Sheet } from '../mixto/MixtoParts'
 import { describeTeamById } from '../../lib/teamDisplay'
 import TeamName from '../TeamName'
 import MatchClipsButton from './MatchClipsButton'
+import { playersOfMatch } from '../../lib/clipPlayers'
 
 export default function StartMatchModal({
   match,
@@ -47,7 +48,13 @@ export default function StartMatchModal({
           >
             <PencilLine size={18} /> Enter score
           </button>
-          <MatchClipsButton match={match} drive={drive} title={`${d1.text} vs ${d2.text}`} />
+          <MatchClipsButton
+            match={match}
+            drive={drive}
+            title={`${d1.text} vs ${d2.text}`}
+            tournamentId={tournament.id}
+            players={playersOfMatch(tournament, leaguePlayers, match)}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-4">

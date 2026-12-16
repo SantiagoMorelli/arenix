@@ -76,10 +76,14 @@ export default async function handler(req, res) {
     if (!t) return res.status(404).json({ error: 'Tournament not found' })
     if (t.status !== 'completed') return res.status(409).json({ error: 'Tournament is not completed yet' })
 
-    const [driveRes, clipsRes] = await Promise.all([
+    const clipsQuery = (columns) =>
+      client.from('match_clips').select(columns).eq('tournament_id', tournamentId).eq('status', 'ready')
+    const [driveRes, taggedRes] = await Promise.all([
       client.from('tournament_drive').select('*').eq('tournament_id', tournamentId).maybeSingle(),
-      client.from('match_clips').select('*').eq('tournament_id', tournamentId).eq('status', 'ready'),
+      clipsQuery('*, match_clip_players(player_id)'),
     ])
+    // Before the clip-tags migration the player links table is missing: keep the clips anyway.
+    const clipsRes = taggedRes.error ? await clipsQuery('*') : taggedRes
     // Missing tables (migration not run yet) must not break the export.
     if (driveRes.error) console.warn('story-export: no drive data', driveRes.error.message)
     if (clipsRes.error) console.warn('story-export: no clips', clipsRes.error.message)

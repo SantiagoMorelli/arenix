@@ -101,3 +101,23 @@ export function streakWith(log, teamNum) {
   }
   return streak;
 }
+
+/**
+ * A team's players in the order they will serve, starting with `topPlayerId`
+ * (the player serving now, or the team's next server when it is receiving).
+ * The rest follow in rotation order, so after A serves the list reads
+ * B, C, A. Placeholder slots without a player are left out.
+ *
+ * @param {{ team: 1|2, playerId: string|null }[]} rotation
+ * @param {1|2} teamNum
+ * @param {string|null|undefined} topPlayerId
+ * @returns {string[]}
+ */
+export function teamServeOrder(rotation, teamNum, topPlayerId) {
+  const ids = (rotation || [])
+    .filter(r => r.team === teamNum && r.playerId)
+    .map(r => r.playerId);
+  const start = topPlayerId ? ids.indexOf(topPlayerId) : -1;
+  if (start <= 0) return ids;
+  return [...ids.slice(start), ...ids.slice(0, start)];
+}

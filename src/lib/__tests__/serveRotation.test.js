@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
-  swapSides, buildSideSwitchEntry, isRefereeCorrection,
+  swapSides, buildSideSwitchEntry, isRefereeCorrection, teamServeOrder,
 } from "../../hooks/liveGame/serveRotation";
 
 describe("findServerSlot", () => {
@@ -70,5 +70,27 @@ describe("buildSideSwitchEntry", () => {
   });
   it("doesn't break a streak", () => {
     expect(streakWith([{ team: 2 }, { team: 2 }, e], 2)).toBe(3);
+  });
+});
+
+describe("teamServeOrder", () => {
+  const rot = buildServeRotation(["a", "b", "c"], ["d", "e", "f"]);
+  it("puts the player serving now on top", () => {
+    expect(teamServeOrder(rot, 1, "a")).toEqual(["a", "b", "c"]);
+  });
+  it("rotates the list so the next server is on top", () => {
+    expect(teamServeOrder(rot, 1, "b")).toEqual(["b", "c", "a"]);
+    expect(teamServeOrder(rot, 2, "f")).toEqual(["f", "d", "e"]);
+  });
+  it("works with 2-player teams", () => {
+    const r2 = buildServeRotation(["a", "b"], ["d", "e"]);
+    expect(teamServeOrder(r2, 2, "e")).toEqual(["e", "d"]);
+  });
+  it("keeps rotation order when the top player is unknown", () => {
+    expect(teamServeOrder(rot, 2, null)).toEqual(["d", "e", "f"]);
+    expect(teamServeOrder(rot, 2, "zz")).toEqual(["d", "e", "f"]);
+  });
+  it("leaves out placeholder slots", () => {
+    expect(teamServeOrder(buildServeRotation([], []), 1, null)).toEqual([]);
   });
 });

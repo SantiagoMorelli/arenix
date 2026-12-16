@@ -7,6 +7,7 @@ import {
 import { Sheet } from './mixto/MixtoParts'
 import MatchFinishedScreen from './MatchFinishedScreen'
 import { ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
+import { teamServeOrder } from '../hooks/liveGame/serveRotation'
 const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
@@ -394,7 +395,10 @@ function ScoreboardView({
     const score = teamNum === 1 ? live.score1 : live.score2
     const isServing = currentSrv.team === teamNum
     const isLast = live.lastScoringTeam === teamNum
-    const nextId = isServing ? null : live.getNextServer(teamNum)
+    // Players in serving order: the one serving now (serving team) or the
+    // team's next server (receiving team) on top, the rest in rotation order.
+    const topId = isServing ? currentSrv.playerId : live.getNextServer(teamNum)
+    const order = teamServeOrder(live.serveRotation, teamNum, topId)
     return (
       <button
         type="button"
@@ -402,10 +406,33 @@ function ScoreboardView({
         className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-4 pb-4 relative active:scale-[0.98] transition-[transform,background-color] ${isLast ? c.bg10 : 'bg-surface'}`}
       >
         <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate ${c.text}`}>{name}</div>
-        {/* One player per line, big enough to read at a glance from the
+        {/* One player per line in serving order, big enough to read from the
             referee's stand; a long name is cut with … rather than wrapping. */}
-        <div className="w-full flex flex-col items-center mt-1 gap-0.5">
-          {(getTeamPlayerNames(teamId) || []).map((pname, i) => (
+        <div className="w-full flex flex-col items-center mt-1.5 gap-1">
+          {order.length > 0 ? order.map((pid, i) => {
+            const pname = live.playerName(pid)
+            if (i === 0 && isServing) {
+              return (
+                <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white text-[18px] font-bold px-3 h-9 rounded-full`}>
+                  <Volleyball size={17} className="shrink-0" />
+                  <span className="truncate">{pname}</span>
+                </span>
+              )
+            }
+            if (i === 0) {
+              return (
+                <span key={pid} className="max-w-full inline-flex items-center gap-1.5 h-9">
+                  <span className="truncate text-[18px] font-bold text-text leading-tight">{pname}</span>
+                  <span className={`shrink-0 text-[11px] font-bold uppercase tracking-wide ${c.text} ${c.bg10} px-1.5 h-5 rounded-full inline-flex items-center`}>Next</span>
+                </span>
+              )
+            }
+            return (
+              <div key={pid} className="text-[18px] font-semibold text-text text-center max-w-full leading-tight truncate">
+                {pname}
+              </div>
+            )
+          }) : (getTeamPlayerNames(teamId) || []).map((pname, i) => (
             <div key={i} className="text-[18px] font-semibold text-text text-center max-w-full leading-tight truncate">
               {pname}
             </div>
@@ -416,18 +443,6 @@ function ScoreboardView({
             {score}
           </div>
         </div>
-        {isServing && currentSrv.playerId ? (
-          <span className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white text-[15px] font-bold px-3.5 h-9 rounded-full`}>
-            <Volleyball size={16} className="shrink-0" />
-            <span className="truncate">{live.playerName(currentSrv.playerId)}</span>
-          </span>
-        ) : nextId ? (
-          <span className="max-w-full text-[14px] text-dim h-9 flex items-center gap-1 truncate">
-            Next: <span className="font-semibold text-text truncate">{live.playerName(nextId)}</span>
-          </span>
-        ) : (
-          <span className="h-9" />
-        )}
       </button>
     )
   }

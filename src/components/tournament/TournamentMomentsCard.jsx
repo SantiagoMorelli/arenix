@@ -9,7 +9,7 @@ import { playersOfTeams } from '../../lib/clipPlayers'
  * drone, podium and the interviews of the day. Same upload queue and Drive
  * folders as match clips (drone → drone, interviews → entrevistas, the rest
  * → clips), plus the "What to film" guide.
- * Shown to league admins and scorers when Drive folders are on.
+ * Shown only to league admins and camera operators when Drive folders are on.
  */
 export default function TournamentMomentsCard({ tournament, leaguePlayers, drive }) {
   const [open, setOpen] = useState(false)

@@ -1,6 +1,7 @@
 /**
  * GET  /api/drive/settings[?league=<id>]
- *   → { connected, email?, league?: { enabled, canUpload } }
+ *   → { connected, email?, league?: { enabled, canUpload, canManage } }
+ *   canUpload: Drive on for the league and the caller is an admin or a camera operator.
  *   email is only returned to the super admin.
  * POST /api/drive/settings  { league: <id>, enabled: true|false }   (super admin only)
  *   Turns automatic tournament folders on/off for a league.
@@ -34,7 +35,7 @@ export default handler(['GET', 'POST'], async (req, res) => {
     if (!access.isMember) throw new HttpError(403, 'Not a member of this league')
     const { data: dl } = await db.from('drive_leagues').select('enabled').eq('league_id', leagueId).maybeSingle()
     const enabled = !!dl?.enabled
-    out.league = { enabled, canUpload: !!conn && enabled && access.canScore, canManage: access.isAdmin }
+    out.league = { enabled, canUpload: !!conn && enabled && access.canFilm, canManage: access.isAdmin }
   }
   return res.status(200).json(out)
 })

@@ -50,9 +50,12 @@ export async function requireUser(req, db) {
   return { user: data.user, isSuperAdmin: !!profile?.is_super_admin }
 }
 
-/** { isMember, isAdmin, canScore } for a user in a league (super admin = all). */
+/**
+ * { isMember, isAdmin, canScore, canFilm } for a user in a league (super admin = all).
+ * canFilm: league admins and the camera operators the admin picked (film_clips).
+ */
 export async function leagueAccess(db, userId, leagueId, isSuperAdmin = false) {
-  if (isSuperAdmin) return { isMember: true, isAdmin: true, canScore: true }
+  if (isSuperAdmin) return { isMember: true, isAdmin: true, canScore: true, canFilm: true }
   const [roles, perms] = await Promise.all([
     db.from('league_member_roles').select('role').eq('league_id', leagueId).eq('user_id', userId),
     db.from('league_member_permissions').select('permission').eq('league_id', leagueId).eq('user_id', userId),
@@ -62,7 +65,7 @@ export async function leagueAccess(db, userId, leagueId, isSuperAdmin = false) {
   const r = new Set((roles.data || []).map(x => x.role))
   const p = new Set((perms.data || []).map(x => x.permission))
   const isAdmin = r.has('admin')
-  return { isMember: r.size > 0, isAdmin, canScore: isAdmin || p.has('score_match') }
+  return { isMember: r.size > 0, isAdmin, canScore: isAdmin || p.has('score_match'), canFilm: isAdmin || p.has('film_clips') }
 }
 
 /** Fresh access token for the connected Google account, or HttpError 409. */

@@ -1,9 +1,10 @@
-import { Volleyball, Link2, Unlink, ShieldCheck, ClipboardList, Play, Trophy, Zap, UserPlus, Users, Bell } from 'lucide-react'
+import { Volleyball, Link2, Unlink, ShieldCheck, ClipboardList, Video, Play, Trophy, Zap, UserPlus, Users, Bell } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 const NOTIF_CATEGORY = {
   match_result:        'match_reminders',
   scorer_assigned:     'match_reminders',
+  camera_assigned:     'match_reminders',
   tournament_started:  'tournament_updates',
   tournament_finished: 'tournament_updates',
   league_welcome:      'league_invites',
@@ -28,6 +29,7 @@ export const NOTIF_META = {
   profile_unlinked:    { icon: Unlink,       iconBg: 'bg-alt text-dim' },
   role_admin:          { icon: ShieldCheck,  iconBg: 'bg-accent/15 text-accent' },
   scorer_assigned:     { icon: ClipboardList, iconBg: 'bg-alt text-text' },
+  camera_assigned:     { icon: Video,        iconBg: 'bg-alt text-text' },
   tournament_started:  { icon: Play,         iconBg: 'bg-success/15 text-success' },
   tournament_finished: { icon: Trophy,       iconBg: 'bg-success/15 text-success' },
   match_result:        { icon: Zap,          iconBg: 'bg-accent/15 text-accent' },
@@ -125,6 +127,7 @@ export function getNotificationTarget(notif) {
   switch (notif.type) {
     case 'league_welcome':
     case 'scorer_assigned':
+    case 'camera_assigned':
       return leagueId ? { path: `/league/${leagueId}` } : null
     case 'profile_linked':
     case 'profile_unlinked':

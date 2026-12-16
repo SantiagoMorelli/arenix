@@ -5,7 +5,9 @@ import ClipsSheet from './ClipsSheet'
 /**
  * Clips of a match: a button that opens a sheet to see and upload clips
  * and post-match interviews.
- * Renders nothing unless Drive folders are on for the league.
+ * Renders nothing unless Drive folders are on for the league and the person
+ * is a league admin or one of its camera operators (drive.canUpload).
+ * Everyone else doesn't see clips at all.
  *   drive: league part of useDriveSettings ({ enabled, canUpload })
  *   variant: 'icon' (header) | 'button' (full width)
  *   players: [{ id, name }] of the match, offered as tags
@@ -13,8 +15,7 @@ import ClipsSheet from './ClipsSheet'
  */
 export default function MatchClipsButton({ match, drive, variant = 'button', title = 'Clips & interviews', players = [], tournamentId = null }) {
   const [open, setOpen] = useState(false)
-  if (!match?.id || !drive?.enabled) return null
-  if (variant === 'button' && !drive.canUpload) return null
+  if (!match?.id || !drive?.enabled || !drive.canUpload) return null
   return (
     <>
       {variant === 'icon' ? (

@@ -1,5 +1,5 @@
 /**
- * POST /api/drive/clips   (league admins and scorers)
+ * POST /api/drive/clips   (league admins and camera operators)
  *
  *  { action: 'start', match | tournament, fileName, mimeType, size,
  *    recordedAt, recordedAtSource?, kind?, clipType?, players? }
@@ -116,7 +116,7 @@ export default handler(['POST'], async (req, res) => {
       .eq('id', match ? match.tournament_id : tournamentId).maybeSingle()
     if (!t) throw new HttpError(404, 'Tournament not found')
     const access = await leagueAccess(db, user.id, t.league_id, isSuperAdmin)
-    if (!access.canScore) throw new HttpError(403, 'Only league admins and scorers can upload clips')
+    if (!access.canFilm) throw new HttpError(403, 'Only league admins and camera operators can upload clips')
     const tags = await cleanTags(db, input, { scope, leagueId: t.league_id })
 
     // Folders: reuse the saved folder if it is still there, else repair.
@@ -181,7 +181,7 @@ export default handler(['POST'], async (req, res) => {
     if (!clip) throw new HttpError(404, 'Clip not found')
     const { data: t } = await db.from('tournaments').select('league_id').eq('id', clip.tournament_id).single()
     const access = await leagueAccess(db, user.id, t.league_id, isSuperAdmin)
-    if (!access.canScore) throw new HttpError(403, 'Only league admins and scorers can tag clips')
+    if (!access.canFilm) throw new HttpError(403, 'Only league admins and camera operators can tag clips')
     const tags = await cleanTags(db, input, { scope: clip.scope || 'match', leagueId: t.league_id })
     const { data, error } = await db.from('match_clips').update({ clip_type: tags.clipType }).eq('id', clip.id).select().single()
     if (error) throw error

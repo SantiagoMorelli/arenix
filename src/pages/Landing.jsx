@@ -1,18 +1,24 @@
 /**
- * Home screen (rendered by Home.jsx at "/").
+ * Home screen (rendered by Home.jsx at "/"), in the Marcador style.
  *
- * Signed in: greeting as a large title, live tournaments, My leagues (for
- * everyone, not only admins), Free play, then Explore. Guests: the public leagues to explore, with Log in / Sign up
- * in the top bar (no extra sign-up banner further down).
+ * Signed in: what a player opens the app for comes first — a tournament of
+ * one of their leagues being played now, then their leagues (LIVE in words
+ * when one is playing), then live tournaments of other leagues, free play
+ * and one row to explore public leagues. With no league yet, the live
+ * tournaments lead and one card points to Explore or an invite link.
+ * Names of leagues and tournaments are Bebas, with a small kicker line
+ * above; no icon tiles. Guests: the public leagues to explore, with Log in /
+ * Sign up in the top bar.
  *
- * Laptops (lg, next to the side navigation): a dashboard. Greeting on the
- * left of the top bar (the sidebar already shows the logo and, for guests,
- * Log in / Sign up), live tournaments in a row, My leagues as a grid of
- * cards and Free play / More in a side column.
+ * The page waits for both lists before showing them, so nothing jumps under
+ * the thumb when the live tournaments arrive.
+ *
+ * Laptops (lg, next to the side navigation): the greeting on the left of the
+ * top bar, live tournaments, My leagues as a grid of cards and Free play /
+ * Explore in a side column.
  */
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Search, Zap } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK } from '../lib/desktop'
@@ -22,117 +28,157 @@ import { getPublicLeagues, getMyLeagues } from '../services/leagueService'
 import { joinLeague } from '../services/inviteService'
 import { getFreePlays } from '../services/freePlayService'
 import AccountButtons from '../components/AccountButtons'
-import SectionTitle from '../components/tournament/SectionTitle'
+import { MarcadorTitle, MarcadorLabel, MarcadorRow, MarcadorEmpty } from '../components/Marcador'
 import { Skeleton } from '../components/ScreenSkeleton'
 import {
-  BrandLockup, LeagueBadge, ListCard, ListRow, IconTile,
-  SectionAction, LiveNowCard, LeagueTile,
+  BrandLockup, ListCard, NameRow, SectionAction, LiveRow, LeagueTile,
 } from '../components/home/HomeParts'
 import PublicLeagueList from '../components/home/PublicLeagueList'
 import CreateLeagueModal from '../components/home/CreateLeagueModal'
 import JoinConfirmModal from '../components/home/JoinConfirmModal'
-import { formatWhen, liveTournaments } from '../components/home/homeUtils'
+import { formatWhen, liveTournaments, liveLeagueIds } from '../components/home/homeUtils'
 
-const ROLE_LABEL = { admin: 'Admin', scorer: 'Scorer', member: 'Player' }
-
-function todayLabel() {
-  return new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
-}
+// Every member plays, so only the roles that add something are shown.
+const ROLE_LABEL = { admin: 'Admin', scorer: 'Scorer' }
 
 function openTournament(navigate, t) {
   navigate(`/league/${t.league.id}/tournament/${t.id}`)
 }
 
+/** "Admin · Sydney" (or just "Sydney" for players) — the kicker line of a league row. */
+function leagueKicker(l) {
+  return [ROLE_LABEL[l.myRole], l.location].filter(Boolean).join(' · ')
+}
+
 // ── Sections ──────────────────────────────────────────────────────────────────
 
-function LiveNow({ items, navigate, grid }) {
+/**
+ * Tournaments being played now: one list, LIVE in words, names in Bebas.
+ * More than `max` → "See all" opens Explore, where live leagues come first.
+ */
+function LiveNow({ title = 'Live now', items, navigate, max = 3 }) {
   if (!items.length) return null
-  if (grid) {
-    return (
-      <div className="grid grid-cols-2 gap-3 mb-8">
-        {items.slice(0, 4).map(t => (
-          <LiveNowCard key={t.id} tournament={t} onOpen={() => openTournament(navigate, t)} />
-        ))}
-      </div>
-    )
-  }
+  const shown = items.slice(0, max)
+  const more = items.length > shown.length
   return (
-    <div className="flex flex-col gap-2 mb-6">
-      {items.slice(0, 2).map(t => (
-        <LiveNowCard key={t.id} tournament={t} onOpen={() => openTournament(navigate, t)} />
-      ))}
-    </div>
+    <section className="mb-6">
+      <MarcadorTitle aside={more ? <SectionAction onClick={() => navigate('/explore')}>See all {items.length}</SectionAction> : null}>
+        {title}
+      </MarcadorTitle>
+      <ListCard>
+        {shown.map(t => (
+          <LiveRow key={t.id} tournament={t} onOpen={() => openTournament(navigate, t)} />
+        ))}
+      </ListCard>
+    </section>
   )
+}
+
+/** Plain-words error card with a Retry button. */
+function LoadError({ title, onRetry }) {
+  return (
+    <MarcadorEmpty
+      title={title}
+      text="Check your connection and try again."
+      action={
+        <button
+          type="button"
+          onClick={onRetry}
+          className="px-6 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
+        >
+          Retry
+        </button>
+      }
+    />
+  )
+}
+
+function NewButton({ onClick }) {
+  return <SectionAction onClick={onClick}>New</SectionAction>
 }
 
 // Large screens: league cards, 3 across (2 when the side column is beside them)
 const LEAGUE_GRID = 'grid grid-cols-3 xl:grid-cols-2 gap-3'
 
-function MyLeagues({ leagues, loading, canCreate, onCreate, navigate, grid }) {
-  return (
-    <section className="mb-6">
-      <SectionTitle aside={canCreate && <SectionAction icon={<Plus size={17} />} onClick={onCreate}>New</SectionAction>}>
-        My leagues
-      </SectionTitle>
-      {loading && leagues.length === 0 && grid ? (
-        <div className={LEAGUE_GRID}>
-          {[0, 1, 2].map(i => (
-            <div key={i} className="bg-surface rounded-[18px] p-4 min-h-[136px] flex flex-col justify-between">
-              <Skeleton className="w-11 h-11" rounded="rounded-[12px]" />
-              <div><Skeleton className="h-4 w-32" /><Skeleton className="h-3 w-20 mt-2" /></div>
-            </div>
-          ))}
-        </div>
-      ) : loading && leagues.length === 0 ? (
-        <ListCard>
-          {[0, 1].map(i => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3 min-h-[64px]">
-              <Skeleton className="w-10 h-10" rounded="rounded-[12px]" />
-              <div className="flex-1"><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-24 mt-2" /></div>
-            </div>
-          ))}
-        </ListCard>
-      ) : leagues.length === 0 ? (
-        <div className="bg-surface rounded-[18px] px-5 py-6 text-center">
-          <div className="text-[16px] font-semibold text-text">You're not in a league yet</div>
-          <div className="text-[14px] text-dim mt-1 mb-4">Find one near you and join it.</div>
+function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCreate, navigate, grid }) {
+  let body
+  if (error && leagues.length === 0) {
+    body = <LoadError title="Couldn't load your leagues" onRetry={onRetry} />
+  } else if (loading && leagues.length === 0) {
+    body = grid ? (
+      <div className={LEAGUE_GRID}>
+        {[0, 1, 2].map(i => (
+          <div key={i} className="bg-surface rounded-[18px] p-4 min-h-[128px] flex flex-col justify-between">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-7 w-40" />
+          </div>
+        ))}
+      </div>
+    ) : (
+      <ListCard>
+        {[0, 1].map(i => (
+          <div key={i} className="py-3">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-6 w-44 mt-2" />
+          </div>
+        ))}
+      </ListCard>
+    )
+  } else if (leagues.length === 0) {
+    body = (
+      <MarcadorEmpty
+        title="No leagues yet"
+        text="Find one in Explore, or open the invite link your league admin sent you."
+        action={
           <button
             type="button"
             onClick={() => navigate('/explore')}
-            className="px-5 h-11 rounded-full bg-accent text-white text-[15px] font-semibold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
+            className="px-6 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
           >
             Explore leagues
           </button>
-        </div>
-      ) : grid ? (
-        <div className={LEAGUE_GRID}>
-          {leagues.map(l => (
-            <LeagueTile
-              key={l.id}
-              league={l}
-              onClick={() => navigate(`/league/${l.id}`)}
-              subtitle={[ROLE_LABEL[l.myRole] || 'Player', l.location].filter(Boolean).join(' · ')}
-            />
-          ))}
-        </div>
-      ) : (
-        <ListCard>
-          {leagues.map(l => (
-            <ListRow
-              key={l.id}
-              onClick={() => navigate(`/league/${l.id}`)}
-              leading={<LeagueBadge league={l} />}
-              title={l.name}
-              subtitle={[ROLE_LABEL[l.myRole] || 'Player', l.location].filter(Boolean).join(' · ')}
-            />
-          ))}
-        </ListCard>
-      )}
+        }
+      />
+    )
+  } else if (grid) {
+    body = (
+      <div className={LEAGUE_GRID}>
+        {leagues.map(l => (
+          <LeagueTile
+            key={l.id}
+            league={l}
+            live={liveIds.has(l.id)}
+            subtitle={leagueKicker(l)}
+            onClick={() => navigate(`/league/${l.id}`)}
+          />
+        ))}
+      </div>
+    )
+  } else {
+    body = (
+      <ListCard>
+        {leagues.map(l => (
+          <NameRow
+            key={l.id}
+            live={liveIds.has(l.id)}
+            kicker={leagueKicker(l)}
+            name={l.name}
+            onClick={() => navigate(`/league/${l.id}`)}
+          />
+        ))}
+      </ListCard>
+    )
+  }
+
+  return (
+    <section className="mb-6">
+      <MarcadorTitle aside={canCreate && <NewButton onClick={onCreate} />}>My leagues</MarcadorTitle>
+      {body}
     </section>
   )
 }
 
-function FreePlay({ sessions, navigate }) {
+function FreePlay({ sessions, loading, navigate }) {
   const ordered = [
     ...sessions.filter(s => s.status !== 'finished'),
     ...sessions.filter(s => s.status === 'finished'),
@@ -141,35 +187,50 @@ function FreePlay({ sessions, navigate }) {
   const shown = active.length ? active.slice(0, 2) : ordered.slice(0, 1)
   const more = ordered.length - shown.length
 
+  let rows
+  if (loading && sessions.length === 0) {
+    rows = (
+      <div className="py-3">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-6 w-40 mt-2" />
+      </div>
+    )
+  } else if (shown.length === 0) {
+    rows = (
+      <NameRow
+        small
+        kicker="Casual games · random teams"
+        name="Start a session"
+        onClick={() => navigate('/free-play/new')}
+      />
+    )
+  } else {
+    rows = shown.map(s => {
+      const finished = s.status === 'finished'
+      return (
+        <NameRow
+          key={s.id}
+          small
+          kicker={[finished ? 'Finished' : 'In progress', formatWhen(s.created_at)].filter(Boolean).join(' · ')}
+          kickerTone={finished ? 'dim' : 'free'}
+          name={s.name || 'Free play'}
+          onClick={() => navigate(`/free-play/${s.id}`)}
+        />
+      )
+    })
+  }
+
   return (
     <section className="mb-6">
-      <SectionTitle aside={<SectionAction icon={<Plus size={17} />} onClick={() => navigate('/free-play/new')}>New</SectionAction>}>
-        Free play
-      </SectionTitle>
+      {/* With no session the row below is the way in, so no second "New" */}
+      <MarcadorTitle aside={sessions.length > 0 && <NewButton onClick={() => navigate('/free-play/new')} />}>Free play</MarcadorTitle>
       <ListCard>
-        {shown.length === 0 ? (
-          <ListRow
-            onClick={() => navigate('/free-play/new')}
-            leading={<IconTile icon={<Zap size={20} />} tone="free" />}
-            title="Start a free play session"
-            subtitle="Casual games, random teams, stats"
-          />
-        ) : (
-          shown.map(s => (
-            <ListRow
-              key={s.id}
-              onClick={() => navigate(`/free-play/${s.id}`)}
-              leading={<IconTile icon={<Zap size={20} />} tone={s.status === 'finished' ? 'dim' : 'free'} />}
-              title={s.name || 'Free play'}
-              subtitle={`${formatWhen(s.created_at)} · ${s.status === 'finished' ? 'Finished' : 'In progress'}`}
-            />
-          ))
-        )}
+        {rows}
         {more > 0 && (
           <button
             type="button"
             onClick={() => navigate('/free-play')}
-            className="w-full h-12 text-[15px] font-semibold text-free bg-transparent border-0 cursor-pointer active:bg-alt/60 hover:bg-alt/60"
+            className="w-full h-12 text-left text-[15px] font-semibold text-accent bg-transparent border-0 cursor-pointer active:opacity-70"
           >
             See all {ordered.length}
           </button>
@@ -179,19 +240,16 @@ function FreePlay({ sessions, navigate }) {
   )
 }
 
-function MoreSection({ publicCount, navigate }) {
+/** One line to the public leagues, at the bottom of home. */
+function ExploreRow({ publicCount, navigate }) {
   return (
-    <section>
-      <SectionTitle>More</SectionTitle>
-      <ListCard>
-        <ListRow
-          onClick={() => navigate('/explore')}
-          leading={<IconTile icon={<Search size={19} />} tone="accent" />}
-          title="Explore leagues"
-          subtitle={publicCount ? `${publicCount} public leagues` : 'Public leagues and tournaments'}
-        />
-      </ListCard>
-    </section>
+    <div className="flex flex-col border-b border-line">
+      <MarcadorRow
+        label="Explore leagues"
+        aside={publicCount ? `${publicCount} public` : null}
+        onClick={() => navigate('/explore')}
+      />
+    </div>
   )
 }
 
@@ -199,9 +257,21 @@ function MoreSection({ publicCount, navigate }) {
 function PublicLeaguesSkeleton() {
   return (
     <>
-      <Skeleton className="h-11 w-full mb-3 lg:max-w-[480px] lg:mb-4" rounded="rounded-[12px]" />
+      <Skeleton className="h-12 w-full mb-3 lg:max-w-[480px] lg:mb-4" rounded="rounded-[14px]" />
       <Skeleton className="h-[260px] w-full lg:h-[150px]" rounded="rounded-[18px]" />
     </>
+  )
+}
+
+/** Bebas title at the top of home (guests also get the one-line pitch above it). */
+function HomeTitle({ isLoggedIn, firstName, desktop }) {
+  return (
+    <div className="min-w-0">
+      {!isLoggedIn && <MarcadorLabel className="text-dim truncate mb-1">Beach volley, scored live</MarcadorLabel>}
+      <h1 className={`m-0 font-display font-normal leading-none text-text truncate ${desktop ? 'text-[52px]' : 'text-[40px]'}`}>
+        {isLoggedIn ? `Hi, ${firstName}` : 'Explore leagues'}
+      </h1>
+    </div>
   )
 }
 
@@ -213,14 +283,7 @@ function DesktopTop({ isLoggedIn, firstName }) {
   return (
     <div className="screen__top bg-bg pt-6 pb-4">
       <div className={`${DESK} flex items-end justify-between gap-6`}>
-        <div className="min-w-0">
-          <div className="text-[14px] font-medium text-dim">
-            {isLoggedIn ? todayLabel() : 'Beach volley, scored live'}
-          </div>
-          <h1 className="m-0 text-[34px] font-bold tracking-tight leading-tight text-text truncate">
-            {isLoggedIn ? `Hi, ${firstName}` : 'Explore leagues'}
-          </h1>
-        </div>
+        <HomeTitle isLoggedIn={isLoggedIn} firstName={firstName} desktop />
         {isLoggedIn && (
           <div className="shrink-0 pb-1">
             <AccountButtons />
@@ -242,9 +305,14 @@ export default function Landing() {
 
   const [publicLeagues,    setPublicLeagues]    = useState([])
   const [publicLoaded,     setPublicLoaded]     = useState(false)
+  const [publicError,      setPublicError]      = useState(false)
   const [freePlays,        setFreePlays]        = useState([])
+  const [freePlaysLoaded,  setFreePlaysLoaded]  = useState(false)
   const [myLeagues,        setMyLeagues]        = useState([])
   const [myLeaguesLoaded,  setMyLeaguesLoaded]  = useState(false)
+  const [myLeaguesError,   setMyLeaguesError]   = useState(false)
+  // Bumped by Retry to fetch the lists again.
+  const [reloadKey,        setReloadKey]        = useState(0)
   const [showCreateLeague, setShowCreateLeague] = useState(false)
   const [joinPending,      setJoinPending]      = useState(null)
   const [joining,          setJoining]          = useState(false)
@@ -252,21 +320,41 @@ export default function Landing() {
   useEffect(() => {
     getPublicLeagues()
       .then(setPublicLeagues)
-      .catch(console.error)
+      .catch(err => { console.error(err); setPublicError(true) })
       .finally(() => setPublicLoaded(true))
-  }, [])
+  }, [reloadKey])
 
   useEffect(() => {
     if (!isLoggedIn) return
-    getFreePlays().then(setFreePlays).catch(console.error)
+    getFreePlays()
+      .then(setFreePlays)
+      .catch(console.error)
+      .finally(() => setFreePlaysLoaded(true))
     getMyLeagues()
       .then(setMyLeagues)
-      .catch(console.error)
+      .catch(err => { console.error(err); setMyLeaguesError(true) })
       .finally(() => setMyLeaguesLoaded(true))
-  }, [isLoggedIn])
+  }, [isLoggedIn, reloadKey])
+
+  function retry() {
+    setPublicError(false)
+    setPublicLoaded(false)
+    setMyLeaguesError(false)
+    setMyLeaguesLoaded(false)
+    setReloadKey(k => k + 1)
+  }
 
   const joinedIds = useMemo(() => new Set(myLeagues.map(l => l.id)), [myLeagues])
   const live = useMemo(() => liveTournaments(publicLeagues, joinedIds), [publicLeagues, joinedIds])
+  const liveIds = useMemo(() => liveLeagueIds(publicLeagues), [publicLeagues])
+
+  // Signed in: wait for both lists, then split the live tournaments into the
+  // player's own leagues (on top) and the rest (under My leagues). With no
+  // league yet, every live tournament leads the page.
+  const homeLoading = isLoggedIn && (!myLeaguesLoaded || !publicLoaded)
+  const hasLeagues  = myLeagues.length > 0
+  const myLive      = hasLeagues ? live.filter(t => t.joined) : live
+  const otherLive   = hasLeagues ? live.filter(t => !t.joined) : []
 
   const canCreate     = isSuperAdmin || canCreateLeague
   const firstName     = profile?.full_name?.split(' ')[0] || 'there'
@@ -295,6 +383,30 @@ export default function Landing() {
   }
 
   if (authLoading) return <SplashScreen />
+
+  // The empty My leagues card already leads to Explore, so no second row then.
+  const showExploreRow = hasLeagues || homeLoading || myLeaguesError
+
+  function myLeaguesSection(grid) {
+    return (
+      <MyLeagues
+        leagues={myLeagues}
+        liveIds={liveIds}
+        loading={homeLoading}
+        error={myLeaguesError}
+        onRetry={retry}
+        canCreate={canCreate}
+        onCreate={() => setShowCreateLeague(true)}
+        navigate={navigate}
+        grid={grid}
+      />
+    )
+  }
+
+  let guestLeagues
+  if (!publicLoaded) guestLeagues = <PublicLeaguesSkeleton />
+  else if (publicError && publicLeagues.length === 0) guestLeagues = <LoadError title="Couldn't load leagues" onRetry={retry} />
+  else guestLeagues = <PublicLeagueList leagues={publicLeagues} onOpen={l => navigate(`/league/${l.id}`)} />
 
   return (
     <>
@@ -325,13 +437,13 @@ export default function Landing() {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => navigate('/login')}
-                className="px-3 h-9 text-[15px] font-semibold text-text bg-transparent border-0 cursor-pointer active:opacity-70"
+                className="px-3 h-11 text-[15px] font-semibold text-text bg-transparent border-0 cursor-pointer active:opacity-70"
               >
                 Log in
               </button>
               <button
                 onClick={() => navigate('/signup')}
-                className="px-4 h-9 rounded-full text-[15px] font-semibold text-white bg-accent border-0 cursor-pointer active:opacity-80"
+                className="px-5 h-11 rounded-full text-[15px] font-semibold text-on-accent bg-accent border-0 cursor-pointer active:opacity-80"
               >
                 Sign up
               </button>
@@ -341,12 +453,7 @@ export default function Landing() {
 
         {/* ── Large title ── */}
         <div className="mt-3">
-          <div className="text-[14px] font-medium text-dim">
-            {isLoggedIn ? todayLabel() : 'Beach volley, scored live'}
-          </div>
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">
-            {isLoggedIn ? `Hi, ${firstName}` : 'Explore leagues'}
-          </h1>
+          <HomeTitle isLoggedIn={isLoggedIn} firstName={firstName} />
         </div>
       </div>
       )}
@@ -354,66 +461,33 @@ export default function Landing() {
       <main className="screen__body">
         {isDesktop ? (
         <div className={`${DESK} pt-2 pb-10`}>
-          <LiveNow items={live} navigate={navigate} grid />
+          {!homeLoading && <LiveNow items={myLive} navigate={navigate} max={4} />}
 
           {isLoggedIn ? (
             <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-8 xl:items-start">
               <div className="min-w-0">
-                <MyLeagues
-                  leagues={myLeagues}
-                  loading={!myLeaguesLoaded}
-                  canCreate={canCreate}
-                  onCreate={() => setShowCreateLeague(true)}
-                  navigate={navigate}
-                  grid
-                />
+                {myLeaguesSection(true)}
+                {!homeLoading && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} max={4} />}
               </div>
               <div className="grid grid-cols-2 gap-6 items-start xl:grid-cols-1 xl:gap-0">
-                <FreePlay sessions={freePlays} navigate={navigate} />
-                <MoreSection publicCount={publicLeagues.length} navigate={navigate} />
+                <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />
+                {showExploreRow && <ExploreRow publicCount={publicLeagues.length} navigate={navigate} />}
               </div>
             </div>
-          ) : (
-            <>
-              {publicLoaded ? (
-                <PublicLeagueList
-                  leagues={publicLeagues}
-                  onOpen={l => navigate(`/league/${l.id}`)}
-                />
-              ) : (
-                <PublicLeaguesSkeleton />
-              )}
-            </>
-          )}
+          ) : guestLeagues}
         </div>
         ) : (
         <div className="px-4 pt-1 pb-8 md:mx-auto md:max-w-[760px]">
-          <LiveNow items={live} navigate={navigate} />
+          {!homeLoading && <LiveNow items={myLive} navigate={navigate} />}
 
           {isLoggedIn ? (
             <>
-              <MyLeagues
-                leagues={myLeagues}
-                loading={!myLeaguesLoaded}
-                canCreate={canCreate}
-                onCreate={() => setShowCreateLeague(true)}
-                navigate={navigate}
-              />
-              <FreePlay sessions={freePlays} navigate={navigate} />
-              <MoreSection publicCount={publicLeagues.length} navigate={navigate} />
+              {myLeaguesSection(false)}
+              {!homeLoading && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} />}
+              <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />
+              {showExploreRow && <ExploreRow publicCount={publicLeagues.length} navigate={navigate} />}
             </>
-          ) : (
-            <>
-              {publicLoaded ? (
-                <PublicLeagueList
-                  leagues={publicLeagues}
-                  onOpen={l => navigate(`/league/${l.id}`)}
-                />
-              ) : (
-                <PublicLeaguesSkeleton />
-              )}
-            </>
-          )}
+          ) : guestLeagues}
         </div>
         )}
       </main>

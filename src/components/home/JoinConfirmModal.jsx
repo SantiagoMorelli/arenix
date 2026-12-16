@@ -1,46 +1,46 @@
-import { X } from 'lucide-react'
-import { LeagueBadge } from './HomeParts'
-
+/**
+ * Join a public league: a Marcador dialog. The question is the title, one
+ * plain line says what joining means, Cancel and Join side by side. A tap
+ * outside closes it (unless the join is already on its way).
+ */
 export default function JoinConfirmModal({ league, onClose, onConfirm, joining }) {
+  const players = league.playerCount > 0
+    ? `${league.playerCount} ${league.playerCount === 1 ? 'player' : 'players'}`
+    : null
+  const where = [league.city, players].filter(Boolean).join(' · ')
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-[24px] p-6 pb-8 md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)] flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="m-0 text-[22px] font-bold tracking-tight text-text">Join league</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-5">
+      <div className="absolute inset-0 bg-black/60" onClick={joining ? undefined : onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="join-league-title"
+        className="relative w-full max-w-sm bg-surface rounded-[22px] shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5"
+      >
+        {where && (
+          <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1 truncate">{where}</div>
+        )}
+        <h2 id="join-league-title" className="m-0 font-display font-normal text-[30px] leading-none text-text mb-2 break-words">
+          Join {league.name}?
+        </h2>
+        <p className="m-0 text-[15px] text-dim leading-relaxed mb-5">
+          You&apos;ll join as a player.
+        </p>
+        <div className="flex gap-3">
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-alt text-dim active:opacity-70 transition-opacity"
-            aria-label="Close"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 bg-alt rounded-[18px] px-4 py-3">
-          <LeagueBadge league={league} />
-          <div>
-            <div className="text-[16px] font-semibold text-text">{league.name}</div>
-            {league.city && <div className="text-[14px] text-dim mt-0.5">{league.city}</div>}
-          </div>
-        </div>
-
-        <div className="text-[15px] text-dim leading-relaxed">
-          You'll be added as a member and will be able to participate in tournaments.
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={onClose}
-            className="flex-1 h-12 rounded-[14px] text-[15px] font-semibold text-text bg-alt border-0 active:opacity-70 transition-opacity"
+            className="flex-1 h-12 rounded-[14px] text-[16px] font-bold text-text bg-alt border-0 cursor-pointer active:opacity-70"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={onConfirm}
             disabled={joining}
-            className="flex-1 h-12 rounded-[14px] bg-accent text-white font-semibold text-[16px] border-0 disabled:opacity-50 transition-opacity"
+            className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent font-bold text-[16px] border-0 cursor-pointer disabled:opacity-50"
           >
-            {joining ? 'Joining…' : 'Join league'}
+            {joining ? 'Joining…' : 'Join'}
           </button>
         </div>
       </div>

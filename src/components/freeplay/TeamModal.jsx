@@ -1,8 +1,20 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
-import { AppBadge, AppButton } from '../ui-new'
+import { AppSheet } from '../ui-new'
+import { MarcadorLabel } from '../Marcador'
+import { BigButton } from '../mixto/MixtoParts'
+import { isDefaultTeamName } from '../../lib/tournament'
 
-export default function TeamModal({ session, team, onSave, onClose }) {
+const FIELD = 'w-full h-12 bg-alt rounded-[14px] px-4 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors'
+
+/**
+ * New / edit team sheet (Marcador style): the session's players as one list
+ * to tick, then an optional team name, with the Save button kept in view at
+ * the bottom. Teams show by their players' names everywhere, so the name can
+ * stay empty: it is saved as "Team N", which the app never displays.
+ * `emptyText` replaces the line shown when there are no players.
+ */
+export default function TeamModal({ session, team, onSave, onClose, emptyText = 'Add players to the session first.' }) {
   const isEdit = !!team
   const [name, setName]         = useState(team?.name || '')
   const [selected, setSelected] = useState(new Set(team?.playerIds || []))
@@ -15,72 +27,67 @@ export default function TeamModal({ session, team, onSave, onClose }) {
       return next
     })
 
+  const fallbackName = team?.name && isDefaultTeamName(team.name) ? team.name : `Team ${(session.teams?.length || 0) + 1}`
+  const canSave = (name.trim() || selected.size > 0) && !saving
+
   const handleSave = async () => {
-    if (!name.trim()) return
+    if (!canSave) return
     setSaving(true)
-    try { await onSave(name.trim(), [...selected]) }
+    try { await onSave(name.trim() || fallbackName, [...selected]) }
     finally { setSaving(false) }
     onClose()
   }
 
+  const players = session.players || []
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[85vh] md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)]">
-        <div className="px-6 pt-5 pb-4 shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-[16px] font-bold text-text">
-              {isEdit ? 'Edit Team' : 'New Team'}
-            </div>
-            <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-bold text-dim">Team name</label>
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. Team Sunset"
-              autoFocus
-              className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-2">
-          <div className="text-[13px] font-bold text-dim mb-3">
-            Players ({selected.size} selected)
-          </div>
-          {session.players.length === 0 ? (
-            <div className="text-[15px] text-dim py-4 text-center">Add players to the session first</div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {session.players.map(p => {
-                const on = selected.has(p.id)
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => toggle(p.id)}
-                    className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl border-2 text-left transition-all cursor-pointer
-                      ${on ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-text hover:border-free/40'}`}
-                  >
-                    <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
-                      ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
-                      {on && <Check size={14} strokeWidth={3} className="text-white" />}
-                    </div>
-                    <span className="text-[14px] font-semibold flex-1">{p.name}</span>
-                    {p.isGuest && <AppBadge text="Guest" variant="dim" />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="px-6 py-4 shrink-0 border-t border-line">
-          <AppButton variant="free" onClick={handleSave} disabled={!name.trim() || saving}>
-            {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Team'}
-          </AppButton>
-        </div>
+    <AppSheet open onClose={onClose} title={isEdit ? 'Edit team' : 'New team'}>
+      <div className="flex items-baseline justify-between mb-1">
+        <MarcadorLabel className="text-dim">Players</MarcadorLabel>
+        <span className="text-[13px] font-semibold text-dim">{selected.size ? `${selected.size} picked` : 'Tap to pick'}</span>
       </div>
-    </div>
+      {players.length === 0 ? (
+        <div className="text-[15px] text-dim py-6 text-center">{emptyText}</div>
+      ) : (
+        <div className="flex flex-col">
+          {players.map((p, i) => {
+            const on = selected.has(p.id)
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => toggle(p.id)}
+                aria-pressed={on}
+                className={`w-full min-h-12 flex items-center gap-3 py-1.5 bg-transparent border-0 text-left cursor-pointer active:opacity-70 ${
+                  i < players.length - 1 ? 'border-b border-line' : ''
+                }`}
+              >
+                <span className={`flex-1 min-w-0 truncate text-[16px] ${on ? 'font-bold text-accent' : 'font-semibold text-text'}`}>{p.name}</span>
+                {p.isGuest && <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Guest</span>}
+                <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${on ? 'bg-accent text-on-accent' : 'border-2 border-line'}`}>
+                  {on && <Check size={14} strokeWidth={3} />}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <label className="flex flex-col gap-1.5 mt-5">
+        <MarcadorLabel className="text-dim">Team name (optional)</MarcadorLabel>
+        <input
+          value={isDefaultTeamName(name) ? '' : name}
+          onChange={e => setName(e.target.value)}
+          placeholder="e.g. Los Pibes"
+          className={FIELD}
+        />
+      </label>
+
+      <div className="sticky bottom-0 -mx-4 px-4 pt-3 mt-3 bg-surface md:-mx-6 md:px-6">
+        <BigButton onClick={handleSave} disabled={!canSave}>
+          {saving ? 'Saving…' : isEdit ? 'Save team' : 'Create team'}
+        </BigButton>
+      </div>
+    </AppSheet>
   )
 }

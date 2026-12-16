@@ -3,7 +3,7 @@ import { formatDuration } from '../../lib/utils'
 import { rankPlayersByStat, TOURNAMENT_RANKING_MIN_LEVELS } from '../../lib/tournamentStats'
 import { AWARD_TAGLINES } from './awardCopy'
 import { teamText } from '../../lib/teamDisplay'
-import { MarcadorList, MarcadorStatRow } from '../Marcador'
+import { MarcadorList, MarcadorStatRow, MarcadorEmpty } from '../Marcador'
 
 /**
  * Tournament award + match-record sections, shared by TournamentStatsScreen
@@ -36,6 +36,15 @@ const TOURNAMENT_AWARDS = [
     tagline: AWARD_TAGLINES['mvp-race'], minToShow: 1 },
 ]
 
+/** A list's empty state (MarcadorEmpty) inside the page padding. */
+function EmptyLine({ title, children }) {
+  return (
+    <div className="px-4">
+      <MarcadorEmpty title={title} text={children} />
+    </div>
+  )
+}
+
 export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward }) {
   const cards = TOURNAMENT_AWARDS.map(award => {
     const minLevel = TOURNAMENT_RANKING_MIN_LEVELS[award.statKey] ?? 3
@@ -53,11 +62,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
   }).filter(Boolean)
 
   if (!cards.length) {
-      return (
-        <div className="px-4 text-[13px] text-dim text-center py-4">
-          No point-by-point stats recorded yet
-        </div>
-      )
+    return <EmptyLine title="No awards yet">They show as matches are scored point by point.</EmptyLine>
   }
 
   return (
@@ -81,7 +86,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
 }
 
 export function MatchRecords({ records, tournament, players = [], onSelectRecord }) {
-  if (!records) return <div className="px-4 text-[13px] text-dim text-center py-4">No matches played yet</div>
+  if (!records) return <EmptyLine title="No records yet">They show once a match is played.</EmptyLine>
 
   const tName = id => teamText(tournament.teams, id, players)
 
@@ -120,7 +125,7 @@ export function MatchRecords({ records, tournament, players = [], onSelectRecord
     },
   ].filter(Boolean)
 
-  if (!rows.length) return <div className="px-4 text-[13px] text-dim text-center py-4">No matches played yet</div>
+  if (!rows.length) return <EmptyLine title="No records yet">They show once a match is played.</EmptyLine>
 
   return (
     <div className="px-4">

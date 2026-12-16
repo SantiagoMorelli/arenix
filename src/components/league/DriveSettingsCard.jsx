@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { FolderOpen } from 'lucide-react'
-import { SectionLabel } from '../ui-new'
 import { useToast } from '../../contexts/ToastContext'
 import { useDriveSettings } from '../../hooks/useDriveSettings'
 import { setLeagueDriveEnabled } from '../../services/driveService'
@@ -9,6 +7,9 @@ import { setLeagueDriveEnabled } from '../../services/driveService'
  * Super admin only: turns automatic Google Drive folders on/off for a league.
  * When on, every new tournament gets <league>/<tournament>/{clips, entrevistas, drone}
  * and scorers can upload clips from each match.
+ *
+ * Marcador: renders one words-only row with a switch, meant to sit inside a
+ * settings card (SettingsTab puts it under "Tournaments").
  */
 export default function DriveSettingsCard({ league }) {
   const { showError, showSuccess } = useToast()
@@ -17,6 +18,7 @@ export default function DriveSettingsCard({ league }) {
 
   const connected = !!settings?.connected
   const enabled = !!settings?.league?.enabled
+  const locked = !connected || saving
 
   async function toggle() {
     setSaving(true)
@@ -32,27 +34,26 @@ export default function DriveSettingsCard({ league }) {
   }
 
   return (
-    <>
-      <SectionLabel color="accent">Google Drive</SectionLabel>
-      <div className="bg-surface rounded-[18px] p-4 mb-4 flex items-start gap-3">
-        <FolderOpen size={20} className="text-accent flex-shrink-0 mt-0.5" />
-        <div className="flex-1 min-w-0">
-          <div className="text-[15px] font-semibold text-text">Automatic tournament folders</div>
-          <div className="text-[13px] text-dim mt-0.5 leading-snug">
-            {connected
-              ? `New tournaments get a folder in Drive (${league.name}/<tournament> with clips, entrevistas, drone) and scorers can upload match clips.`
-              : 'Connect Google Drive in Settings first.'}
-          </div>
-        </div>
-        <button
-          onClick={toggle}
-          disabled={!connected || saving}
-          aria-label="Automatic tournament folders"
-          className={`w-11 h-6 rounded-full relative flex-shrink-0 border-0 transition-colors ${enabled ? 'bg-accent' : 'bg-line'} ${!connected || saving ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-        >
-          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`} />
-        </button>
-      </div>
-    </>
+    <div className="w-full flex items-center gap-3 px-4 py-3 min-h-[52px]">
+      <span className="flex-1 min-w-0">
+        <span className="block text-[16px] font-semibold leading-snug text-text">Google Drive folders</span>
+        <span className="block text-[14px] text-dim leading-snug mt-0.5">
+          {connected
+            ? 'New tournaments get a folder for clips, interviews and drone'
+            : 'Connect Google Drive in app Settings first'}
+        </span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label="Google Drive folders"
+        onClick={toggle}
+        disabled={locked}
+        className={`relative w-[51px] h-[31px] rounded-full border-0 shrink-0 transition-colors ${enabled ? 'bg-accent' : 'bg-alt'} ${locked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+      >
+        <span className={`absolute top-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-sm transition-[left] ${enabled ? 'left-[22px]' : 'left-[2px]'}`} />
+      </button>
+    </div>
   )
 }

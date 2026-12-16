@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Video } from 'lucide-react'
 import ClipsSheet from './ClipsSheet'
 
 /**
@@ -9,7 +8,7 @@ import ClipsSheet from './ClipsSheet'
  * is a league admin or one of its camera operators (drive.canUpload).
  * Everyone else doesn't see clips at all.
  *   drive: league part of useDriveSettings ({ enabled, canUpload })
- *   variant: 'icon' (header) | 'button' (full width)
+ *   variant: 'icon' (header: the word Clips in orange) | 'button' (full width)
  *   players: [{ id, name }] of the match, offered as tags
  *   tournament, leaguePlayers: for the "What to film" counters
  */
@@ -22,16 +21,16 @@ export default function MatchClipsButton({ match, drive, variant = 'button', tit
         <button
           onClick={() => setOpen(true)}
           aria-label="Clips and interviews"
-          className="w-10 h-10 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 flex-shrink-0"
+          className="h-11 px-2 flex items-center rounded-full text-accent text-[15px] font-semibold cursor-pointer bg-transparent border-0 flex-shrink-0"
         >
-          <Video size={21} />
+          Clips
         </button>
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="w-full h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] flex items-center justify-center gap-2 border-0 cursor-pointer hover:bg-alt transition-colors"
+          className="w-full h-12 rounded-[14px] bg-surface text-text font-bold text-[16px] flex items-center justify-center border-0 cursor-pointer hover:bg-alt transition-colors"
         >
-          <Video size={18} /> Clips
+          Clips & interviews
         </button>
       )}
       <ClipsSheet

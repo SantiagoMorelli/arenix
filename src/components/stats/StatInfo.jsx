@@ -1,27 +1,23 @@
-import { useEffect, useRef, useState } from "react";
-import { HelpCircle, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
 
 /**
- * Help-mode primitives shared across the stats screen.
+ * Help mode for the stats screens, in the Marcador style (words, no icons).
  *
- *   <HelpToggle on={...} onChange={...} />     ← top-of-stats master toggle
+ *   <HelpToggle on={...} onChange={...} />
+ *       "Explain" pill at the top of a stats screen. When it is on, every
+ *       section shows its plain-English note straight under its title, so
+ *       there is nothing else to tap.
  *   <SectionLabelWithHelp helpMode={...} explanation={...}>Label</…>
- *                                              ← drop-in replacement for
- *                                                <SectionLabel>; renders a
- *                                                small `?` next to the label
- *                                                when help mode is on. Tap
- *                                                to expand the explanation
- *                                                inline. Auto-collapses when
- *                                                help mode flips off.
+ *       Bebas section title (28px) with the note under it in help mode.
+ *       (`color` is still accepted and ignored: titles are always text-text.)
  *   <HelpInlineButton helpMode={...} open={...} onToggle={...} />
- *                                              ← standalone "?" button for
- *                                                spots that don't use a
- *                                                SectionLabel (centered
- *                                                inline labels, sticky
- *                                                headers, etc.). Pair with
- *                                                an <InfoPanel> rendered
- *                                                wherever the explanation
- *                                                should appear.
+ *       Small "What's this?" text button for spots without a section title.
+ *       Pair it with an <InfoPanel>.
+ *   <InfoPanel open={...}>…</InfoPanel>
+ *       The note itself: a quiet alt-coloured box that opens in place.
+ *   <HelpDiscoveryHint show={...} onDismiss={...} text?={...} />
+ *       One-time tip pointing at the Explain control.
  */
 
 export function HelpToggle({ on, onChange }) {
@@ -31,77 +27,39 @@ export function HelpToggle({ on, onChange }) {
       onClick={() => onChange(!on)}
       aria-pressed={on}
       aria-label={on ? "Hide stat explanations" : "Show stat explanations"}
-      title={on ? "Hide explanations" : "What do these stats mean?"}
-      className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${
-        on
-          ? "bg-text/10 text-text"
-          : "bg-transparent text-dim hover:text-text"
+      className={`flex-shrink-0 h-9 px-3.5 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+        on ? "bg-accent text-on-accent" : "bg-surface text-dim"
       }`}
     >
-      <HelpCircle size={18} />
+      Explain
     </button>
   );
 }
 
-const LABEL_COLORS = {
-  dim:     "text-text",
-  accent:  "text-accent",
-  free:    "text-free",
-  success: "text-success",
-};
-
-export function SectionLabelWithHelp({
-  children, color = "dim", helpMode, explanation,
-}) {
-  const [open, setOpen] = useState(false);
-  const colorClass = LABEL_COLORS[color] ?? LABEL_COLORS.dim;
-  const showIcon = helpMode && !!explanation;
-
+export function SectionLabelWithHelp({ children, helpMode, explanation }) {
+  const showNote = !!helpMode && !!explanation;
   return (
     <>
-      <div className={`font-display font-normal text-[26px] leading-none mb-3 flex items-center justify-between gap-2 ${colorClass}`}>
-        <span>{children}</span>
-        {showIcon && (
-          <HelpIconButton open={open} onClick={() => setOpen(o => !o)} />
-        )}
-      </div>
-      <InfoPanel open={open && showIcon}>{explanation}</InfoPanel>
+      <h2 className="m-0 mb-2 font-display font-normal text-[28px] leading-none text-text">{children}</h2>
+      <InfoPanel open={showNote}>{explanation}</InfoPanel>
     </>
   );
 }
 
-function HelpIconButton({ open, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={open}
-      aria-label={open ? "Hide explanation" : "Show explanation"}
-      className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center border-0 cursor-pointer transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${
-        open
-          ? "bg-text/10 text-text"
-          : "bg-transparent text-dim/60 hover:text-text"
-      }`}
-    >
-      <HelpCircle size={13} />
-    </button>
-  );
-}
-
 /**
- * Animated inline panel — same grid-rows trick used elsewhere in the stats
- * screen. Adds bottom margin only when open so the section spacing is
- * unchanged when help mode is off.
+ * Animated inline note (grid-rows trick, no measuring). Adds bottom margin
+ * only when open so spacing is unchanged when help mode is off.
  */
 export function InfoPanel({ open, children }) {
   return (
     <div
       className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${
-        open ? "grid-rows-[1fr] mb-2.5" : "grid-rows-[0fr]"
+        open ? "grid-rows-[1fr] mb-3" : "grid-rows-[0fr]"
       }`}
     >
       <div className="overflow-hidden min-h-0">
-        <div className="bg-alt/60 border border-line/60 rounded-[12px] px-3 py-2.5 text-[13px] leading-[1.5] text-dim">
+        {/* Full text colour: small grey text on the alt fill is hard to read in the sun. */}
+        <div className="bg-alt rounded-[12px] px-3.5 py-3 text-[14px] leading-[1.5] text-text">
           {children}
         </div>
       </div>
@@ -109,31 +67,28 @@ export function InfoPanel({ open, children }) {
   );
 }
 
-/**
- * Compact controlled "?" button + panel pair for headers that aren't a
- * SectionLabel (e.g. the "How points were won" centered span, the History
- * tab header, the Match Flow mini-header). Renders nothing when help mode
- * is off.
- *
- * Usage:
- *   const [open, setOpen] = useState(false);
- *   useEffect(() => { if (!helpMode) setOpen(false); }, [helpMode]);
- *   ...
- *   <HelpInlineButton helpMode={helpMode} open={open} onToggle={() => setOpen(o => !o)} />
- *   <InfoPanel open={helpMode && open}>{explanation}</InfoPanel>
- */
+/** "What's this?" / "Hide" text button; renders nothing outside help mode. */
 export function HelpInlineButton({ helpMode, open, onToggle }) {
   if (!helpMode) return null;
-  return <HelpIconButton open={open} onClick={onToggle} />;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={open}
+      className="shrink-0 min-h-11 -my-2 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+    >
+      {open ? "Hide" : "What's this?"}
+    </button>
+  );
 }
 
 /**
- * One-time discoverability nudge for the help toggle. Screens that own a
- * <HelpToggle> render this right below it, gated by a shared
- * `arenix-help-hint-seen` localStorage flag (via useLocalStorage) so the
- * hint shows once, on whichever stats surface the user opens first.
+ * One-time tip for the help control. Screens that own a <HelpToggle> render
+ * this under it, gated by the shared `arenix-help-hint-seen` flag so it shows
+ * once, on whichever stats screen the user opens first. `text` overrides the
+ * default sentence (for screens where Explain sits in a ⋯ menu).
  */
-export function HelpDiscoveryHint({ show, onDismiss }) {
+export function HelpDiscoveryHint({ show, onDismiss, text }) {
   // Show it on one screen only: once it has been on screen, leaving that
   // screen counts as seen, so it doesn't come back on the next one.
   const dismissRef = useRef(onDismiss);
@@ -145,18 +100,20 @@ export function HelpDiscoveryHint({ show, onDismiss }) {
 
   if (!show) return null;
   return (
-    <div className="flex items-center gap-2 bg-alt/60 border border-line/60 rounded-[10px] px-3 py-2 mb-3 text-[12px] text-dim">
-      <HelpCircle size={13} className="flex-shrink-0" />
-      <span className="flex-1">
-        New to volleyball stats? Tap the <span className="font-bold text-text">?</span> above for plain-English explanations.
+    <div className="flex items-start gap-3 bg-surface rounded-[18px] pl-4 pr-2 py-3 mb-3">
+      <span className="flex-1 min-w-0">
+        <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">Tip</span>
+        <span className="block text-[15px] text-text leading-snug mt-0.5">
+          {text || "New to volleyball stats? Tap Explain at the top for plain-English notes."}
+        </span>
       </span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center border-0 cursor-pointer bg-transparent text-dim hover:text-text"
+        className="flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center border-0 cursor-pointer bg-transparent text-dim"
       >
-        <X size={12} />
+        <X size={16} />
       </button>
     </div>
   );

@@ -1,25 +1,16 @@
-import { useState } from "react";
-import {
-  Flame, ArrowUpDown, Repeat, ArrowRight,
-} from "lucide-react";
-import { AppCard } from "../ui-new";
 import { formatDuration } from "../../lib/utils";
 import {
   calcLeadMoments, calcLeadChangeList,
 } from "../../lib/matchStats";
-import PlayerMoments from "./PlayerMoments";
+import { StatExpandRow, MomentList, PlayerMomentList } from "./ExpandableStatCard";
 import { SectionLabelWithHelp } from "./StatInfo";
 import { EXPLANATIONS } from "./explanations";
 
 /**
- * Three-tile highlights card: MVP / Biggest Lead / Lead Changes.
- *
- * Tapping a tile selects it (ring + scale highlight) and reveals a shared
- * inline detail panel below the row. Tap again to collapse.
- *
- * Detail rows in Biggest Lead, Lead Changes, and MVP scoring moments are
- * tappable: clicking one calls `onPointSelect(pointId)`, which the parent
- * uses to highlight that point in the Match Flow strip.
+ * Highlights (Marcador list): who was the MVP, the biggest lead and how often
+ * the lead changed hands. Each line opens in place to list the points behind
+ * it; tapping one of those points calls `onPointSelect(pointId)`, which the
+ * parent uses to show it on the score chart.
  *
  * Props:
  *   pointLog          array
@@ -30,16 +21,17 @@ import { EXPLANATIONS } from "./explanations";
  *   getTeam           fn(id)
  *   team1Id           string
  *   team2Id           string
- *   selectedPointId   string|null  — currently-highlighted point in Match Flow
- *   onPointSelect     fn(id|null)  — request a Match Flow highlight
+ *   selectedPointId   string|null  — point currently shown on the chart
+ *   onPointSelect     fn(id|null)  — show a point on the chart
  *   pressureTags      { [pointId]: tag } from calcPressureTags
  */
+const HINT = "Tap to see it on the chart";
+
 export default function MatchHighlights({
   pointLog, mvp, leadStats, t1Ids, getPlayer, getTeam, team1Id, team2Id,
   selectedPointId, onPointSelect, pressureTags,
   helpMode = false, scoringLevel = 3,
 }) {
-  const [open, setOpen] = useState(null); // "mvp" | "lead" | "changes" | null
   const tName = id => getTeam(id)?.name || "?";
   const firstName = id => (getPlayer(id)?.name || "?").split(" ")[0];
 
@@ -47,61 +39,33 @@ export default function MatchHighlights({
   const fmt = (ts) => (startTs && ts) ? formatDuration(ts - startTs) : null;
 
   const mvpIsTeam1 = mvp ? t1Ids.includes(mvp.pid) : false;
-  const mvpAccent  = mvpIsTeam1 ? "text-accent" : "text-free";
+  const teamColor = (n) => n === 1 ? "text-accent" : n === 2 ? "text-free" : "text-text";
 
-  const toggle = (key) => setOpen(o => o === key ? null : key);
+  const { maxLead, maxLeadTeam, changes } = leadStats;
+  const changesTitle = changes === 0
+    ? "One team led all the way"
+    : changes >= 4 ? "Back and forth" : "A few swings";
+
+  const showMvp = scoringLevel >= 2;
 
   return (
-    <AppCard className="px-3.5 py-3 mb-3">
+    <>
       <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.matchHighlights}>
-        Match highlights
+        Highlights
       </SectionLabelWithHelp>
 
-      <div className="flex gap-2">
-        {scoringLevel >= 2 && (
-          <Tile
-            selected={open === "mvp"}
-            onClick={() => mvp && toggle("mvp")}
-            disabled={!mvp}
-            icon={<Flame size={14} className={mvp ? `${mvpAccent} mx-auto mb-1` : "text-dim mx-auto mb-1"} />}
-            primary={mvp ? firstName(mvp.pid) : "—"}
-            primaryClass="text-text"
-            secondary={mvp ? `${mvp.net > 0 ? "+" : ""}${mvp.net} net pts` : null}
+      <div className="bg-surface rounded-[18px] px-4 mb-4">
+        {showMvp && (
+          <StatExpandRow
             label="MVP"
-          />
-        )}
-        <Tile
-          selected={open === "lead"}
-          onClick={() => leadStats.maxLead > 0 && toggle("lead")}
-          disabled={leadStats.maxLead === 0}
-          icon={<ArrowUpDown size={14} className="text-dim mx-auto mb-1" />}
-          primary={leadStats.maxLead > 0 ? `+${leadStats.maxLead}` : "—"}
-          primaryClass={leadStats.maxLeadTeam === 1 ? "text-accent" : leadStats.maxLeadTeam === 2 ? "text-free" : "text-text"}
-          secondary={leadStats.maxLeadTeam && leadStats.maxLead > 0
-            ? tName(leadStats.maxLeadTeam === 1 ? team1Id : team2Id)
-            : null}
-          label="Biggest lead"
-        />
-        <Tile
-          selected={open === "changes"}
-          onClick={() => leadStats.changes > 0 && toggle("changes")}
-          disabled={leadStats.changes === 0}
-          icon={<Repeat size={14} className="text-dim mx-auto mb-1" />}
-          primary={String(leadStats.changes)}
-          primaryClass="text-text"
-          secondary={leadStats.changes === 1 ? "time" : "times"}
-          label="Lead changes"
-        />
-      </div>
-
-      {/* Shared expansion panel */}
-      <div
-        className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-      >
-        <div className="overflow-hidden min-h-0">
-          <div className="pt-3">
-            {open === "mvp" && mvp && (
-              <PlayerMoments
+            title={mvp ? firstName(mvp.pid) : "No player data"}
+            titleClass={mvp ? teamColor(mvpIsTeam1 ? 1 : 2) : "text-dim"}
+            value={mvp ? `${mvp.net > 0 ? "+" : ""}${mvp.net}` : null}
+            unit="net"
+            ariaLabel="Show the MVP's points"
+          >
+            {mvp && (
+              <PlayerMomentList
                 pid={mvp.pid}
                 isTeam1={mvpIsTeam1}
                 pointLog={pointLog}
@@ -109,138 +73,100 @@ export default function MatchHighlights({
                 selectedPointId={selectedPointId}
                 onPointSelect={onPointSelect}
                 pressureTags={pressureTags}
+                hint={HINT}
               />
             )}
-            {open === "lead" && (
-              <LeadMomentsDetail
-                pointLog={pointLog}
-                tName={tName}
-                team1Id={team1Id}
-                team2Id={team2Id}
-                fmt={fmt}
-                selectedPointId={selectedPointId}
-                onPointSelect={onPointSelect}
-              />
-            )}
-            {open === "changes" && (
-              <LeadChangesDetail
-                pointLog={pointLog}
-                tName={tName}
-                team1Id={team1Id}
-                team2Id={team2Id}
-                fmt={fmt}
-                selectedPointId={selectedPointId}
-                onPointSelect={onPointSelect}
-              />
-            )}
-          </div>
-        </div>
+          </StatExpandRow>
+        )}
+
+        <StatExpandRow
+          label="Biggest lead"
+          title={maxLead > 0 ? tName(maxLeadTeam === 1 ? team1Id : team2Id) : "Always level"}
+          titleClass={maxLead > 0 ? teamColor(maxLeadTeam) : "text-dim"}
+          value={maxLead > 0 ? `+${maxLead}` : null}
+          ariaLabel="Show when the biggest lead happened"
+        >
+          {maxLead > 0 && (
+            <LeadMomentsDetail
+              pointLog={pointLog}
+              tName={tName}
+              team1Id={team1Id}
+              team2Id={team2Id}
+              fmt={fmt}
+              selectedPointId={selectedPointId}
+              onPointSelect={onPointSelect}
+            />
+          )}
+        </StatExpandRow>
+
+        <StatExpandRow
+          label="Lead changes"
+          title={changesTitle}
+          value={changes}
+          last
+          ariaLabel="Show every lead change"
+        >
+          {changes > 0 && (
+            <LeadChangesDetail
+              pointLog={pointLog}
+              tName={tName}
+              team1Id={team1Id}
+              team2Id={team2Id}
+              fmt={fmt}
+              selectedPointId={selectedPointId}
+              onPointSelect={onPointSelect}
+            />
+          )}
+        </StatExpandRow>
       </div>
-    </AppCard>
+    </>
   );
 }
 
-function Tile({ selected, onClick, disabled, icon, primary, primaryClass, secondary, label }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={selected}
-      className={`flex-1 bg-alt rounded-[12px] px-2.5 py-2.5 text-center border-0 cursor-pointer transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none ${selected ? "ring-2 ring-text" : ""} ${disabled ? "opacity-60 cursor-default" : ""}`}
-    >
-      {icon}
-      <div className={`text-[14px] font-bold leading-tight ${primaryClass}`}>{primary}</div>
-      {secondary && <div className="text-[14px] text-dim mt-0.5 truncate px-1">{secondary}</div>}
-      <div className="text-[13px] text-dim mt-1">{label}</div>
-    </button>
-  );
-}
-
-// ── Biggest Lead detail ────────────────────────────────────────────────────
+// ── Biggest lead detail ────────────────────────────────────────────────────
 
 function LeadMomentsDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPointId, onPointSelect }) {
   const moments = calcLeadMoments(pointLog);
   if (moments.length === 0) return null;
-
+  const items = moments.map(m => ({
+    id: m.pointId,
+    t1: m.t1,
+    t2: m.t2,
+    what: `+${m.lead} ${tName(m.team === 1 ? team1Id : team2Id)}`,
+    tone: m.team === 1 ? "accent" : "free",
+    time: fmt(m.timestamp),
+  }));
   return (
-    <div>
-      <div className="text-[13px] text-dim mb-1.5 flex items-center justify-between">
-        <span>{moments.length === 1 ? "Reached at" : `Reached ${moments.length} times`}</span>
-        <span className="text-dim/60 font-normal normal-case text-[12px]">Tap to find</span>
-      </div>
-      <ul className="space-y-1">
-        {moments.map((m, i) => {
-          const teamColor = m.team === 1 ? "text-accent" : "text-free";
-          const teamName = tName(m.team === 1 ? team1Id : team2Id);
-          const isSelected = selectedPointId === m.pointId;
-          return (
-            <li key={m.pointId}>
-              <button
-                type="button"
-                onClick={() => onPointSelect?.(isSelected ? null : m.pointId)}
-                aria-pressed={isSelected}
-                className={`w-full flex items-center justify-between text-[14px] px-2.5 py-1.5 rounded-[12px] border-0 cursor-pointer text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${isSelected ? "bg-text/10 ring-1 ring-text/40" : (i % 2 === 0 ? "bg-alt" : "bg-bg/40")}`}
-              >
-                <span className="text-dim font-mono text-[14px] w-12">{fmt(m.timestamp) || "—"}</span>
-                <span className="font-display text-[14px] leading-none">
-                  <span className="text-accent">{m.t1}</span>
-                  <span className="text-dim text-[14px] mx-0.5">–</span>
-                  <span className="text-free">{m.t2}</span>
-                </span>
-                <span className={`${teamColor} font-bold text-[14px]`}>+{m.lead} {teamName}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <MomentList
+      items={items}
+      title={moments.length === 1 ? "Reached once" : `Reached ${moments.length} times`}
+      aside={HINT}
+      selectedId={selectedPointId}
+      onSelect={onPointSelect}
+    />
   );
 }
 
-// ── Lead Changes detail ────────────────────────────────────────────────────
+// ── Lead changes detail ────────────────────────────────────────────────────
 
 function LeadChangesDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPointId, onPointSelect }) {
   const changes = calcLeadChangeList(pointLog);
   if (changes.length === 0) return null;
-
+  const items = changes.map(c => ({
+    id: c.pointId,
+    t1: c.t1,
+    t2: c.t2,
+    what: `${tName(c.toTeam === 1 ? team1Id : team2Id)} took the lead`,
+    tone: c.toTeam === 1 ? "accent" : "free",
+    time: fmt(c.timestamp),
+  }));
   return (
-    <div>
-      <div className="text-[13px] text-dim mb-1.5 flex items-center justify-between">
-        <span>{changes.length} lead {changes.length === 1 ? "change" : "changes"}</span>
-        <span className="text-dim/60 font-normal normal-case text-[12px]">Tap to find</span>
-      </div>
-      <ul className="space-y-1">
-        {changes.map((c, i) => {
-          const fromColor = c.fromTeam === 1 ? "text-accent" : "text-free";
-          const toColor   = c.toTeam   === 1 ? "text-accent" : "text-free";
-          const fromName = tName(c.fromTeam === 1 ? team1Id : team2Id);
-          const toName   = tName(c.toTeam   === 1 ? team1Id : team2Id);
-          const isSelected = selectedPointId === c.pointId;
-          return (
-            <li key={c.pointId}>
-              <button
-                type="button"
-                onClick={() => onPointSelect?.(isSelected ? null : c.pointId)}
-                aria-pressed={isSelected}
-                className={`w-full flex items-center justify-between gap-2 text-[14px] px-2.5 py-1.5 rounded-[12px] border-0 cursor-pointer text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text ${isSelected ? "bg-text/10 ring-1 ring-text/40" : (i % 2 === 0 ? "bg-alt" : "bg-bg/40")}`}
-              >
-                <span className="text-dim font-mono text-[14px] w-12 flex-shrink-0">{fmt(c.timestamp) || "—"}</span>
-                <span className="font-display text-[14px] leading-none flex-shrink-0">
-                  <span className="text-accent">{c.t1}</span>
-                  <span className="text-dim text-[14px] mx-0.5">–</span>
-                  <span className="text-free">{c.t2}</span>
-                </span>
-                <span className="flex items-center gap-1 text-[14px] font-bold truncate min-w-0 justify-end flex-1">
-                  <span className={`${fromColor} truncate`}>{fromName}</span>
-                  <ArrowRight size={12} className="text-dim flex-shrink-0" />
-                  <span className={`${toColor} truncate`}>{toName}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <MomentList
+      items={items}
+      title={`${changes.length} lead ${changes.length === 1 ? "change" : "changes"}`}
+      aside={HINT}
+      selectedId={selectedPointId}
+      onSelect={onPointSelect}
+    />
   );
 }

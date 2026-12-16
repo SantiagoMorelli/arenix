@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { roundLabel } from '../../lib/tournament'
-import { describeTeamById } from '../../lib/teamDisplay'
-import { MarcadorTitle, MarcadorPills } from '../Marcador'
-import { MarcadorMatch } from './MarcadorParts'
+import { MarcadorTitle, MarcadorPills, MarcadorEmpty } from '../Marcador'
+import { MatchList } from './MatchCard'
 
 /**
  * Matches tab: the tournament's matches as scoreboards, one part at a time.
  * Pills on top pick the knockout or one group; it opens on the knockout once
  * that has started, otherwise on the viewer's group (or the first). A round
- * robin has no pills. The viewer's matches have an orange edge. A played match opens
- * its details; an unplayed one opens the start sheet for scorers.
+ * robin has no pills. Each list shows the matches to play, then the played
+ * ones; matches have no fixed order. The viewer's matches have an orange edge
+ * and the pending ones say "Your match". A played match opens its details; an unplayed
+ * one opens the start sheet for scorers.
  */
 export default function MarcadorMatches({
   tournament,
@@ -22,28 +23,20 @@ export default function MarcadorMatches({
   const teams  = tournament.teams || []
   const groups = tournament.groups || []
   const done   = tournament.status === 'completed'
-  const info   = id => (id ? describeTeamById(teams, id, players) : { title: 'To be decided' })
   const rounds = (tournament.knockout?.rounds || []).filter(r => (r.matches || []).length)
-  const rr     = tournament.matches || []
   const real   = ms => (ms || []).filter(m => m.team1 && m.team2)
+  const rr     = real(tournament.matches)
 
-  const openMatch = m => {
-    if (m.played) onMatchClick?.(m)
-    else if (canScore && !done && m.team1 && m.team2) onStartMatch?.(m)
-  }
-
-  const list = (matches, { showTbd = false } = {}) => (
-    <div className="flex flex-col gap-2">
-      {matches.filter(m => showTbd || (m.team1 && m.team2)).map(m => (
-        <MarcadorMatch
-          key={m.id}
-          match={m}
-          info={info}
-          myTeamId={myTeamId}
-          onClick={m.team1 && m.team2 ? openMatch : null}
-        />
-      ))}
-    </div>
+  const list = matches => (
+    <MatchList
+      matches={matches}
+      teams={teams}
+      players={players}
+      myTeamId={myTeamId}
+      closed={done}
+      onClick={onMatchClick}
+      onStart={canScore && !done ? onStartMatch : undefined}
+    />
   )
 
   const mineGroup = groups.find(g => (g.teamIds || []).includes(myTeamId))?.id
@@ -51,12 +44,21 @@ export default function MarcadorMatches({
     ...(rounds.length ? [{ id: 'ko', label: 'Knockout' }] : []),
     ...groups.filter(g => real(g.matches).length).map(g => ({ id: g.id, label: g.name })),
   ]
-  const fallback = rounds.length ? 'ko' : (mineGroup || pills[0]?.id)
+  const fallback = rounds.length ? 'ko' : (pills.some(p => p.id === mineGroup) ? mineGroup : pills[0]?.id)
   const [picked, setPicked] = useState(null)
   const part = pills.some(p => p.id === picked) ? picked : fallback
 
-  if (!rounds.length && !groups.length && !rr.length) {
-    return <div className="px-4 py-10 text-center text-[15px] text-dim">The matches show up here once the tournament starts.</div>
+  if (!pills.length && !rr.length) {
+    return (
+      <div className="px-4 mb-6">
+        <MarcadorEmpty title="No matches yet" text="They show up here once the tournament starts." />
+      </div>
+    )
+  }
+
+  const playedOf = ms => {
+    const n = ms.filter(m => m.played).length
+    return n === ms.length ? 'All played' : `${n} of ${ms.length} played`
   }
 
   return (
@@ -70,17 +72,16 @@ export default function MarcadorMatches({
         return (
           <section key={r.id} className="px-4 mb-6">
             <MarcadorTitle>{roundLabel(r.id)}</MarcadorTitle>
-            {unplayed ? <div className="text-[15px] text-dim">Not played</div> : list(r.matches, { showTbd: true })}
+            {unplayed ? <div className="text-[15px] text-dim">Not played</div> : list(r.matches)}
           </section>
         )
       })}
 
       {groups.filter(g => g.id === part).map(g => {
         const ms = real(g.matches)
-        const played = ms.filter(m => m.played).length
         return (
           <section key={g.id} className="px-4 mb-6">
-            <MarcadorTitle aside={`${played} of ${ms.length} played`}>{g.name}</MarcadorTitle>
+            <MarcadorTitle aside={playedOf(ms)}>{g.name}</MarcadorTitle>
             {list(ms)}
           </section>
         )
@@ -88,7 +89,7 @@ export default function MarcadorMatches({
 
       {!groups.length && rr.length > 0 && (
         <section className="px-4 mb-6">
-          <MarcadorTitle aside={`${rr.filter(m => m.played).length} of ${rr.length} played`}>Matches</MarcadorTitle>
+          <MarcadorTitle aside={playedOf(rr)}>Matches</MarcadorTitle>
           {list(rr)}
         </section>
       )}

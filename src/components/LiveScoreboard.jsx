@@ -1,12 +1,9 @@
 import { useState, lazy, Suspense } from 'react'
-import {
-  Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User,
-  Undo2, MoreHorizontal, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
-  ChevronRight, Check, Flag, LogOut,
-} from 'lucide-react'
+import { X, Undo2, MoreHorizontal, ChevronUp } from 'lucide-react'
 import { Sheet } from './mixto/MixtoParts'
+import { MarcadorMenuCard, MarcadorMenuItem, MarcadorEmpty } from './Marcador'
 import MatchFinishedScreen from './MatchFinishedScreen'
-import { ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
+import { POINT_TYPES, ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
 import { describeTeamById } from '../lib/teamDisplay'
 const QRExportModal = lazy(() => import('./QRExportModal'))
@@ -14,9 +11,11 @@ import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useBackGuard } from '../hooks/useBackGuard'
 
-// Lucide icon lookup for point types and error subtypes (action-based)
-const POINT_TYPE_ICON = { ace: Target, spike: Zap, block: Shield, tip: Hand, error: X }
-const ERROR_SUBTYPE_ICON = { spike: Zap, tip: Hand, serve: Volleyball, other: HelpCircle }
+// Words for how a point was won, read from the log entry (no icons).
+const POINT_LABEL = Object.fromEntries(POINT_TYPES.map(p => [p.id, p.label]))
+const ERROR_LABEL = Object.fromEntries(ERROR_SUBTYPES.map(e => [e.id, e.label]))
+
+const KICKER = 'text-[12px] font-semibold tracking-[0.08em] uppercase'
 
 // What Undo would take back right now: a point, or the referee's last
 // correction (serve change or side switch).
@@ -31,6 +30,12 @@ const undoLabelFor = (entry) => (
  *
  * Extracted from LiveMatch.jsx so Free Play can reuse the exact same UI.
  * All scoring logic lives in useLiveGame (unchanged).
+ *
+ * Marcador look: Bebas score digits, team names in plain text, serve and set
+ * information in words ("Serving", "Next", "Set 2", "Sets 1–0"), the
+ * referee's ⋯ menu and every confirm as Marcador menus and sheets. One colour
+ * per screen (orange in tournaments, cyan in free play); the two teams are
+ * told apart by name and side. Icons stay only on Undo and small controls.
  *
  * Props:
  *   live                 — useLiveGame return value
@@ -88,14 +93,14 @@ export default function LiveScoreboard(props) {
     <>
       <ScoreboardView {...props} />
       <Sheet open={showLeave} title="Leave the match?" onClose={keepScoring}>
-        <p className="m-0 -mt-2 mb-5 text-[16px] text-dim leading-snug">
+        <p className="m-0 -mt-1 mb-5 text-[15px] text-dim leading-snug">
           The score stays saved on this phone, so you can resume it later.
         </p>
         <div className="flex flex-col gap-2.5">
           <button
             type="button"
             onClick={keepScoring}
-            className={`w-full h-14 rounded-[16px] ${accent === 'free' ? 'bg-free' : 'bg-accent'} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90`}
+            className={`w-full h-14 rounded-[16px] ${accent === 'free' ? 'bg-free text-on-free' : 'bg-accent text-on-accent'} text-[17px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90`}
           >
             Keep scoring
           </button>
@@ -103,17 +108,17 @@ export default function LiveScoreboard(props) {
             <button
               type="button"
               onClick={undoFromSheet}
-              className="w-full h-14 rounded-[16px] bg-surface text-text text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt hover:bg-alt"
+              className="w-full h-14 rounded-[16px] bg-surface text-text text-[17px] font-bold border-0 cursor-pointer active:bg-alt hover:bg-alt"
             >
-              <Undo2 size={20} /> {undoLabel}
+              {undoLabel}
             </button>
           )}
           <button
             type="button"
             onClick={leave}
-            className="w-full h-14 rounded-[16px] bg-surface text-error text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt hover:bg-alt"
+            className="w-full h-14 rounded-[16px] bg-surface text-error text-[17px] font-bold border-0 cursor-pointer active:bg-alt hover:bg-alt"
           >
-            <LogOut size={20} /> Leave match
+            Leave match
           </button>
         </div>
       </Sheet>
@@ -138,46 +143,16 @@ function ScoreboardView({
   enableBattery = false,
 }) {
   // ── Palette ──────────────────────────────────────────────────────────────
-  // Tailwind tokens: text-accent/bg-accent/border-accent vs text-free/bg-free/border-free.
+  // Tailwind tokens: text-accent/bg-accent vs text-free/bg-free.
   // Both colors are first-class theme tokens (see src/index.css).
   const C = accent === 'free'
-    ? {
-        text:        'text-free',
-        bg:          'bg-free',
-        bg10:        'bg-free/10',
-        bg15:        'bg-free/15',
-        border:      'border-free',
-        border30:    'border-free/30',
-        border40:    'border-free/40',
-        shadow:      'shadow-[0_0_10px_rgba(var(--c-free),0.8)]',
-      }
-    : {
-        text:        'text-accent',
-        bg:          'bg-accent',
-        bg10:        'bg-accent/10',
-        bg15:        'bg-accent/15',
-        border:      'border-accent',
-        border30:    'border-accent/30',
-        border40:    'border-accent/40',
-        shadow:      'shadow-[0_0_10px_rgba(var(--c-accent),0.8)]',
-      }
+    ? { text: 'text-free',   bg: 'bg-free',   on: 'text-on-free',   bg10: 'bg-free/10',   border: 'border-free' }
+    : { text: 'text-accent', bg: 'bg-accent', on: 'text-on-accent', bg10: 'bg-accent/10', border: 'border-accent' }
 
-  // ── Team identity palettes — fixed regardless of accent/mode ─────────────
-  // Team 1 is always orange, Team 2 is always teal.
-  const T1 = {
-    text:   'text-accent',
-    bg:     'bg-accent',
-    bg10:   'bg-accent/10',
-    border: 'border-accent',
-    shadow: 'shadow-[0_0_10px_rgba(var(--c-accent),0.8)]',
-  }
-  const T2 = {
-    text:   'text-free',
-    bg:     'bg-free',
-    bg10:   'bg-free/10',
-    border: 'border-free',
-    shadow: 'shadow-[0_0_10px_rgba(var(--c-free),0.8)]',
-  }
+  // Team identity colours stay as the referees know them: Team 1 orange,
+  // Team 2 teal, whatever the screen colour.
+  const T1 = { text: 'text-accent', bg: 'bg-accent', on: 'text-on-accent', bg10: 'bg-accent/10', border: 'border-accent' }
+  const T2 = { text: 'text-free',   bg: 'bg-free',   on: 'text-on-free',   bg10: 'bg-free/10',   border: 'border-free' }
 
   // ── Battery (only when enabled) ──────────────────────────────────────────
   const battery = useBattery()
@@ -208,21 +183,39 @@ function ScoreboardView({
   }
 
   // ── End-match confirm ────────────────────────────────────────────────────
+  // Shows the score that will be kept, so the referee sees exactly what
+  // ending now records. With no points at all the match is cancelled instead.
   if (live.pendingEnd) {
+    const leftNum = live.side.t1 === 'left' ? 1 : 2
+    const order = [leftNum, leftNum === 1 ? 2 : 1]
+    const noPoints = live.score1 === 0 && live.score2 === 0 && live.sets.length === 0
     return (
       <div className="absolute inset-0 z-50 bg-bg flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] lg:justify-center">
         <div className="flex-1 flex flex-col justify-center max-w-[440px] w-full mx-auto lg:flex-initial">
-          <span className="w-14 h-14 rounded-[16px] bg-error/15 text-error flex items-center justify-center mb-4">
-            <Flag size={26} />
-          </span>
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight">End match early?</h1>
+          <span className={`${KICKER} text-error`}>End match</span>
+          <h1 className="m-0 mt-1 font-display font-normal text-[40px] leading-none text-text">End match early?</h1>
           <p className="m-0 mt-2 text-[16px] text-dim leading-snug">
-            The current score will be recorded as the final result.
+            {noPoints
+              ? 'No points have been played, so the match is cancelled.'
+              : 'This score is saved as the final result.'}
           </p>
+          {!noPoints && (
+            <div className="bg-surface rounded-[18px] px-4 pt-3 pb-1 mt-6">
+              <span className={`block ${KICKER} text-dim`}>
+                {setsPerMatch > 1 ? `Set ${live.sets.length + 1}` : 'Score now'}
+              </span>
+              {order.map((n, i) => (
+                <div key={n} className={`flex items-center gap-3 min-h-[60px] ${i === 0 ? 'border-b border-line' : ''}`}>
+                  <span className="flex-1 min-w-0 truncate text-[17px] font-semibold text-text">{n === 1 ? t1Name : t2Name}</span>
+                  <span className="font-display text-[44px] leading-none text-text">{n === 1 ? live.score1 : live.score2}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="flex gap-2 max-w-[440px] w-full mx-auto lg:mt-10">
+        <div className="flex gap-2 max-w-[440px] w-full mx-auto mt-6 lg:mt-10">
           <button type="button" onClick={live.cancelEnd} className="flex-1 h-14 rounded-[16px] bg-surface text-text text-[17px] font-semibold border-0 cursor-pointer hover:bg-alt">
-            Cancel
+            Keep scoring
           </button>
           <button type="button" onClick={live.confirmEnd} className="flex-1 h-14 rounded-[16px] bg-error text-white text-[17px] font-bold border-0 cursor-pointer hover:opacity-90">
             End match
@@ -235,21 +228,18 @@ function ScoreboardView({
   // ── Point type dialog (L3 only) ──────────────────────────────────────────
   if (live.scoringLevel >= 3 && live.pendingPoint) {
     const ptTeamName = live.pendingPoint.teamNum === 1 ? t1Name : t2Name
-    const ptTeamC = live.pendingPoint.teamNum === 1 ? T1 : T2
     return (
       <PickOverlay
         eyebrow="How was the point won?"
         title={`Point for ${ptTeamName}`}
-        titleClass={ptTeamC.text}
         onCancel={() => live.setPendingPoint(null)}
       >
         {live.POINT_TYPES.filter(pt => pt.id !== 'ace' || live.pendingPoint?.teamNum === live.serverTeam).map(pt => (
           <PickRow
             key={pt.id}
-            icon={POINT_TYPE_ICON[pt.id] || Zap}
-            iconClass={pt.id === 'error' ? 'bg-error/15 text-error' : `${ptTeamC.bg10} ${ptTeamC.text}`}
             label={pt.label}
             desc={pt.desc}
+            danger={pt.id === 'error'}
             onClick={() => live.confirmPointType(pt.id)}
           />
         ))}
@@ -274,8 +264,6 @@ function ScoreboardView({
         {visibleSubtypes.map(es => (
           <PickRow
             key={es.id}
-            icon={ERROR_SUBTYPE_ICON[es.id] || HelpCircle}
-            iconClass="bg-error/15 text-error"
             label={es.label}
             desc={es.desc}
             onClick={() => live.confirmErrorSubtype(es.id)}
@@ -290,13 +278,12 @@ function ScoreboardView({
     const isError = live.pendingPlayerSelect.ptId === 'error'
     const isL2Picker = live.pendingPlayerSelect.ptId === null
     const teamNum = isError ? (live.pendingPlayerSelect.teamNum === 1 ? 2 : 1) : live.pendingPlayerSelect.teamNum
-    const scoringTeamC = live.pendingPlayerSelect.teamNum === 1 ? T1 : T2
     const roster = live.serveRotation.filter(r => r.team === teamNum)
     return (
       <PickOverlay
-        eyebrow={isL2Picker ? 'Tap a player, or Rival error' : 'Tap a player to assign the point'}
+        eyebrow={isL2Picker ? 'Tap a player, or Rival error' : 'Tap a player to give the point'}
         title={isError ? 'Who made the error?' : 'Who scored the point?'}
-        titleClass={isError ? 'text-error' : scoringTeamC.text}
+        titleClass={isError ? 'text-error' : 'text-text'}
         onCancel={live.cancelPlayerSelect}
         center
       >
@@ -305,11 +292,10 @@ function ScoreboardView({
             key={r.playerId}
             type="button"
             onClick={() => live.confirmPlayer(r.playerId)}
-            className={`w-full min-h-[76px] px-5 rounded-[20px] border-0 cursor-pointer flex items-center justify-center gap-3 text-[20px] font-bold active:scale-[0.98] transition-transform hover:opacity-85 ${
-              isError ? 'bg-error/15 text-error' : `${scoringTeamC.bg10} ${scoringTeamC.text}`
+            className={`w-full min-h-[76px] px-5 rounded-[20px] border-0 cursor-pointer flex items-center justify-center text-[22px] font-bold active:scale-[0.98] transition-transform hover:opacity-85 ${
+              isError ? 'bg-error/15 text-error' : 'bg-surface text-text'
             }`}
           >
-            <User size={20} className="shrink-0" />
             <span className="truncate">{live.playerName(r.playerId)}</span>
           </button>
         ))}
@@ -317,32 +303,33 @@ function ScoreboardView({
           <button
             type="button"
             onClick={() => live.confirmPlayer(null)}
-            className="w-full min-h-[76px] px-5 rounded-[20px] border-0 cursor-pointer bg-error/15 text-error flex items-center justify-center gap-3 text-[20px] font-bold active:scale-[0.98] transition-transform hover:opacity-85"
+            className="w-full min-h-[76px] px-5 rounded-[20px] border-0 cursor-pointer bg-error/15 text-error flex items-center justify-center text-[22px] font-bold active:scale-[0.98] transition-transform hover:opacity-85"
           >
-            <X size={20} className="shrink-0" /> Rival error
+            Rival error
           </button>
         )}
       </PickOverlay>
     )
   }
 
-  // ── Side-change overlay ──────────────────────────────────────────────────
+  // ── Side-change overlay (every 7 points) ─────────────────────────────────
   if (live.pendingSideChange) {
+    const played = live.pendingSideChange.newPoints
     return (
-      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-white lg:justify-center`}>
+      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] ${C.on} lg:justify-center`}>
         <div className="flex-1 flex flex-col items-center justify-center text-center lg:flex-initial lg:mb-12">
-          <span className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center mb-6">
-            <ArrowLeftRight size={48} strokeWidth={2.25} />
-          </span>
-          <div className="text-[40px] font-bold tracking-tight leading-none mb-3">Switch sides</div>
-          <div className="text-[17px] font-medium opacity-90">Total points is a multiple of 7</div>
+          <span className={`${KICKER} opacity-80`}>Change ends</span>
+          <div className="font-display font-normal text-[88px] leading-none mt-2 lg:text-[120px]">Switch sides</div>
+          <div className="text-[18px] font-semibold mt-3">
+            {played ? `${played} points played. Teams change ends every 7.` : 'Teams change ends every 7 points.'}
+          </div>
         </div>
         <button
           type="button"
           onClick={live.confirmSideChange}
-          className={`w-full max-w-[440px] mx-auto h-16 rounded-[18px] bg-white ${C.text} text-[18px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:scale-[0.98] transition-transform hover:opacity-90`}
+          className="w-full max-w-[440px] mx-auto h-16 rounded-[18px] bg-white text-[#0F1923] text-[18px] font-bold border-0 cursor-pointer active:scale-[0.98] transition-transform hover:opacity-90"
         >
-          <Check size={22} strokeWidth={2.75} /> Sides switched
+          Sides switched
         </button>
       </div>
     )
@@ -374,6 +361,7 @@ function ScoreboardView({
             pendingUndo={live.pendingUndo}
             onConfirmUndo={live.confirmUndo}
             onCancelUndo={live.cancelUndo}
+            tone={accent === 'free' ? 'free' : 'accent'}
           />
         </main>
       </div>
@@ -384,7 +372,6 @@ function ScoreboardView({
   const currentSrv = live.currentServer
 
   // Each panel stands for whichever team is on that side right now.
-  // Team 1 = always orange (accent), Team 2 = always teal (free).
   const leftTeamNum  = live.side.t1 === 'left' ? 1 : 2
   const rightTeamNum = live.side.t2 === 'right' ? 2 : 1
 
@@ -408,7 +395,7 @@ function ScoreboardView({
     const isServing = currentSrv.team === teamNum
     const isLast = live.lastScoringTeam === teamNum
     // Players in their fixed serving order. The list never reorders; only the
-    // markers move: the ball on the player serving now, "Next" on the
+    // markers move: a filled pill on the player serving now, "Next" on the
     // receiving team's next server.
     const markId = isServing ? currentSrv.playerId : live.getNextServer(teamNum)
     const order = teamServeOrder(live.serveRotation, teamNum)
@@ -424,10 +411,15 @@ function ScoreboardView({
       <button
         type="button"
         onClick={onTap}
-        className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-4 pb-4 relative active:scale-[0.98] transition-[transform,background-color] md:cursor-pointer lg:rounded-[32px] lg:px-4 lg:pt-5 lg:pb-5 ${isLast ? c.bg10 : 'bg-surface hover:bg-alt/60'}`}
+        aria-label={`Point for ${teamNum === 1 ? t1Name : t2Name}. Score ${score}, ${isServing ? 'serving' : 'receiving'}`}
+        className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-3 pb-4 relative active:scale-[0.98] transition-[transform,background-color] md:cursor-pointer lg:rounded-[32px] lg:px-4 lg:pt-5 lg:pb-5 ${isLast ? c.bg10 : 'bg-surface hover:bg-alt/60'}`}
       >
+        {/* Serve state in words */}
+        <div className={`text-[13px] font-bold tracking-[0.08em] uppercase lg:text-[14px] ${isServing ? c.text : 'text-dim'}`}>
+          {isServing ? 'Serving' : 'Receiving'}
+        </div>
         {showPanelHeads && (
-          <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate lg:text-[20px] ${c.text}`}>{head || '\u00a0'}</div>
+          <div className="text-[15px] font-bold leading-tight text-center max-w-full truncate text-text mt-1 lg:text-[20px]">{head || ' '}</div>
         )}
         {/* One player per line in fixed serving order, big enough to read from
             the referee's stand; a long name is cut with … rather than wrapping. */}
@@ -436,8 +428,7 @@ function ScoreboardView({
             const pname = live.playerName(pid)
             if (pid === markId && isServing) {
               return (
-                <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white ${nameSize} font-bold px-3 ${rowH} rounded-full ${nameLg} ${rowLg} lg:px-4`}>
-                  <Volleyball size={dense ? 15 : 17} className="shrink-0" />
+                <span key={pid} className={`max-w-full inline-flex items-center ${c.bg} ${c.on} ${nameSize} font-bold px-3.5 ${rowH} rounded-full ${nameLg} ${rowLg} lg:px-4`}>
                   <span className="truncate">{pname}</span>
                 </span>
               )
@@ -446,7 +437,7 @@ function ScoreboardView({
               return (
                 <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${rowH} ${rowLg}`}>
                   <span className={`truncate ${nameSize} font-bold text-text leading-tight ${nameLg}`}>{pname}</span>
-                  <span className={`shrink-0 text-[11px] font-bold uppercase tracking-wide ${c.text} ${c.bg10} px-1.5 h-5 rounded-full inline-flex items-center`}>Next</span>
+                  <span className={`shrink-0 text-[12px] font-bold uppercase tracking-[0.08em] ${c.text}`}>Next</span>
                 </span>
               )
             }
@@ -470,6 +461,9 @@ function ScoreboardView({
     )
   }
 
+  const setsToWin = Math.ceil(setsPerMatch / 2)
+  const switchIn = live.points > 0 && live.points % 7 !== 0 ? 7 - (live.points % 7) : null
+
   return (
     <div className="screen bg-bg text-text select-none">
       {/* Header: End · set · menu */}
@@ -478,57 +472,57 @@ function ScoreboardView({
           <button
             type="button"
             onClick={live.requestEnd}
-            className="h-11 px-4 rounded-full bg-error/10 text-error text-[15px] font-bold border-0 cursor-pointer flex items-center gap-1.5 hover:bg-error/20"
+            className="h-11 px-4 rounded-full bg-error/10 text-error text-[15px] font-bold border-0 cursor-pointer hover:bg-error/20"
           >
-            <X size={18} /> End
+            End match
           </button>
         </div>
         <div className="min-w-0 text-center">
-          <div className="text-[18px] font-bold leading-tight lg:text-[22px]">Set {live.sets.length + 1}</div>
-          <div className="text-[13px] text-dim leading-tight lg:text-[14px]">First to {live.pointsToWin}</div>
+          <div className="font-display font-normal text-[30px] leading-none lg:text-[36px]">Set {live.sets.length + 1}</div>
+          <div className={`${KICKER} text-dim mt-0.5 leading-tight text-balance`}>
+            <span className="whitespace-nowrap">First to {live.pointsToWin}</span>
+            {setsPerMatch > 1 && <> · <span className="whitespace-nowrap">Best of {setsPerMatch}</span></>}
+          </div>
         </div>
         <div className="flex justify-end">
           <button
             type="button"
             onClick={() => setShowMenu(v => !v)}
-            aria-label="More"
+            aria-label="Referee menu"
             className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center hover:bg-alt"
           >
-            <MoreHorizontal size={20} />
+            <MoreHorizontal size={22} />
           </button>
         </div>
       </div>
 
-      {/* ⋯ overflow menu: rare actions, kept away from the tap panels */}
+      {/* ⋯ referee menu: rare actions, kept away from the tap panels */}
       {showMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-          <div className="fixed top-[60px] right-3 lg:right-[max(24px,calc((100%_-_1200px)/2_+_24px))] z-50 bg-surface rounded-[16px] shadow-[0_8px_30px_rgba(0,0,0,0.2)] overflow-hidden min-w-[220px] divide-y divide-line">
-            <button
-              type="button"
-              onClick={() => { setShowMenu(false); setShowChangeServer(true) }}
+          <MarcadorMenuCard
+            heading="Referee"
+            className="fixed top-[60px] right-3 lg:right-[max(24px,calc((100%_-_1200px)/2_+_24px))] z-50"
+          >
+            <MarcadorMenuItem
               disabled={!canChangeServer}
-              className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-alt"
+              onClick={() => { setShowMenu(false); setShowChangeServer(true) }}
             >
-              <Volleyball size={18} className="text-dim" /> Change server
-            </button>
-            <button
-              type="button"
-              onClick={() => { setShowMenu(false); setShowSwitchSides(true) }}
-              className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
-            >
-              <ArrowLeftRight size={18} className="text-dim" /> Switch sides
-            </button>
+              Change server
+            </MarcadorMenuItem>
+            <div className="h-px bg-line" />
+            <MarcadorMenuItem onClick={() => { setShowMenu(false); setShowSwitchSides(true) }}>
+              Switch sides
+            </MarcadorMenuItem>
             {enableQR && (
-              <button
-                type="button"
-                onClick={() => { setShowMenu(false); setShowQRExport(true) }}
-                className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
-              >
-                <QrCode size={18} className="text-dim" /> Export game (QR)
-              </button>
+              <>
+                <div className="h-px bg-line" />
+                <MarcadorMenuItem onClick={() => { setShowMenu(false); setShowQRExport(true) }}>
+                  Pass to another phone (QR)
+                </MarcadorMenuItem>
+              </>
             )}
-          </div>
+          </MarcadorMenuCard>
         </>
       )}
 
@@ -547,51 +541,51 @@ function ScoreboardView({
         open={showSwitchSides}
         onClose={() => setShowSwitchSides(false)}
         onConfirm={() => { live.switchSides(); setShowSwitchSides(false) }}
-        accentBg={C.bg}
+        accentBg={`${C.bg} ${C.on}`}
         newLeft={rightTeamNum === 1 ? { name: t1Name, c: T1 } : { name: t2Name, c: T2 }}
         newRight={leftTeamNum === 1 ? { name: t1Name, c: T1 } : { name: t2Name, c: T2 }}
       />
 
       {/* Battery warning banner */}
       {isBatteryLow && !batteryBannerDismissed && (
-        <div className="mx-3 mb-2 bg-error/10 rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 shrink-0 lg:mx-auto lg:w-[calc(100%_-_48px)] lg:max-w-[1152px]">
-          <BatteryLow size={18} className="text-error shrink-0" />
-          <span className="text-[14px] font-semibold text-error flex-1 leading-snug">
-            Battery {Math.round(battery.level * 100)}%. Consider passing the phone.
-          </span>
+        <div className="mx-3 mb-2 bg-surface rounded-[16px] pl-4 pr-1.5 py-2 flex items-center gap-2 shrink-0 lg:mx-auto lg:w-[calc(100%_-_48px)] lg:max-w-[1152px]">
+          <div className="flex-1 min-w-0">
+            <div className={`${KICKER} text-error`}>Low battery · {Math.round(battery.level * 100)}%</div>
+            <div className="text-[14px] font-semibold text-text leading-snug">Pass the match to another phone.</div>
+          </div>
           {enableQR && (
             <button
               type="button"
               onClick={() => setShowQRExport(true)}
-              className="h-9 px-3 text-[14px] font-bold text-white bg-error rounded-full shrink-0 border-0 cursor-pointer"
+              className="h-11 px-4 text-[15px] font-bold text-white bg-error rounded-full shrink-0 whitespace-nowrap border-0 cursor-pointer"
             >
-              Export
+              Pass by QR
             </button>
           )}
           <button
             type="button"
             onClick={() => setBatteryBannerDismissed(true)}
-            aria-label="Dismiss"
-            className="w-9 h-9 flex items-center justify-center text-error bg-transparent border-0 cursor-pointer shrink-0"
+            aria-label="Dismiss battery warning"
+            className="w-11 h-11 flex items-center justify-center rounded-full text-dim bg-transparent border-0 cursor-pointer shrink-0 hover:text-text"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
       )}
 
-      {/* Sets won + side switch countdown */}
-      {(setsPerMatch > 1 || (live.points > 0 && live.points % 7 !== 0)) && (
+      {/* Sets won (left team · right team) + side switch countdown, in words */}
+      {(setsPerMatch > 1 || switchIn) && (
         <div className="flex items-center justify-center gap-4 px-3 pb-2 shrink-0 lg:pb-3">
           {setsPerMatch > 1 && (
-            <div className="flex items-center gap-3">
-              <SetDots won={leftTeamNum === 1 ? setWins1 : setWins2} total={Math.ceil(setsPerMatch / 2)} bg={(leftTeamNum === 1 ? T1 : T2).bg} />
-              <span className="text-[13px] text-dim font-semibold lg:text-[15px]">Sets</span>
-              <SetDots won={rightTeamNum === 1 ? setWins1 : setWins2} total={Math.ceil(setsPerMatch / 2)} bg={(rightTeamNum === 1 ? T1 : T2).bg} />
+            <div className="flex items-center gap-2.5" aria-label={`Sets won: ${leftTeamNum === 1 ? setWins1 : setWins2} to ${rightTeamNum === 1 ? setWins1 : setWins2}, first to ${setsToWin}`}>
+              <span className="font-display text-[26px] leading-none text-text lg:text-[30px]">{leftTeamNum === 1 ? setWins1 : setWins2}</span>
+              <span className={`${KICKER} text-dim`}>Sets</span>
+              <span className="font-display text-[26px] leading-none text-text lg:text-[30px]">{rightTeamNum === 1 ? setWins1 : setWins2}</span>
             </div>
           )}
-          {live.points > 0 && live.points % 7 !== 0 && (
-            <span className={`inline-flex items-center gap-1.5 text-[14px] font-semibold ${C.text} ${C.bg10} h-8 px-3 rounded-full`}>
-              <ArrowLeftRight size={14} /> Switch sides in {7 - (live.points % 7)}
+          {switchIn && (
+            <span className={`inline-flex items-center ${KICKER} ${C.text} ${C.bg10} h-8 px-3 rounded-full`}>
+              Switch sides in {switchIn}
             </span>
           )}
         </div>
@@ -608,34 +602,37 @@ function ScoreboardView({
       <div className="screen__bottom shrink-0 px-3 pb-3 lg:w-full lg:max-w-[1200px] lg:mx-auto lg:px-6">
         {live.pendingUndo ? (
           <div className="bg-error text-white rounded-[18px] pl-4 pr-2 min-h-[64px] flex items-center gap-2">
-            <span className="flex-1 text-[17px] font-bold">
+            <span className="flex-1 min-w-0 text-[17px] font-bold leading-tight py-2">
               {undoLabelFor(lastEntry)}?
             </span>
-            <button type="button" onClick={live.cancelUndo} className="h-12 px-4 rounded-full bg-transparent border-0 text-white/85 text-[16px] font-semibold cursor-pointer hover:text-white">Cancel</button>
-            <button type="button" onClick={live.confirmUndo} className="h-12 px-6 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer hover:opacity-90">Yes</button>
+            <button type="button" onClick={live.cancelUndo} className="shrink-0 whitespace-nowrap h-12 px-3.5 rounded-full bg-transparent border-0 text-white text-[16px] font-semibold cursor-pointer hover:opacity-85">Cancel</button>
+            <button type="button" onClick={live.confirmUndo} className="shrink-0 whitespace-nowrap h-12 px-5 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer hover:opacity-90">Yes, undo</button>
           </div>
         ) : (
           <div className="flex gap-2.5">
             <button
               type="button"
               onClick={() => setShowLog(true)}
-              className="flex-1 min-w-0 bg-surface rounded-[18px] px-4 min-h-[64px] flex items-center gap-3 border-0 cursor-pointer text-left active:bg-alt hover:bg-alt"
+              aria-label="Open match log"
+              className="flex-1 min-w-0 bg-surface rounded-[18px] px-4 py-2 min-h-[64px] flex items-center gap-3 border-0 cursor-pointer text-left active:bg-alt hover:bg-alt"
             >
               <div className="flex-1 min-w-0">
+                <div className={`${KICKER} text-dim`}>
+                  {lastEntry ? `Last point · ${pointCount} played` : 'Match log'}
+                </div>
                 {lastEntry ? (
-                  <LogLine entry={lastEntry} live={live} t1Name={t1Name} t2Name={t2Name} compact />
+                  <LogLine entry={lastEntry} live={live} t1Name={t1Name} t2Name={t2Name} toneText={C.text} compact />
                 ) : (
                   <span className="text-[15px] text-dim">Waiting for the first serve</span>
                 )}
               </div>
-              <span className="text-[14px] text-dim shrink-0">{pointCount} {pointCount === 1 ? 'pt' : 'pts'}</span>
               <ChevronUp size={18} className="text-dim shrink-0" />
             </button>
             <button
               type="button"
               onClick={live.requestUndo}
               disabled={live.history.length === 0}
-              aria-label="Undo last point"
+              aria-label={undoLabelFor(lastEntry)}
               className={`shrink-0 min-h-[64px] px-5 rounded-[18px] ${C.bg10} ${C.text} text-[17px] font-bold border-0 cursor-pointer flex items-center gap-2 active:scale-[0.97] transition-transform disabled:opacity-35 disabled:cursor-not-allowed lg:px-8 enabled:hover:opacity-85`}
             >
               <Undo2 size={24} strokeWidth={2.5} /> Undo
@@ -644,16 +641,21 @@ function ScoreboardView({
         )}
       </div>
 
-      {/* Full match log */}
+      {/* Full match log, newest first, as one Marcador list */}
       <Sheet open={showLog} title="Match log" onClose={() => setShowLog(false)}>
+        {pointCount > 0 && (
+          <div className="-mt-2 mb-3 text-[14px] text-dim">
+            {pointCount} {pointCount === 1 ? 'point' : 'points'} played · newest first
+          </div>
+        )}
         <div className="max-h-[60vh] overflow-y-auto -mx-1 px-1">
           {(!live.log || live.log.length === 0) ? (
-            <div className="py-8 text-center text-[15px] text-dim">Waiting for the first serve</div>
+            <MarcadorEmpty title="No points yet" text="Waiting for the first serve." />
           ) : (
-            <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
-              {[...live.log].reverse().map(entry => (
-                <div key={entry.id} className="px-4 py-2.5">
-                  <LogLine entry={entry} live={live} t1Name={t1Name} t2Name={t2Name} />
+            <div className="bg-surface rounded-[18px] px-4">
+              {[...live.log].reverse().map((entry, i, arr) => (
+                <div key={entry.id} className={`py-3 ${i < arr.length - 1 ? 'border-b border-line' : ''}`}>
+                  <LogLine entry={entry} live={live} t1Name={t1Name} t2Name={t2Name} toneText={C.text} />
                 </div>
               ))}
             </div>
@@ -681,104 +683,74 @@ function ScoreboardView({
   )
 }
 
-function SetDots({ won, total, bg }) {
-  return (
-    <div className="flex gap-1.5">
-      {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className={`w-3.5 h-3.5 rounded-full lg:w-4 lg:h-4 ${i < won ? bg : 'bg-line'}`} />
-      ))}
-    </div>
-  )
-}
-
 /**
- * One match-log entry: score after the point, how it was won and by whom,
- * who served, and the team. `compact` drops the server line (last-point strip).
+ * One match-log entry in words: the score after the point (Bebas, the
+ * scoring team's number in colour), who won it and how ("Ana · Spike",
+ * "Ben error · Serve", "Rival error"), and under it the team and who served.
+ * `compact` drops the second line (last-point strip).
  */
-function LogLine({ entry, live, t1Name, t2Name, compact = false }) {
+function LogLine({ entry, live, t1Name, t2Name, toneText = 'text-accent', compact = false }) {
   if (entry.serveCorrection) {
     return (
-      <div className="text-[14px] font-semibold text-dim flex items-center justify-center gap-1.5 min-w-0">
-        <Volleyball size={14} className="shrink-0" />
-        <span className="truncate">Serve changed to {live.playerName(entry.serveCorrection.toPlayerId)}</span>
+      <div className="text-[14px] font-semibold text-dim truncate">
+        Serve changed to {live.playerName(entry.serveCorrection.toPlayerId)}
       </div>
     )
   }
   if (entry.sideSwitch) {
-    return (
-      <div className="text-[14px] font-semibold text-dim flex items-center justify-center gap-1.5 min-w-0">
-        <ArrowLeftRight size={14} className="shrink-0" />
-        <span className="truncate">Sides switched</span>
-      </div>
-    )
+    return <div className="text-[14px] font-semibold text-dim truncate">Sides switched</div>
   }
   if (!entry.team) {
-    return <div className="text-[14px] font-semibold text-dim text-center">{entry.msg}</div>
+    return <div className={`${KICKER} text-dim text-center py-0.5`}>{entry.msg}</div>
   }
   const isTeam1 = entry.team === 1
-  const teamText = isTeam1 ? 'text-accent' : 'text-free'
-  const teamBg = isTeam1 ? 'bg-accent/15' : 'bg-free/15'
-  let how
+  let who
+  let how = null
+  let isError = false
   if (entry.pointType === 'error') {
-    const EI = entry.errorType ? ERROR_SUBTYPE_ICON[entry.errorType] : null
-    how = (
-      <>
-        <X size={15} className="shrink-0 text-error" />
-        {EI && <EI size={15} className="shrink-0 text-error" />}
-        <span className="truncate">{entry.errorPlayerId ? `${live.playerName(entry.errorPlayerId)} error` : 'Rival error'}</span>
-      </>
-    )
+    isError = true
+    who = entry.errorPlayerId ? `${live.playerName(entry.errorPlayerId)} error` : 'Rival error'
+    how = entry.errorType ? ERROR_LABEL[entry.errorType] || null : null
   } else if (!entry.pointType && !entry.scoringPlayerId && live.scoringLevel === 2) {
-    how = (
-      <>
-        <X size={15} className="shrink-0 text-error" />
-        <span className="truncate">Rival error</span>
-      </>
-    )
+    isError = true
+    who = 'Rival error'
   } else {
-    const LI = POINT_TYPE_ICON[entry.pointType] || Volleyball
-    how = (
-      <>
-        <LI size={15} className={`shrink-0 ${teamText}`} />
-        <span className="truncate">{entry.scoringPlayerId ? live.playerName(entry.scoringPlayerId) : 'Point'}</span>
-      </>
-    )
+    who = entry.scoringPlayerId ? live.playerName(entry.scoringPlayerId) : 'Point'
+    how = entry.pointType ? POINT_LABEL[entry.pointType] || null : null
   }
+  const server = entry.serverPlayerId ? live.playerName(entry.serverPlayerId) : null
   return (
     <div className="flex items-center gap-3 min-w-0">
-      <span className="font-display text-[24px] leading-none shrink-0 w-[58px] text-right tabular-nums">
-        <span className={isTeam1 ? 'text-accent' : 'text-dim'}>{entry.t1}</span>
+      <span className="font-display text-[24px] leading-none shrink-0 w-[64px] text-right tabular-nums">
+        <span className={isTeam1 ? toneText : 'text-dim'}>{entry.t1}</span>
         <span className="text-dim">-</span>
-        <span className={!isTeam1 ? 'text-free' : 'text-dim'}>{entry.t2}</span>
+        <span className={!isTeam1 ? toneText : 'text-dim'}>{entry.t2}</span>
       </span>
       <div className="flex-1 min-w-0">
-        <div className="text-[15px] font-medium text-text flex items-center gap-1.5 min-w-0">{how}</div>
+        <div className="text-[15px] font-semibold truncate">
+          <span className={isError ? 'text-error' : 'text-text'}>{who}</span>
+          {how && <span className="text-dim font-medium"> · {how}</span>}
+        </div>
         {!compact && (
-          <div className="text-[13px] text-dim flex items-center gap-1 min-w-0">
-            <Volleyball size={13} className={`shrink-0 ${entry.serverTeam === 1 ? 'text-accent' : 'text-free'}`} />
-            <span className="truncate">{live.playerName(entry.serverPlayerId)}</span>
+          <div className="text-[13px] text-dim truncate">
+            Point to {isTeam1 ? t1Name : t2Name}{server ? ` · ${server} served` : ''}
           </div>
         )}
       </div>
-      {!compact && (
-        <span className={`text-[13px] font-semibold ${teamText} ${teamBg} px-2 py-0.5 rounded-full shrink-0 max-w-[90px] truncate`}>
-          {isTeam1 ? t1Name : t2Name}
-        </span>
-      )}
     </div>
   )
 }
 
 /**
  * Full-screen picker used by the point-type, error and player dialogs:
- * a small line, a big coloured title, the choices, and Cancel at the bottom.
+ * a kicker, a big Bebas title, the choices, and Cancel at the bottom.
  */
-function PickOverlay({ eyebrow, title, titleClass, onCancel, center = false, children }) {
+function PickOverlay({ eyebrow, title, titleClass = 'text-text', onCancel, center = false, children }) {
   return (
     <div className="absolute inset-0 z-50 bg-bg flex flex-col px-4 pt-[max(40px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] lg:justify-center">
       <div className="max-w-[440px] w-full mx-auto px-1 pb-5 lg:max-w-[560px]">
-        <div className="text-[15px] text-dim mb-0.5">{eyebrow}</div>
-        <h1 className={`m-0 text-[30px] font-bold tracking-tight leading-tight ${titleClass}`}>{title}</h1>
+        <div className={`${KICKER} text-dim mb-1`}>{eyebrow}</div>
+        <h1 className={`m-0 font-display font-normal text-[40px] leading-none break-words ${titleClass}`}>{title}</h1>
       </div>
       <div className={`flex-1 min-h-0 overflow-y-auto max-w-[440px] w-full mx-auto flex flex-col gap-2.5 lg:flex-initial lg:max-w-[560px] ${center ? 'justify-center' : ''}`}>
         {children}
@@ -794,23 +766,16 @@ function PickOverlay({ eyebrow, title, titleClass, onCancel, center = false, chi
   )
 }
 
-/** One big choice row: tinted icon, label, short description. */
-function PickRow({ icon, iconClass, label, desc, onClick }) {
-  const PickIcon = icon
+/** One big choice: the word, then a short description. No icon. */
+function PickRow({ label, desc, danger = false, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full min-h-[72px] bg-surface rounded-[18px] px-4 py-3 flex items-center gap-4 border-0 cursor-pointer text-left active:scale-[0.98] active:bg-alt transition-transform hover:bg-alt"
+      className="w-full min-h-[72px] bg-surface rounded-[18px] px-5 py-3 flex flex-col justify-center border-0 cursor-pointer text-left active:scale-[0.98] active:bg-alt transition-transform hover:bg-alt"
     >
-      <span className={`w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 ${iconClass}`}>
-        <PickIcon size={24} />
-      </span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[18px] font-bold text-text leading-tight">{label}</span>
-        {desc && <span className="block text-[14px] text-dim leading-snug mt-0.5">{desc}</span>}
-      </span>
-      <ChevronRight size={20} className="text-dim shrink-0" />
+      <span className={`block text-[20px] font-bold leading-tight ${danger ? 'text-error' : 'text-text'}`}>{label}</span>
+      {desc && <span className="block text-[14px] text-dim leading-snug mt-0.5">{desc}</span>}
     </button>
   )
 }
@@ -846,59 +811,64 @@ function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, 
     else groups.push({ team: r.team, players: [r] })
   }
 
-  const renderPlayer = (r) => {
-    const c = teams[r.team].c
-    const isCurrent = r.playerId === current
-    const isSel = r.playerId === selected
-    return (
-      <button
-        key={r.playerId}
-        type="button"
-        disabled={isCurrent}
-        onClick={() => setPicked(r.playerId)}
-        className={`w-full min-h-[64px] px-4 rounded-[18px] border-2 cursor-pointer flex items-center gap-3 text-left transition-colors disabled:cursor-default ${
-          isSel ? `${c.border} ${c.bg10}` : 'border-transparent bg-surface enabled:hover:bg-alt'
-        }`}
-      >
-        <User size={20} className={`shrink-0 ${isSel ? c.text : 'text-dim'}`} />
-        <span className={`flex-1 min-w-0 truncate text-[18px] font-bold ${isCurrent ? 'text-dim' : 'text-text'}`}>
-          {live.playerName(r.playerId)}
-        </span>
-        {isCurrent ? (
-          <span className="shrink-0 text-[13px] font-semibold text-dim">Serving now</span>
-        ) : isSel ? (
-          <Check size={20} strokeWidth={2.75} className={`shrink-0 ${c.text}`} />
-        ) : null}
-      </button>
-    )
-  }
+  // One list card per team; the picked row shows like the viewer's own row.
+  const renderList = (list) => (
+    <div className="bg-surface rounded-[18px] px-1.5 py-1.5">
+      {list.map((r, i) => {
+        const c = teams[r.team].c
+        const isCurrent = r.playerId === current
+        const isSel = r.playerId === selected
+        return (
+          <button
+            key={r.playerId}
+            type="button"
+            disabled={isCurrent}
+            aria-pressed={isSel}
+            onClick={() => setPicked(r.playerId)}
+            className={`w-full min-h-[60px] px-2.5 flex items-center gap-3 text-left border-0 cursor-pointer transition-colors disabled:cursor-default rounded-[12px] ${
+              isSel ? 'bg-alt' : 'bg-transparent enabled:hover:bg-alt/40'
+            } ${i < list.length - 1 && !isSel && list[i + 1]?.playerId !== selected ? 'border-b border-line' : ''}`}
+          >
+            <span className={`flex-1 min-w-0 truncate text-[18px] ${isCurrent ? 'font-semibold text-dim' : isSel ? `font-bold ${c.text}` : 'font-semibold text-text'}`}>
+              {live.playerName(r.playerId)}
+            </span>
+            {isCurrent ? (
+              <span className={`${KICKER} shrink-0 text-dim`}>Serving now</span>
+            ) : isSel ? (
+              <span className={`${KICKER} shrink-0 ${c.text}`}>Picked</span>
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   const servingT = teams[servingTeam]
   return (
     <Sheet open={open} title="Who's serving now?" onClose={close}>
-      <p className="m-0 -mt-2 mb-4 text-[16px] text-dim leading-snug">
+      <p className="m-0 -mt-1 mb-4 text-[15px] text-dim leading-snug">
         {bothTeams ? (
-          <>No points yet in this set, so you can give the serve to either team.</>
+          <>No points yet in this set, so the serve can go to either team.</>
         ) : (
           <>
-            Use this if the wrong player of <span className={`font-semibold ${servingT.c.text}`}>{servingT.name}</span> has been serving.
+            For when the wrong player of <span className="font-semibold text-text">{servingT.name}</span> has been serving.
             Points already played stay as they are.
           </>
         )}
       </p>
-      <div className={`flex flex-col mb-5 ${bothTeams ? 'gap-4' : 'gap-2.5'}`}>
+      <div className="flex flex-col gap-4 mb-5">
         {bothTeams ? groups.map(g => (
-          <div key={g.team} className="flex flex-col gap-2.5">
-            <div className={`text-[14px] font-bold truncate ${teams[g.team].c.text}`}>{teams[g.team].name}</div>
-            {g.players.map(renderPlayer)}
+          <div key={g.team}>
+            <div className={`${KICKER} text-dim mb-2 px-1 truncate`}>{teams[g.team].name}</div>
+            {renderList(g.players)}
           </div>
-        )) : roster.map(renderPlayer)}
+        )) : renderList(roster)}
       </div>
       <button
         type="button"
         onClick={confirm}
         disabled={!selected}
-        className={`w-full h-14 rounded-[16px] ${btnC.bg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
+        className={`w-full h-14 rounded-[16px] ${btnC.bg} ${btnC.on} text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
       >
         {selected ? `${live.playerName(selected)} serves now` : 'Pick a player'}
       </button>
@@ -914,24 +884,24 @@ function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, 
 function SwitchSidesSheet({ open, onClose, onConfirm, accentBg, newLeft, newRight }) {
   return (
     <Sheet open={open} title="Switch sides?" onClose={onClose}>
-      <p className="m-0 -mt-2 mb-4 text-[16px] text-dim leading-snug">
-        Use this if the teams are on the wrong side of the scoreboard.
+      <p className="m-0 -mt-1 mb-4 text-[15px] text-dim leading-snug">
+        For when the teams show on the wrong side of the screen.
         Score, serve and stats stay as they are.
       </p>
-      <div className="flex gap-2.5 mb-5">
-        {[['Left', newLeft], ['Right', newRight]].map(([label, t]) => (
-          <div key={label} className="flex-1 min-w-0 bg-surface rounded-[18px] px-4 py-3">
-            <div className="text-[13px] font-semibold text-dim">{label}</div>
-            <div className={`text-[18px] font-bold truncate ${t.c.text}`}>{t.name}</div>
+      <div className="bg-surface rounded-[18px] px-4 mb-5">
+        {[['Left after switch', newLeft], ['Right after switch', newRight]].map(([label, t], i) => (
+          <div key={label} className={`py-3 ${i === 0 ? 'border-b border-line' : ''}`}>
+            <div className={`${KICKER} text-dim`}>{label}</div>
+            <div className="text-[18px] font-semibold text-text truncate mt-0.5">{t.name}</div>
           </div>
         ))}
       </div>
       <button
         type="button"
         onClick={onConfirm}
-        className={`w-full h-14 rounded-[16px] ${accentBg} text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:opacity-90`}
+        className={`w-full h-14 rounded-[16px] ${accentBg} text-[17px] font-bold border-0 cursor-pointer active:opacity-90`}
       >
-        <ArrowLeftRight size={20} /> Switch sides
+        Switch sides
       </button>
     </Sheet>
   )

@@ -11,7 +11,7 @@ import SplashScreen from '../components/SplashScreen'
 const QRImportModal = lazy(() => import('../components/QRImportModal'))
 import { useToast } from '../contexts/ToastContext'
 import LiveMatchSetup from '../components/LiveMatchSetup'
-import { ResumePrompt } from '../components/live/LiveSetupParts'
+import { ResumePrompt, GuardScreen } from '../components/live/LiveSetupParts'
 
 export default function LiveMatch() {
   const navigate = useNavigate()
@@ -221,27 +221,19 @@ export default function LiveMatch() {
   // Redirect viewers away from the live match screen (admins are always allowed)
   if (canScore === false && isAdmin === false) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2">
-        <div className="text-[18px] font-bold">Access Denied</div>
-        <div className="text-[13px] text-dim">Only scorers and admins can record match scores.</div>
-        <button
-          onClick={() => navigate(`/league/${id}/tournament/${tid}`, {
-            state: { tab: 'matches', subTab: getReturnSubTab() },
-          })}
-          className="mt-4 text-[13px] text-accent font-semibold bg-transparent border-0 cursor-pointer"
-        >
-          ← Back to tournament
-        </button>
-      </div>
+      <GuardScreen
+        title="Access denied"
+        text="Only scorers and admins can record match scores."
+        backLabel="Back to tournament"
+        onBack={() => navigate(`/league/${id}/tournament/${tid}`, {
+          state: { tab: 'matches', subTab: getReturnSubTab() },
+        })}
+      />
     )
   }
 
   if (!tournament) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg text-text">
-        Match not found
-      </div>
-    )
+    return <GuardScreen title="Match not found" />
   }
 
   // ── Modals / Overlays ──

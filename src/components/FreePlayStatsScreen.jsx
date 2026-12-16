@@ -1,26 +1,34 @@
 import { useMemo, useState } from 'react'
-import {
-  ChevronLeft, Trophy, Medal, Target, Zap, Shield,
-  Dumbbell, Flame, RotateCcw, Clock, Volleyball,
-} from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { formatDuration, getMatchDuration, getLongestRally } from '../lib/utils'
 import { calcOverallStandings, calcPlayerStandings } from '../lib/standings'
-import { AppCard, PillTabs } from './ui-new'
-import { HelpToggle, SectionLabelWithHelp, HelpDiscoveryHint } from './stats/StatInfo'
+import { describeTeam } from '../lib/teamDisplay'
+import { useAuth } from '../contexts/AuthContext'
+import { SectionLabelWithHelp, HelpDiscoveryHint, HelpInlineButton, InfoPanel } from './stats/StatInfo'
 import { EXPLANATIONS } from './stats/explanations'
 import { AWARD_TAGLINES } from './stats/awardCopy'
 import StandingsLegend from './stats/StandingsLegend'
 import { useLocalStorage } from '../hooks/useLocalStorage'
-import TieBreakerControls from './standings/TieBreakerControls'
+import { MarcadorList, MarcadorStatRow, MarcadorRow, MarcadorExpandRow, MarcadorFigure, MarcadorEmpty, MarcadorMenu } from './Marcador'
+import { TeamsRankingTable } from './freeplay/RankingTables'
+
+/**
+ * FreePlayStatsScreen — the end of a free play session in the Marcador
+ * style. Key figures first: the winners (orange card), the best players and
+ * the awards. The full team table, every player's numbers and the match
+ * records are one tap away, each in its own view. Explanations sit in the
+ * ⋯ menu, like on the match stats.
+ */
 
 // Large screens. Full-width bars keep their background and pad their content
 // into the same column as the body (728px on tablets, DESK width on laptops).
 const BAR_PAD = 'md:px-[max(1rem,calc((100%_-_728px)/2))] lg:px-[max(2rem,calc((100%_-_1136px)/2))]'
-// Body column. Sections keep their own px-4, so this adds the other half of
-// DESK's lg:px-8.
+// Body column (sections keep their own px-4).
 const BODY_COL = 'md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-4'
-// Laptop: podium on the left, the two other sections stacked on the right.
-const BODY_GRID = 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-2 xl:gap-x-4 lg:items-start'
+
+const HERO_TEXT = 'text-[#0F1923]' // dark text on the orange card, both modes
+const ORDINAL = ['1st', '2nd', '3rd']
+const ordinal = n => ORDINAL[n - 1] || `${n}th`
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -135,429 +143,74 @@ function computeMatchRecords(allMatches) {
   return { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally: longestRallyRecord }
 }
 
-// ─── Medal tint per podium rank ───────────────────────────────────────────────
-const MEDAL_COLOR = {
-  1: 'text-accent',
-  2: 'text-dim',
-  3: 'text-[#CD7F32]',
-}
+// ─── Small pieces ─────────────────────────────────────────────────────────────
 
-// ─── Podium (derived from standings, no bracket) ──────────────────────────────
-function Podium({ rows, session }) {
-  const getTeam = id => session.teams.find(t => t.id === id)
-  const getNames = id => {
-    const t = getTeam(id)
-    return (t?.playerIds || [])
-      .map(pid => session.players.find(p => p.id === pid)?.name)
-      .filter(Boolean)
-      .join(' & ')
-  }
-
-  if (!rows.length) {
-    return (
-      <div className="px-4 text-[13px] text-dim text-center py-4">
-        No teams to display
-      </div>
-    )
-  }
-
-  const champion = rows[0]
-
-  const slots = [
-    rows[1] ? { rank: 2, id: rows[1].id, height: 'h-16', label: 'Runner-up' } : null,
-    { rank: 1, id: rows[0].id, height: 'h-24', label: 'Champion' },
-    rows[2] ? { rank: 3, id: rows[2].id, height: 'h-10', label: '3rd Place' } : null,
-  ].filter(Boolean)
-
+/** Title of a detail view with its "What's this?" note in help mode. */
+function ViewTitle({ title, helpMode, explanation }) {
+  const [open, setOpen] = useState(false)
   return (
     <div className="px-4">
-      {/* Champion highlight */}
-      <div className="bg-gradient-to-br from-free/15 to-surface rounded-[14px] p-5 mb-4 text-center">
-        <div className="flex justify-center mb-1.5">
-          <Trophy size={36} className="text-free" />
-        </div>
-        <div className="font-display text-[28px] text-free leading-none mb-1">{champion.name || '?'}</div>
-        <div className="text-[13px] text-dim mt-1">{getNames(champion.id)}</div>
-        <div className="text-[12px] font-bold text-free/60 tracking-[0.5px] mt-2">Champion</div>
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <h2 className="m-0 font-display font-normal text-[34px] leading-none text-text">{title}</h2>
+        <HelpInlineButton helpMode={helpMode} open={open} onToggle={() => setOpen(o => !o)} />
       </div>
-
-      {/* Podium visual */}
-      {slots.length > 1 && (
-        <div className="flex items-end justify-center gap-3 mb-2">
-          {slots.map(slot => (
-            <div key={slot.id} className="flex flex-col items-center flex-1 max-w-[110px]">
-              <Medal size={22} className={`mb-1 ${MEDAL_COLOR[slot.rank]}`} />
-              <div className="text-[12px] font-bold text-text text-center leading-tight mb-1.5 px-1">
-                {getTeam(slot.id)?.name || '?'}
-              </div>
-              <div className="text-[12px] text-dim text-center mb-1.5 px-1 leading-tight">
-                {getNames(slot.id)}
-              </div>
-              <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
-                slot.rank === 1 ? 'bg-free/30 border-t-2 border-free' :
-                slot.rank === 2 ? 'bg-surface border-t border-line' :
-                'bg-alt border-t border-line'
-              }`}>
-                <span className={`font-display text-[18px] leading-none ${slot.rank === 1 ? 'text-free' : 'text-dim'}`}>
-                  #{slot.rank}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <InfoPanel open={helpMode && open}>{explanation}</InfoPanel>
     </div>
   )
 }
 
-// ─── Award card ───────────────────────────────────────────────────────────────
-function AwardCard(props) {
-  const { Icon, title, tagline, playerName, value, valueLabel, funny = false } = props
-  const accentText = funny ? 'text-error' : 'text-free'
+/** Winners: the top team on the orange card, 2nd and 3rd under it. */
+function WinnersCard({ rows, teamInfo }) {
+  const [first, second, third] = rows
+  const champ = teamInfo(first.id)
   return (
-    <AppCard
-      className={`rounded-2xl p-4 flex flex-col gap-1.5 ${
-        funny ? 'bg-error/10 border-error/30' : ''
-      }`}
-    >
-      <Icon size={22} className={accentText} />
-      <div className={`text-[12px] font-bold tracking-[0.5px] ${accentText}`}>
-        {title}
-      </div>
-      {tagline && <div className="text-[12px] text-dim leading-snug">{tagline}</div>}
-      <div className="text-[14px] font-bold text-text leading-tight">{playerName}</div>
-      <div className={`text-[12px] font-semibold ${funny ? 'text-error/70' : 'text-dim'}`}>
-        {value} {valueLabel}
-      </div>
-    </AppCard>
-  )
-}
-
-// ─── Awards section ───────────────────────────────────────────────────────────
-function Awards({ playerStats, session }) {
-  const playerName = pid => session.players.find(p => p.id === pid)?.name || 'Unknown'
-
-  const best = (key) => {
-    const entries = Object.entries(playerStats)
-    if (!entries.length) return null
-    const [pid, val] = entries.reduce((b, cur) => cur[1][key] > b[1][key] ? cur : b)
-    // Need a few before it counts as an award (one ace isn't "Ace King").
-    return val[key] >= 3 ? { pid, value: val[key] } : null
-  }
-
-  const topScorer = best('points')
-  const aceKing   = best('aces')
-  const spikeMach = best('spikes')
-  const blockMast = best('blocks')
-
-  const awards = [
-    topScorer && { Icon: Trophy, title: 'Top Scorer',     tagline: AWARD_TAGLINES['top-scorer'],    pid: topScorer.pid, value: topScorer.value, label: 'pts',    funny: false },
-    aceKing   && { Icon: Target, title: 'Ace King',       tagline: AWARD_TAGLINES['ace-king'],      pid: aceKing.pid,   value: aceKing.value,   label: 'aces',   funny: false },
-    spikeMach && { Icon: Zap,    title: 'Spike Machine',  tagline: AWARD_TAGLINES['spike-machine'], pid: spikeMach.pid, value: spikeMach.value, label: 'spikes', funny: false },
-    blockMast && { Icon: Shield, title: 'Block Master',   tagline: AWARD_TAGLINES['block-master'],  pid: blockMast.pid, value: blockMast.value, label: 'blocks', funny: false },
-  ].filter(Boolean)
-
-  if (!awards.length) {
-    return (
-      <div className="px-4 text-[13px] text-dim text-center py-4">
-        No live match stats recorded
-      </div>
-    )
-  }
-
-  return (
-    <div className="px-4">
-      <div className="grid grid-cols-2 gap-3">
-        {awards.map(a => (
-          <AwardCard
-            key={a.title}
-            Icon={a.Icon}
-            title={a.title}
-            tagline={a.tagline}
-            playerName={playerName(a.pid)}
-            value={a.value}
-            valueLabel={a.label}
-            funny={a.funny}
-          />
-        ))}
-      </div>
-      <div className="text-[12px] text-dim text-center mt-3">
-        Awards based on live matches only
-      </div>
-    </div>
-  )
-}
-
-// ─── Final standings table ─────────────────────────────────────────────────────
-function StandingsSection({ rows }) {
-  if (!rows.length) {
-    return (
-      <div className="px-4 text-[13px] text-dim text-center py-4">
-        No matches played yet
-      </div>
-    )
-  }
-
-  return (
-    <div className="px-4">
-      <div className="bg-surface rounded-[18px] overflow-hidden">
-        <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
-            <span className="text-[12px] font-bold text-dim">TEAM</span>
-          </div>
-          <div className="flex items-center">
-              <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
-            <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
-            <span className="w-7 text-center text-[12px] font-bold text-dim">PF</span>
-            <span className="w-7 text-center text-[12px] font-bold text-dim">PA</span>
-            <span className="w-7 text-center text-[12px] font-bold text-dim">PD</span>
-            <span className="w-8 text-center text-[12px] font-bold text-dim">PTS</span>
-          </div>
-        </div>
-        {rows.map((row, i) => (
-          <div
-            key={row.id}
-            className={`flex items-center px-3.5 py-2.5 ${i < rows.length - 1 ? 'border-b border-line' : ''} ${i === 0 ? 'bg-free/15' : ''}`}
-          >
-            <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>{i + 1}</span>
-            <div className="flex-1 overflow-hidden">
-              <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
-              {row.playerNames && <div className="text-[12px] text-dim mt-0.5 truncate">{row.playerNames}</div>}
-            </div>
-            <span className="w-6 text-center text-[13px] font-semibold text-success">{row.wins}</span>
-            <span className="w-6 text-center text-[13px] font-semibold text-error">{row.losses}</span>
-            <span className="w-7 text-center text-[13px] font-semibold text-text">{row.pf}</span>
-            <span className="w-7 text-center text-[13px] font-semibold text-text">{row.pa}</span>
-            <span className={`w-7 text-center text-[13px] font-semibold ${row.pd > 0 ? 'text-success' : row.pd < 0 ? 'text-error' : 'text-text'}`}>
-              {row.pd > 0 ? '+' + row.pd : row.pd}
+    <div className={`rounded-[18px] bg-accent ${HERO_TEXT} px-[18px] pt-4 pb-4 flex flex-col gap-1.5`}>
+      <span className="text-[12px] font-bold tracking-[0.08em] uppercase">Session winners</span>
+      <span className="font-display text-[40px] leading-none">{champ.title}</span>
+      <span className="text-[14px] font-semibold">
+        {[champ.subtitle, `${first.wins}–${first.losses}`, `${first.pd > 0 ? '+' : ''}${first.pd} points`].filter(Boolean).join(' · ')}
+      </span>
+      {(second || third) && (
+        <span className="mt-2 pt-2 border-t border-[#0F1923]/20 flex flex-col gap-0.5 text-[14px] font-semibold">
+          {[second, third].filter(Boolean).map((r, i) => (
+            <span key={r.id} className="flex items-baseline gap-2 min-w-0">
+              <span className="font-display text-[20px] leading-none">{i + 2}</span>
+              <span className="truncate flex-1">{teamInfo(r.id).title}</span>
+              <span className="shrink-0">{r.wins}–{r.losses}</span>
             </span>
-            <span className="w-8 text-center text-[13px] font-bold text-free">{row.pts}</span>
-          </div>
-        ))}
-        <StandingsLegend />
-      </div>
-    </div>
-  )
-}
-
-// ─── Record card ──────────────────────────────────────────────────────────────
-function RecordCard(props) {
-  const { Icon, title, line1, line2 } = props
-  if (!line1) return null
-  return (
-    <AppCard className="rounded-2xl p-4">
-      <Icon size={20} className="text-free mb-1.5" />
-      <div className="text-[12px] font-bold text-free tracking-[0.5px] mb-1">{title}</div>
-      <div className="text-[13px] font-bold text-text leading-snug">{line1}</div>
-      {line2 && <div className="text-[12px] text-dim mt-0.5">{line2}</div>}
-    </AppCard>
-  )
-}
-
-// ─── Match records section ─────────────────────────────────────────────────────
-function MatchRecords({ records, session }) {
-  if (!records) {
-    return (
-      <div className="px-4 text-[13px] text-dim text-center py-4">
-        No matches played yet
-      </div>
-    )
-  }
-
-  const tName = id => session.teams.find(t => t.id === id)?.name || '?'
-  const { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally } = records
-
-  return (
-    <div className="px-4 grid grid-cols-2 gap-3">
-      <RecordCard
-        Icon={Dumbbell}
-        title="Most Dominant"
-        line1={mostDominant ? `${tName(mostDominant.winner)} wins` : null}
-        line2={mostDominant ? `${mostDominant.score1}–${mostDominant.score2} (${dominance} pt gap)` : null}
-      />
-      <RecordCard
-        Icon={Flame}
-        title="Highest Scoring"
-        line1={highestScoring ? `${tName(highestScoring.team1)} vs ${tName(highestScoring.team2)}` : null}
-        line2={highestScoring ? `${highestScoring.score1}–${highestScoring.score2} (${highScore} total pts)` : null}
-      />
-      {longestStreak && (
-        <RecordCard
-          Icon={Zap}
-          title="Longest Streak"
-          line1={`${longestStreak.streak} in a row`}
-          line2={`${tName(longestStreak.team === 1 ? longestStreak.match.team1 : longestStreak.match.team2)} · ${longestStreak.match.label}`}
-        />
-      )}
-      {biggestComeback && (
-        <RecordCard
-          Icon={RotateCcw}
-          title="Best Comeback"
-          line1={`${tName(biggestComeback.team)} came back`}
-          line2={`Down ${biggestComeback.deficit} pts · ${biggestComeback.match.label}`}
-        />
-      )}
-      {longestGame && (
-        <RecordCard
-          Icon={Clock}
-          title="Longest Game"
-          line1={`${tName(longestGame.match.team1)} vs ${tName(longestGame.match.team2)}`}
-          line2={`${formatDuration(longestGame.duration)} · ${longestGame.match.label}`}
-        />
-      )}
-      {longestRally && (
-        <RecordCard
-          Icon={Volleyball}
-          title="Longest Rally"
-          line1={formatDuration(longestRally.duration)}
-          line2={`${tName(longestRally.match.team1)} vs ${tName(longestRally.match.team2)} · ${longestRally.match.label}`}
-        />
-      )}
-    </div>
-  )
-}
-
-// ─── Player Podium ────────────────────────────────────────────────────────────
-function PlayerPodium({ ranking }) {
-  if (!ranking.length) {
-    return (
-      <div className="px-4 text-[13px] text-dim text-center py-4">
-        No players to display
-      </div>
-    )
-  }
-
-  const champion = ranking[0]
-  const fmtWL = r => `${r.wins}W – ${r.losses}L · ${Math.round(r.winPct * 100)}%`
-
-  const slots = [
-    ranking[1] ? { rank: 2, r: ranking[1], height: 'h-16', label: 'Runner-up' } : null,
-    { rank: 1, r: ranking[0], height: 'h-24', label: 'Champion' },
-    ranking[2] ? { rank: 3, r: ranking[2], height: 'h-10', label: '3rd Place' } : null,
-  ].filter(Boolean)
-
-  return (
-    <div className="px-4">
-      {/* Champion highlight */}
-      <div className="bg-gradient-to-br from-free/15 to-surface rounded-[14px] p-5 mb-4 text-center">
-        <div className="flex justify-center mb-1.5">
-          <Trophy size={36} className="text-free" />
-        </div>
-        <div className="font-display text-[28px] text-free leading-none mb-1">{champion.name}</div>
-        <div className="text-[13px] text-dim mt-1">{fmtWL(champion)}</div>
-        {champion.points > 0 && (
-          <div className="text-[12px] text-dim mt-0.5">{champion.points} pts scored</div>
-        )}
-        <div className="text-[12px] font-bold text-free/60 tracking-[0.5px] mt-2">Player of the Session</div>
-      </div>
-
-      {/* Podium steps */}
-      {slots.length > 1 && (
-        <div className="flex items-end justify-center gap-3 mb-2">
-          {slots.map(slot => (
-            <div key={slot.r.id} className="flex flex-col items-center flex-1 max-w-[110px]">
-              <Medal size={22} className={`mb-1 ${MEDAL_COLOR[slot.rank]}`} />
-              <div className="text-[12px] font-bold text-text text-center leading-tight mb-1.5 px-1">
-                {slot.r.name}
-              </div>
-              <div className="text-[12px] text-dim text-center mb-1.5 px-1 leading-tight">
-                {fmtWL(slot.r)}
-              </div>
-              <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
-                slot.rank === 1 ? 'bg-free/30 border-t-2 border-free' :
-                slot.rank === 2 ? 'bg-surface border-t border-line' :
-                'bg-alt border-t border-line'
-              }`}>
-                <span className={`font-display text-[18px] leading-none ${slot.rank === 1 ? 'text-free' : 'text-dim'}`}>
-                  #{slot.rank}
-                </span>
-              </div>
-            </div>
           ))}
-        </div>
+        </span>
       )}
     </div>
   )
 }
 
-// ─── Player Rankings table ────────────────────────────────────────────────────
-function PlayerRankingsSection({ ranking }) {
-  if (!ranking.length) {
-    return (
-      <div className="px-4 text-[13px] text-dim text-center py-4">
-        No player data
-      </div>
-    )
-  }
-
-  return (
-    <div className="px-4">
-      <div className="bg-surface rounded-[18px] overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center border-b border-line bg-alt">
-          {/* Fixed left */}
-          <div className="flex items-center shrink-0 pl-3.5 pr-2 py-2">
-            <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
-            <span className="w-[110px] text-[12px] font-bold text-dim">PLAYER</span>
-          </div>
-          {/* Scrollable right */}
-          <div className="overflow-x-auto flex-1">
-            <div className="flex items-center py-2 pr-3.5 min-w-max">
-              <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
-              <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
-              <span className="w-10 text-center text-[12px] font-bold text-dim">WIN%</span>
-              <span className="w-7 text-center text-[12px] font-bold text-dim">Pts</span>
-              <span className="w-10 text-center text-[12px] font-bold text-dim">Aces</span>
-              <span className="w-10 text-center text-[12px] font-bold text-dim">Spikes</span>
-              <span className="w-10 text-center text-[12px] font-bold text-dim">Blocks</span>
-              <span className="w-10 text-center text-[12px] font-bold text-error">Errors</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Rows */}
-        {ranking.map((row, i) => (
-          <div
-            key={row.id}
-            className={`flex items-center ${i < ranking.length - 1 ? 'border-b border-line' : ''} ${i === 0 ? 'bg-free/15' : ''}`}
-          >
-            {/* Fixed left */}
-            <div className="flex items-center shrink-0 pl-3.5 pr-2 py-2.5">
-              <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>{i + 1}</span>
-              <div className="w-[110px] overflow-hidden">
-                <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
-              </div>
-            </div>
-            {/* Scrollable right */}
-            <div className="overflow-x-auto flex-1">
-              <div className="flex items-center py-2.5 pr-3.5 min-w-max">
-                <span className="w-6 text-center text-[13px] font-semibold text-success">{row.wins}</span>
-                <span className="w-6 text-center text-[13px] font-semibold text-error">{row.losses}</span>
-                <span className="w-10 text-center text-[13px] font-semibold text-text">{Math.round(row.winPct * 100)}%</span>
-                <span className="w-7 text-center text-[13px] font-semibold text-text">{row.points}</span>
-                <span className="w-10 text-center text-[13px] font-semibold text-text">{row.aces}</span>
-                <span className="w-10 text-center text-[13px] font-semibold text-text">{row.spikes}</span>
-                <span className="w-10 text-center text-[13px] font-semibold text-text">{row.blocks}</span>
-                <span className="w-10 text-center text-[13px] font-semibold text-error">{row.errors}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="text-[12px] text-dim text-center mt-3">
-        Swipe the table sideways to see all stats · Pts = points scored in live-tracked matches
-      </div>
-    </div>
-  )
+/** Awards for live-scored stats (needs 3 or more before it counts). */
+function useAwards(playerStats) {
+  return useMemo(() => {
+    const entries = Object.entries(playerStats)
+    const best = (key) => {
+      if (!entries.length) return null
+      const [pid, val] = entries.reduce((b, cur) => cur[1][key] > b[1][key] ? cur : b)
+      // Need a few before it counts as an award (one ace isn't "Ace King").
+      return val[key] >= 3 ? { pid, value: val[key] } : null
+    }
+    return [
+      { key: 'points', title: 'Top Scorer',    tagline: AWARD_TAGLINES['top-scorer'],    unit: 'pts' },
+      { key: 'aces',   title: 'Ace King',      tagline: AWARD_TAGLINES['ace-king'],      unit: 'aces' },
+      { key: 'spikes', title: 'Spike Machine', tagline: AWARD_TAGLINES['spike-machine'], unit: 'spikes' },
+      { key: 'blocks', title: 'Block Master',  tagline: AWARD_TAGLINES['block-master'],  unit: 'blocks' },
+    ].map(a => ({ ...a, win: best(a.key) })).filter(a => a.win)
+  }, [playerStats])
 }
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function FreePlayStatsScreen({ session, onClose }) {
-  const [tab, setTab] = useState('teams')
+  const [view, setView] = useState('main') // 'main' | 'standings' | 'players' | 'records'
   const [tbOptions] = useState({ tieBreakerMode: 'id', seedMap: {}, drawMap: {} })
   const [helpMode, setHelpMode] = useState(false)
   const [helpHintSeen, setHelpHintSeen] = useLocalStorage('arenix-help-hint-seen', false)
+  const { session: authSession } = useAuth()
 
   const allMatches = useMemo(() => getAllSessionMatches(session), [session])
 
@@ -573,6 +226,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
   )
   const playerStats = useMemo(() => computePlayerStats(allMatches), [allMatches])
   const records     = useMemo(() => computeMatchRecords(allMatches), [allMatches])
+  const awards      = useAwards(playerStats)
 
   // Player ranking: merge W/L from calcPlayerStandings with live stats, sort by wins → win% → points → name
   const playerRanking = useMemo(() => {
@@ -590,116 +244,238 @@ export default function FreePlayStatsScreen({ session, onClose }) {
     )
   }, [teamsForStandings, allMatches, session.players, playerStats])
 
+  // The viewer, when their account is linked to a player of the session.
+  const viewerId   = authSession?.user?.id
+  const myPlayerId = viewerId ? (session.players || []).find(p => p.userId && p.userId === viewerId)?.id ?? null : null
+  const myTeamId   = myPlayerId ? (session.teams || []).find(t => (t.playerIds || []).includes(myPlayerId))?.id ?? null : null
+  const myPlace    = myPlayerId ? playerRanking.findIndex(r => r.id === myPlayerId) + 1 : 0
+
+  const teamInfo   = id => describeTeam(teamsForStandings.find(t => t.id === id), session.players || [])
+  const playerName = pid => (session.players || []).find(p => p.id === pid)?.name || 'Unknown'
+  const tName      = id => teamInfo(id).title
+  // The big number on a player line is W–L, so the note carries the rest.
+  const winLine    = r => `${Math.round(r.winPct * 100)}% won`
+
+  const anyPlayed = allMatches.length > 0
+
+  // ── Match records as scoreboard lines ──
+  const recordRows = []
+  if (records) {
+    const { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally } = records
+    if (mostDominant) recordRows.push({ label: 'Most dominant', name: `${tName(mostDominant.winner)} won`, note: `${mostDominant.score1}–${mostDominant.score2} · ${mostDominant.label}`, value: dominance, unit: 'pt gap' })
+    if (highestScoring) recordRows.push({ label: 'Highest scoring', name: `${tName(highestScoring.team1)} vs ${tName(highestScoring.team2)}`, note: `${highestScoring.score1}–${highestScoring.score2} · ${highestScoring.label}`, value: highScore, unit: 'pts' })
+    if (longestStreak) recordRows.push({ label: 'Longest streak', name: tName(longestStreak.team === 1 ? longestStreak.match.team1 : longestStreak.match.team2), note: longestStreak.match.label, value: longestStreak.streak, unit: 'in a row' })
+    if (biggestComeback) recordRows.push({ label: 'Best comeback', name: `${tName(biggestComeback.team)} came back`, note: `Down ${biggestComeback.deficit} in a set · ${biggestComeback.match.label}`, value: biggestComeback.deficit, unit: 'pts down' })
+    // Durations read as m:ss, so no unit after them.
+    if (longestGame) recordRows.push({ label: 'Longest game', name: `${tName(longestGame.match.team1)} vs ${tName(longestGame.match.team2)}`, note: longestGame.match.label, value: formatDuration(longestGame.duration) })
+    if (longestRally) recordRows.push({ label: 'Longest rally', name: `${tName(longestRally.match.team1)} vs ${tName(longestRally.match.team2)}`, note: longestRally.match.label, value: formatDuration(longestRally.duration) })
+  }
+
+  const VIEW_TITLES = { standings: 'Final standings', players: 'Player rankings', records: 'Match records' }
+
+  // ── Player lines (top 3, plus the viewer when lower) ──
+  const topPlayers = playerRanking.slice(0, 3)
+  const showMe = myPlace > 3
+
   return (
     <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
 
-      {/* Header */}
-      <div className={`flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line ${BAR_PAD}`}>
-        <button
-          onClick={onClose}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
-          aria-label="Back"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-bold text-text leading-tight truncate">
-            Session Complete
-          </div>
-          <div className="text-[12px] text-dim truncate">{session.name}</div>
+      {/* Header: back (to the session, or from a detail view to the results) */}
+      <div className={`flex-shrink-0 px-4 pt-1 pb-4 bg-bg ${BAR_PAD}`}>
+        <div className="flex items-center justify-between h-11">
+          {view === 'main' ? (
+            <button
+              onClick={onClose}
+              className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
+              aria-label="Back"
+            >
+              <ChevronLeft size={26} strokeWidth={2} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setView('main')}
+              className="h-11 -ml-1.5 flex items-center gap-0.5 bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
+            >
+              <ChevronLeft size={20} /> Results
+            </button>
+          )}
+          <MarcadorMenu
+            ariaLabel="More options"
+            className="-mr-2"
+            items={[{
+              label: helpMode ? 'Hide explanations' : 'Explain the stats',
+              onClick: () => { setHelpMode(v => !v); setHelpHintSeen(true) },
+            }]}
+          />
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <HelpToggle on={helpMode} onChange={(val) => { setHelpMode(val); setHelpHintSeen(true) }} />
-          <Trophy size={20} className="text-free" />
-        </div>
-      </div>
-
-      {/* Tab switcher */}
-      <div className={`flex-shrink-0 px-4 pt-3 pb-2 bg-bg border-b border-line ${BAR_PAD}`}>
-        <PillTabs
-          items={[{ id: 'teams', label: 'Teams' }, { id: 'players', label: 'Players' }]}
-          active={tab}
-          onChange={setTab}
-          accent="free"
-          className="mx-4 mb-3.5 lg:mx-0 lg:max-w-[420px]"
-        />
+        {view === 'main' && (
+          <>
+            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">Session complete</div>
+            <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text break-words">{session.name || 'Free play'}</h1>
+          </>
+        )}
       </div>
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto pb-8">
         <div className={BODY_COL}>
 
-        <div className="px-4 pt-3 -mb-3">
-          <HelpDiscoveryHint show={!helpHintSeen} onDismiss={() => setHelpHintSeen(true)} />
+        <div className="px-4">
+          <HelpDiscoveryHint
+            show={!helpHintSeen}
+            onDismiss={() => setHelpHintSeen(true)}
+            text="New to volleyball stats? Open ⋯ at the top and pick Explain the stats."
+          />
         </div>
 
-        <div className={BODY_GRID}>
-        {/* ── Teams tab ── */}
-        {tab === 'teams' && (
-          <>
-            {/* Podium */}
-            <div className="pt-5 pb-4 lg:row-span-2">
-              <div className="px-4 mb-4">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.podium}>Podium</SectionLabelWithHelp>
-              </div>
-              <Podium rows={standings} session={session} />
+        {/* ═══ Main: key figures ═══ */}
+        {view === 'main' && (
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-2 xl:gap-x-4 lg:items-start">
+            <div>
+              {/* Winners: the orange card says "Session winners" itself, so no
+                  section title over it (its note shows in help mode). */}
+              <section className="px-4 mb-6">
+                <InfoPanel open={helpMode}>{EXPLANATIONS.podium}</InfoPanel>
+                {anyPlayed && standings.length ? (
+                  <WinnersCard rows={standings} teamInfo={teamInfo} />
+                ) : (
+                  <MarcadorEmpty title="No matches played" text="Play a match to get a winner." />
+                )}
+              </section>
+
+              {/* Best players */}
+              {anyPlayed && topPlayers.length > 0 && (
+                <section className="px-4 mb-6">
+                  <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerPodium}>Best players</SectionLabelWithHelp>
+                  <MarcadorList>
+                    {topPlayers.map((r, i) => (
+                      <MarcadorStatRow
+                        key={r.id}
+                        label={i === 0 ? 'Player of the session' : ordinal(i + 1)}
+                        name={r.id === myPlayerId ? `${r.name} (you)` : r.name}
+                        note={[winLine(r), r.points > 0 ? `${r.points} pts scored` : null].filter(Boolean).join(' · ')}
+                        value={`${r.wins}–${r.losses}`}
+                        last={i === topPlayers.length - 1 && !showMe}
+                      />
+                    ))}
+                    {showMe && (
+                      <MarcadorStatRow
+                        label={`You · ${ordinal(myPlace)}`}
+                        name={playerRanking[myPlace - 1].name}
+                        note={winLine(playerRanking[myPlace - 1])}
+                        value={`${playerRanking[myPlace - 1].wins}–${playerRanking[myPlace - 1].losses}`}
+                        last
+                      />
+                    )}
+                  </MarcadorList>
+                </section>
+              )}
             </div>
 
-            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
+            <div>
+              {/* Awards */}
+              <section className="px-4 mb-6">
+                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerAwards}>Awards</SectionLabelWithHelp>
+                {awards.length ? (
+                  <MarcadorList>
+                    {awards.map((a, i) => (
+                      <MarcadorStatRow
+                        key={a.title}
+                        label={a.title}
+                        name={playerName(a.win.pid)}
+                        note={a.tagline}
+                        value={a.win.value}
+                        unit={a.unit}
+                        last={i === awards.length - 1}
+                      />
+                    ))}
+                  </MarcadorList>
+                ) : (
+                  <MarcadorEmpty title="No awards yet" text="Awards need matches scored point by point." />
+                )}
+              </section>
 
-            {/* Final Standings */}
-            <div className="mb-5 lg:pt-5">
-              <div className="px-4 mb-3">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.finalStandings}>Final Standings</SectionLabelWithHelp>
-              </div>
-              <StandingsSection rows={standings} />
+              {/* Details, one tap away */}
+              <section className="px-4 mb-6">
+                <div className="flex flex-col border-b border-line">
+                  <MarcadorRow label="Final standings" aside={standings.length ? `${standings.length} teams` : null} onClick={() => setView('standings')} />
+                  <MarcadorRow label="Player rankings" aside={playerRanking.length ? `${playerRanking.length} players` : null} onClick={() => setView('players')} />
+                  <MarcadorRow label="Match records" aside={recordRows.length || null} onClick={() => setView('records')} />
+                </div>
+              </section>
             </div>
-
-            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
-
-            {/* Match Records */}
-            <div className="mb-2">
-              <div className="px-4 mb-3">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.matchRecords}>Match Records</SectionLabelWithHelp>
-              </div>
-              <MatchRecords records={records} session={session} />
-            </div>
-          </>
+          </div>
         )}
 
-        {/* ── Players tab ── */}
-        {tab === 'players' && (
-          <>
-            {/* Player Podium */}
-            <div className="pt-5 pb-4 lg:row-span-2">
-              <div className="px-4 mb-4">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerPodium}>Podium</SectionLabelWithHelp>
-              </div>
-              <PlayerPodium ranking={playerRanking} />
+        {/* ═══ Final standings ═══ */}
+        {view === 'standings' && (
+          <div className="lg:max-w-[760px]">
+            <ViewTitle title={VIEW_TITLES.standings} helpMode={helpMode} explanation={EXPLANATIONS.finalStandings} />
+            <div className="px-4">
+              {standings.length ? (
+                <>
+                  <TeamsRankingTable rows={standings} session={session} myTeamId={myTeamId} full />
+                  <div className="mt-3 bg-surface rounded-[18px] overflow-hidden [&>div]:border-t-0">
+                    <StandingsLegend />
+                  </div>
+                </>
+              ) : (
+                <MarcadorEmpty title="No matches played" text="The table fills in as matches are played." />
+              )}
             </div>
-
-            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
-
-            {/* Player Awards */}
-            <div className="mb-5 lg:pt-5">
-              <div className="px-4 mb-3">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerAwards}>Player Awards</SectionLabelWithHelp>
-              </div>
-              <Awards playerStats={playerStats} session={session} />
-            </div>
-
-            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
-
-            {/* Player Rankings */}
-            <div className="mb-2">
-              <div className="px-4 mb-3">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerRankings}>Player Rankings</SectionLabelWithHelp>
-              </div>
-              <PlayerRankingsSection ranking={playerRanking} />
-            </div>
-          </>
+          </div>
         )}
-        </div>
+
+        {/* ═══ Player rankings ═══ */}
+        {view === 'players' && (
+          <div className="lg:max-w-[760px]">
+            <ViewTitle title={VIEW_TITLES.players} helpMode={helpMode} explanation={EXPLANATIONS.playerRankings} />
+            <div className="px-4">
+              {playerRanking.length ? (
+                <MarcadorList>
+                  {playerRanking.map((r, i) => (
+                    <MarcadorExpandRow
+                      key={r.id}
+                      label={`${ordinal(i + 1)} · ${Math.round(r.winPct * 100)}% won${r.id === myPlayerId ? ' · You' : ''}`}
+                      title={r.name}
+                      value={`${r.wins}–${r.losses}`}
+                      last={i === playerRanking.length - 1}
+                    >
+                      <div className="grid grid-cols-3 gap-y-4 gap-x-3 pt-1">
+                        <MarcadorFigure value={r.points} label="Points" tone={r.id === myPlayerId ? 'accent' : undefined} />
+                        <MarcadorFigure value={r.aces} label="Aces" />
+                        <MarcadorFigure value={r.spikes} label="Spikes" />
+                        <MarcadorFigure value={r.blocks} label="Blocks" />
+                        <MarcadorFigure value={r.errors} label="Errors" tone={r.errors > 0 ? 'error' : undefined} />
+                      </div>
+                    </MarcadorExpandRow>
+                  ))}
+                </MarcadorList>
+              ) : (
+                <MarcadorEmpty title="No player data" text="Players show here once they're on a team." />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ═══ Match records ═══ */}
+        {view === 'records' && (
+          <div className="lg:max-w-[760px]">
+            <ViewTitle title={VIEW_TITLES.records} helpMode={helpMode} explanation={EXPLANATIONS.matchRecords} />
+            <div className="px-4">
+              {recordRows.length ? (
+                <MarcadorList>
+                  {recordRows.map((r, i) => (
+                    <MarcadorStatRow key={r.label} {...r} last={i === recordRows.length - 1} />
+                  ))}
+                </MarcadorList>
+              ) : (
+                <MarcadorEmpty title="No matches played" text="Records come from played matches." />
+              )}
+            </div>
+          </div>
+        )}
 
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Smartphone } from 'lucide-react'
 import { BigButton } from '../mixto/MixtoParts'
+import { MarcadorLabel } from '../Marcador'
 import { getAllMatches } from '../../lib/tournament'
 import { teamText } from '../../lib/teamDisplay'
 import { findRecoverableMatches, recoveryMerge, missingPoints } from '../../lib/handoffLog'
@@ -51,21 +51,23 @@ export default function UnsavedPointsCard({ tournament, players = [], onRecovere
     }
   }
 
+  const plural = n => `${n} point${n === 1 ? '' : 's'}`
+
   return (
-    <div className="mx-4 mb-4 bg-surface rounded-[18px] px-4 py-4">
-      <div className="flex items-center gap-2 text-[17px] font-semibold text-text leading-snug">
-        <Smartphone size={18} className="text-accent" /> Points saved on this phone
-      </div>
-      {found.map(({ match, missing }) => (
-        <div key={match.id} className="mt-2">
-          <div className="text-[13px] text-dim mb-3">
-            This phone has {missing.length} point{missing.length === 1 ? '' : 's'} from{' '}
+    <div className="mx-4 mb-6 bg-surface rounded-[18px] px-4 pt-3.5 pb-4 flex flex-col">
+      <MarcadorLabel className="text-accent">Saved on this phone</MarcadorLabel>
+      {found.map(({ match, missing }, i) => (
+        <div key={match.id} className={`flex flex-col gap-1 ${i > 0 ? 'mt-4 pt-4 border-t border-line' : 'mt-1'}`}>
+          <span className="font-display text-[28px] leading-none text-text">{plural(missing.length)} not in the match</span>
+          <span className="text-[15px] font-semibold text-text truncate">
             {label(match.team1)} vs {label(match.team2)}
-            {found.length > 1 && match.label ? ` (${match.label})` : ''} that the finished match doesn’t have.
-            Adding them puts them before the points the other phone saved.
-          </div>
+            {found.length > 1 && match.label ? <span className="text-dim font-medium"> · {match.label}</span> : null}
+          </span>
+          <span className="text-[14px] text-dim mb-2">
+            Added before the points the other phone saved.
+          </span>
           <BigButton onClick={() => handleAdd(match)} disabled={busyId !== null}>
-            {busyId === match.id ? 'Adding…' : `Add ${missing.length} point${missing.length === 1 ? '' : 's'} to the match`}
+            {busyId === match.id ? 'Adding…' : `Add ${plural(missing.length)}`}
           </BigButton>
         </div>
       ))}

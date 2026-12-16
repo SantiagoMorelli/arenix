@@ -1,87 +1,134 @@
-export function TeamsRankingTable({ rows }) {
-  return (
-    <div className="bg-surface rounded-[18px] overflow-hidden">
-      <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
-        <div className="flex items-center gap-2">
-          <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
-          <span className="text-[12px] font-bold text-dim">TEAM</span>
-        </div>
-        <div className="flex items-center">
-          <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
-          <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
-          <span className="w-7 text-center text-[12px] font-bold text-dim">PF</span>
-          <span className="w-7 text-center text-[12px] font-bold text-dim">PA</span>
-          <span className="w-7 text-center text-[12px] font-bold text-dim">PD</span>
-          <span className="w-8 text-center text-[12px] font-bold text-dim">PTS</span>
-        </div>
-      </div>
+import { MarcadorTable, MarcadorMatch } from '../tournament/MarcadorParts'
+import { describeTeam } from '../../lib/teamDisplay'
+import { MarcadorEmpty } from '../Marcador'
 
-      {rows.length === 0 ? (
-        <div className="text-center text-[15px] text-dim py-4">No teams yet</div>
-      ) : rows.map((row, i) => (
-        <div
-          key={row.id}
-          className={`
-            flex items-center px-3.5 py-2.5
-            ${i < rows.length - 1 ? 'border-b border-line' : ''}
-            ${i === 0 ? 'bg-free/15' : ''}
-          `}
-        >
-          <span className={`w-[20px] text-[15px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>
-            {i + 1}
-          </span>
-          <div className="flex-1 overflow-hidden pr-2">
-            <div className="text-[15px] font-semibold text-text truncate">{row.name}</div>
-            {row.playerNames && (
-              <div className="text-[12px] text-dim truncate">{row.playerNames}</div>
-            )}
+/**
+ * Free play scoreboard pieces in the Marcador style, shared by the session,
+ * the public view and the final stats: the team table (big Bebas numbers,
+ * teams shown by their players' names), the player table, the results list
+ * as two-line scoreboards, and the Active / Done status word.
+ */
+
+// Free-play teams keep their roster in `playerIds`; the Marcador pieces read `players`.
+const asTeams = teams => (teams || []).map(t => ({ ...t, players: t.playerIds || [] }))
+
+/** "Active" (cyan dot, it marks free play) or "Done", in kicker style. */
+export function SessionStatus({ finished, className = '' }) {
+  if (finished) {
+    return <span className={`text-[12px] font-semibold tracking-[0.08em] uppercase text-dim ${className}`}>Done</span>
+  }
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-free ${className}`}>
+      <span className="w-2 h-2 rounded-full bg-free animate-pulse" />
+      Active
+    </span>
+  )
+}
+
+/**
+ * Team table: place, the team (players' names, chosen name under it) and
+ * W / L in big numbers; `full` adds P, PF, PA, +/- and Pts. The viewer's
+ * team is highlighted; the leader's place is orange once a match is played.
+ */
+export function TeamsRankingTable({ rows, session, myTeamId, full = false }) {
+  if (!rows?.length) {
+    return <MarcadorEmpty title="No teams yet" text="Teams show here once they're made." />
+  }
+  const anyPlayed = rows.some(r => r.wins + r.losses > 0)
+  return (
+    <MarcadorTable
+      rows={rows}
+      teams={asTeams(session?.teams)}
+      players={session?.players || []}
+      myTeamId={myTeamId}
+      cutAfter={anyPlayed ? 1 : 0}
+      view={full ? 'full' : 'short'}
+    />
+  )
+}
+
+/** Player table: place, name, W and L in big numbers. Viewer's row highlighted. */
+export function PlayersRankingTable({ rows, myPlayerId }) {
+  if (!rows?.length) {
+    return <MarcadorEmpty title="No players on a team" text="Players show here once they're on a team." />
+  }
+  const anyPlayed = rows.some(r => r.wins + r.losses > 0)
+  return (
+    <div className="bg-surface rounded-[18px] px-1.5 py-1">
+      <div className="flex items-center h-[30px] px-2 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
+        <span className="w-8">#</span>
+        <span className="flex-1">Player</span>
+        <span className="w-10 text-center">W</span>
+        <span className="w-10 text-center">L</span>
+      </div>
+      {rows.map((row, i) => {
+        const me = !!myPlayerId && row.id === myPlayerId
+        const lead = anyPlayed && i === 0
+        return (
+          <div
+            key={row.id}
+            className={`flex items-center min-h-12 px-2 ${me ? 'bg-alt rounded-[12px]' : ''} ${i < rows.length - 1 ? 'border-b border-line' : ''}`}
+          >
+            <span className={`w-8 font-display text-[24px] leading-none ${me || lead ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
+            <span className={`flex-1 min-w-0 truncate text-[16px] py-1.5 pr-1 ${me ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
+              {row.name}
+            </span>
+            <span className={`w-10 text-center font-display text-[26px] leading-none ${me ? 'text-accent' : 'text-text'}`}>{row.wins}</span>
+            <span className={`w-10 text-center font-display text-[26px] leading-none ${me ? 'text-accent' : 'text-dim'}`}>{row.losses}</span>
           </div>
-          <span className="w-6 text-center text-[15px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-          <span className="w-6 text-center text-[15px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-          <span className="w-7 text-center text-[14px] font-semibold text-dim flex-shrink-0">{row.pf}</span>
-          <span className="w-7 text-center text-[14px] font-semibold text-dim flex-shrink-0">{row.pa}</span>
-          <span className={`w-7 text-center text-[14px] font-semibold flex-shrink-0 ${row.pd > 0 ? 'text-success' : row.pd < 0 ? 'text-error' : 'text-dim'}`}>
-            {row.pd > 0 ? `+${row.pd}` : row.pd}
-          </span>
-          <span className="w-8 text-center text-[15px] font-bold text-free flex-shrink-0">{row.pts}</span>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
 
-export function PlayersRankingTable({ rows }) {
-  return (
-    <div className="bg-surface rounded-[18px] overflow-hidden">
-      <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
-        <span className="w-[30px] text-[12px] font-bold text-dim text-center">#</span>
-        <span className="flex-1 text-[12px] font-bold text-dim">PLAYER</span>
-        <span className="w-10 text-center text-[12px] font-bold text-dim">W</span>
-        <span className="w-10 text-center text-[12px] font-bold text-dim">L</span>
-        <span className="w-12 text-center text-[12px] font-bold text-dim">PTS</span>
-      </div>
+/**
+ * Played matches as two-line scoreboards, newest first ("Match 4 · Best of 3"
+ * on top; best-of matches show sets won). Matches of the viewer's team get
+ * the orange edge. Tapping one calls onMatchClick with the match, in the
+ * shape the match stats overlay reads.
+ */
+export function FreePlayMatchList({ session, myTeamId, onMatchClick, className = '' }) {
+  const teams = asTeams(session?.teams)
+  const players = session?.players || []
+  const info = id => describeTeam(teams.find(t => t.id === id), players)
+  const played = (session?.games || [])
+    .filter(g => g.played)
+    .map((g, i) => {
+      const useSets = (g.setsPerMatch || 1) > 1
+      const label = `Match ${i + 1}`
+      return {
+        note: useSets ? `${label} · Best of ${g.setsPerMatch}` : label,
+        match: {
+          id:     g.id,
+          team1:  g.team1Id,
+          team2:  g.team2Id,
+          score1: useSets ? (g.sets || []).filter(s => s.winner === 1).length : (g.score1 ?? 0),
+          score2: useSets ? (g.sets || []).filter(s => s.winner === 2).length : (g.score2 ?? 0),
+          winner: g.winnerId,
+          played: true,
+          log:    g.log  || [],
+          sets:   g.sets || [],
+          label,
+        },
+      }
+    })
+    .reverse()
 
-      {rows.length === 0 ? (
-        <div className="text-center text-[15px] text-dim py-4">No players yet</div>
-      ) : rows.map((row, i) => (
-        <div
-          key={row.id}
-          className={`
-            flex items-center px-3.5 py-2.5
-            ${i < rows.length - 1 ? 'border-b border-line' : ''}
-            ${i === 0 ? 'bg-free/15' : ''}
-          `}
-        >
-          <span className={`w-[30px] text-[15px] font-bold text-center ${i === 0 ? 'text-free' : 'text-dim'}`}>
-            {i + 1}
-          </span>
-          <div className="flex-1 overflow-hidden pr-2">
-            <div className="text-[15px] font-semibold text-text truncate">{row.name}</div>
-          </div>
-          <span className="w-10 text-center text-[15px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-          <span className="w-10 text-center text-[15px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-          <span className="w-12 text-center text-[15px] font-bold text-free flex-shrink-0">{row.pts}</span>
-        </div>
+  if (!played.length) {
+    return <MarcadorEmpty title="No matches yet" text="Results show here as soon as a match ends. Tap one for its stats." />
+  }
+  return (
+    <div className={`flex flex-col gap-2 ${className}`}>
+      {played.map(({ match, note }) => (
+        <MarcadorMatch
+          key={match.id}
+          match={match}
+          info={info}
+          myTeamId={myTeamId}
+          note={note}
+          onClick={onMatchClick}
+        />
       ))}
     </div>
   )

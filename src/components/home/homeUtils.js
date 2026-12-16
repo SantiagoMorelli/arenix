@@ -39,3 +39,35 @@ export function liveTournaments(publicLeagues, joinedIds = new Set()) {
   out.sort((a, b) => Number(b.joined) - Number(a.joined))
   return out
 }
+
+/** Ids of the leagues that have a tournament being played now. */
+export function liveLeagueIds(publicLeagues) {
+  return new Set(
+    (publicLeagues || [])
+      .filter(l => (l.tournaments || []).some(t => tournamentDisplayStatus(t) === 'live'))
+      .map(l => l.id),
+  )
+}
+
+/**
+ * The word shown above a notification (panel and toast) in place of an
+ * icon, and its colour: success for live, free for free play.
+ */
+const NOTIF_KICKER = {
+  league_welcome:      ['Welcome'],
+  profile_linked:      ['Profile linked'],
+  profile_unlinked:    ['Profile unlinked'],
+  role_admin:          ['Admin'],
+  scorer_assigned:     ['Scorer'],
+  camera_assigned:     ['Camera'],
+  tournament_started:  ['Live', 'success'],
+  tournament_finished: ['Final'],
+  match_result:        ['Result'],
+  member_joined:       ['New member'],
+  free_play_added:     ['Free play', 'free'],
+}
+
+export function notificationKicker(type) {
+  const [label, tone = 'dim'] = NOTIF_KICKER[type] || ['Note']
+  return { label, tone }
+}

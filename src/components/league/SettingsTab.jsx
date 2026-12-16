@@ -1,4 +1,3 @@
-import { Check, Video } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../contexts/ToastContext'
@@ -12,40 +11,53 @@ import {
   grantMemberPermission,
   revokeMemberPermission,
 } from '../../services/inviteService'
-import { SectionLabel, ConfirmModal } from '../ui-new'
+import { AppSheet, ConfirmModal } from '../ui-new'
+import { MarcadorTitle, MarcadorSubHeader, MarcadorEmpty } from '../Marcador'
+import { GroupCard, Row, GroupLabel, Switch } from '../mixto/MixtoParts'
 import ScoringLevelSelect from '../ScoringLevelSelect'
 import DriveSettingsCard from './DriveSettingsCard'
 
-// ─── Inline SVG helpers ───────────────────────────────────────────────────────
-const Svg = ({ children, size = 20 }) => (
-  <svg
-    width={size} height={size} viewBox="0 0 24 24"
-    fill="none" stroke="currentColor"
-    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-  >
-    {children}
-  </svg>
-)
+// Same words as ScoringLevelSelect, so the row and the sheet agree.
+const SCORING_NAMES = { 1: 'Basic', 2: 'Players', 3: 'Detailed' }
+const SCORING_NOTES = {
+  1: 'Team points only',
+  2: 'Points and who scored them',
+  3: 'Who scored, how, errors and serves',
+}
 
-const CopyIcon = () => (
-  <Svg size={16}>
-    <rect x="9" y="9" width="13" height="13" rx="2" />
-    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-  </Svg>
-)
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '')
 
-// ─── Role badge colours ───────────────────────────────────────────────────────
-const ROLE_COLORS = {
-  admin:  'text-free   bg-free/15',
-  player: 'text-accent bg-accent/15',
-  scorer: 'text-success bg-success/15',
-  viewer: 'text-dim bg-alt',
+/** "Admin · Can score · Camera" — a member's roles in words. */
+function rolesText(m) {
+  const isAdmin = m.roles.includes('admin')
+  const parts = [isAdmin ? 'Admin' : cap(m.role) || 'Member']
+  if (m.permissions?.has('score_match')) parts.push('Can score')
+  if (m.permissions?.has('film_clips')) parts.push('Camera')
+  return parts.join(' · ')
+}
+
+/** Small accent word at the end of a row ("Copy", "Edit"). */
+function RowAction({ children }) {
+  return <span className="shrink-0 text-[15px] font-semibold text-accent">{children}</span>
+}
+
+/** Kicker label above a field inside a sheet. */
+function FieldLabel({ children }) {
+  return <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1.5">{children}</span>
 }
 
 // ─── SettingsTab ──────────────────────────────────────────────────────────────
+/**
+ * League settings for admins, in the Marcador style: one card per topic with
+ * words-only rows, most used first. Members and their roles (who can score,
+ * camera) on top, since that's what changes on tournament day; then how
+ * people get in (links), what the league is (name, place, who can see it),
+ * tournament defaults, and leaving or deleting at the very bottom. Editing
+ * opens a sheet; every action keeps its old handler, and a failed save says so.
+ */
 export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, currentUserId }) {
   const navigate                   = useNavigate()
-  const { showError }              = useToast()
+  const { showError, showSuccess } = useToast()
   const [copying,     setCopying]  = useState(false)
   const [copyingView, setCopyingView] = useState(false)
   const [regen,       setRegen]    = useState(false)
@@ -54,8 +66,10 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   const [saving,      setSaving]   = useState(null) // userId being saved
   const [confirmModal, setConfirmModal] = useState({ open: false, title: '', message: '', confirmLabel: 'Confirm', confirmVariant: 'error', onConfirm: null })
   const isOwner    = league?.ownerId === currentUserId
+  const canManage  = isAdmin || isSuperAdmin
   const inviteLink = buildInviteLink(league?.inviteCode || '')
   const viewLink   = buildViewLink(league?.inviteCode || '')
+  const isPublic   = (league?.visibility || 'public') !== 'private'
 
   const [editName,       setEditName]       = useState(league?.name       || '')
   const [editLocation,   setEditLocation]   = useState(league?.location   || '')
@@ -67,6 +81,14 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   const [scoringLevel,   setScoringLevel]   = useState(league?.scoringConfig?.level ?? 3)
   const [scoringSaving,  setScoringSaving]  = useState(false)
   const [scoringSaved,   setScoringSaved]   = useState(false)
+  const [scoringOpen,    setScoringOpen]    = useState(false)
+
+  // Members & roles live in their own view; a member's switches in a sheet.
+  const [view,         setView]         = useState('main') // 'main' | 'members'
+  const [memberId,     setMemberId]     = useState(null)
+
+  const members = league?.members || []
+  const openMember = members.find(m => m.userId === memberId) || null
 
   async function handleSaveGeneral(e) {
     e.preventDefault()
@@ -82,6 +104,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
       setGeneralSaved(true)
       setEditingGeneral(false)
       setTimeout(() => setGeneralSaved(false), 2000)
+    } catch (err) {
+      showError(err, 'Could not save the league. Try again.')
     } finally {
       setSavingGeneral(false)
     }
@@ -102,6 +126,9 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
       await refetch()
       setScoringSaved(true)
       setTimeout(() => setScoringSaved(false), 2000)
+    } catch (err) {
+      setScoringLevel(league?.scoringConfig?.level ?? 3)
+      showError(err, 'Could not change the scoring detail. Try again.')
     } finally {
       setScoringSaving(false)
     }
@@ -116,6 +143,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await addMemberRole(league.id, member.userId, 'admin')
       }
       await refetch()
+    } catch (err) {
+      showError(err, 'Could not change the role. Try again.')
     } finally {
       setSaving(null)
     }
@@ -130,6 +159,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await grantMemberPermission(league.id, member.userId, 'score_match')
       }
       await refetch()
+    } catch (err) {
+      showError(err, 'Could not change the role. Try again.')
     } finally {
       setSaving(null)
     }
@@ -146,29 +177,39 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await grantMemberPermission(league.id, member.userId, 'film_clips')
       }
       await refetch()
+    } catch (err) {
+      showError(err, 'Could not change the role. Try again.')
     } finally {
       setSaving(null)
     }
   }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(inviteLink)
-    setCopying(true)
-    setTimeout(() => setCopying(false), 1500)
+    try {
+      await navigator.clipboard.writeText(inviteLink)
+      setCopying(true)
+      setTimeout(() => setCopying(false), 1500)
+    } catch (err) {
+      showError(err, 'Could not copy the link.')
+    }
   }
 
   async function handleCopyView() {
-    await navigator.clipboard.writeText(viewLink)
-    setCopyingView(true)
-    setTimeout(() => setCopyingView(false), 1500)
+    try {
+      await navigator.clipboard.writeText(viewLink)
+      setCopyingView(true)
+      setTimeout(() => setCopyingView(false), 1500)
+    } catch (err) {
+      showError(err, 'Could not copy the link.')
+    }
   }
 
   function handleRegen() {
     setConfirmModal({
       open: true,
-      title: 'Regenerate invite code?',
-      message: 'The old link will stop working. Anyone with the previous link will not be able to join.',
-      confirmLabel: 'Regenerate',
+      title: 'New join link?',
+      message: 'The old link stops working. Anyone with it won’t be able to join.',
+      confirmLabel: 'Make new link',
       confirmVariant: 'error',
       onConfirm: async () => {
         setConfirmModal(m => ({ ...m, open: false }))
@@ -176,6 +217,9 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         try {
           await regenerateInviteCode(league.id)
           refetch()
+          showSuccess('New join link ready', 'The old one no longer works.')
+        } catch (err) {
+          showError(err, 'Could not make a new link. Try again.')
         } finally {
           setRegen(false)
         }
@@ -186,8 +230,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   function handleDelete() {
     setConfirmModal({
       open: true,
-      title: `Delete "${league.name}"?`,
-      message: 'This cannot be undone — all tournaments and match history will be permanently lost.',
+      title: `Delete ${league.name}?`,
+      message: 'This can’t be undone. All tournaments and match history will be lost for good.',
       confirmLabel: 'Delete',
       confirmVariant: 'error',
       onConfirm: async () => {
@@ -196,6 +240,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         try {
           await deleteLeague(league.id)
           navigate('/')
+        } catch (err) {
+          showError(err, 'Could not delete the league. Try again.')
         } finally {
           setDeleting(false)
         }
@@ -206,8 +252,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   function handleLeave() {
     setConfirmModal({
       open: true,
-      title: `Leave "${league.name}"?`,
-      message: 'You will be unlinked from your player profile. Your match history will remain.',
+      title: `Leave ${league.name}?`,
+      message: 'You’ll be unlinked from your player profile. Your match history stays.',
       confirmLabel: 'Leave',
       confirmVariant: 'error',
       onConfirm: async () => {
@@ -224,312 +270,270 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
     })
   }
 
+  const confirmDialog = (
+    <ConfirmModal
+      open={confirmModal.open}
+      title={confirmModal.title}
+      message={confirmModal.message}
+      confirmLabel={confirmModal.confirmLabel}
+      confirmVariant={confirmModal.confirmVariant}
+      onConfirm={confirmModal.onConfirm}
+      onCancel={() => setConfirmModal(m => ({ ...m, open: false }))}
+    />
+  )
+
+  // ── Member sheet: who they are, then one switch per role ─────────────────
+  const memberSheet = (() => {
+    if (!openMember) return null
+    const m         = openMember
+    const isSelf    = m.userId === currentUserId
+    const canEdit   = canManage && !isSelf
+    const isLoading = saving === m.userId
+    const memberIsAdmin = m.roles.includes('admin')
+    const canScore  = m.permissions?.has('score_match') ?? false
+    const canFilm   = m.permissions?.has('film_clips') ?? false
+    const switchRow = (label, sublabel, on, onToggle) => (
+      <Row
+        label={label}
+        sublabel={sublabel}
+        trailing={<Switch on={on} onChange={() => onToggle(m)} label={label} />}
+      />
+    )
+    return (
+      <AppSheet open onClose={() => setMemberId(null)} title={m.fullName || 'Unknown'}>
+        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim -mt-2 mb-4">
+          {rolesText(m)}{isSelf ? ' · You' : ''}
+        </div>
+        {canEdit ? (
+          <div className={`bg-bg rounded-[18px] overflow-hidden divide-y divide-line ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+            {switchRow('Admin', 'Runs the league: settings, players, tournaments', memberIsAdmin, handleToggleAdmin)}
+            {switchRow('Can score', 'Keeps score of matches', canScore, handleToggleScore)}
+            {switchRow('Camera', 'Uploads and tags clips', canFilm, handleToggleFilm)}
+          </div>
+        ) : (
+          <p className="m-0 text-[15px] text-dim">
+            {isSelf ? 'This is you. Another admin can change your roles.' : 'Only admins can change roles.'}
+          </p>
+        )}
+        {isLoading && <div className="mt-3 text-[14px] text-dim">Saving…</div>}
+      </AppSheet>
+    )
+  })()
+
+  // ── Members & roles view ─────────────────────────────────────────────────
+  if (view === 'members') {
+    return (
+      <div>
+        <div className="-mx-4">
+          <MarcadorSubHeader backLabel="Settings" title="Members & roles" onBack={() => setView('main')} />
+        </div>
+        {members.length === 0 ? (
+          <MarcadorEmpty title="No members yet" text="Share the join link from Settings to bring people in." />
+        ) : (
+          <GroupCard className="mb-6">
+            {members.map(m => {
+              const isSelf = m.userId === currentUserId
+              return (
+                <Row
+                  key={m.userId}
+                  label={`${m.fullName || 'Unknown'}${isSelf ? ' (you)' : ''}`}
+                  sublabel={rolesText(m)}
+                  onClick={() => setMemberId(m.userId)}
+                />
+              )
+            })}
+          </GroupCard>
+        )}
+        {memberSheet}
+        {confirmDialog}
+      </div>
+    )
+  }
+
+  const adminCount  = members.filter(m => m.roles.includes('admin')).length
+  const scorerCount = members.filter(m => m.permissions?.has('score_match')).length
+
+  // ── Main settings view ───────────────────────────────────────────────────
   return (
     <div>
-      {(isAdmin || isSuperAdmin) && (
-        <>
-          <SectionLabel color="accent">General</SectionLabel>
-          {!editingGeneral ? (
-            <div className="bg-surface rounded-[18px] p-4 mb-4">
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <div className="text-[15px] font-bold text-text leading-snug">{league?.name}</div>
-                <button
-                  type="button"
-                  onClick={() => setEditingGeneral(true)}
-                  className="flex-shrink-0 text-[14px] font-bold text-accent bg-accent/10 px-3 py-1.5 rounded-lg cursor-pointer"
-                >
-                  Edit
-                </button>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-bold text-dim w-20">Location</span>
-                  <span className="text-[15px] text-text">{league?.location || <span className="text-dim italic">Not set</span>}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-bold text-dim w-20">Visibility</span>
-                  <span className={`text-[13px] font-bold px-2 py-0.5 rounded-md capitalize ${
-                    league?.visibility === 'private'
-                      ? 'bg-error/10 text-error'
-                      : 'bg-success/10 text-success'
-                  }`}>
-                    {league?.visibility || 'public'}
-                  </span>
-                </div>
-              </div>
-              {generalSaved && (
-                <div className="mt-3 text-[14px] text-success font-semibold">Saved!</div>
-              )}
-            </div>
-          ) : (
-            <form onSubmit={handleSaveGeneral} className="bg-surface rounded-[18px] p-4 mb-4 flex flex-col gap-3">
-              <div>
-                <div className="text-[14px] font-semibold text-text mb-1.5">League name</div>
-                <input
-                  autoFocus
-                  value={editName}
-                  onChange={e => setEditName(e.target.value)}
-                  placeholder="League name"
-                  className="w-full h-12 bg-bg border border-transparent rounded-[14px] px-4 text-[16px] text-text placeholder:text-dim outline-none focus:border-accent"
-                />
-              </div>
-              <div>
-                <div className="text-[14px] font-semibold text-text mb-1.5">Location</div>
-                <input
-                  value={editLocation}
-                  onChange={e => setEditLocation(e.target.value)}
-                  placeholder="City, Country (optional)"
-                  className="w-full h-12 bg-bg border border-transparent rounded-[14px] px-4 text-[16px] text-text placeholder:text-dim outline-none focus:border-accent"
-                />
-              </div>
-              <div>
-                <div className="text-[14px] font-semibold text-text mb-1.5">Visibility</div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditVisibility('public')}
-                    className={`flex-1 py-2.5 rounded-xl text-[15px] font-bold border transition-colors ${
-                      editVisibility === 'public'
-                        ? 'bg-accent text-white border-accent'
-                        : 'bg-bg text-dim border-line'
-                    }`}
-                  >
-                    Public
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditVisibility('private')}
-                    className={`flex-1 py-2.5 rounded-xl text-[15px] font-bold border transition-colors ${
-                      editVisibility === 'private'
-                        ? 'bg-accent text-white border-accent'
-                        : 'bg-bg text-dim border-line'
-                    }`}
-                  >
-                    Private
-                  </button>
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={!editName.trim() || savingGeneral}
-                className="w-full py-3 rounded-xl bg-accent text-white font-bold text-[14px] disabled:opacity-50"
-              >
-                {savingGeneral ? 'Saving…' : 'Save Changes'}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancelGeneral}
-                className="w-full py-2.5 rounded-xl text-dim font-semibold text-[15px] bg-transparent border-0 cursor-pointer"
-              >
-                Cancel
-              </button>
-            </form>
-          )}
+      {/* Members & roles, one tap away — most used, so first */}
+      <section className="mb-6">
+        <MarcadorTitle>People</MarcadorTitle>
+        <GroupCard>
+          <Row
+            label={`Members & roles · ${members.length}`}
+            sublabel={`${adminCount} ${adminCount === 1 ? 'admin' : 'admins'} · ${scorerCount} can score`}
+            onClick={() => setView('members')}
+          />
+        </GroupCard>
+      </section>
 
-          <SectionLabel color="accent">Default scoring detail</SectionLabel>
-          <div className="bg-surface rounded-[18px] p-4 mb-4">
-            <ScoringLevelSelect
-              value={scoringLevel}
-              onChange={handleScoringLevelChange}
+      {canManage && (
+        <>
+          {/* How people get in */}
+          <section className="mb-6">
+            <MarcadorTitle>Invite</MarcadorTitle>
+            <GroupCard>
+              <Row
+                label="Join link"
+                sublabel="People log in and join as players"
+                onClick={handleCopy}
+                trailing={<RowAction>{copying ? 'Copied' : 'Copy'}</RowAction>}
+              />
+              <Row
+                label="View link"
+                sublabel={isPublic ? 'Anyone can see results, no account' : 'They log in first (private league)'}
+                onClick={handleCopyView}
+                trailing={<RowAction>{copyingView ? 'Copied' : 'Copy'}</RowAction>}
+              />
+              {isAdmin && (
+                <Row
+                  label={regen ? 'Making a new link…' : 'New join link'}
+                  sublabel="The old join link stops working"
+                  onClick={regen ? undefined : handleRegen}
+                />
+              )}
+            </GroupCard>
+          </section>
+
+          {/* What the league is */}
+          <section className="mb-6">
+            <MarcadorTitle aside={generalSaved ? 'Saved' : null}>League</MarcadorTitle>
+            <GroupCard>
+              <Row
+                label={league?.name}
+                sublabel={`${league?.location || 'No location set'} · ${isPublic ? 'Public' : 'Private'}`}
+                onClick={() => setEditingGeneral(true)}
+                trailing={<RowAction>Edit</RowAction>}
+              />
+            </GroupCard>
+          </section>
+
+          {/* Defaults for new tournaments */}
+          <section className="mb-6">
+            <MarcadorTitle aside={scoringSaving ? 'Saving…' : scoringSaved ? 'Saved' : 'For new ones'}>Tournaments</MarcadorTitle>
+            <GroupCard>
+              <Row
+                label="Scoring detail"
+                sublabel={`${SCORING_NAMES[scoringLevel] || `Level ${scoringLevel}`} · ${SCORING_NOTES[scoringLevel] || ''}`}
+                onClick={() => setScoringOpen(true)}
+                trailing={<RowAction>Change</RowAction>}
+              />
+              {isSuperAdmin && <DriveSettingsCard league={league} />}
+            </GroupCard>
+          </section>
+        </>
+      )}
+
+      {/* View link for non-admin members */}
+      {!canManage && (
+        <section className="mb-6">
+          <MarcadorTitle>Share</MarcadorTitle>
+          <GroupCard>
+            <Row
+              label="View link"
+              sublabel={isPublic ? 'Anyone can see results, no account' : 'They log in first (private league)'}
+              onClick={handleCopyView}
+              trailing={<RowAction>{copyingView ? 'Copied' : 'Copy'}</RowAction>}
             />
-            {scoringSaving && (
-              <div className="mt-3 text-[14px] text-dim">Saving…</div>
-            )}
-            {scoringSaved && !scoringSaving && (
-              <div className="mt-3 text-[14px] text-success font-semibold">Saved!</div>
-            )}
-          </div>
-
-          {isSuperAdmin && <DriveSettingsCard league={league} />}
-
-          <SectionLabel color="accent">Invite players</SectionLabel>
-          <div className="bg-surface rounded-[18px] p-4 mb-4">
-
-            {/* ── Join link (admin only) ── */}
-            {(isAdmin || isSuperAdmin) && (
-              <>
-                <div className="text-[13px] font-semibold text-text mb-1">Join link</div>
-                <div className="text-[12px] text-dim mb-2">Recipients log in and join as a player.</div>
-                <div className="flex items-center gap-2 bg-bg rounded-lg px-3 py-2 mb-3">
-                  <span className="flex-1 text-[13px] text-text truncate">{inviteLink}</span>
-                  <button
-                    onClick={handleCopy}
-                    className="text-accent flex items-center gap-1 text-[13px] font-bold bg-transparent border-0 cursor-pointer flex-shrink-0"
-                  >
-                    <CopyIcon /> {copying ? 'Copied!' : 'Copy'}
-                  </button>
-                </div>
-                {isAdmin && (
-                  <button
-                    onClick={handleRegen}
-                    disabled={regen}
-                    className="text-[13px] text-dim font-semibold bg-transparent border-0 cursor-pointer disabled:opacity-50 mb-4 block"
-                  >
-                    {regen ? 'Regenerating…' : '↻ Regenerate code'}
-                  </button>
-                )}
-                <div className="border-t border-line my-3" />
-              </>
-            )}
-
-            {/* ── View link (all members) ── */}
-            <div className="text-[13px] font-semibold text-text mb-1">View link</div>
-            <div className="text-[12px] text-dim mb-2">
-              Anyone with this link can browse rankings, matches, and results —
-              {league?.visibility === 'public' ? ' no account needed.' : ' they must log in first (private league).'}
-            </div>
-            <div className="flex items-center gap-2 bg-bg rounded-lg px-3 py-2">
-              <span className="flex-1 text-[13px] text-text truncate">{viewLink}</span>
-              <button
-                onClick={handleCopyView}
-                className="text-accent flex items-center gap-1 text-[13px] font-bold bg-transparent border-0 cursor-pointer flex-shrink-0"
-              >
-                <CopyIcon /> {copyingView ? 'Copied!' : 'Copy'}
-              </button>
-            </div>
-          </div>
-        </>
+          </GroupCard>
+        </section>
       )}
 
-      {/* ── View link for non-admin members ── */}
-      {!(isAdmin || isSuperAdmin) && (
-        <>
-          <SectionLabel color="accent">Share league</SectionLabel>
-          <div className="bg-surface rounded-[18px] p-4 mb-4">
-            <div className="text-[13px] font-semibold text-text mb-1">View link</div>
-            <div className="text-[12px] text-dim mb-2">
-              Share this so anyone can browse rankings, matches, and results —
-              {league?.visibility === 'public' ? ' no account needed.' : ' they must log in first (private league).'}
+      {/* Destructive, at the bottom */}
+      <section className="mb-4">
+        <GroupLabel tone="error">Danger zone</GroupLabel>
+        <GroupCard>
+          {isOwner ? (
+            <Row
+              danger
+              label={deleting ? 'Deleting…' : 'Delete league'}
+              sublabel="All tournaments and history, for good"
+              onClick={deleting ? undefined : handleDelete}
+            />
+          ) : (
+            <Row
+              danger
+              label={leaving ? 'Leaving…' : 'Leave league'}
+              sublabel="You lose access; your history stays"
+              onClick={leaving ? undefined : handleLeave}
+            />
+          )}
+        </GroupCard>
+      </section>
+
+      {/* ── Edit league sheet ── */}
+      <AppSheet open={editingGeneral} onClose={handleCancelGeneral} title="Edit league">
+        <form onSubmit={handleSaveGeneral} className="flex flex-col gap-4">
+          <label className="block">
+            <FieldLabel>Name</FieldLabel>
+            <input
+              autoFocus
+              value={editName}
+              onChange={e => setEditName(e.target.value)}
+              placeholder="League name"
+              className="w-full h-12 bg-bg border border-transparent rounded-[14px] px-4 text-[16px] text-text placeholder:text-dim/60 outline-none focus:border-accent"
+            />
+          </label>
+          <label className="block">
+            <FieldLabel>Location</FieldLabel>
+            <input
+              value={editLocation}
+              onChange={e => setEditLocation(e.target.value)}
+              placeholder="City, Country (optional)"
+              className="w-full h-12 bg-bg border border-transparent rounded-[14px] px-4 text-[16px] text-text placeholder:text-dim/60 outline-none focus:border-accent"
+            />
+          </label>
+          <div>
+            <FieldLabel>Who can see it</FieldLabel>
+            <div className="flex gap-2">
+              {[{ id: 'public', label: 'Public' }, { id: 'private', label: 'Private' }].map(o => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => setEditVisibility(o.id)}
+                  className={`h-10 px-5 rounded-full border-0 text-[15px] font-semibold cursor-pointer transition-colors ${
+                    editVisibility === o.id ? 'bg-accent text-on-accent' : 'bg-bg text-dim'
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
             </div>
-            <div className="flex items-center gap-2 bg-bg rounded-lg px-3 py-2">
-              <span className="flex-1 text-[13px] text-text truncate">{viewLink}</span>
-              <button
-                onClick={handleCopyView}
-                className="text-accent flex items-center gap-1 text-[13px] font-bold bg-transparent border-0 cursor-pointer flex-shrink-0"
-              >
-                <CopyIcon /> {copyingView ? 'Copied!' : 'Copy'}
-              </button>
-            </div>
+            <span className="block mt-2 text-[14px] text-dim">
+              {editVisibility === 'private' ? 'Only members can see the league.' : 'Anyone with the view link can see results.'}
+            </span>
           </div>
-        </>
-      )}
-
-      <SectionLabel color="dim">Members</SectionLabel>
-      <div className="bg-surface rounded-[18px] overflow-hidden mb-4">
-        {(league?.members || []).map((m, i, arr) => {
-          const isSelf    = m.userId === currentUserId
-          const isLoading = saving === m.userId
-          const canEdit   = (isAdmin || isSuperAdmin) && !isSelf
-          const memberIsAdmin = m.roles.includes('admin')
-          const canScore  = m.permissions?.has('score_match') ?? false
-          const canFilm   = m.permissions?.has('film_clips') ?? false
-
-          return (
-            <div key={m.userId} className={`px-3.5 py-2.5 ${i < arr.length - 1 ? 'border-b border-line' : ''}`}>
-              <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-alt flex items-center justify-center text-[13px] font-bold text-text flex-shrink-0">
-                  {(m.fullName || '?')[0]}
-                </div>
-                <span className="flex-1 text-[15px] font-medium text-text truncate">
-                  {m.fullName || 'Unknown'}
-                  {isSelf && <span className="ml-1.5 text-[12px] font-bold bg-accent/20 text-accent px-1.5 py-0.5 rounded-full">You</span>}
-                </span>
-                <span className={`text-[12px] font-bold px-2 py-[3px] rounded-md capitalize ${ROLE_COLORS[memberIsAdmin ? 'admin' : m.role] || ROLE_COLORS.viewer}`}>
-                  {memberIsAdmin ? 'admin' : m.role}
-                </span>
-              </div>
-
-              {canEdit && (
-                <div className="flex items-center gap-2 mt-2 pl-[38px]">
-                  <button
-                    onClick={() => handleToggleAdmin(m)}
-                    disabled={isLoading}
-                    className={`text-[12px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer disabled:opacity-50 transition-colors ${
-                      memberIsAdmin
-                        ? 'border-error/40 text-error bg-error/10 hover:bg-error/20'
-                        : 'border-free/40 text-free bg-free/10 hover:bg-free/20'
-                    }`}
-                  >
-                    {isLoading ? '…' : memberIsAdmin ? 'Remove Admin' : 'Make Admin'}
-                  </button>
-                  <button
-                    onClick={() => handleToggleScore(m)}
-                    disabled={isLoading}
-                    className={`text-[12px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer disabled:opacity-50 transition-colors ${
-                      canScore
-                        ? 'border-success/40 text-success bg-success/10 hover:bg-success/20'
-                        : 'border-line text-dim bg-alt hover:bg-surface'
-                    }`}
-                  >
-                    {isLoading ? '…' : canScore ? <span className="inline-flex items-center gap-1">Can score <Check size={14} strokeWidth={3} /></span> : 'Can score'}
-                  </button>
-                  <button
-                    onClick={() => handleToggleFilm(m)}
-                    disabled={isLoading}
-                    className={`text-[12px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer disabled:opacity-50 transition-colors ${
-                      canFilm
-                        ? 'border-success/40 text-success bg-success/10 hover:bg-success/20'
-                        : 'border-line text-dim bg-alt hover:bg-surface'
-                    }`}
-                  >
-                    {isLoading ? '…' : (
-                      <span className="inline-flex items-center gap-1">
-                        <Video size={13} strokeWidth={2.5} /> Camera{canFilm && <Check size={14} strokeWidth={3} />}
-                      </span>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          )
-        })}
-        {(league?.members || []).length === 0 && (
-          <div className="text-center text-[15px] text-dim py-4">No members found</div>
-        )}
-      </div>
-
-      <SectionLabel color="dim">Danger zone</SectionLabel>
-      <div className="bg-surface border border-error/30 rounded-xl p-4 mb-4">
-        {isOwner ? (
-          <>
-            <div className="text-[15px] font-semibold text-text mb-1">Delete league</div>
-            <div className="text-[13px] text-dim mb-3">
-              Permanently deletes the league, all tournaments, and all match history.
-            </div>
+          <div className="flex gap-3 mt-2">
             <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="w-full py-3 rounded-xl bg-error/10 text-error font-bold text-[15px] disabled:opacity-50"
+              type="button"
+              onClick={handleCancelGeneral}
+              className="flex-1 h-12 rounded-[14px] bg-alt text-text text-[16px] font-bold border-0 cursor-pointer"
             >
-              {deleting ? 'Deleting…' : 'Delete League'}
+              Cancel
             </button>
-          </>
-        ) : (
-          <>
-            <div className="text-[15px] font-semibold text-text mb-1">Leave league</div>
-            <div className="text-[13px] text-dim mb-3">
-              You will lose access to this league and its tournaments. Your match history will remain.
-            </div>
             <button
-              onClick={handleLeave}
-              disabled={leaving}
-              className="w-full py-3 rounded-xl bg-error/10 text-error font-bold text-[15px] disabled:opacity-50"
+              type="submit"
+              disabled={!editName.trim() || savingGeneral}
+              className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer disabled:opacity-50"
             >
-              {leaving ? 'Leaving…' : 'Leave League'}
+              {savingGeneral ? 'Saving…' : 'Save'}
             </button>
-          </>
-        )}
-      </div>
+          </div>
+        </form>
+      </AppSheet>
 
-      <ConfirmModal
-        open={confirmModal.open}
-        title={confirmModal.title}
-        message={confirmModal.message}
-        confirmLabel={confirmModal.confirmLabel}
-        confirmVariant={confirmModal.confirmVariant}
-        onConfirm={confirmModal.onConfirm}
-        onCancel={() => setConfirmModal(m => ({ ...m, open: false }))}
-      />
+      {/* ── Scoring detail sheet ── */}
+      <AppSheet open={scoringOpen} onClose={() => setScoringOpen(false)} title="Scoring detail">
+        <p className="m-0 mb-4 text-[15px] text-dim">How much scorers record in each match. New tournaments start with this.</p>
+        <ScoringLevelSelect
+          value={scoringLevel}
+          onChange={level => { setScoringOpen(false); handleScoringLevelChange(level) }}
+        />
+      </AppSheet>
+
+      {memberSheet}
+      {confirmDialog}
     </div>
   )
 }

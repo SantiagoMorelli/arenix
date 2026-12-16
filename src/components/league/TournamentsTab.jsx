@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
-import { Plus, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { getPodiumTeams } from '../../lib/leagueInsights'
 import { describeTeam } from '../../lib/teamDisplay'
-import { MarcadorTitle } from '../Marcador'
+import { MarcadorTitle, MarcadorEmpty } from '../Marcador'
 
 /** "Sat 21 Nov" (with the year when it isn't this year). */
 function formatDate(val) {
@@ -30,7 +30,8 @@ const PLACE = { 1: 'Champion', 2: '2nd', 3: '3rd' }
 /**
  * Tournaments list in the Marcador style: one card per section, one row per
  * tournament with its date, name and champions. When the signed-in player
- * made the podium, the row says where they finished. Tap opens it.
+ * made the podium, the row says where they finished. Tap opens it. The
+ * section title already says live / coming up, so rows don't repeat it.
  * `hideLive` leaves out the live section when the screen already shows it.
  */
 export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId, hideLive = false }) {
@@ -78,8 +79,6 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
               <span className="font-semibold text-text">{champs}</span> won
             </span>
           )}
-          {kind === 'live' && <span className="text-[14px] font-semibold text-success">Live now</span>}
-          {kind === 'next' && <span className="text-[14px] text-dim">Not started yet</span>}
         </span>
         {myPlace && (
           <span className="shrink-0 text-[12px] font-bold text-accent bg-accent/10 px-2.5 py-1 rounded-full">
@@ -93,7 +92,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
 
   const section = (title, list, kind) => list.length > 0 && (
     <section className="mb-6">
-      <MarcadorTitle aside={kind === 'done' ? `${list.length} played` : null}>{title}</MarcadorTitle>
+      <MarcadorTitle aside={list.length > 1 ? `${list.length}` : null}>{title}</MarcadorTitle>
       <div className="bg-surface rounded-[18px] px-4">
         {list.map((t, i) => row(t, i, list, kind))}
       </div>
@@ -104,15 +103,19 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
     <>
       {canCreate && (
         <button
+          type="button"
           onClick={() => navigate(`/league/${league.id}/tournament/new`)}
-          className="w-full h-11 mb-6 rounded-full bg-accent text-white text-[15px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-1.5 active:opacity-80 transition-opacity"
+          className="w-full h-12 mb-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-90 transition-opacity"
         >
-          <Plus size={18} /> New tournament
+          New tournament
         </button>
       )}
 
       {tournaments.length === 0 && (
-        <div className="text-[15px] text-dim text-center py-8">No tournaments yet</div>
+        <MarcadorEmpty
+          title="No tournaments yet"
+          text={canCreate ? 'Tap New tournament to set up the first one.' : 'They show up here once an admin sets one up.'}
+        />
       )}
 
       {!hideLive && section('Live now', live, 'live')}

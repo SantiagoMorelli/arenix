@@ -1,18 +1,21 @@
 /**
- * Shared layout for the sign-in and sign-up screens, in the Mixto style:
- * brand at the top, big left-aligned title, 16px fields, 48px buttons.
+ * Shared layout for the sign-in and sign-up screens, in the Marcador style:
+ * brand at the top, 40px Bebas title, fields with kicker labels, 48px
+ * buttons. Words only (no icons in the fields); password fields have a
+ * Show / Hide word so people can check what they typed on a phone.
  *
  * Laptops (no side navigation on these pages): two halves, the brand and
  * what Arenix does on the left, the form centred on the right.
  */
-import { ChevronLeft, Radio, Trophy, Zap } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
 import { BrandLockup, BrandMark } from '../home/HomeParts'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 const HIGHLIGHTS = [
-  { icon: <Radio size={20} />,   text: 'Score matches point by point, live for everyone' },
-  { icon: <Trophy size={20} />,  text: 'Standings, brackets and player stats for your league' },
-  { icon: <Zap size={20} />,     text: 'Free play: quick games with friends, no tournament needed' },
+  { label: 'Scoring',      text: 'Score matches point by point from your phone' },
+  { label: 'Leagues',      text: 'Standings, brackets and player stats for your league' },
+  { label: 'Free play',    text: 'Quick games with friends, no tournament needed' },
 ]
 
 function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
@@ -27,21 +30,19 @@ function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
             <BrandLockup />
           </div>
           <div className="relative max-w-[440px]">
-            <h2 className="m-0 text-[40px] font-bold tracking-tight leading-[1.1] text-text">
+            <h2 className="m-0 font-display font-normal text-[64px] leading-[0.95] text-text">
               Beach volley, scored live.
             </h2>
-            <ul className="m-0 mt-8 p-0 list-none flex flex-col gap-4">
-              {HIGHLIGHTS.map(h => (
-                <li key={h.text} className="flex items-center gap-3 text-[16px] text-text">
-                  <span className="w-10 h-10 rounded-[12px] bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                    {h.icon}
-                  </span>
-                  {h.text}
+            <ul className="m-0 mt-8 p-0 list-none flex flex-col">
+              {HIGHLIGHTS.map((h, i) => (
+                <li key={h.label} className={`flex flex-col gap-0.5 py-3 ${i < HIGHLIGHTS.length - 1 ? 'border-b border-line' : ''}`}>
+                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">{h.label}</span>
+                  <span className="text-[16px] text-text">{h.text}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="relative text-[13px] text-dim">Arenix · beach volleyball leagues and tournaments</div>
+          <div className="relative text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Arenix · beach volleyball leagues and tournaments</div>
         </aside>
 
         <main className="min-h-0 overflow-y-auto flex flex-col">
@@ -50,15 +51,15 @@ function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text hover:bg-alt/60"
+              className="w-11 h-11 -ml-2.5 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text hover:bg-alt/60"
             >
               <ChevronLeft size={24} />
             </button>
           </div>
           <div className="flex-1 flex items-center justify-center px-8 pt-4 pb-16">
             <div className="w-full max-w-[420px]">
-              <h1 className="m-0 text-[34px] font-bold tracking-tight leading-tight text-text">{title}</h1>
-              {subtitle && <p className="m-0 mt-1.5 text-[15px] text-dim">{subtitle}</p>}
+              <h1 className="m-0 font-display font-normal text-[52px] leading-none text-text">{title}</h1>
+              {subtitle && <p className="m-0 mt-2 text-[15px] text-dim">{subtitle}</p>}
               <div className="mt-7">{children}</div>
               {footer && <div className="mt-6 text-center text-[15px] text-dim">{footer}</div>}
             </div>
@@ -83,7 +84,7 @@ function PhoneAuthScreen({ title, subtitle, onBack, children, footer }) {
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
+          className="w-11 h-11 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
         >
           <ChevronLeft size={24} />
         </button>
@@ -91,8 +92,8 @@ function PhoneAuthScreen({ title, subtitle, onBack, children, footer }) {
       </div>
       <main className="screen__body">
         <div className="px-5 pb-10 pt-4 max-w-[440px] mx-auto">
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">{title}</h1>
-          {subtitle && <p className="m-0 mt-1.5 text-[15px] text-dim">{subtitle}</p>}
+          <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">{title}</h1>
+          {subtitle && <p className="m-0 mt-2 text-[15px] text-dim">{subtitle}</p>}
           <div className="mt-7">{children}</div>
           {footer && <div className="mt-6 text-center text-[15px] text-dim">{footer}</div>}
         </div>
@@ -110,16 +111,30 @@ export function AuthError({ children }) {
   )
 }
 
-export function AuthField({ label, icon, hint, ...inputProps }) {
+/** Text field with a kicker label. `icon` is ignored (words only). */
+// eslint-disable-next-line no-unused-vars
+export function AuthField({ label, icon, hint, type, ...inputProps }) {
+  const [shown, setShown] = useState(false)
+  const isPassword = type === 'password'
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[14px] font-semibold text-text">{label}</span>
-      <span className="flex items-center gap-3 bg-surface rounded-[14px] px-4 h-12 border border-transparent focus-within:border-accent transition-colors">
-        {icon && <span className="text-dim shrink-0 flex">{icon}</span>}
+      <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{label}</span>
+      <span className="relative flex">
         <input
           {...inputProps}
-          className="flex-1 min-w-0 bg-transparent text-[16px] text-text outline-none border-0 placeholder:text-dim/60"
+          type={isPassword && shown ? 'text' : type}
+          className={`w-full h-12 bg-surface rounded-[14px] px-4 text-[16px] text-text outline-none border border-transparent focus:border-accent placeholder:text-dim/60 transition-colors ${isPassword ? 'pr-20' : ''}`}
         />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShown(v => !v)}
+            aria-label={shown ? 'Hide password' : 'Show password'}
+            className="absolute right-1 top-0.5 h-11 px-3 text-[14px] font-semibold text-accent bg-transparent border-0 cursor-pointer"
+          >
+            {shown ? 'Hide' : 'Show'}
+          </button>
+        )}
       </span>
       {hint && <span className="text-[13px] text-dim">{hint}</span>}
     </label>
@@ -130,7 +145,7 @@ export function AuthPrimaryButton({ children, ...props }) {
   return (
     <button
       {...props}
-      className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-60 active:opacity-90 transition-opacity enabled:hover:opacity-90"
+      className="w-full h-12 rounded-[14px] bg-accent text-on-accent font-bold text-[16px] border-0 cursor-pointer disabled:opacity-60 active:opacity-90 transition-opacity enabled:hover:opacity-90"
     >
       {children}
     </button>
@@ -149,7 +164,7 @@ export function OrDivider() {
   return (
     <div className="flex items-center gap-3 my-5">
       <div className="flex-1 h-px bg-line" />
-      <span className="text-[13px] text-dim">or</span>
+      <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">or</span>
       <div className="flex-1 h-px bg-line" />
     </div>
   )

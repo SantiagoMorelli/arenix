@@ -1,38 +1,57 @@
-import { ChevronRight } from 'lucide-react'
 import { describeTeamById } from '../../lib/teamDisplay'
-import { findMyNextMatch } from '../../lib/nextMatch'
+import { roundLabel } from '../../lib/tournament'
+import { MarcadorLabel } from '../Marcador'
+
+/** Every unplayed match of the viewer's team, with its group or round. */
+function myPendingMatches(tournament, myTeamId) {
+  if (!tournament || !myTeamId) return []
+  const all = [
+    ...(tournament.groups || []).flatMap(g => (g.matches || []).map(m => ({ match: m, label: g.name }))),
+    ...((tournament.groups || []).length ? [] : (tournament.matches || []).map(m => ({ match: m, label: 'Round robin' }))),
+    ...(tournament.knockout?.rounds || []).flatMap(r => (r.matches || []).map(m => ({ match: m, label: roundLabel(r.id) }))),
+  ]
+  return all.filter(({ match: m }) =>
+    !m.played && m.team1 && m.team2 && (m.team1 === myTeamId || m.team2 === myTeamId)
+  )
+}
 
 /**
- * YourNextMatchCard — top of a running tournament (Mixto style): who you
- * play next and in which group or round. Tapping it opens that match in the
- * Matches tab.
+ * YourNextMatchCard — the orange card on top of a running tournament (laptop
+ * layout): the viewer's matches still to play, each "vs" the rival in big
+ * type with its group or round. Matches have no fixed order (each referee
+ * starts whichever match the teams are free for), so the card never says
+ * which one comes next. Tapping it opens the first one's part of the list.
  */
 export default function YourNextMatchCard({ tournament, players = [], myTeamId, onOpen }) {
-  const next = findMyNextMatch(tournament, myTeamId)
-  if (!next) return null
+  const pending = myPendingMatches(tournament, myTeamId)
+  if (!pending.length) return null
 
-  const { match, label } = next
   const teams = tournament.teams || []
-  const opponentId = match.team1 === myTeamId ? match.team2 : match.team1
-  const opponent = describeTeamById(teams, opponentId, players)
+  const shown = pending.slice(0, 3)
+  const rival = m => describeTeamById(teams, m.team1 === myTeamId ? m.team2 : m.team1, players)
 
   return (
     <button
       type="button"
-      onClick={() => onOpen?.(match)}
-      className="mx-4 mb-4 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-accent/15"
+      onClick={() => onOpen?.(pending[0].match)}
+      className="mx-4 mb-6 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent text-on-accent border-0 px-[18px] pt-4 pb-[18px] flex flex-col gap-2 text-left cursor-pointer active:opacity-90"
     >
-      <span className="flex-1 min-w-0">
-        <span className="block text-[13px] font-semibold text-accent truncate">Your next match · {label}</span>
-        <span className="flex items-center gap-1.5 min-w-0 text-[17px] font-semibold text-text leading-snug">
-          <span className="shrink-0">vs</span>
-          <span className="truncate">{opponent.title}</span>
-        </span>
-        {opponent.subtitle && (
-          <span className="block text-[13px] text-dim truncate">{opponent.subtitle}</span>
-        )}
-      </span>
-      <ChevronRight size={18} className="text-accent shrink-0" />
+      <MarcadorLabel className="font-bold truncate">
+        Your {pending.length === 1 ? 'match' : 'matches'} to play · {pending.length}
+      </MarcadorLabel>
+      {shown.map(({ match, label }) => {
+        const r = rival(match)
+        return (
+          <span key={match.id} className="flex items-baseline gap-2 min-w-0">
+            <span className="font-display text-[22px] leading-none opacity-70 shrink-0">vs</span>
+            <span className="font-display text-[32px] leading-none truncate">{r.title}</span>
+            <span className="ml-auto pl-2 text-[13px] font-semibold shrink-0">{label}</span>
+          </span>
+        )
+      })}
+      {pending.length > shown.length && (
+        <span className="text-[14px] font-bold">+{pending.length - shown.length} more</span>
+      )}
     </button>
   )
 }

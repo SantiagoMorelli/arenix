@@ -5,23 +5,6 @@ import { describeTeam } from '../../lib/teamDisplay'
 const ROUND_ORDER = ['r16', 'quarter', 'semi', 'third_place', 'final']
 const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
 
-/** "Sat 21 Nov" (with the year when it isn't this year). */
-function formatDate(val) {
-  if (!val) return ''
-  let d
-  if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
-    const [y, m, day] = val.split('-')
-    d = new Date(y, m - 1, day)
-  } else {
-    d = new Date(val)
-  }
-  if (Number.isNaN(d.getTime())) return ''
-  const sameYear = d.getFullYear() === new Date().getFullYear()
-  return d.toLocaleDateString('en-GB', {
-    weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }),
-  })
-}
-
 const real = ms => (ms || []).filter(m => m.team1 && m.team2)
 
 /** Where the tournament is: the stage's name and how many of its matches are played. */
@@ -42,7 +25,11 @@ function stageOf(t) {
   }
 }
 
-/** The viewer's line: their next match, or their place in the group. */
+/**
+ * The viewer's line: who they still play, or their place in the group.
+ * Matches have no fixed order (each referee starts whichever match the teams
+ * are free for), so this never says which match comes next.
+ */
 function myLine(t, players, myPlayerId) {
   if (!myPlayerId) return null
   const teams = t.teams || []
@@ -53,12 +40,15 @@ function myLine(t, players, myPlayerId) {
     ...(t.groups || []).flatMap(g => real(g.matches)),
     ...real(t.matches),
   ]
-  const next = all.find(m => !m.played && (m.team1 === mine.id || m.team2 === mine.id))
-  if (next) {
-    const rival = teams.find(tm => tm.id === (next.team1 === mine.id ? next.team2 : next.team1))
-    const d = rival ? describeTeam(rival, players) : null
-    const name = d ? d.title : 'to be decided'
-    return `Your next match: vs ${name}`
+  const left = all.filter(m => !m.played && (m.team1 === mine.id || m.team2 === mine.id))
+  if (left.length) {
+    const name = m => {
+      const rival = teams.find(tm => tm.id === (m.team1 === mine.id ? m.team2 : m.team1))
+      return rival ? describeTeam(rival, players).title : 'to be decided'
+    }
+    if (left.length === 1) return `You still play ${name(left[0])}`
+    if (left.length === 2) return `You still play ${name(left[0])} and ${name(left[1])}`
+    return `You have ${left.length} matches to play`
   }
   const group = (t.groups || []).find(g => (g.teamIds || []).includes(mine.id))
   if (group && t.phase === 'group') {
@@ -70,12 +60,11 @@ function myLine(t, players, myPlayerId) {
 }
 
 /**
- * A tournament being played now, at the top of the league. Same card as the
- * Tournaments list (date · teams, name in Bebas) with a red "Live" mark, the
- * stage it's in with matches played, and the viewer's next match or place.
+ * A tournament being played now, at the top of the league: a green "Live"
+ * mark with the number of teams, the name in Bebas, the stage it's in with
+ * matches played, and who the viewer still plays or their place. No date: it's today.
  */
 export default function LiveTournamentCard({ tournament, players = [], myPlayerId = null, onOpen }) {
-  const date  = formatDate(tournament.date)
   const teams = (tournament.teams || []).length
   const stage = stageOf(tournament)
   const mine  = myLine(tournament, players, myPlayerId)
@@ -84,17 +73,15 @@ export default function LiveTournamentCard({ tournament, players = [], myPlayerI
     <button
       type="button"
       onClick={onOpen}
-      className="w-full bg-surface rounded-[18px] border-2 border-error/60 px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+      className="w-full bg-surface rounded-[18px] border-2 border-success/60 px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.08em] uppercase">
-          <span className="flex items-center gap-1.5 text-error font-bold">
-            <span className="dot-pulse w-2 h-2 rounded-full bg-error" />
+          <span className="flex items-center gap-1.5 text-success font-bold">
+            <span className="dot-pulse w-2 h-2 rounded-full bg-success" />
             Live
           </span>
-          <span className="text-dim truncate">
-            {[date, teams ? `${teams} teams` : null].filter(Boolean).join(' · ')}
-          </span>
+          {teams > 0 && <span className="text-dim truncate">{teams} teams</span>}
         </span>
         <span className="font-display text-[30px] leading-none text-text truncate">{tournament.name}</span>
         <span className="text-[14px] text-dim">

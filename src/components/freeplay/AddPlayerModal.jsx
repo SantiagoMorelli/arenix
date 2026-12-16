@@ -1,9 +1,19 @@
-import { useState, useEffect } from 'react'
-import { Search } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
 import { getLeaguePlayers } from '../../services/playerService'
-import { AppBadge, AppButton } from '../ui-new'
+import { AppSheet } from '../ui-new'
+import { MarcadorPills, MarcadorLabel } from '../Marcador'
+import { BigButton } from '../mixto/MixtoParts'
 import { Skeleton } from '../ScreenSkeleton'
 
+const FIELD = 'w-full h-12 bg-alt rounded-[14px] px-4 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors'
+
+/**
+ * Add player sheet (Marcador style). With a linked league: pills to pick
+ * "From league" (search, tap a name to add it) or "Guest" (type a name).
+ * The sheet stays open so several players go in one after another (league
+ * players drop off the list once added); the last one added is confirmed
+ * at the bottom. Close with X or the backdrop.
+ */
 export default function AddPlayerModal({ session, onAdd, onClose }) {
   const hasLeague = !!session.league_id
   const [tab, setTab]               = useState(hasLeague ? 'league' : 'guest')
@@ -12,6 +22,8 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
   const [search, setSearch]         = useState('')
   const [guestName, setGuestName]   = useState('')
   const [adding, setAdding]         = useState(false)
+  const [lastAdded, setLastAdded]   = useState('')
+  const guestRef = useRef(null)
 
   useEffect(() => {
     if (!hasLeague || tab !== 'league') return
@@ -32,104 +44,99 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
     setAdding(true)
     try { await onAdd(player.name, player.id) }
     finally { setAdding(false) }
-    onClose()
+    setLastAdded(player.name)
   }
+
+  const addedLine = lastAdded && !adding && (
+    <div className="text-[14px] text-dim text-center" role="status">
+      <span className="font-semibold text-success">{lastAdded}</span> added
+    </div>
+  )
 
   const handleAddGuest = async () => {
     if (!guestName.trim()) return
+    const name = guestName.trim()
     setAdding(true)
-    try { await onAdd(guestName.trim(), null) }
+    try { await onAdd(name, null) }
     finally { setAdding(false) }
     setGuestName('')
+    setLastAdded(name)
+    guestRef.current?.focus()
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[80vh] md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)]">
-        <div className="px-6 pt-5 pb-4 shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-[20px] font-bold text-text">Add player</div>
-            <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
-          </div>
+    <AppSheet open onClose={onClose} title="Add player">
+      {hasLeague && (
+        <MarcadorPills
+          items={[{ id: 'league', label: 'From league' }, { id: 'guest', label: 'Guest' }]}
+          active={tab}
+          onChange={setTab}
+          className="mb-4 [&>button]:h-11 [&>button:not(.bg-accent)]:bg-alt"
+        />
+      )}
 
-          {hasLeague && (
-            <div className="flex bg-bg rounded-xl p-1 gap-1 mb-4">
-              {['league', 'guest'].map(t => (
+      {tab === 'league' ? (
+        <div className="flex flex-col gap-3">
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search players"
+            aria-label="Search players"
+            autoFocus
+            className={FIELD}
+          />
+
+          {loadingLeague ? (
+            <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
+              <Skeleton className="h-12 w-full" rounded="rounded-[12px]" />
+              <Skeleton className="h-12 w-full" rounded="rounded-[12px]" />
+              <Skeleton className="h-12 w-full" rounded="rounded-[12px]" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center text-[15px] text-dim py-8">
+              {search ? 'No players match your search' : 'Every league player is already in'}
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {filtered.map((p, i) => (
                 <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`flex-1 py-2 rounded-lg text-[15px] font-bold transition-all border-0 cursor-pointer capitalize
-                    ${tab === t ? 'bg-free text-white' : 'bg-transparent text-dim'}`}
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleAddLeague(p)}
+                  disabled={adding}
+                  className={`w-full min-h-12 flex items-center gap-3 py-1.5 bg-transparent border-0 text-left cursor-pointer active:opacity-70 disabled:opacity-50 ${
+                    i < filtered.length - 1 ? 'border-b border-line' : ''
+                  }`}
                 >
-                  {t === 'league' ? 'From League' : 'Guest'}
+                  <span className="flex-1 min-w-0 truncate text-[16px] font-semibold text-text">{p.name}</span>
+                  <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{p.level || 'beginner'}</span>
+                  <span className="shrink-0 text-[15px] font-semibold text-accent">Add</span>
                 </button>
               ))}
             </div>
           )}
+          {addedLine}
         </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-6">
-          {tab === 'league' ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 bg-bg rounded-[18px] px-3 py-2.5">
-                <span className="text-dim shrink-0"><Search size={16} strokeWidth={2} /></span>
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Search players…"
-                  autoFocus
-                  className="flex-1 bg-transparent border-0 text-[16px] text-text placeholder:text-dim focus:outline-none"
-                />
-              </div>
-
-              {loadingLeague ? (
-                <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
-                  <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
-                  <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
-                  <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
-                </div>
-              ) : filtered.length === 0 ? (
-                <div className="text-center text-[15px] text-dim py-8">
-                  {search ? 'No players match your search' : 'All league players are already added'}
-                </div>
-              ) : (
-                filtered.map(p => (
-                  <button
-                    key={p.id}
-                    onClick={() => handleAddLeague(p)}
-                    disabled={adding}
-                    className="flex items-center justify-between w-full bg-bg rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors disabled:opacity-50 cursor-pointer hover:bg-alt/60"
-                  >
-                    <div className="text-[14px] font-semibold text-text">{p.name}</div>
-                    <AppBadge text={p.level || 'beginner'} variant="dim" />
-                  </button>
-                ))
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-bold text-dim">Player name</label>
-                <input
-                  value={guestName}
-                  onChange={e => setGuestName(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleAddGuest()}
-                  placeholder="e.g. Maria"
-                  autoFocus
-                  className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
-                />
-              </div>
-              <AppButton
-                variant="free"
-                onClick={handleAddGuest}
-                disabled={!guestName.trim() || adding}
-              >
-                {adding ? 'Adding…' : 'Add Guest'}
-              </AppButton>
-            </div>
-          )}
+      ) : (
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <MarcadorLabel className="text-dim">Guest name</MarcadorLabel>
+            <input
+              ref={guestRef}
+              value={guestName}
+              onChange={e => setGuestName(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAddGuest()}
+              placeholder="e.g. Maria"
+              autoFocus
+              className={FIELD}
+            />
+          </label>
+          <BigButton onClick={handleAddGuest} disabled={!guestName.trim() || adding}>
+            {adding ? 'Adding…' : 'Add guest'}
+          </BigButton>
+          {addedLine}
         </div>
-      </div>
-    </div>
+      )}
+    </AppSheet>
   )
 }

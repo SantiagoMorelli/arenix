@@ -1,114 +1,74 @@
 import { describeTeamById } from '../../lib/teamDisplay'
-import PlayerAvatar from '../PlayerAvatar'
-import TeamName from '../TeamName'
+import { MarcadorMatch } from './MarcadorParts'
+import { MarcadorLabel } from '../Marcador'
 
 /**
- * MatchCard — one design for every tournament match (pending or played),
- * used in the Matches tab and in the knockout results.
- *
- * Layout ("Mixto" style): meta line on top, then one row per team with the
- * players' photos and the team as TeamName shows it everywhere (number badge
- * + names for pairs, "Team 7" + players for bigger teams), and the score on
- * the right in Bebas.
- * The loser of a played match is dimmed; nothing else changes colour.
+ * MatchCard — one tournament match (pending or played) as a Marcador
+ * scoreboard (MarcadorMatch): a small label line, then one line per team
+ * with the score in Bebas; the winner's score in orange, the viewer's team
+ * in orange with an orange edge.
  *
  * Props:
  *   match     tournament match ({ team1, team2, played, winner, score1, score2 })
- *   label     string — group / round name shown top-left
+ *   label     string — group / round name on the label line
  *   teams     tournament.teams
- *   players   league players (for the names under each team)
- *   onStart   fn(match) — shows "Start match" on a pending match when given
- *   onClick   fn(match) — makes a played match tappable (opens its stats)
- *   myTeamId  the signed-in player's team — marked with "You"
+ *   players   league players (for the names)
+ *   onStart   fn(match) — a tap on a pending match opens the start sheet
+ *   onClick   fn(match) — a tap on a played match opens its stats
+ *   myTeamId  the signed-in player's team
  *   closed    the tournament is closed — an unplayed match says "Not played"
- *   upNext    this is the next match to play — the only one marked "Up next"
+ *
+ * Matches have no fixed order: the list is only a suggestion and each referee
+ * starts whichever match the teams are free for. So a pending match never says
+ * "next"; the viewer's own pending matches just say "Your match" in orange.
  */
-export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false, upNext = false }) {
+export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false }) {
   const ready = !m.played && m.team1 && m.team2
-  const tappable = m.played && typeof onClick === 'function'
+  const info = id => (id ? describeTeamById(teams, id, players) : { title: 'To be decided' })
+  const mine = ready && !closed && !!myTeamId && (m.team1 === myTeamId || m.team2 === myTeamId)
 
-  const teamPlayers = id => {
-    const t = teams.find(x => x.id === id)
-    return (t?.players || []).map(pid => players.find(x => x.id === pid) || { id: pid, name: 'Unknown' })
-  }
-  const tone = id => (!m.played || m.winner === id ? 'text-text' : 'text-dim')
-
-  const row = (id, score) => {
-    const ps = id ? teamPlayers(id) : []
-    const info = describeTeamById(teams, id, players)
-    return (
-      <div className="flex items-center gap-3 py-1">
-        {ps.length > 0 && (
-          <div className="flex -space-x-1 shrink-0">
-            {ps.slice(0, 2).map(p => (
-              <PlayerAvatar
-                key={p.id}
-                player={p}
-                className={`w-7 h-7 rounded-full text-[11px] ring-2 ring-surface ${!m.played || m.winner === id ? '' : 'opacity-60'}`}
-              />
-            ))}
-          </div>
-        )}
-        <TeamName
-          info={info}
-          className="flex-1"
-          titleClassName={`text-[17px] font-semibold ${tone(id)}`}
-          after={id && id === myTeamId
-            ? <span className="text-[12px] font-bold text-accent shrink-0">You</span>
-            : null}
-        />
-        {m.played && (
-          <div className={`font-display text-[38px] leading-none ${tone(id)}`}>{score}</div>
-        )}
-      </div>
-    )
-  }
-
-  // A played match needs no status (the score says it); "Final" read like
-  // the round name in a knockout. Only the next match to play is "Up next".
   const status = m.played
     ? null
     : closed
-      ? <span className="text-dim font-semibold">Not played</span>
-      : ready
-        ? (upNext ? <span className="text-accent font-semibold">Up next</span> : null)
-        : <span className="text-dim font-semibold">Waiting</span>
+      ? 'Not played'
+      : !ready
+        ? 'Waiting'
+        : mine
+          ? 'Your match'
+          : null
 
-  const body = (
+  const note = (label || status) ? (
     <>
-      {(label || status) && (
-        <div className="flex items-center justify-between gap-3 text-[13px] mb-1">
-          <span className="text-dim truncate">{label}</span>
-          {status}
-        </div>
-      )}
-      {row(m.team1, m.score1)}
-      {row(m.team2, m.score2)}
+      {label}
+      {label && status ? ' · ' : ''}
+      {status && <span className={mine ? 'text-accent' : ''}>{status}</span>}
     </>
-  )
+  ) : null
 
-  if (tappable) {
-    return (
-      <button
-        onClick={() => onClick(m)}
-        className="w-full text-left bg-surface rounded-[18px] px-4 py-3 border-0 cursor-pointer hover:bg-alt transition-colors"
-      >
-        {body}
-      </button>
-    )
-  }
+  const tap = m.played && typeof onClick === 'function'
+    ? onClick
+    : ready && !closed && typeof onStart === 'function'
+      ? onStart
+      : null
 
+  return <MarcadorMatch match={m} info={info} myTeamId={myTeamId} note={note} onClick={tap} />
+}
+
+/**
+ * One list of matches: the ones still to play first (in the suggested order,
+ * which referees don't have to follow), then the played ones.
+ */
+export function MatchList({ matches = [], myTeamId = null, ...card }) {
+  const toPlay = matches.filter(m => !m.played)
+  const played = matches.filter(m => m.played)
+  const both = toPlay.length > 0 && played.length > 0
+  const rows = ms => ms.map(m => <MatchCard key={m.id} match={m} myTeamId={myTeamId} {...card} />)
   return (
-    <div className="bg-surface rounded-[18px] px-4 py-3">
-      {body}
-      {ready && !closed && typeof onStart === 'function' && (
-        <button
-          onClick={() => onStart(m)}
-          className="mt-2 w-full h-11 rounded-xl border-0 bg-alt text-accent text-[15px] font-semibold cursor-pointer"
-        >
-          Start match
-        </button>
-      )}
+    <div className="flex flex-col gap-2">
+      {both && <MarcadorLabel className="px-1 text-dim">To play · {toPlay.length}</MarcadorLabel>}
+      {rows(toPlay)}
+      {both && <MarcadorLabel className="px-1 pt-3 text-dim">Played · {played.length}</MarcadorLabel>}
+      {rows(played)}
     </div>
   )
 }

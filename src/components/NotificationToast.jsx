@@ -1,7 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { NOTIF_META, NOTIF_FALLBACK, getNotificationTarget, stripEmoji } from '../services/notificationService'
+import { getNotificationTarget, stripEmoji } from '../services/notificationService'
+import { notificationKicker } from './home/homeUtils'
 
+const KICKER_COLOR = { dim: 'text-dim', success: 'text-success', free: 'text-free' }
+
+/**
+ * A new notification as a Marcador toast: surface card with a shadow, the
+ * kind in a word as the kicker (Result, Live…), the title and one line.
+ * Tap opens it; it goes away after 4 seconds (long enough to read both lines).
+ */
 export default function NotificationToast({ notification, onDismiss }) {
   const navigate = useNavigate()
   const timerRef = useRef(null)
@@ -9,15 +17,12 @@ export default function NotificationToast({ notification, onDismiss }) {
   useEffect(() => {
     if (!notification) return
     clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(onDismiss, 3000)
+    timerRef.current = setTimeout(onDismiss, 4000)
     return () => clearTimeout(timerRef.current)
   }, [notification, onDismiss])
 
   const visible = !!notification
-  const meta = notification
-    ? (NOTIF_META[notification.type] ?? NOTIF_FALLBACK)
-    : null
-  const Icon = meta?.icon
+  const kind = notification ? notificationKicker(notification.type) : null
 
   return (
     <div
@@ -26,23 +31,19 @@ export default function NotificationToast({ notification, onDismiss }) {
       }`}
     >
       {notification && (
-        <div
+        <button
+          type="button"
           onClick={() => {
             const target = getNotificationTarget(notification)
             onDismiss()
             if (target) navigate(target.path, target.state ? { state: target.state } : undefined)
           }}
-          className="bg-surface rounded-[18px] px-3.5 py-3 flex gap-3 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
+          className="w-full text-left border-0 bg-surface rounded-[18px] px-4 py-3 flex flex-col gap-0.5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
         >
-          <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center ${meta.iconBg}`}>
-            <Icon size={19} strokeWidth={2} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[15px] font-bold text-text leading-snug truncate">{stripEmoji(notification.title)}</div>
-            <div className="text-[13px] text-dim truncate">{stripEmoji(notification.body)}</div>
-          </div>
-          <div className="w-2 h-2 rounded-full bg-accent flex-shrink-0" />
-        </div>
+          <span className={`text-[12px] font-semibold tracking-[0.08em] uppercase ${KICKER_COLOR[kind.tone] || 'text-dim'}`}>{kind.label}</span>
+          <span className="text-[15px] font-semibold text-text leading-snug truncate">{stripEmoji(notification.title)}</span>
+          {notification.body && <span className="text-[13px] text-dim truncate">{stripEmoji(notification.body)}</span>}
+        </button>
       )}
     </div>
   )

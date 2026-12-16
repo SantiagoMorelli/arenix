@@ -1,14 +1,14 @@
 /**
- * One horizontal bar divided into colored segments that sum to 100%, with an
- * optional legend underneath. Pure Tailwind, tokens-only — matches the existing
- * stacked-bar look used elsewhere in the stats screens.
+ * One horizontal bar split into coloured parts that add up to 100%, with an
+ * optional legend in words under it ("Aces 2 · Won rally 5 …"). Pure
+ * Tailwind, tokens only.
  *
  * Props:
  *   segments  Array<{ value: number, color: string, label?: string }>
  *             — `value` is a raw count (widths are normalized to the total);
  *               `color` is a bg-* token class (e.g. 'bg-success');
- *               `label` is shown in the legend.
- *   legend    boolean  — render the legend row (default true)
+ *               `label` is the legend word.
+ *   legend    boolean  — render the legend (default true)
  *   height    string   — Tailwind height class for the bar (default 'h-[8px]')
  *   minPct    number   — minimum visible width % for any non-zero segment (default 2)
  */
@@ -22,7 +22,7 @@ export default function SplitBar({
 
   return (
     <div>
-      <div className={`${height} bg-alt rounded-full overflow-hidden flex`}>
+      <div className={`${height} bg-alt rounded-full overflow-hidden flex gap-[2px]`}>
         {total > 0 &&
           segments.map((seg, i) => {
             const v = Math.max(0, seg.value || 0)
@@ -39,16 +39,13 @@ export default function SplitBar({
           })}
       </div>
       {legend && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2.5">
           {segments.map((seg, i) => (
-            <div key={i} className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-sm ${seg.color}`} />
-              <span className="text-[12px] text-dim">
-                {seg.label}
-                {' '}
-                <span className="text-text font-semibold">{Math.max(0, seg.value || 0)}</span>
-              </span>
-            </div>
+            <span key={i} className="flex items-center gap-1.5 text-[13px] text-dim">
+              <span className={`w-2.5 h-2.5 rounded-full ${seg.color}`} />
+              {seg.label}
+              <span className="text-text font-semibold">{Math.max(0, seg.value || 0)}</span>
+            </span>
           ))}
         </div>
       )}

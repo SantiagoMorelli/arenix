@@ -7,8 +7,8 @@ import SplashScreen from '../components/SplashScreen'
 import { saveFreePlayGame, saveFreePlayTeamServeOrder } from '../services/freePlayService'
 import { useToast } from '../contexts/ToastContext'
 import {
-  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
-  RotateRow, StartButton, ResumePrompt,
+  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair,
+  RotateRow, StartButton, ResumePrompt, GuardScreen,
 } from '../components/live/LiveSetupParts'
 
 const t = (key) => {
@@ -77,10 +77,10 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
       subtitle={<TeamsLine t1Name={t1Name} t2Name={t2Name} />}
       bottom={<StartButton onClick={startMatch} disabled={!canStart} tone="free" />}
     >
-      <SetupSection title="Serving order" hint="Number 1 serves first for each team.">
-        <div className="flex gap-2 md:gap-3">
+      <SetupSection step={1} tone="free" title="Serving order" hint="Tap the arrow to move a player up.">
+        <div className="flex flex-col gap-2 md:flex-row md:gap-3">
           <ServeOrderCard
-            teamNum={1}
+            tone="free"
             teamName={t1Name}
             order={live.t1ServeOrder}
             playerName={live.playerName}
@@ -88,7 +88,7 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
             onSwap={handleSwap1}
           />
           <ServeOrderCard
-            teamNum={2}
+            tone="free"
             teamName={t2Name}
             order={live.t2ServeOrder}
             playerName={live.playerName}
@@ -98,26 +98,29 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
         </div>
       </SetupSection>
 
-      <SetupSection title="Who serves first?">
+      <SetupSection step={2} title="Who serves first?" tone="free" done={live.firstServingTeam != null}>
         <ChoicePair
+          tone="free"
+          stack
           selected={live.firstServingTeam}
           onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
           options={[
-            { key: 1, teamNum: 1, label: t1Name, icon: <ServeIcon /> },
-            { key: 2, teamNum: 2, label: t2Name, icon: <ServeIcon /> },
+            { key: 1, label: t1Name },
+            { key: 2, label: t2Name },
           ]}
         />
       </SetupSection>
 
-      {/* Starting side — only shown after a serving team is chosen */}
+      {/* Sides — only shown after a serving team is chosen */}
       {live.firstServingTeam != null && (
-        <SetupSection title={`${servingName} starts on the…`}>
+        <SetupSection step={3} tone="free" title={`${servingName} starts on the…`} done={live.t1InitialSide != null}>
           <ChoicePair
+            tone="free"
             selected={servingTeamSide}
             onSelect={handleSetSide}
             options={[
-              { key: 'left', teamNum: live.firstServingTeam, label: 'Left side' },
-              { key: 'right', teamNum: live.firstServingTeam, label: 'Right side' },
+              { key: 'left', label: 'Left side' },
+              { key: 'right', label: 'Right side' },
             ]}
           />
         </SetupSection>
@@ -125,7 +128,7 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
 
       {/* Rotate on first point (teams of 3 or more) */}
       {(live.t1ServeOrder?.length >= 3 || live.t2ServeOrder?.length >= 3) && (
-        <RotateRow on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
+        <RotateRow tone="free" on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
       )}
     </SetupShell>
   )
@@ -241,25 +244,25 @@ export default function FreePlayLiveMatch() {
   // Non-admin visitors cannot score matches — redirect to session view
   if (session && !isAdmin) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3 px-6">
-        <div className="text-[15px] font-bold text-center">View only</div>
-        <div className="text-[13px] text-dim text-center">Only the session admin can score matches.</div>
-        <button onClick={() => navigate(`/free-play/${id}`)} className="text-[13px] text-free font-semibold bg-transparent border-0 cursor-pointer">
-          ← Back to session
-        </button>
-      </div>
+      <GuardScreen
+        title="View only"
+        text="Only the session admin can score matches."
+        backLabel="Back to session"
+        tone="free"
+        onBack={() => navigate(`/free-play/${id}`)}
+      />
     )
   }
 
 
   if (!gameId || !session) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3">
-        <div className="text-[15px] font-bold">Match not found</div>
-        <button onClick={() => navigate(`/free-play/${id}`)} className="text-[13px] text-free font-semibold bg-transparent border-0 cursor-pointer">
-          ← Back to session
-        </button>
-      </div>
+      <GuardScreen
+        title="Match not found"
+        backLabel="Back to session"
+        tone="free"
+        onBack={() => navigate(`/free-play/${id}`)}
+      />
     )
   }
 

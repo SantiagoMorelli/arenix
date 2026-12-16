@@ -3,9 +3,10 @@
  * about to appear, so the page never looks empty while data loads.
  *
  *   <Skeleton className="h-4 w-24" />    one shimmering block
- *   <ScreenSkeleton variant="league" />  a whole screen (league | tournament | profile)
+ *   <ScreenSkeleton variant="league" />  a whole screen (league | tournament | profile | form)
  *
- * Shapes follow the Mixto layouts (large title, segmented tabs, 18px cards).
+ * Shapes follow the Marcador layouts (kicker + Bebas title, pill tabs,
+ * 18px cards with kicker + name rows).
  */
 export function Skeleton({ className = '', rounded = 'rounded-lg' }) {
   return <div className={`skeleton ${rounded} ${className}`} aria-hidden="true" />
@@ -23,17 +24,17 @@ function NavRow({ right = true }) {
 function TitleBlock() {
   return (
     <>
-      <Skeleton className="h-3.5 w-32 mt-1" />
-      <Skeleton className="h-8 w-56 mt-2" />
+      <Skeleton className="h-3 w-28 mt-1" />
+      <Skeleton className="h-10 w-56 mt-2" />
     </>
   )
 }
 
 function Tabs({ count = 3 }) {
   return (
-    <div className="flex gap-1 bg-alt rounded-[10px] p-0.5">
+    <div className="flex gap-2">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={`flex-1 h-9 rounded-lg ${i === 0 ? 'bg-surface' : ''}`} />
+        <Skeleton key={i} className="h-9 w-20" rounded="rounded-full" />
       ))}
     </div>
   )
@@ -41,14 +42,13 @@ function Tabs({ count = 3 }) {
 
 function Row() {
   return (
-    <div className="flex items-center gap-3 py-3">
-      <Skeleton className="w-6 h-4" />
-      <Skeleton className="w-10 h-10" rounded="rounded-full" />
+    <div className="flex items-center gap-3 py-3 border-b border-line last:border-b-0">
+      <Skeleton className="w-6 h-6" />
       <div className="flex-1">
-        <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-3 w-20 mt-2" />
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-5 w-36 mt-2" />
       </div>
-      <Skeleton className="w-10 h-6" />
+      <Skeleton className="w-10 h-7" />
     </div>
   )
 }
@@ -66,7 +66,7 @@ function LeagueBody({ withCard }) {
     <>
       {withCard && <Skeleton className="h-[92px] w-full mb-3" rounded="rounded-[18px]" />}
       <Tabs />
-      <Skeleton className="h-5 w-28 mt-6 mb-3" />
+      <Skeleton className="h-7 w-28 mt-6 mb-3" />
       <CardList rows={5} />
     </>
   )
@@ -78,26 +78,59 @@ function ProfileBody() {
       <div className="flex items-center gap-4 mt-2">
         <Skeleton className="w-[72px] h-[72px]" rounded="rounded-full" />
         <div className="flex-1">
-          <Skeleton className="h-7 w-40" />
-          <Skeleton className="h-3.5 w-28 mt-2" />
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-9 w-44 mt-2" />
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2 mt-5 mb-5">
+      <div className="flex gap-4 mt-5 mb-5">
         {[0, 1, 2].map(i => (
-          <div key={i} className="bg-surface rounded-[18px] p-3">
-            <Skeleton className="h-7 w-12" />
+          <div key={i} className="flex-1">
+            <Skeleton className="h-8 w-12" />
             <Skeleton className="h-3 w-14 mt-2" />
           </div>
         ))}
       </div>
       <Tabs />
-      <Skeleton className="h-5 w-28 mt-6 mb-3" />
+      <Skeleton className="h-7 w-28 mt-6 mb-3" />
       <CardList rows={4} />
     </>
   )
 }
 
+/** A plain form page (edit profile): title, photo row and a few fields. */
+function FormBody() {
+  return (
+    <>
+      <Skeleton className="h-10 w-48 mt-2" />
+      <div className="flex items-center gap-4 mt-6 mb-7">
+        <Skeleton className="w-24 h-24" rounded="rounded-full" />
+        <div className="flex-1">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-4 w-28 mt-2" />
+        </div>
+      </div>
+      {[0, 1, 2].map(i => (
+        <div key={i} className="mb-5">
+          <Skeleton className="h-3 w-20 mb-2" />
+          <Skeleton className="h-12 w-full" rounded="rounded-[14px]" />
+        </div>
+      ))}
+    </>
+  )
+}
+
 export default function ScreenSkeleton({ variant = 'league' }) {
+  if (variant === 'form') {
+    return (
+      <div className="screen bg-bg text-text" role="status" aria-label="Loading">
+        <div className="px-4 pt-1 overflow-hidden md:mx-auto md:w-full md:max-w-[680px]">
+          <NavRow right={false} />
+          <FormBody />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="screen bg-bg text-text" role="status" aria-label="Loading">
       <div className="px-4 pt-1 overflow-hidden">

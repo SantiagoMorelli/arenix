@@ -1,33 +1,40 @@
 import { useState } from 'react'
 import { calcGroupStandings, calcOverallStandings, findUnresolvedTies } from '../../lib/tournament'
 import StandingsTable from './StandingsTable'
-import KnockoutResults from './KnockoutResults'
 import StandingsViewBar from './StandingsViewBar'
-import SectionTitle from './SectionTitle'
-import { Zap, Loader2, Clock } from 'lucide-react'
+import { MarcadorTitle, MarcadorEmpty } from '../Marcador'
 import { useToast } from '../../contexts/ToastContext'
 
-/** Admin button that moves the tournament to its next stage. */
+/**
+ * Admin button that moves the tournament to its next stage. Ready: orange,
+ * on top of the tables. Not ready: a grey line under them that says why.
+ */
 function AdvanceButton({ onClick, ready, busy, label, busyLabel, waitLabel }) {
   const enabled = ready && !busy
-  const Icon = busy ? Loader2 : ready ? Zap : Clock
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={!enabled}
-      className={`w-full h-12 rounded-xl text-[15px] font-semibold border-0 flex items-center justify-center gap-2 transition-colors ${
-        enabled ? 'bg-accent text-white cursor-pointer hover:bg-accent/90' : 'bg-alt text-dim cursor-not-allowed'
+      className={`w-full h-12 rounded-[14px] text-[16px] font-bold border-0 transition-opacity ${
+        ready ? 'bg-accent text-on-accent cursor-pointer disabled:opacity-70' : 'bg-surface text-dim cursor-not-allowed'
       }`}
     >
-      <Icon size={18} className={busy ? 'animate-spin' : ''} />
       {busy ? busyLabel : ready ? label : waitLabel}
     </button>
   )
 }
 
+/**
+ * Standings column of the laptop layout, in the Marcador style: every
+ * group's table once (or one table for a round robin), Short / Full, and the
+ * admin's "Generate knockout / final". The knockout itself is in the
+ * matches column next to it. Players can rename their team from here.
+ */
 export default function StandingsTab({
   tournament,
   onGenerateKnockout,
+  // eslint-disable-next-line no-unused-vars -- kept for callers; the knockout shows in the matches column
   onMatchClick,
   canManage,
   players,
@@ -41,15 +48,12 @@ export default function StandingsTab({
   const [view, setView] = useState('short')
   const { phase, groups, teams, matches } = tournament
   const hasGroups = (groups || []).length > 0
-
-  const allGroupMatchesPlayed = hasGroups && groups.every(g =>
-    g.matches.every(m => m.played)
-  )
+  const tb = tbOptions || {}
 
   if (phase === 'setup' && !hasGroups && !(matches || []).length) {
     return (
-      <div className="px-4 text-[13px] text-dim text-center py-10">
-        Tournament hasn&apos;t started yet
+      <div className="px-4">
+        <MarcadorEmpty title="Not started yet" text="The standings show up here once the tournament starts." />
       </div>
     )
   }
@@ -60,7 +64,7 @@ export default function StandingsTab({
       showToast({
         variant: 'info',
         title: hasGroups ? `Tie in: ${groupNames.join(', ')}` : 'Exact tie detected',
-        body: 'Set the tie-break rule in the ⋯ menu (Seed or Draw) and give values to the tied teams first.',
+        body: 'Open ⋯ › Tie-break rule, pick Seed or Draw and number the tied teams.',
       })
       return
     }
@@ -68,88 +72,61 @@ export default function StandingsTab({
     else onGenerateKnockout(calcOverallStandings(teams, matches, players, tbOptions))
   }
 
-  // Free-play / round-robin (no groups)
-  if (!hasGroups) {
-    const rows = calcOverallStandings(teams, matches, players, tbOptions)
-    const allMatchesPlayed = matches && matches.length > 0 && matches.every(m => m.played)
-    
-    return (
-      <div className="px-4">
-        <StandingsViewBar view={view} onChange={setView} />
-        <StandingsTable
-          rows={rows}
-          teams={teams}
-          leaguePlayers={players}
-          currentUserId={currentUserId}
-          isAdmin={isAdmin}
-          onRenameTeam={onRenameTeam}
-          view={view}
-        />
+  // Admin's next-stage button
+  const showAdvance = canManage && (hasGroups
+    ? phase === 'group'
+    : (phase === 'freeplay' || phase === 'setup' || phase === 'group') && (matches || []).length > 0)
+  const ready = hasGroups
+    ? groups.every(g => (g.matches || []).every(m => m.played))
+    : (matches || []).length > 0 && matches.every(m => m.played)
+  const left = (hasGroups ? groups.flatMap(g => g.matches || []) : (matches || [])).filter(m => !m.played).length
+  const leftText = `${left} ${left === 1 ? 'match' : 'matches'} left`
+  const advance = showAdvance && (
+    <AdvanceButton
+      onClick={handleGenerateClick}
+      ready={ready}
+      busy={isGeneratingKnockout}
+      label={hasGroups ? 'Generate knockout' : 'Generate final (1st vs 2nd)'}
+      busyLabel="Generating…"
+      waitLabel={hasGroups ? `Knockout · ${leftText}` : `Final · ${leftText}`}
+    />
+  )
 
-        {/* Advance button — only for admins */}
-        {(phase === 'freeplay' || phase === 'setup' || phase === 'group') && canManage && (matches || []).length > 0 && (
-          <div className="mt-4 mb-6">
-            <AdvanceButton
-              onClick={handleGenerateClick}
-              ready={allMatchesPlayed}
-              busy={isGeneratingKnockout}
-              label="Generate final (1st vs 2nd)"
-              busyLabel="Generating final…"
-              waitLabel="Finish all matches first"
-            />
-          </div>
-        )}
+  const pastStage = phase === 'knockout' || tournament.status === 'completed'
+  const cutNote = pastStage ? 'Top 2 went through' : 'Top 2 go through'
+  const tieNote = isAdmin && tb.tieBreakerMode && tb.tieBreakerMode !== 'id' ? ` · Tie-break: ${tb.tieBreakerMode}` : ''
+  const table = (rows, first) => (
+    <StandingsTable
+      rows={rows}
+      teams={teams}
+      leaguePlayers={players}
+      currentUserId={currentUserId}
+      isAdmin={isAdmin}
+      onRenameTeam={onRenameTeam}
+      view={view}
+      renameHint={first}
+    />
+  )
 
-        {/* Knockout results if final was generated */}
-        {(phase === 'knockout' || phase === 'completed') && (
-          <KnockoutResults tournament={tournament} onMatchClick={onMatchClick} players={players} />
-        )}
-      </div>
-    )
-  }
-
-  // Group stage → show each group, then knockout below
   return (
-    <div className="px-4">
+    <div className="px-4 flex flex-col">
+      {advance && ready && <div className="mb-6">{advance}</div>}
+
       <StandingsViewBar view={view} onChange={setView} />
 
-      {groups.map(group => {
-        return (
-          <div key={group.id} className="mb-6">
-            <SectionTitle aside={isAdmin && tbOptions.tieBreakerMode !== 'id' ? `Tie-break: by ${tbOptions.tieBreakerMode}` : null}>
-              {group.name}
-            </SectionTitle>
-            <StandingsTable
-              rows={calcGroupStandings(group, teams, players, tbOptions)}
-              teams={teams}
-              leaguePlayers={players}
-              currentUserId={currentUserId}
-              isAdmin={isAdmin}
-              onRenameTeam={onRenameTeam}
-              view={view}
-            />
-          </div>
-        )
-      })}
-
-      {/* Knockout results appear once the group stage is over */}
-      {(phase === 'knockout' || phase === 'completed') && (
-        <KnockoutResults tournament={tournament} onMatchClick={onMatchClick} players={players} />
+      {hasGroups ? groups.map((group, i) => (
+        <section key={group.id} className="mb-6">
+          <MarcadorTitle aside={`${cutNote}${tieNote}`}>{group.name}</MarcadorTitle>
+          {table(calcGroupStandings(group, teams, players, tb), i === 0)}
+        </section>
+      )) : (
+        <section className="mb-6">
+          <MarcadorTitle aside={`${pastStage ? 'Top 2 played the final' : 'Top 2 play the final'}${tieNote}`}>Standings</MarcadorTitle>
+          {table(calcOverallStandings(teams, matches, players, tb), true)}
+        </section>
       )}
 
-      {/* Advance button — only for admins */}
-      {phase === 'group' && canManage && (
-        <div className="mt-2 mb-6">
-          <AdvanceButton
-            onClick={handleGenerateClick}
-            ready={allGroupMatchesPlayed}
-            busy={isGeneratingKnockout}
-            label="Generate knockout"
-            busyLabel="Generating knockout…"
-            waitLabel="Finish all group matches first"
-          />
-        </div>
-      )}
+      {advance && !ready && <div className="mb-6">{advance}</div>}
     </div>
   )
 }

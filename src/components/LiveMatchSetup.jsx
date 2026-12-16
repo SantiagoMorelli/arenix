@@ -12,8 +12,8 @@
  */
 import { useState } from 'react'
 import {
-  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
-  RotateRow, BatteryTip, StartButton, QuietButton, QrIcon,
+  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair,
+  RotateRow, BatteryTip, StartButton, QuietButton,
 } from './live/LiveSetupParts'
 import { teamText } from '../lib/teamDisplay'
 
@@ -86,7 +86,7 @@ export default function LiveMatchSetup({
         <>
           <StartButton onClick={startMatch} disabled={!canStart} />
           {enableQR && (
-            <QuietButton onClick={onScanQR}><QrIcon /> Resume from QR</QuietButton>
+            <QuietButton onClick={onScanQR}>Resume from a QR</QuietButton>
           )}
         </>
       )}
@@ -94,17 +94,15 @@ export default function LiveMatchSetup({
       {/* One-time battery reminder */}
       {!reminderSeen && <BatteryTip onDismiss={dismissReminder} />}
 
-      <SetupSection title="Serving order" hint="Number 1 serves first for each team.">
-        <div className="flex gap-2 md:gap-3">
+      <SetupSection step={1} title="Serving order" hint="Tap the arrow to move a player up.">
+        <div className="flex flex-col gap-2 md:flex-row md:gap-3">
           <ServeOrderCard
-            teamNum={1}
             teamName={t1Name}
             order={live.t1ServeOrder}
             playerName={live.playerName}
             onMoveUp={handleMoveUp1}
           />
           <ServeOrderCard
-            teamNum={2}
             teamName={t2Name}
             order={live.t2ServeOrder}
             playerName={live.playerName}
@@ -113,26 +111,27 @@ export default function LiveMatchSetup({
         </div>
       </SetupSection>
 
-      <SetupSection title="Who serves first?">
+      <SetupSection step={2} title="Who serves first?" done={live.firstServingTeam != null}>
         <ChoicePair
+          stack
           selected={live.firstServingTeam}
           onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
           options={[
-            { key: 1, teamNum: 1, label: t1Name, icon: <ServeIcon /> },
-            { key: 2, teamNum: 2, label: t2Name, icon: <ServeIcon /> },
+            { key: 1, label: t1Name },
+            { key: 2, label: t2Name },
           ]}
         />
       </SetupSection>
 
       {/* Sides — only shown after a serving team is chosen */}
       {live.firstServingTeam != null && (
-        <SetupSection title={`${servingName} starts on the…`}>
+        <SetupSection step={3} title={`${servingName} starts on the…`} done={live.t1InitialSide != null}>
           <ChoicePair
             selected={servingTeamSide}
             onSelect={handleSetSide}
             options={[
-              { key: 'left', teamNum: live.firstServingTeam, label: 'Left side' },
-              { key: 'right', teamNum: live.firstServingTeam, label: 'Right side' },
+              { key: 'left', label: 'Left side' },
+              { key: 'right', label: 'Right side' },
             ]}
           />
         </SetupSection>

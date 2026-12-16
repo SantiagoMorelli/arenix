@@ -1,15 +1,16 @@
 import { useMemo } from 'react'
-import { Users, ChevronRight } from 'lucide-react'
-import { AppSheet, SectionLabel } from '../ui-new'
+import { ChevronRight } from 'lucide-react'
+import { AppSheet } from '../ui-new'
+import { MarcadorFigure } from '../Marcador'
 import { computeTeamTournamentTotals } from '../../lib/tournamentStats'
 import { describeTeam } from '../../lib/teamDisplay'
 
 /**
  * TeamDetailSheet — bottom sheet for one row of the final standings.
  *
- * Shows team players, total points scored across the whole tournament, total
- * mistakes, plus each player's net score. Tapping a player asks the parent to
- * open the per-player detail sheet via `onSelectPlayer(pid)`.
+ * Top: three big numbers (wins, points scored, mistakes). Then each player
+ * with their net score (points − errors) as a big number; tapping a player
+ * asks the parent to open the per-player sheet via `onSelectPlayer(pid)`.
  *
  * Props:
  *   open, onClose
@@ -30,65 +31,49 @@ export default function TeamDetailSheet({
     return <AppSheet open={open} onClose={onClose} />
   }
 
+  const d = describeTeam(team, leaguePlayers)
+
   return (
-    <AppSheet
-      open={open}
-      onClose={onClose}
-      title={describeTeam(team, leaguePlayers).text}
-      icon={
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-accent/15">
-          <Users size={18} className="text-accent" />
-        </div>
-      }
-    >
+    <AppSheet open={open} onClose={onClose} title={d.title}>
+      {d.subtitle && <div className="-mt-2 mb-4 text-[14px] text-dim">{d.subtitle}</div>}
+
       {/* Headline numbers */}
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="bg-bg rounded-[12px] p-3 text-center">
-          <div className="font-display text-[24px] text-success leading-none">{totals.wins}</div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Wins</div>
-        </div>
-        <div className="bg-bg rounded-[12px] p-3 text-center">
-          <div className="font-display text-[24px] text-accent leading-none">{totals.pointsScored}</div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Points</div>
-        </div>
-        <div className="bg-bg rounded-[12px] p-3 text-center">
-          <div className="font-display text-[24px] text-error leading-none">{totals.mistakes}</div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Mistakes</div>
-        </div>
+      <div className="flex gap-3 mb-6">
+        <MarcadorFigure value={totals.wins} label="Wins" />
+        <MarcadorFigure value={totals.pointsScored} label="Points" />
+        <MarcadorFigure value={totals.mistakes} label="Mistakes" tone="error" />
       </div>
 
-      <SectionLabel>Players</SectionLabel>
-      <div className="bg-bg rounded-[18px] overflow-hidden">
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <span className="font-display text-[26px] leading-none text-text">Players</span>
+        <span className="text-[12px] font-semibold text-dim">Net = points − errors</span>
+      </div>
+      <div className="bg-alt rounded-[18px] px-4">
         {totals.perPlayer.length === 0 ? (
-          <div className="text-[13px] text-dim text-center py-4">No players on this team.</div>
+          <div className="text-[15px] text-dim py-4">No players on this team.</div>
         ) : (
           totals.perPlayer.map((p, i) => {
             const isLast = i === totals.perPlayer.length - 1
-            const netCls = p.net > 0 ? 'text-success' : p.net < 0 ? 'text-error' : 'text-dim'
+            const netCls = p.net < 0 ? 'text-error' : p.net > 0 ? 'text-text' : 'text-dim'
             return (
               <button
                 key={p.pid}
+                type="button"
                 onClick={() => onSelectPlayer?.(p.pid)}
-                className={`w-full flex items-center px-3.5 py-3 text-left bg-transparent border-0 cursor-pointer active:bg-alt/40 transition-colors ${isLast ? '' : 'border-b border-line'}`}
+                className={`w-full flex items-center gap-3 py-3 text-left bg-transparent border-0 cursor-pointer active:opacity-70 ${isLast ? '' : 'border-b border-line'}`}
               >
-                <div className="flex-1 min-w-0">
-                  <div className="text-[13px] font-semibold text-text truncate">{p.name}</div>
-                  <div className="text-[12px] text-dim mt-0.5">
-                    +{p.points} pts · −{p.errors} err
-                  </div>
-                </div>
-                <div className={`font-display text-[20px] leading-none ${netCls} mr-2`}>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="text-[16px] font-semibold text-text truncate">{p.name}</span>
+                  <span className="text-[13px] text-dim">{p.points} points · {p.errors} errors</span>
+                </span>
+                <span className={`font-display text-[30px] leading-none ${netCls}`}>
                   {p.net > 0 ? `+${p.net}` : p.net}
-                </div>
-                <ChevronRight size={16} className="text-dim flex-shrink-0" />
+                </span>
+                <ChevronRight size={18} className="text-dim flex-shrink-0" />
               </button>
             )
           })
         )}
-      </div>
-
-      <div className="text-[12px] text-dim text-center mt-3">
-        Net = points scored − errors committed
       </div>
     </AppSheet>
   )

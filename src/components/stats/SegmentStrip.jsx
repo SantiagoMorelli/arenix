@@ -1,24 +1,24 @@
 /**
- * Horizontal strip of small interactive tiles. Used by:
- *   - Match Flow (one tile per point, color = winning team)
- *   - Serve Breakdown (one tile per serve, color = won/lost)
+ * A row of small tappable tiles, one per point or serve, that wraps onto more
+ * lines. Used by the serve detail (one tile per serve, green won / red lost).
  *
- * Tiles wrap onto multiple rows. Each tile is a real <button> with a hit-slop
- * so the visual stays compact while the touch target stays accessible.
+ * Each tile is a real <button> with hit-slop, so the look stays compact while
+ * the touch target stays usable. The selected tile grows and gets a ring.
  *
  * Props:
  *   items        Array<{ key, colorClass, ariaLabel, label? }>
- *                  colorClass = Tailwind bg-* class for the tile body
- *                  label      = tiny text shown inside the tile (optional)
+ *                  colorClass = Tailwind bg-* class for the tile
+ *                  label      = accepted for older callers; tiles are too small
+ *                               for readable text, so it is used as a tooltip
  *   selectedKey  string|null  — currently-selected tile key
- *   onSelect     fn(key)      — toggles selection: pass null when deselecting
- *   size         "xs"|"sm"|"md" — tile body size; default "sm"
+ *   onSelect     fn(key)      — toggles selection: passes null when deselecting
+ *   size         "xs"|"sm"|"md" — tile size; default "sm"
  *   className    string       — extra classes on the outer wrapper
  */
 const SIZES = {
-  xs: { tile: "w-[5px] h-[5px] rounded-[1px]", gap: "gap-[2px]", hit: "p-1 -m-1" },
-  sm: { tile: "w-2 h-2 rounded-[2px]",          gap: "gap-[3px]", hit: "p-1 -m-1" },
-  md: { tile: "w-3 h-3 rounded-[3px]",          gap: "gap-1",     hit: "p-1.5 -m-1.5" },
+  xs: { tile: "w-[6px] h-[6px] rounded-[2px]",  gap: "gap-[3px]", hit: "p-1 -m-1" },
+  sm: { tile: "w-2.5 h-2.5 rounded-[3px]",      gap: "gap-1",     hit: "p-1 -m-1" },
+  md: { tile: "w-3.5 h-3.5 rounded-[4px]",      gap: "gap-1.5",   hit: "p-1.5 -m-1.5" },
 };
 
 export default function SegmentStrip({
@@ -40,17 +40,12 @@ export default function SegmentStrip({
             onClick={() => onSelect?.(isSelected ? null : it.key)}
             aria-label={it.ariaLabel}
             aria-pressed={isSelected}
+            title={it.label || undefined}
             className={`${s.hit} bg-transparent border-0 cursor-pointer flex items-center justify-center focus-visible:outline-none rounded`}
           >
             <span
-              className={`${s.tile} ${it.colorClass} block transition-transform duration-150 motion-reduce:transition-none ${isSelected ? "ring-2 ring-text scale-150 z-10 relative" : ""}`}
-            >
-              {it.label && (
-                <span className="text-[7px] font-bold text-white/90 leading-none flex items-center justify-center w-full h-full">
-                  {it.label}
-                </span>
-              )}
-            </span>
+              className={`${s.tile} ${it.colorClass} block transition-transform duration-150 motion-reduce:transition-none ${isSelected ? "ring-2 ring-text ring-offset-2 ring-offset-alt scale-125 relative z-10" : ""}`}
+            />
           </button>
         );
       })}

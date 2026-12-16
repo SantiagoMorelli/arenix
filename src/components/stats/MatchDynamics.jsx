@@ -1,19 +1,16 @@
-import { useState } from "react";
-import { Flame, Equal, Activity, Volleyball } from "lucide-react";
-import { AppCard } from "../ui-new";
 import { formatDuration } from "../../lib/utils";
 import {
   calcBestStreakRun, calcTiedMoments, calcClutchMoments,
 } from "../../lib/matchStats";
 import { POINT_TYPE_BY_ID } from "./pointTypes";
+import { StatExpandRow, MomentList } from "./ExpandableStatCard";
 import { SectionLabelWithHelp } from "./StatInfo";
 import { EXPLANATIONS } from "./explanations";
 
 /**
- * Match Dynamics card (Stats tab). Three tiles share a single inline
- * expansion below: Best Streak / Times Tied / Clutch Points.
- *
- * Each expansion lists the actual moments behind the headline number.
+ * Match dynamics (Marcador list, Stats tab): best streak, times tied and
+ * close points, each a line with its number in Bebas that opens in place to
+ * list the points behind it. Lines with nothing behind them don't open.
  *
  * Props:
  *   pointLog   array
@@ -23,12 +20,12 @@ import { EXPLANATIONS } from "./explanations";
  *   team1Id    string
  *   team2Id    string
  *   dynStats   { timesTied, closePoints }
+ *   children   optional extra lines for the same card (e.g. timing rows)
  */
 export default function MatchDynamics({
   pointLog, s1, s2, getTeam, getPlayer, team1Id, team2Id, dynStats,
-  helpMode = false,
+  helpMode = false, children,
 }) {
-  const [open, setOpen] = useState(null); // "streak" | "tied" | "clutch" | null
   const tName = id => getTeam(id)?.name || "?";
   const firstName = id => (getPlayer(id)?.name || "—").split(" ")[0];
 
@@ -37,141 +34,98 @@ export default function MatchDynamics({
 
   const bestStreak = Math.max(s1.bestStreak, s2.bestStreak);
   const streakIsTeam1 = s1.bestStreak >= s2.bestStreak;
-  const streakTeamLabel = tName(streakIsTeam1 ? team1Id : team2Id);
 
-  const tiedSubtitle = dynStats.timesTied > 5
-    ? "Neck & neck"
+  const tiedTitle = dynStats.timesTied > 5
+    ? "Neck and neck"
     : dynStats.timesTied >= 2 ? "Some tension"
-    : dynStats.timesTied === 1 ? "Level once" : "One-sided";
+    : dynStats.timesTied === 1 ? "Level once" : "Never level";
 
-  const toggle = (key) => setOpen(o => o === key ? null : key);
+  const hasExtra = !!children;
 
   return (
-    <AppCard className="px-3.5 py-3 mb-3">
+    <>
       <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.matchDynamics}>
         Match dynamics
       </SectionLabelWithHelp>
 
-      <div className="flex gap-2">
-        <Tile
-          selected={open === "streak"}
-          onClick={() => bestStreak > 0 && toggle("streak")}
-          disabled={bestStreak === 0}
-          icon={<Flame size={16} className="text-dim mx-auto mb-1.5" />}
-          primary={String(bestStreak)}
-          primaryClass="text-text"
-          secondary={streakTeamLabel}
+      <div className="bg-surface rounded-[18px] px-4 mb-4">
+        <StatExpandRow
           label="Best streak"
-        />
-        <Tile
-          selected={open === "tied"}
-          onClick={() => dynStats.timesTied > 0 && toggle("tied")}
-          disabled={dynStats.timesTied === 0}
-          icon={<Equal size={16} className="text-dim mx-auto mb-1.5" />}
-          primary={String(dynStats.timesTied)}
-          primaryClass="text-text"
-          secondary={tiedSubtitle}
+          title={bestStreak > 0 ? tName(streakIsTeam1 ? team1Id : team2Id) : "No points yet"}
+          titleClass={bestStreak > 0 ? (streakIsTeam1 ? "text-accent" : "text-free") : "text-dim"}
+          value={bestStreak}
+          unit="in a row"
+          ariaLabel="Show the best streak"
+        >
+          {bestStreak > 0 && (
+            <BestStreakDetail
+              pointLog={pointLog}
+              tName={tName}
+              team1Id={team1Id}
+              team2Id={team2Id}
+              firstName={firstName}
+              fmt={fmt}
+            />
+          )}
+        </StatExpandRow>
+
+        <StatExpandRow
           label="Times tied"
-        />
-        <Tile
-          selected={open === "clutch"}
-          onClick={() => dynStats.closePoints > 0 && toggle("clutch")}
-          disabled={dynStats.closePoints === 0}
-          icon={<Activity size={16} className="text-dim mx-auto mb-1.5" />}
-          primary={String(dynStats.closePoints)}
-          primaryClass="text-text"
-          secondary="within 2 pts"
-          label="Clutch points"
-        />
-      </div>
+          title={tiedTitle}
+          value={dynStats.timesTied}
+          ariaLabel="Show every tie"
+        >
+          {dynStats.timesTied > 0 && (
+            <TiedDetail pointLog={pointLog} firstName={firstName} fmt={fmt} />
+          )}
+        </StatExpandRow>
 
-      {/* Shared expansion panel */}
-      <div
-        className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-      >
-        <div className="overflow-hidden min-h-0">
-          <div className="pt-3">
-            {open === "streak" && (
-              <BestStreakDetail
-                pointLog={pointLog}
-                tName={tName}
-                team1Id={team1Id}
-                team2Id={team2Id}
-                firstName={firstName}
-                fmt={fmt}
-              />
-            )}
-            {open === "tied" && (
-              <TiedDetail
-                pointLog={pointLog}
-                firstName={firstName}
-                fmt={fmt}
-              />
-            )}
-            {open === "clutch" && (
-              <ClutchDetail
-                pointLog={pointLog}
-                tName={tName}
-                team1Id={team1Id}
-                team2Id={team2Id}
-                firstName={firstName}
-                fmt={fmt}
-              />
-            )}
-          </div>
-        </div>
+        <StatExpandRow
+          label="Close points"
+          title="Score within 2 points"
+          value={dynStats.closePoints}
+          last={!hasExtra}
+          ariaLabel="Show the close points"
+        >
+          {dynStats.closePoints > 0 && (
+            <ClutchDetail
+              pointLog={pointLog}
+              tName={tName}
+              team1Id={team1Id}
+              team2Id={team2Id}
+              firstName={firstName}
+              fmt={fmt}
+            />
+          )}
+        </StatExpandRow>
+
+        {children}
       </div>
-    </AppCard>
+    </>
   );
 }
 
-function Tile({ selected, onClick, disabled, icon, primary, primaryClass, secondary, label }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={selected}
-      className={`flex-1 bg-alt rounded-[12px] px-2.5 py-2.5 text-center border-0 cursor-pointer transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none ${selected ? "ring-2 ring-text" : ""} ${disabled ? "opacity-60 cursor-default" : ""}`}
-    >
-      {icon}
-      <div className={`font-display text-[24px] leading-none mb-0.5 ${primaryClass}`}>{primary}</div>
-      {secondary && <div className="text-[14px] text-dim truncate px-1">{secondary}</div>}
-      <div className="text-[13px] text-dim mt-1">{label}</div>
-    </button>
-  );
-}
+const ptLabel = (e) => POINT_TYPE_BY_ID[e.pointType]?.label || "Point";
 
 // ── Best Streak detail ─────────────────────────────────────────────────────
 
 function BestStreakDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt }) {
   const run = calcBestStreakRun(pointLog);
   if (run.length === 0) return null;
-  const accent = run.team === 1 ? "text-accent" : "text-free";
-  const teamName = tName(run.team === 1 ? team1Id : team2Id);
-
+  const tone = run.team === 1 ? "accent" : "free";
+  const items = run.points.map(p => ({
+    id: p.id,
+    t1: p.t1,
+    t2: p.t2,
+    what: p.scoringPlayerId ? `${ptLabel(p)} · ${firstName(p.scoringPlayerId)}` : ptLabel(p),
+    tone,
+    time: fmt(p.timestamp),
+  }));
   return (
-    <div>
-      <div className="text-[13px] text-dim mb-1.5">
-        <span className={`${accent} font-bold`}>{teamName}</span> ran <span className={`${accent} font-bold`}>{run.length}</span> straight
-      </div>
-      <ul className="space-y-1">
-        {run.points.map((p, i) => (
-          <MomentRow
-            key={p.id}
-            t={fmt(p.timestamp)}
-            t1={p.t1}
-            t2={p.t2}
-            rightSlot={
-              <span className={`flex items-center gap-1 ${accent} font-bold text-[14px] truncate`}>
-                <span className="truncate">{p.scoringPlayerId ? firstName(p.scoringPlayerId) : "—"}</span>
-              </span>
-            }
-            stripe={i % 2 === 0}
-          />
-        ))}
-      </ul>
-    </div>
+    <MomentList
+      items={items}
+      title={`${tName(run.team === 1 ? team1Id : team2Id)} · ${run.length} straight`}
+    />
   );
 }
 
@@ -180,90 +134,44 @@ function BestStreakDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt })
 function TiedDetail({ pointLog, firstName, fmt }) {
   const moments = calcTiedMoments(pointLog);
   if (moments.length === 0) return null;
-
+  const items = moments.map(m => {
+    const by = m.scoringPlayerId ? firstName(m.scoringPlayerId)
+             : m.errorPlayerId   ? firstName(m.errorPlayerId)
+             : null;
+    return {
+      id: m.id,
+      t1: m.t1,
+      t2: m.t2,
+      what: by ? `Tied by ${by}` : "Tied",
+      tone: m.team === 1 ? "accent" : "free",
+      time: fmt(m.timestamp),
+    };
+  });
   return (
-    <div>
-      <div className="text-[13px] text-dim mb-1.5">
-        Score was tied {moments.length} {moments.length === 1 ? "time" : "times"}
-      </div>
-      <ul className="space-y-1">
-        {moments.map((m, i) => {
-          const lastScorer = m.scoringPlayerId ? firstName(m.scoringPlayerId)
-                          : m.errorPlayerId   ? firstName(m.errorPlayerId)
-                          : null;
-          return (
-            <MomentRow
-              key={m.id}
-              t={fmt(m.timestamp)}
-              t1={m.t1}
-              t2={m.t2}
-              rightSlot={
-                <span className="text-text text-[14px] truncate">
-                  {lastScorer ? `tied by ${lastScorer}` : "tied"}
-                </span>
-              }
-              stripe={i % 2 === 0}
-            />
-          );
-        })}
-      </ul>
-    </div>
+    <MomentList
+      items={items}
+      title={`Tied ${moments.length} ${moments.length === 1 ? "time" : "times"}`}
+    />
   );
 }
 
-// ── Clutch detail ──────────────────────────────────────────────────────────
+// ── Close points detail ────────────────────────────────────────────────────
 
 function ClutchDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt }) {
   const moments = calcClutchMoments(pointLog);
   if (moments.length === 0) return null;
-
+  const items = moments.map(m => ({
+    id: m.id,
+    t1: m.t1,
+    t2: m.t2,
+    what: `${ptLabel(m)} · ${m.scoringPlayerId ? firstName(m.scoringPlayerId) : tName(m.team === 1 ? team1Id : team2Id)}`,
+    tone: m.team === 1 ? "accent" : "free",
+    time: fmt(m.timestamp),
+  }));
   return (
-    <div>
-      <div className="text-[13px] text-dim mb-1.5">
-        {moments.length} {moments.length === 1 ? "point" : "points"} played with the score within 2
-      </div>
-      <ul className="space-y-1">
-        {moments.map((m, i) => {
-          const accent = m.team === 1 ? "text-accent" : "text-free";
-          const teamLabel = tName(m.team === 1 ? team1Id : team2Id);
-          const ptType = POINT_TYPE_BY_ID[m.pointType];
-          const Icon = ptType?.icon || Volleyball;
-          const scorer = m.scoringPlayerId ? firstName(m.scoringPlayerId) : null;
-          return (
-            <MomentRow
-              key={m.id}
-              t={fmt(m.timestamp)}
-              t1={m.t1}
-              t2={m.t2}
-              rightSlot={
-                <span className={`flex items-center gap-1 ${accent} font-bold text-[14px] truncate min-w-0`}>
-                  <Icon size={12} className="flex-shrink-0" />
-                  <span className="truncate">{scorer || teamLabel}</span>
-                </span>
-              }
-              stripe={i % 2 === 0}
-            />
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-// ── Shared row layout ──────────────────────────────────────────────────────
-
-function MomentRow({ t, t1, t2, rightSlot, stripe }) {
-  return (
-    <li
-      className={`flex items-center justify-between gap-2 text-[14px] px-2.5 py-1.5 rounded-[12px] ${stripe ? "bg-alt" : "bg-bg/40"}`}
-    >
-      <span className="text-dim font-mono text-[14px] w-12 flex-shrink-0">{t || "—"}</span>
-      <span className="font-display text-[14px] leading-none flex-shrink-0">
-        <span className="text-accent">{t1}</span>
-        <span className="text-dim text-[14px] mx-0.5">–</span>
-        <span className="text-free">{t2}</span>
-      </span>
-      <span className="min-w-0 flex-1 flex items-center justify-end">{rightSlot}</span>
-    </li>
+    <MomentList
+      items={items}
+      title={`${moments.length} close ${moments.length === 1 ? "point" : "points"}`}
+    />
   );
 }

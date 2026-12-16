@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { QrCode } from 'lucide-react'
 import useFocusTrap from '../hooks/useFocusTrap'
 
 /**
@@ -44,24 +43,21 @@ export default function QRExportModal({ payload, onOpen, onClose, onDone }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="qr-export-title"
-        className="bg-surface rounded-[24px] p-5 max-w-[340px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.3)]"
+        className="bg-surface rounded-[22px] p-5 max-w-[360px] w-full shadow-[0_8px_40px_rgba(0,0,0,0.5)]"
       >
-        <div className="w-11 h-11 rounded-full bg-accent/15 text-accent flex items-center justify-center mb-3">
-          <QrCode size={22} />
-        </div>
-        <div id="qr-export-title" className="text-[22px] font-bold text-text mb-1.5">Hand off this match</div>
-        <div className="text-[14px] text-dim mb-5 leading-relaxed">
-          Scan this QR with another phone to resume from the current score.
-          The points so far are saved as soon as this opens, and are joined
-          to the rest when the other phone finishes the game.
-        </div>
+        <h2 id="qr-export-title" className="m-0 font-display font-normal text-[30px] leading-none text-text mb-2">Hand off this match</h2>
+        <p className="m-0 text-[15px] text-dim mb-5 leading-relaxed">
+          Scan this code with the other phone to carry on from the current score.
+          The points so far are already saved.
+        </p>
         <div className="bg-white p-4 rounded-[18px] flex items-center justify-center mb-5">
           <QRCodeSVG value={data} size={220} />
         </div>
         <button
           ref={doneBtnRef}
+          type="button"
           onClick={handleDone}
-          className="w-full h-14 bg-accent text-white rounded-[16px] text-[16px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90"
+          className="w-full h-12 bg-accent text-on-accent rounded-[14px] text-[16px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90"
         >
           Done
         </button>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Loader2, AlertCircle, WifiOff, Upload } from 'lucide-react'
 import { AppSheet } from './ui-new'
 import ClipUploadRows from './tournament/ClipUploadRows'
 import { useClipUploads, useOpenClipSheets } from '../hooks/useClipUploads'
@@ -16,8 +15,8 @@ function KeepAwake() {
  * App-wide companion of the clip upload queue:
  *   • keeps the screen on while something is uploading
  *   • asks before closing or reloading Arenix mid-upload
- *   • when no clips sheet is open, a small pill shows the progress (or a
- *     stopped upload) and opens the list of uploads with Retry
+ *   • when no clips sheet is open, a small pill shows the progress in words
+ *     (or a stopped upload, in red) and opens the list of uploads with Retry
  */
 export default function ClipUploadIndicator() {
   const uploads = useClipUploads()
@@ -59,25 +58,27 @@ export default function ClipUploadIndicator() {
       {showPill && (
         <button
           onClick={() => setOpen(true)}
-          className={`fixed left-1/2 -translate-x-1/2 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[140] h-10 px-4 rounded-full shadow-lg flex items-center gap-2 text-[14px] font-semibold border-0 cursor-pointer whitespace-nowrap ${
+          className={`fixed left-1/2 -translate-x-1/2 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[140] h-11 px-4 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.3)] flex items-center gap-2 text-[14px] font-semibold border-0 cursor-pointer whitespace-nowrap ${
             !busy ? 'bg-error text-white' : 'bg-surface text-text'
           }`}
         >
-          {!busy ? <AlertCircle size={16} /> : offline ? <WifiOff size={16} className="text-dim" /> : <Loader2 size={16} className="text-accent animate-spin" />}
+          {busy && (
+            <span className={`w-2 h-2 rounded-full shrink-0 ${offline ? 'bg-dim' : 'bg-accent animate-pulse'}`} />
+          )}
           {label}
+          {!busy && <span className="opacity-80">· See</span>}
         </button>
       )}
       <AppSheet
         open={open}
         onClose={() => { clearDone(); setOpen(false) }}
         title="Uploads"
-        icon={<Upload size={18} className="text-accent" />}
       >
         <div className="flex flex-col gap-3">
           {uploads.length
             ? <ClipUploadRows uploads={uploads} showMatch={(u) => u.label} />
-            : <div className="text-[15px] text-dim py-2 text-center">No uploads left.</div>}
-          <div className="text-[13px] text-dim text-center">
+            : <div className="bg-alt rounded-[18px] px-4 py-4 text-[15px] text-dim">No uploads left.</div>}
+          <div className="text-[13px] text-dim">
             Uploads keep going while Arenix is open, and pause if you close it or lock the phone.
           </div>
         </div>

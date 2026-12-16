@@ -1,17 +1,17 @@
-import { AppCard } from "../ui-new";
 import { formatDuration } from "../../lib/utils";
-import ExpandableStatCard from "./ExpandableStatCard";
-import PlayerMoments from "./PlayerMoments";
+import ExpandableStatCard, { PlayerMomentList } from "./ExpandableStatCard";
 import { SectionLabelWithHelp } from "./StatInfo";
 import { EXPLANATIONS } from "./explanations";
 import { ERROR_SUBTYPES, normalizeErrorType } from "./pointTypes";
 
 /**
- * Top Performers card. Each player row is an ExpandableStatCard:
- *   collapsed = name + MVP/net + what they scored in words + PTS big
- *   expanded  = key-moments timeline (every point scored/errored with its
- *               point/error type and pressure badge, tappable → Match Flow
- *               highlight)
+ * Top performers (Marcador list): every player of the match in one ranked
+ * list, most points first, so "who played best" reads top-down. Each line is
+ * an expand row:
+ *   collapsed = name (team colour) + MVP + net, what they scored and erred in
+ *               words, points as a big Bebas number
+ *   expanded  = every point they won or gave away, with its pressure tag;
+ *               tapping one highlights it on the score chart
  */
 
 const STAT_TYPES = [
@@ -22,11 +22,10 @@ const STAT_TYPES = [
 ];
 
 export default function TopPerformers({
-  pointLog, s1, s2, t1Ids, t2Ids, mvp, getPlayer, getTeam, team1Id, team2Id,
+  pointLog, s1, s2, t1Ids, t2Ids, mvp, getPlayer,
   selectedPointId, onPointSelect, pressureTags,
   helpMode = false,
 }) {
-  const tName = id => getTeam(id)?.name || "?";
   const firstName = id => (getPlayer(id)?.name || "?").split(" ")[0];
 
   const startTs = pointLog[0]?.timestamp;
@@ -44,56 +43,52 @@ export default function TopPerformers({
     return out;
   };
 
-  const renderTeamSection = (ids, stat, isTeam1) => {
-    if (ids.length === 0) return null;
-    const teamColor = isTeam1 ? "text-accent" : "text-free";
+  const rows = [
+    ...t1Ids.map(pid => ({ pid, stat: s1, isTeam1: true })),
+    ...t2Ids.map(pid => ({ pid, stat: s2, isTeam1: false })),
+  ].map(r => {
+    const pts = r.stat.playerPts[r.pid] || 0;
+    const err = r.stat.playerErrors[r.pid] || 0;
+    return { ...r, pts, net: pts - err };
+  }).sort((a, b) => b.pts - a.pts || b.net - a.net);
 
-    return (
-      <>
-        <div className={`text-[12px] font-semibold tracking-[0.08em] uppercase ${teamColor} mb-0.5 mt-3 first:mt-0`}>
-          {tName(isTeam1 ? team1Id : team2Id)}
-        </div>
-        {ids.map(pid => (
-          <ExpandableStatCard
-            key={pid}
-            ariaLabel={`Show stats for ${firstName(pid)}`}
-            chevronColor={isTeam1 ? "text-accent/60" : "text-free/60"}
-            className="border-b border-line/50 last:border-b-0"
-            header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, errorsByType(pid))}
-          >
-            <div className="bg-bg/60 rounded-[14px] px-3 py-2.5 mb-2">
-              <PlayerMoments
-                pid={pid}
-                pointLog={pointLog}
-                isTeam1={isTeam1}
-                fmt={fmt}
-                selectedPointId={selectedPointId}
-                onPointSelect={onPointSelect}
-                pressureTags={pressureTags}
-              />
-            </div>
-          </ExpandableStatCard>
-        ))}
-      </>
-    );
-  };
+  if (rows.length === 0) return null;
 
   return (
-    <AppCard className="px-3.5 py-3 mb-3">
+    <>
       <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.topPerformers}>
         Top performers
       </SectionLabelWithHelp>
-      {renderTeamSection(t1Ids, s1, true)}
-      {renderTeamSection(t2Ids, s2, false)}
-    </AppCard>
+      <div className="bg-surface rounded-[18px] px-4 mb-4">
+        {rows.map(({ pid, stat, isTeam1 }, i) => (
+          <ExpandableStatCard
+            key={pid}
+            ariaLabel={`Show every point of ${firstName(pid)}`}
+            className={i === rows.length - 1 ? "" : "border-b border-line"}
+            header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, errorsByType(pid))}
+          >
+            <PlayerMomentList
+              pid={pid}
+              pointLog={pointLog}
+              isTeam1={isTeam1}
+              fmt={fmt}
+              selectedPointId={selectedPointId}
+              onPointSelect={onPointSelect}
+              pressureTags={pressureTags}
+            />
+          </ExpandableStatCard>
+        ))}
+      </div>
+    </>
   );
 }
 
 // ── Row ────────────────────────────────────────────────────────────────────
 
 /**
- * One player, scoreboard style: name (MVP mark, net points), what they scored
- * and erred in words, and their points as a big number.
+ * One player, scoreboard style: name in their team's colour (MVP mark, net
+ * points), what they scored and erred in words, and their points as a big
+ * number.
  */
 function renderRow(pid, stat, isTeam1, isMVP, firstName, errBt = {}) {
   const pts = stat.playerPts[pid] || 0;
@@ -114,11 +109,11 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, errBt = {}) {
   const net = pts - err;
 
   return (
-    <div className="flex items-center gap-3 py-2.5">
+    <div className="flex items-center gap-3 py-3">
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="text-[16px] font-semibold text-text truncate">{firstName(pid)}</span>
-          {isMVP && <span className={`shrink-0 text-[12px] font-bold tracking-[0.08em] uppercase ${teamColor}`}>MVP</span>}
+          <span className={`text-[16px] font-semibold truncate ${teamColor}`}>{firstName(pid)}</span>
+          {isMVP && <span className="shrink-0 text-[12px] font-bold tracking-[0.08em] uppercase text-text">MVP</span>}
           <span className={`shrink-0 text-[13px] font-semibold ${net > 0 ? "text-success" : net < 0 ? "text-error" : "text-dim"}`}>
             {net > 0 ? "+" : ""}{net} net
           </span>
@@ -132,8 +127,8 @@ function renderRow(pid, stat, isTeam1, isMVP, firstName, errBt = {}) {
         )}
       </div>
       <div className="shrink-0 flex items-baseline gap-1">
-        <span className={`font-display text-[30px] leading-none ${teamColor}`}>{pts}</span>
-        <span className="text-[12px] text-dim">pts</span>
+        <span className="font-display text-[30px] leading-none text-text">{pts}</span>
+        <span className="text-[13px] text-dim">pts</span>
       </div>
     </div>
   );

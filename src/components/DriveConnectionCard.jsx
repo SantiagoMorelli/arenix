@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { FolderOpen } from 'lucide-react'
-import { GroupLabel, GroupCard, Row } from './mixto/MixtoParts'
+import { GroupCard, Row } from './mixto/MixtoParts'
 import { useToast } from '../contexts/ToastContext'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { getDriveConnectUrl } from '../services/driveService'
 
-/** Super admin only: connect (or reconnect) the Google Drive that Arenix writes to. */
+/**
+ * Super admin only: connect (or reconnect) the Google Drive that Arenix
+ * writes to. One row named "Google Drive"; Settings puts it under its
+ * Admin heading.
+ */
 export default function DriveConnectionCard() {
   const { showError, showSuccess } = useToast()
   const location = useLocation()
@@ -37,22 +40,22 @@ export default function DriveConnectionCard() {
 
   const connected = !!settings?.connected
   return (
-    <div className="mb-6">
-      <GroupLabel>Admin · Google Drive</GroupLabel>
+    <div className="mb-3">
       <GroupCard>
         <Row
-          icon={<FolderOpen size={20} />}
-          tone="accent"
-          label={connected ? 'Connected' : 'Not connected'}
-          sublabel={connected ? (settings.email || 'Google account') : 'Tournament folders and match clips go here'}
+          label="Google Drive"
+          sublabel={connected ? (settings.email || 'Connected') : 'Not connected · folders and clips go here'}
           trailing={
             <button
               type="button"
               onClick={connect}
               disabled={going}
-              className="h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer disabled:opacity-60 shrink-0"
+              className="h-11 flex items-center bg-transparent border-0 p-0 cursor-pointer disabled:opacity-60 shrink-0"
             >
-              {going ? 'Opening…' : connected ? 'Reconnect' : 'Connect'}
+              {/* Reconnect is a quiet action; Connect is the one thing to do */}
+              <span className={`h-9 px-4 inline-flex items-center rounded-full text-[14px] font-semibold ${connected ? 'bg-alt text-text' : 'bg-accent text-on-accent'}`}>
+                {going ? 'Opening…' : connected ? 'Reconnect' : 'Connect'}
+              </span>
             </button>
           }
         />

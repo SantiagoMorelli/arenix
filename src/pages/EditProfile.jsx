@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Camera, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
 import { uploadAvatar } from '../services/profileService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
@@ -19,7 +19,7 @@ function AvatarDisplay({ src, initial }) {
     return <img src={src} alt="" className="w-24 h-24 rounded-full object-cover" />
   }
   return (
-    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-accent to-free flex items-center justify-center text-[36px] font-bold text-white">
+    <div className="w-24 h-24 rounded-full bg-surface flex items-center justify-center font-display text-[48px] leading-none text-text">
       {initial}
     </div>
   )
@@ -29,13 +29,14 @@ function AvatarDisplay({ src, initial }) {
 export default function EditProfile() {
   const { profile } = useAuth()
   // Wait for the profile so the form starts with its values.
-  if (!profile) return <ScreenSkeleton variant="profile" />
+  if (!profile) return <ScreenSkeleton variant="form" />
   return <EditProfileForm key={profile.id} profile={profile} />
 }
 
 function EditProfileForm({ profile }) {
   const navigate  = useNavigate()
   const { updateProfile } = useAuth()
+  const { showSuccess } = useToast()
 
   const [form, setForm] = useState(() => ({
     full_name: profile.full_name || '',
@@ -83,6 +84,7 @@ function EditProfileForm({ profile }) {
       })
       if (saveErr) throw saveErr
 
+      showSuccess('Profile saved')
       navigate(-1)
     } catch (err) {
       setError(err.message || 'Failed to save. Please try again.')
@@ -112,19 +114,16 @@ function EditProfileForm({ profile }) {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change photo"
-              className="relative shrink-0 rounded-full bg-transparent border-0 p-0 cursor-pointer"
+              className="shrink-0 rounded-full bg-transparent border-0 p-0 cursor-pointer"
             >
               <AvatarDisplay src={currentPreview} initial={initial} />
-              <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center border-[3px] border-bg">
-                <Camera size={16} />
-              </span>
             </button>
             <div className="min-w-0">
-              <div className="text-[16px] font-semibold text-text">Profile photo</div>
+              <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Profile photo</div>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="bg-transparent border-0 p-0 mt-0.5 text-[15px] font-semibold text-accent cursor-pointer"
+                className="h-11 -mb-2 flex items-center bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
               >
                 {currentPreview ? 'Change photo' : 'Add a photo'}
               </button>
@@ -145,18 +144,18 @@ function EditProfileForm({ profile }) {
               autoComplete="name"
               value={form.full_name}
               onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-              placeholder="e.g. Santiago Morelli"
+              placeholder="e.g. Alex Rivera"
             />
             <TextField
               label="Nickname"
               type="text"
               value={form.nickname}
               onChange={e => setForm(f => ({ ...f, nickname: e.target.value }))}
-              placeholder="e.g. Santi"
-              hint="Shown on your profile and in scores instead of your first name."
+              placeholder="e.g. Alex"
+              hint="Shown instead of your first name."
             />
             <div className="flex flex-col gap-1.5">
-              <span className="text-[14px] font-semibold text-text">Gender</span>
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Gender</span>
               <SegmentedTabs items={GENDERS} active={form.gender} onChange={val => setForm(f => ({ ...f, gender: val }))} />
             </div>
             <TextField
@@ -174,8 +173,7 @@ function EditProfileForm({ profile }) {
               </div>
             )}
 
-            <BigButton onClick={handleSave} disabled={saving} className="flex items-center justify-center gap-2 mt-1">
-              {saving && <Loader2 size={16} className="animate-spin" />}
+            <BigButton onClick={handleSave} disabled={saving} className="mt-1">
               {saving ? 'Saving…' : 'Save changes'}
             </BigButton>
           </div>

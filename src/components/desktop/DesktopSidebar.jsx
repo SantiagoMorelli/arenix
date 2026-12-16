@@ -5,15 +5,16 @@
  * does no fetching there either. While it is shown it puts `has-sidebar` on
  * <html>, which shifts every `.screen` (and the body) right by its width
  * (see index.css). Hidden on sign-in pages and live scoring, which stay
- * full-screen.
+ * full-screen. Marcador type: nav items keep their icons, leagues are
+ * listed by name in Bebas, section labels are kickers.
  */
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Home, Compass, Zap, Settings, LogIn } from 'lucide-react'
+import { Home, Compass, Zap, Settings } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 import { getMyLeagues } from '../../services/leagueService'
-import { BrandLockup, LeagueBadge, UserAvatar } from '../home/HomeParts'
+import { BrandLockup, UserAvatar } from '../home/HomeParts'
 
 /** Routes that keep the whole screen (no side navigation). */
 function isFullScreenRoute(pathname) {
@@ -30,8 +31,8 @@ function NavItem({ icon, label, active, onClick, tone = 'accent' }) {
       type="button"
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`w-full flex items-center gap-3 h-11 px-3 rounded-[12px] border-0 cursor-pointer text-left text-[15px] transition-colors ${
-        active ? 'bg-alt text-text font-semibold' : 'bg-transparent text-dim font-medium hover:bg-alt/60 hover:text-text'
+      className={`w-full flex items-center gap-3 h-11 px-3 rounded-[12px] border-0 cursor-pointer text-left text-[15px] font-semibold transition-colors ${
+        active ? 'bg-alt text-text' : 'bg-transparent text-dim hover:bg-alt/60 hover:text-text'
       }`}
     >
       <span className={`shrink-0 flex ${active ? (tone === 'free' ? 'text-free' : 'text-accent') : ''}`}>{icon}</span>
@@ -101,7 +102,7 @@ export default function DesktopSidebar() {
 
         {myLeagues.length > 0 && (
           <>
-            <div className="text-[13px] font-semibold text-dim px-3 mt-6 mb-1.5">My leagues</div>
+            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim px-3 mt-6 mb-1.5">My leagues</div>
             {myLeagues.map(l => {
               const active = currentLeagueId === l.id
               return (
@@ -110,12 +111,11 @@ export default function DesktopSidebar() {
                   type="button"
                   onClick={() => navigate(`/league/${l.id}`)}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full flex items-center gap-3 h-11 px-2.5 rounded-[12px] border-0 cursor-pointer text-left text-[15px] transition-colors ${
-                    active ? 'bg-alt text-text font-semibold' : 'bg-transparent text-text font-medium hover:bg-alt/60'
+                  className={`w-full flex items-center h-11 px-3 rounded-[12px] border-0 cursor-pointer text-left transition-colors ${
+                    active ? 'bg-alt text-accent' : 'bg-transparent text-text hover:bg-alt/60'
                   }`}
                 >
-                  <LeagueBadge league={l} size={26} />
-                  <span className="truncate">{l.name}</span>
+                  <span className="font-display text-[22px] leading-none pt-0.5 truncate">{l.name}</span>
                 </button>
               )
             })}
@@ -136,7 +136,7 @@ export default function DesktopSidebar() {
               <UserAvatar name={profile?.full_name} userId={profile?.id} size={32} />
               <span className="min-w-0">
                 <span className="block text-[15px] font-semibold text-text truncate">{firstName}</span>
-                <span className="block text-[13px] text-dim">Profile</span>
+                <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Profile</span>
               </span>
             </button>
             <button
@@ -155,16 +155,16 @@ export default function DesktopSidebar() {
             <button
               type="button"
               onClick={() => navigate(`/signup`)}
-              className="w-full h-11 rounded-[12px] bg-accent text-white text-[15px] font-semibold border-0 cursor-pointer hover:opacity-90"
+              className="w-full h-11 rounded-[12px] bg-accent text-on-accent text-[15px] font-semibold border-0 cursor-pointer hover:opacity-90"
             >
               Sign up
             </button>
             <button
               type="button"
               onClick={() => navigate(`/login?next=${encodeURIComponent(pathname)}`)}
-              className="w-full h-11 rounded-[12px] bg-surface text-text text-[15px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-2 hover:bg-alt"
+              className="w-full h-11 rounded-[12px] bg-surface text-text text-[15px] font-semibold border-0 cursor-pointer hover:bg-alt"
             >
-              <LogIn size={17} /> Log in
+              Log in
             </button>
           </div>
         )}

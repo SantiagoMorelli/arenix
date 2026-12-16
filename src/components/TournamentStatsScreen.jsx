@@ -67,7 +67,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
         <MarcadorPodium tournament={tournament} players={leaguePlayers} />
 
         <section className="px-4 mb-6">
-          <MarcadorTitle aside="Tap a team for its players">Standings</MarcadorTitle>
+          <MarcadorTitle aside="Tap a team for details">Standings</MarcadorTitle>
           <StandingsViewBar view={view} onChange={setView} />
           <MarcadorTable
             rows={standings}

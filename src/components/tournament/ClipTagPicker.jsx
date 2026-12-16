@@ -1,13 +1,14 @@
 import { clipTypesFor } from '../../lib/clipTypes'
 
-function Chip({ on, onClick, children }) {
+/** One tag pill (Marcador pills: orange when picked). */
+export function TagChip({ on, onClick, children, off = 'bg-surface text-dim' }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`h-8 px-3 rounded-full text-[13px] font-semibold border-0 cursor-pointer transition-colors ${
-        on ? 'bg-accent text-white' : 'bg-surface text-text'
+      className={`h-9 px-4 rounded-full text-[14px] font-semibold border-0 cursor-pointer transition-colors ${
+        on ? 'bg-accent text-on-accent' : off
       }`}
     >
       {children}
@@ -18,7 +19,7 @@ function Chip({ on, onClick, children }) {
 /**
  * Optional tags for a clip: one type and any of the players.
  *   scope:   'match' | 'tournament' (which types to offer)
- *   players: [{ id, name }] to offer as chips
+ *   players: [{ id, name }] to offer as pills
  *   value:   { clipType, players: [ids] }
  *   onChange(value)
  */
@@ -31,24 +32,25 @@ export default function ClipTagPicker({ scope, players = [], value, onChange }) 
     onChange({ ...value, players: [...next] })
   }
 
+  const label = 'block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-2'
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-3">
       {clipTypesFor(scope).map(group => (
         <div key={group.id}>
-          <div className="text-[12px] font-bold text-dim mb-1.5">{group.label}</div>
-          <div className="flex flex-wrap gap-1.5">
+          <span className={label}>{group.label}</span>
+          <div className="flex flex-wrap gap-2">
             {group.types.map(t => (
-              <Chip key={t.id} on={value.clipType === t.id} onClick={() => setType(t.id)}>{t.label}</Chip>
+              <TagChip key={t.id} on={value.clipType === t.id} onClick={() => setType(t.id)}>{t.label}</TagChip>
             ))}
           </div>
         </div>
       ))}
       {players.length > 0 && (
         <div>
-          <div className="text-[12px] font-bold text-dim mb-1.5">Players</div>
-          <div className="flex flex-wrap gap-1.5">
+          <span className={label}>Players</span>
+          <div className="flex flex-wrap gap-2">
             {players.map(p => (
-              <Chip key={p.id} on={selected.has(p.id)} onClick={() => togglePlayer(p.id)}>{p.name}</Chip>
+              <TagChip key={p.id} on={selected.has(p.id)} onClick={() => togglePlayer(p.id)}>{p.name}</TagChip>
             ))}
           </div>
         </div>

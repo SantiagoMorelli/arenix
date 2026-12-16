@@ -77,8 +77,8 @@ class ChunkErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-bg flex items-center justify-center p-6">
-          <div className="bg-surface rounded-[24px] p-6 max-w-[340px] w-full text-center">
-            <div className="text-[20px] font-bold text-text mb-2">Couldn't load this page</div>
+          <div className="bg-surface rounded-[18px] p-6 max-w-[340px] w-full text-center">
+            <h2 className="m-0 font-display font-normal text-[30px] leading-none text-text mb-2">Couldn't load this page</h2>
             <div className="text-[14px] text-dim mb-5 leading-relaxed">
               Check your connection and try again.
             </div>
@@ -91,7 +91,7 @@ class ChunkErrorBoundary extends Component {
             )}
             <button
               onClick={() => window.location.reload()}
-              className="w-full h-12 bg-accent text-white font-bold rounded-[14px] border-0 text-[15px] cursor-pointer"
+              className="w-full h-12 bg-accent text-on-accent font-bold rounded-[14px] border-0 text-[15px] cursor-pointer"
             >
               Reload
             </button>

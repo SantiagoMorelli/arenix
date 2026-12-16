@@ -1,9 +1,9 @@
-import { CheckCircle2, AlertCircle, Loader2, WifiOff, RotateCcw, X } from 'lucide-react'
 import { retry, remove } from '../../lib/clipUploadQueue'
 
+/** "Interview" as a small word next to a file name. */
 export function InterviewBadge() {
   return (
-    <span className="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-accent/10 text-accent text-[12px] font-bold">
+    <span className="flex-shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">
       Interview
     </span>
   )
@@ -11,70 +11,68 @@ export function InterviewBadge() {
 
 const pct = (p) => `${Math.round((p || 0) * 100)}%`
 
-function statusLabel(u) {
-  if (u.status === 'uploading') return pct(u.progress)
-  if (u.status === 'queued') return u.progress > 0 ? `Waiting · ${pct(u.progress)}` : 'Waiting'
-  if (u.status === 'waiting') return `No signal · ${pct(u.progress)}`
-  if (u.status === 'done') return 'Saved'
-  return `Stopped · ${pct(u.progress)}`
+/** Status in words on the right of a row: the % while it moves. */
+function Status({ u }) {
+  const kicker = 'text-[12px] font-semibold tracking-[0.08em] uppercase'
+  if (u.status === 'uploading') return <span className="font-display text-[22px] leading-none text-accent">{pct(u.progress)}</span>
+  if (u.status === 'queued') return <span className={`${kicker} text-dim`}>{u.progress > 0 ? `Waiting · ${pct(u.progress)}` : 'Waiting'}</span>
+  if (u.status === 'waiting') return <span className={`${kicker} text-dim`}>No signal · {pct(u.progress)}</span>
+  if (u.status === 'done') return <span className={`${kicker} text-success`}>Saved</span>
+  return <span className={`${kicker} text-error`}>Stopped · {pct(u.progress)}</span>
 }
 
 /**
- * Rows of the upload queue: name, progress and, for a stopped upload,
- * Retry (resumes where it stopped) and remove.
+ * Rows of the upload queue: name, status in words and, for a stopped upload,
+ * Retry (resumes where it stopped) and Remove.
  *   uploads:   queue items to show
  *   showMatch: (item) => label of its match, for the app-wide list
  */
 export default function ClipUploadRows({ uploads, showMatch }) {
   if (!uploads.length) return null
   return (
-    <div className="bg-alt rounded-[18px] overflow-hidden">
-      {uploads.map((u, i) => {
-        const moving = u.status === 'uploading' || u.status === 'queued'
-        return (
-          <div key={u.key} className={`px-3 py-2 ${i < uploads.length - 1 ? 'border-b border-line' : ''}`}>
-            <div className="flex items-center gap-2 text-[14px]">
-              {u.status === 'done' && <CheckCircle2 size={14} className="text-success flex-shrink-0" />}
-              {u.status === 'failed' && <AlertCircle size={14} className="text-error flex-shrink-0" />}
-              {u.status === 'waiting' && <WifiOff size={14} className="text-dim flex-shrink-0" />}
-              {moving && <Loader2 size={14} className="text-accent animate-spin flex-shrink-0" />}
-              <span className="flex-1 truncate text-text">{u.name}</span>
-              {u.kind === 'interview' && <InterviewBadge />}
-              <span className="text-dim flex-shrink-0">{statusLabel(u)}</span>
-            </div>
-            {showMatch && <div className="text-[13px] text-dim truncate mt-0.5">{showMatch(u)}</div>}
-            {(u.status === 'uploading' || u.status === 'waiting' || (u.status === 'failed' && u.progress > 0)) && (
-              <div className="h-1 bg-line rounded-full mt-1.5 overflow-hidden">
-                <div
-                  className={`h-full transition-all ${u.status === 'uploading' ? 'bg-accent' : 'bg-dim'}`}
-                  style={{ width: pct(u.progress) }}
-                />
-              </div>
-            )}
-            {u.status === 'waiting' && (
-              <div className="text-[13px] text-dim mt-1">Lost the connection. It carries on by itself when the signal is back.</div>
-            )}
-            {u.status === 'failed' && (
-              <div className="flex items-center gap-2 mt-1.5">
-                <div className="flex-1 text-[13px] text-error">{u.error}</div>
-                <button
-                  onClick={() => retry(u.key)}
-                  className="h-8 px-3 rounded-full bg-accent text-white text-[13px] font-bold flex items-center gap-1 border-0 cursor-pointer flex-shrink-0"
-                >
-                  <RotateCcw size={13} /> Retry
-                </button>
-                <button
-                  onClick={() => remove(u.key)}
-                  aria-label="Remove from the list"
-                  className="w-8 h-8 rounded-full bg-surface text-dim flex items-center justify-center border-0 cursor-pointer flex-shrink-0"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            )}
+    <div className="bg-alt rounded-[18px] px-4">
+      {uploads.map((u, i) => (
+        <div key={u.key} className={`py-3 ${i < uploads.length - 1 ? 'border-b border-line' : ''}`}>
+          <div className="flex items-center gap-3">
+            <span className="flex-1 min-w-0 flex flex-col">
+              <span className="truncate text-[15px] font-semibold text-text">{u.name}</span>
+              {showMatch && <span className="text-[13px] text-dim truncate">{showMatch(u)}</span>}
+            </span>
+            {u.kind === 'interview' && <InterviewBadge />}
+            <span className="flex-shrink-0"><Status u={u} /></span>
           </div>
-        )
-      })}
+          {(u.status === 'uploading' || u.status === 'waiting' || (u.status === 'failed' && u.progress > 0)) && (
+            <div className="h-1 bg-line rounded-full mt-2 overflow-hidden">
+              <div
+                className={`h-full transition-all ${u.status === 'uploading' ? 'bg-accent' : 'bg-dim'}`}
+                style={{ width: pct(u.progress) }}
+              />
+            </div>
+          )}
+          {u.status === 'waiting' && (
+            <div className="text-[13px] text-dim mt-1.5">It carries on by itself when the signal is back.</div>
+          )}
+          {u.status === 'failed' && (
+            <div className="flex items-center gap-3 mt-2">
+              <div className="flex-1 min-w-0 text-[13px] text-error">{u.error}</div>
+              <button
+                type="button"
+                onClick={() => remove(u.key)}
+                className="h-11 px-2 bg-transparent border-0 text-[14px] font-semibold text-dim cursor-pointer flex-shrink-0"
+              >
+                Remove
+              </button>
+              <button
+                type="button"
+                onClick={() => retry(u.key)}
+                className="h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer flex-shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   )
 }

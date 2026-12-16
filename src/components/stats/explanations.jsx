@@ -1,12 +1,9 @@
-/* eslint-disable react-refresh/only-export-components -- this file exports a data
-   map of JSX nodes, not hot-reloadable components. */
-
 /**
  * Plain-language explanations for every stats section.
  *
- * Surfaced through the help-mode toggle in GameStats. Default off — when the
- * user flips it on, each section reveals a small help icon next to its label,
- * and tapping the icon expands the corresponding entry from this map.
+ * Surfaced through help mode ("Explain") on the stats screens. Default off —
+ * when the user turns it on, each section shows its entry from this map
+ * straight under its title.
  *
  * Tone: one plain sentence per section that answers "what am I looking
  * at?". Column legends stay as one short line.
@@ -14,15 +11,15 @@
 
 export const EXPLANATIONS = {
   matchStory: (
-    <>A short summary of how the match went, written from the point-by-point log.</>
+    <>How the match went, in a few lines written from the point-by-point log.</>
   ),
 
   matchFlow: (
-    <>Each dot is one point, in order: orange for team 1, teal for team 2. Long runs of one colour are streaks.</>
+    <>Each line is one team's score as the points went by: solid orange for the first team, dashed blue for the second. Where a line climbs steeply, that team was on a run. Tap the chart to see a point.</>
   ),
 
   matchHighlights: (
-    <>MVP is the best net score (points minus errors), plus the biggest lead and how many times the lead changed.</>
+    <>MVP is the player with the best net score (points scored minus errors). Biggest lead is the widest gap in the score; lead changes count how often the team in front changed. Open a line to see the points behind it.</>
   ),
 
   totalPoints: (
@@ -30,11 +27,11 @@ export const EXPLANATIONS = {
   ),
 
   topPerformers: (
-    <>Each player's points, with net points (points minus errors) next to the name. Tap a player to see their key moments.</>
+    <>Each player's points (big number) and net score (points minus errors). Open a player to see every point they won or gave away.</>
   ),
 
   serveBreakdown: (
-    <>How often each player served, how many aces, and the share of their serves their team won.</>
+    <>For each player: how many serves, aces and serve errors, and the share of their serves their team went on to win. Green is 60% or more, red is under 40%. Open a player to see every serve: solid for won, hollow for lost.</>
   ),
 
   pointTypes: (
@@ -42,11 +39,11 @@ export const EXPLANATIONS = {
   ),
 
   serveEfficiency: (
-    <>Share of each team's points won while serving. Above 50% means they were stronger on serve.</>
+    <>Teams: the share of their points won while serving. Above 50% means they were stronger on their own serve.</>
   ),
 
   matchDynamics: (
-    <>Longest run of points in a row, how often the score was tied, and points played within 2.</>
+    <>Longest run of points in a row, how often the score was tied, how many points were played with the score within 2, and how long it all took.</>
   ),
 
   timing: (
@@ -58,7 +55,7 @@ export const EXPLANATIONS = {
   ),
 
   playerAwards: (
-    <>Titles for the stat leaders, counted only from matches scored point by point.</>
+    <>Titles for the stat leaders, counted only from matches scored point by point. A player needs at least 3 to win one.</>
   ),
 
   finalStandings: (
@@ -74,7 +71,7 @@ export const EXPLANATIONS = {
   ),
 
   playerRankings: (
-    <>Each player's wins, losses, win %, points, how they scored them and errors. Swipe sideways for more.</>
+    <>Players ranked by wins, then win %, then points. Open a player for their points, aces, spikes, blocks and errors, counted from matches scored point by point.</>
   ),
 
   history: (

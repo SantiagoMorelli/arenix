@@ -1,30 +1,36 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MoreVertical, Copy, Check, LogOut } from 'lucide-react'
-import { AppSheet, AppBadge, ConfirmModal, IconButton } from '../ui-new'
+import { ConfirmModal } from '../ui-new'
+import { MarcadorMenu } from '../Marcador'
 import { buildViewLink } from '../../services/inviteService'
 import { leaveLeague } from '../../services/leagueService'
 import { useToast } from '../../contexts/ToastContext'
 
 /**
- * Overflow menu shown in the league header for logged-in non-admin members
- * (who no longer see the Settings tab): basic league info, share link, and
- * the "Leave league" action.
+ * ⋯ menu in the league header for logged-in non-admin members (who don't
+ * have the Settings tab). Marcador menu: a small heading with what the
+ * header doesn't already say (who can see the league, how many members),
+ * then text-only items: copy the view link, and leave the league at the
+ * bottom in red. Season and location are already in the header.
  */
 export default function LeagueHeaderMenu({ league }) {
-  const navigate      = useNavigate()
-  const { showError } = useToast()
-  const [open,    setOpen]    = useState(false)
-  const [copied,  setCopied]  = useState(false)
+  const navigate                   = useNavigate()
+  const { showError, showSuccess } = useToast()
   const [confirm, setConfirm] = useState(false)
   const [leaving, setLeaving] = useState(false)
 
-  const viewLink = buildViewLink(league?.inviteCode || '')
+  const viewLink   = buildViewLink(league?.inviteCode || '')
+  const isPrivate  = league?.visibility === 'private'
+  const members    = (league?.members || []).length
+  const heading    = `${isPrivate ? 'Private' : 'Public'} league · ${members} ${members === 1 ? 'member' : 'members'}`
 
   async function handleCopyView() {
-    await navigator.clipboard.writeText(viewLink)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    try {
+      await navigator.clipboard.writeText(viewLink)
+      showSuccess('View link copied', isPrivate ? 'People need to log in to see it.' : 'Anyone can open it, no account needed.')
+    } catch (err) {
+      showError(err, 'Could not copy the link.')
+    }
   }
 
   async function handleLeave() {
@@ -41,60 +47,20 @@ export default function LeagueHeaderMenu({ league }) {
 
   return (
     <>
-      <IconButton onClick={() => setOpen(true)} ariaLabel="League options">
-        <MoreVertical size={18} className="text-text" />
-      </IconButton>
-
-      <AppSheet open={open} onClose={() => setOpen(false)} title="League info">
-        {/* ── Details ── */}
-        <div className="bg-bg rounded-[18px] overflow-hidden mb-3">
-          <div className="flex items-center justify-between px-3.5 py-3 border-b border-line">
-            <span className="text-[13px] font-bold text-dim">Season</span>
-            <span className="text-[15px] text-text">{league?.season || new Date().getFullYear()}</span>
-          </div>
-          <div className="flex items-center justify-between px-3.5 py-3 border-b border-line">
-            <span className="text-[13px] font-bold text-dim">Location</span>
-            <span className="text-[15px] text-text">{league?.location || <span className="text-dim italic">Not set</span>}</span>
-          </div>
-          <div className="flex items-center justify-between px-3.5 py-3 border-b border-line">
-            <span className="text-[13px] font-bold text-dim">Visibility</span>
-            <AppBadge
-              text={league?.visibility || 'public'}
-              variant={league?.visibility === 'private' ? 'error' : 'success'}
-            />
-          </div>
-          <div className="flex items-center justify-between px-3.5 py-3">
-            <span className="text-[13px] font-bold text-dim">Members</span>
-            <span className="text-[15px] text-text">{(league?.members || []).length}</span>
-          </div>
-        </div>
-
-        {/* ── Share view link ── */}
-        <button
-          onClick={handleCopyView}
-          className="w-full flex items-center gap-2.5 bg-bg rounded-[18px] px-3.5 py-3 mb-3 cursor-pointer active:opacity-80 transition-opacity text-left"
-        >
-          {copied ? <Check size={16} className="text-success flex-shrink-0" /> : <Copy size={16} className="text-accent flex-shrink-0" />}
-          <div className="flex-1 min-w-0">
-            <div className="text-[15px] font-semibold text-text">{copied ? 'Copied!' : 'Copy view link'}</div>
-            <div className="text-[12px] text-dim truncate">{viewLink}</div>
-          </div>
-        </button>
-
-        {/* ── Leave league ── */}
-        <button
-          onClick={() => setConfirm(true)}
-          disabled={leaving}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-error/10 text-error font-bold text-[15px] cursor-pointer disabled:opacity-50"
-        >
-          <LogOut size={15} /> {leaving ? 'Leaving…' : 'Leave League'}
-        </button>
-      </AppSheet>
+      <MarcadorMenu
+        ariaLabel="League options"
+        heading={heading}
+        items={[
+          { label: 'Copy view link', onClick: handleCopyView },
+          '-',
+          { label: leaving ? 'Leaving…' : 'Leave league', onClick: () => setConfirm(true), danger: true, disabled: leaving },
+        ]}
+      />
 
       <ConfirmModal
         open={confirm}
-        title={`Leave "${league?.name}"?`}
-        message="You will be unlinked from your player profile. Your match history will remain."
+        title={`Leave ${league?.name}?`}
+        message="You'll be unlinked from your player profile. Your match history stays."
         confirmLabel="Leave"
         confirmVariant="error"
         onConfirm={handleLeave}

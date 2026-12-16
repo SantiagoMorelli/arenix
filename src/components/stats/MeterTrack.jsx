@@ -1,16 +1,16 @@
 /**
- * A labeled spectrum gauge: a horizontal track with a pole label at each end and
- * a marker positioned by `value`. Reads as "where do you fall between two
- * extremes". Pure Tailwind, tokens-only.
+ * A spectrum gauge in the Marcador style: kicker title and a Bebas value on
+ * top, a track with a marker placed by `value`, and a word at each end
+ * ("Safe … Gambler"). Pure Tailwind, tokens only.
  *
  * Props:
  *   value       number  — fraction in [0, 1]; 0 sits at the left pole, 1 at the right
- *   leftLabel   string  — caption under the left end (the "low" pole)
- *   rightLabel  string  — caption under the right end (the "high" pole)
- *   valueText   string  — text shown in/above the marker (e.g. "32%" or "0.78")
+ *   leftLabel   string  — word under the left end (the "low" pole)
+ *   rightLabel  string  — word under the right end (the "high" pole)
+ *   valueText   string  — the number shown on the right of the title (e.g. "32%")
  *   color       string  — bg-* token for the marker (default 'bg-text')
  *   gradient    boolean — tint the track success→error left to right (default false)
- *   icon        node    — optional small icon shown next to the title
+ *   icon        node    — accepted for older callers and not shown (words over icons)
  *   title       string  — small uppercase label above the track
  */
 export default function MeterTrack({
@@ -20,27 +20,25 @@ export default function MeterTrack({
   valueText,
   color = 'bg-text',
   gradient = false,
-  icon,
   title,
 }) {
   const pct = Math.max(0, Math.min(1, value || 0)) * 100
 
   return (
-    <div className="bg-bg rounded-xl p-3">
-      {(title || valueText) && (
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-1.5 text-[12px] text-dim">
-            {icon}
-            {title}
-          </div>
+    <div className="bg-alt rounded-[14px] px-3.5 py-3">
+      {(title || valueText != null) && (
+        <div className="flex items-baseline justify-between gap-3 mb-3">
+          {title && (
+            <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{title}</span>
+          )}
           {valueText != null && (
-            <div className="font-display text-[16px] text-text leading-none">{valueText}</div>
+            <span className="font-display text-[26px] leading-none text-text">{valueText}</span>
           )}
         </div>
       )}
 
       {/* Track + marker */}
-      <div className="relative h-[6px] rounded-full bg-alt">
+      <div className="relative h-[6px] rounded-full bg-bg">
         {gradient && (
           <div className="absolute inset-0 rounded-full opacity-80 bg-gradient-to-r from-success via-accent to-error" />
         )}
@@ -48,11 +46,11 @@ export default function MeterTrack({
           className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${pct}%` }}
         >
-          <span className={`block w-3.5 h-3.5 rounded-full border-2 border-surface ${color} shadow`} />
+          <span className={`block w-4 h-4 rounded-full border-[3px] border-alt ${color}`} />
         </div>
       </div>
 
-      <div className="flex justify-between mt-2 text-[11px] text-dim">
+      <div className="flex justify-between mt-2 text-[12px] font-semibold text-dim">
         <span>{leftLabel}</span>
         <span>{rightLabel}</span>
       </div>

@@ -101,6 +101,12 @@ body {
   html.has-sidebar .desk-offset {      /* full-screen page overlays (match detail, results) */
     left: 248px;
   }
+  /* Laptops have no notch, so let each header's own pt-* / lg:pt-* classes
+     apply (the unlayered safe-area rule above otherwise wins over them and
+     glues every header to the top of the window). */
+  html.has-sidebar .screen__top {
+    padding-top: revert-layer;
+  }
 }
 
 /* Thin, quiet scrollbars on large screens (phones use overlay scrollbars) */

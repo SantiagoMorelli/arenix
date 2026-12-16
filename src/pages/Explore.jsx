@@ -62,7 +62,7 @@ export default function Explore() {
         />
       )}
       <div className={`screen__top px-4 pt-1 pb-3 ${DESK} lg:pt-3 lg:pb-4`}>
-        <div className="flex items-center h-11">
+        <div className="flex items-center h-11 lg:hidden">
           <button
             onClick={() => navigate('/')}
             aria-label="Back"

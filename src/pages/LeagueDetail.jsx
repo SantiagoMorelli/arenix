@@ -160,7 +160,8 @@ export default function LeagueDetail() {
   const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
 
   let headerActions = null
-  if (isGuest) {
+  if (isGuest && !isDesktop) {
+    // Laptops: the side navigation already has Sign up / Log in (and returns here)
     headerActions = (
       <button
         onClick={() => navigate(`/login?next=/league/${id}`)}

@@ -83,7 +83,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
                   <Trophy size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[16px] font-semibold text-text leading-tight truncate">{t.name}</div>
+                  <div className="text-[16px] font-semibold text-text leading-tight line-clamp-2 break-words">{t.name}</div>
                   <div className="text-[13px] text-dim">{tournamentMeta(t)}</div>
                 </div>
                 <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-success bg-success/15 px-2.5 py-1 rounded-full flex-shrink-0">
@@ -111,7 +111,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
                   <Trophy size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-[16px] font-semibold text-text leading-tight truncate">{t.name}</div>
+                  <div className="text-[16px] font-semibold text-text leading-tight line-clamp-2 break-words">{t.name}</div>
                   <div className="text-[13px] text-dim">{tournamentMeta(t)}</div>
                 </div>
                 <span className="text-[12px] font-semibold text-accent bg-accent/10 px-2.5 py-1 rounded-full flex-shrink-0">
@@ -142,7 +142,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
                       <Trophy size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[16px] font-semibold text-text leading-tight truncate">{t.name}</div>
+                      <div className="text-[16px] font-semibold text-text leading-tight line-clamp-2 break-words">{t.name}</div>
                       <div className="text-[13px] text-dim">{tournamentMeta(t)}</div>
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -158,7 +158,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, hideLive = fa
                       <span className="text-[13px] font-medium text-dim flex-shrink-0">
                         Champion
                       </span>
-                      <span className="text-[15px] font-semibold text-text truncate">
+                      <span className="min-w-0 text-[15px] font-semibold text-text leading-snug line-clamp-2 break-words">
                         {podium.first}
                       </span>
                     </div>

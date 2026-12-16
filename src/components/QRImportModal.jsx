@@ -46,11 +46,11 @@ export default function QRImportModal({ onImport, onClose }) {
       aria-labelledby="qr-import-title"
       className="fixed inset-0 z-50 bg-bg flex flex-col"
     >
-      <div className="shrink-0 px-5 pt-[calc(env(safe-area-inset-top)+12px)]">
+      <div className="shrink-0 px-5 pt-[calc(env(safe-area-inset-top)+12px)] md:w-full md:max-w-[680px] md:mx-auto md:pt-[calc(env(safe-area-inset-top)+32px)]">
         <button
           ref={cancelBtnRef}
           onClick={onClose}
-          className="h-11 -ml-2 pl-1 pr-3 flex items-center gap-0.5 text-[16px] font-semibold text-accent border-0 bg-transparent cursor-pointer"
+          className="h-11 -ml-2 pl-1 pr-3 flex items-center gap-0.5 text-[16px] font-semibold text-accent border-0 bg-transparent cursor-pointer hover:opacity-80"
         >
           <ChevronLeft size={22} />
           Cancel
@@ -58,15 +58,15 @@ export default function QRImportModal({ onImport, onClose }) {
         <div id="qr-import-title" className="text-[30px] font-bold text-text leading-tight mt-1">Scan QR code</div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-start pt-5 px-5">
+      <div className="flex-1 flex flex-col items-center justify-start pt-5 px-5 md:w-full md:max-w-[680px] md:mx-auto">
         <p className="text-[15px] text-dim mb-6 w-full leading-relaxed">
           Point the camera at the QR code shown on the scorer's phone to resume
           the game. The point log from the other device will be automatically
           merged when you save the final result.
         </p>
-        <div id="qr-import-reader" className="w-full max-w-[320px] rounded-[18px] overflow-hidden bg-surface" />
+        <div id="qr-import-reader" className="w-full max-w-[320px] rounded-[18px] overflow-hidden bg-surface md:max-w-[420px]" />
         {error && (
-          <div className="mt-5 w-full max-w-[320px] flex items-start gap-2.5 bg-error/10 text-error rounded-[16px] px-4 py-3">
+          <div className="mt-5 w-full max-w-[320px] md:max-w-[420px] flex items-start gap-2.5 bg-error/10 text-error rounded-[16px] px-4 py-3">
             <AlertCircle size={18} className="shrink-0 mt-0.5" />
             <p className="text-[14px] font-medium leading-snug">{error}</p>
           </div>

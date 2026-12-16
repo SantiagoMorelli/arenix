@@ -142,6 +142,17 @@ export default function TournamentDetail() {
     }
   }, [location.state?.showStats, tournament])
 
+  // Switching tabs keeps the cards above in place but brings the tab bar back
+  // to the top, so the new tab never opens scrolled halfway down.
+  const bodyRef = useRef(null)
+  const tabsAnchorRef = useRef(null)
+  useEffect(() => {
+    const body = bodyRef.current
+    const anchor = tabsAnchorRef.current
+    if (!body || !anchor) return
+    if (body.scrollTop > anchor.offsetTop) body.scrollTop = anchor.offsetTop
+  }, [activeTab])
+
   if (loading) {
     return <ScreenSkeleton variant="tournament" />
   }
@@ -389,7 +400,7 @@ export default function TournamentDetail() {
         /* ── Laptop / desktop (1024px+): cards on top, then standings and
               matches side by side; Stats is the second view. Same state and
               handlers as the phone layout. ── */
-        <main className="screen__body pb-10 relative">
+        <main ref={bodyRef} className="screen__body pb-10 relative">
           <div className={DESK_COLUMN}>
             {tournament.status === 'completed' && (
               <ChampionCard
@@ -424,6 +435,7 @@ export default function TournamentDetail() {
               />
             )}
 
+            <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
                 className="mx-4 mb-5 w-[300px]"
@@ -479,6 +491,10 @@ export default function TournamentDetail() {
         </main>
       ) : (
         <>
+        {/* ── Everything below the header scrolls together (cards, tabs,
+              tab content) so a finished tournament's podium doesn't eat half
+              the phone screen. ── */}
+        <main ref={bodyRef} className="screen__body pb-6 relative">
         {/* ── Champion + podium (finished tournament) ── */}
         {tournament.status === 'completed' && (
           <ChampionCard
@@ -519,9 +535,11 @@ export default function TournamentDetail() {
           />
         )}
 
-        {/* ── Tabs ── */}
+        {/* ── Tabs: stay pinned at the top while the page scrolls ── */}
+        <div ref={tabsAnchorRef} />
+        <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
         <SegmentedTabs
-          className="mx-4 mb-4 shrink-0"
+          className="mx-4"
           items={[
             { id: 'standings', label: 'Standings' },
             { id: 'matches',   label: 'Matches'   },
@@ -530,9 +548,9 @@ export default function TournamentDetail() {
           active={activeTab}
           onChange={setActiveTab}
         />
+        </div>
 
         {/* ── Tab content ── */}
-        <main className="screen__body pb-6 relative">
           {activeTab === 'standings' && (
             <StandingsTab
               tournament={tournament}

@@ -1,8 +1,12 @@
-import { useMemo } from 'react'
+import { useMemo, lazy, Suspense } from 'react'
 import { ChevronLeft } from 'lucide-react'
-import GameStats from '../GameStats'
 import { BigButton } from '../mixto/MixtoParts'
 import { describeTeam } from '../../lib/teamDisplay'
+
+// The charts (recharts) are big: load them only when a match's stats open.
+const GameStats = lazy(() => import('../GameStats'))
+
+const STATS_LOADING = <div className="pt-6 text-center text-[15px] text-dim">Loading stats…</div>
 
 // Large screens: header and body content follow the DESK column (728px on
 // tablets, up to 1136px on laptops) while the overlay itself stays full-bleed.
@@ -54,6 +58,7 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
 
       <div className={`flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative ${BAR_PAD}`}>
         {match.log && match.log.length > 0 ? (
+          <Suspense fallback={STATS_LOADING}>
           <GameStats
             winner={match.winner}
             team1Id={match.team1}
@@ -72,6 +77,7 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
             players={players}
             t={k => STATS_T[k] || k}
           />
+          </Suspense>
         ) : (
           <div className="flex flex-col gap-4 md:max-w-[480px]">
             {/* Final score: the result is the whole story of a manual match */}

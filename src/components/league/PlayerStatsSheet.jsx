@@ -19,7 +19,7 @@ import PlayerCard from './PlayerCard'
 export default function PlayerStatsSheet({ open, onClose, player, league, insights, isGuest = false }) {
   const navigate = useNavigate()
 
-  // Same ranking rule as RankingsTab (elo desc) — for the card's rank
+  // Same ranking rule as the league ranking (elo desc) — for the card's rank
   const rankedPlayers = useMemo(
     () => [...(league?.players || [])].sort((a, b) => (b.elo ?? 1000) - (a.elo ?? 1000)),
     [league]

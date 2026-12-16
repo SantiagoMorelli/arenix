@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { MarcadorMenu } from '../Marcador'
 import { teamText, describeTeamById } from '../../lib/teamDisplay'
 import TeamName from '../TeamName'
-import GameStats from '../GameStats'
 import MatchClipsButton from './MatchClipsButton'
 import { playersOfMatch } from '../../lib/clipPlayers'
 import EditMatchModal from '../EditMatchModal'
 import StatsLoading from '../StatsLoading'
+
+// The charts (recharts) are big: load them only when a match's stats open.
+const GameStats = lazy(() => import('../GameStats'))
 
 // Static translation dict for GameStats
 const STATS_T = {
@@ -70,6 +72,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
         {loading ? (
           <StatsLoading />
         ) : match.log && match.log.length > 0 ? (
+          <Suspense fallback={<StatsLoading />}>
           <GameStats
             winner={match.winner}
             team1Id={match.team1}
@@ -83,6 +86,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
             scoringLevel={scoringLevel}
             t={k => STATS_T[k] || k}
           />
+          </Suspense>
         ) : (
           <div className="flex flex-col gap-4 pt-2">
             <div className="bg-surface rounded-[18px] px-4 py-2">

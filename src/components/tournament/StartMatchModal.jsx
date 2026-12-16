@@ -2,6 +2,7 @@ import { Play, PencilLine, Loader2 } from 'lucide-react'
 import { Sheet } from '../mixto/MixtoParts'
 import { teamName, isDefaultTeamName } from '../../lib/tournament'
 import MatchClipsButton from './MatchClipsButton'
+import { playersOfMatch } from '../../lib/clipPlayers'
 
 export default function StartMatchModal({
   match,
@@ -57,7 +58,13 @@ export default function StartMatchModal({
           >
             <PencilLine size={18} /> Enter score
           </button>
-          <MatchClipsButton match={match} drive={drive} title={`${t1} vs ${t2}`} />
+          <MatchClipsButton
+            match={match}
+            drive={drive}
+            title={`${t1} vs ${t2}`}
+            tournamentId={tournament.id}
+            players={playersOfMatch(tournament, leaguePlayers, match)}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-4">

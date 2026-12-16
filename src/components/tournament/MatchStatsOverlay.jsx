@@ -4,6 +4,7 @@ import { teamName, isDefaultTeamName } from '../../lib/tournament'
 import GameStats from '../GameStats'
 import { BigButton } from '../mixto/MixtoParts'
 import MatchClipsButton from './MatchClipsButton'
+import { playersOfMatch } from '../../lib/clipPlayers'
 import EditMatchModal from '../EditMatchModal'
 
 // Static translation dict for GameStats
@@ -42,6 +43,8 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
               match={match}
               drive={drive}
               variant="icon"
+              tournamentId={tournament.id}
+              players={playersOfMatch(tournament, leaguePlayers, match)}
               title={`${teamName(tournament.teams, match.team1)} vs ${teamName(tournament.teams, match.team2)}`}
             />
             {isAdmin && (

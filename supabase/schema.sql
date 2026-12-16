@@ -785,3 +785,30 @@ DO $$ BEGIN
     ALTER TABLE public.match_clips ADD CONSTRAINT match_clips_kind_check CHECK (kind IN ('clip', 'interview'));
   END IF;
 END $$;
+
+-- Clip tags + tournament moments (20261216010000_clip_tags_and_moments.sql)
+ALTER TABLE public.match_clips ALTER COLUMN match_id DROP NOT NULL;
+ALTER TABLE public.match_clips ADD COLUMN IF NOT EXISTS scope TEXT NOT NULL DEFAULT 'match';
+ALTER TABLE public.match_clips ADD COLUMN IF NOT EXISTS clip_type TEXT;
+ALTER TABLE public.match_clips ADD COLUMN IF NOT EXISTS recorded_at_source TEXT;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'match_clips_scope_check') THEN
+    ALTER TABLE public.match_clips ADD CONSTRAINT match_clips_scope_check CHECK (
+      (scope = 'match' AND match_id IS NOT NULL) OR (scope = 'tournament' AND match_id IS NULL));
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS public.match_clip_players (
+  clip_id    UUID NOT NULL REFERENCES public.match_clips(id) ON DELETE CASCADE,
+  player_id  UUID NOT NULL REFERENCES public.players(id) ON DELETE CASCADE,
+  PRIMARY KEY (clip_id, player_id)
+);
+CREATE INDEX IF NOT EXISTS idx_match_clip_players_player ON public.match_clip_players(player_id);
+ALTER TABLE public.match_clip_players ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "match_clip_players: members can view" ON public.match_clip_players;
+CREATE POLICY "match_clip_players: members can view" ON public.match_clip_players
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM public.match_clips c
+            JOIN public.tournaments t ON t.id = c.tournament_id
+            WHERE c.id = match_clip_players.clip_id
+            AND public.my_league_is_member(t.league_id))
+  );

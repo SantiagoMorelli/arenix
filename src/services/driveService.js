@@ -6,6 +6,7 @@
  * (lib/clipUploadQueue.js drives that, piece by piece).
  */
 import { supabase } from '../lib/supabase'
+import { readRecordedAt } from '../lib/videoRecordedAt'
 
 async function api(path, { method = 'GET', body, keepalive = false } = {}) {
   const { data: { session } } = await supabase.auth.getSession()
@@ -74,43 +75,82 @@ export async function fetchTournamentDrive(tournamentId) {
 /** Clips stuck as 'uploading' longer than this were abandoned (app closed mid-upload). */
 export const STALE_UPLOAD_MS = 12 * 60 * 60 * 1000
 
+const CLIP_COLUMNS = '*, match_clip_players(player_id)'
+
+/** Flattens the joined tags: players → [player ids]. */
+function withPlayers(row) {
+  const { match_clip_players: links, ...clip } = row
+  return { ...clip, players: (links || []).map(l => l.player_id) }
+}
+
+function visible(rows) {
+  const staleBefore = Date.now() - STALE_UPLOAD_MS
+  return (rows || []).map(withPlayers).filter(c => c.status !== 'uploading' || Date.parse(c.created_at) > staleBefore)
+}
+
+/** Clips and interviews of a match, with their tags. */
 export async function fetchMatchClips(matchId) {
   const { data, error } = await supabase
     .from('match_clips')
-    .select('*')
+    .select(CLIP_COLUMNS)
     .eq('match_id', matchId)
     .neq('status', 'failed')
     .order('created_at', { ascending: true })
   if (error) throw error
-  const staleBefore = Date.now() - STALE_UPLOAD_MS
-  return (data || []).filter(c => c.status !== 'uploading' || Date.parse(c.created_at) > staleBefore)
+  return visible(data)
+}
+
+/** "Tournament moments": clips and interviews not tied to a match. */
+export async function fetchTournamentMoments(tournamentId) {
+  const { data, error } = await supabase
+    .from('match_clips')
+    .select(CLIP_COLUMNS)
+    .eq('tournament_id', tournamentId)
+    .eq('scope', 'tournament')
+    .neq('status', 'failed')
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return visible(data)
 }
 
 export async function fetchTournamentClips(tournamentId) {
-  const { data, error } = await supabase.from('match_clips').select('*').eq('tournament_id', tournamentId).eq('status', 'ready')
+  const { data, error } = await supabase.from('match_clips').select(CLIP_COLUMNS).eq('tournament_id', tournamentId).eq('status', 'ready')
   if (error) throw error
-  return data || []
+  return (data || []).map(withPlayers)
 }
 
 /**
- * Opens an upload for one file of a match. kind: 'clip' (default) or
- * 'interview' (post-match interview, saved in the entrevistas folder).
+ * Opens an upload for one file.
+ *   target: { match } for a match clip, { tournament } for a tournament moment
+ *   kind:   'clip' (default) or 'interview' (saved in the entrevistas folder)
+ *   tags:   { clipType, players } (optional)
+ * Reads when the video was filmed from the file itself when it can.
  * Returns { clip: { id, fileName, kind }, uploadUrl }. The bytes then go to
  * uploadUrl (see lib/resumableUpload.js) and finishClipUpload saves it.
  */
-export function startClipUpload(matchId, file, kind = 'clip') {
+export async function startClipUpload(target, file, kind = 'clip', tags = {}) {
+  const { recordedAt, source } = await readRecordedAt(file)
   return api('/api/drive/clips', {
     method: 'POST',
     body: {
       action: 'start',
-      match: matchId,
+      ...(target.match ? { match: target.match } : { tournament: target.tournament }),
       fileName: file.name,
       mimeType: file.type || null,
       size: file.size,
-      recordedAt: file.lastModified ? new Date(file.lastModified).toISOString() : null,
+      recordedAt,
+      recordedAtSource: source,
       kind,
+      clipType: tags.clipType || null,
+      players: tags.players || [],
     },
   })
+}
+
+/** Changes a clip's tags. Returns the updated row (players as ids). */
+export async function tagClip(clipId, { clipType = null, players = [] }) {
+  const { clip } = await api('/api/drive/clips', { method: 'POST', body: { action: 'tag', clip: clipId, clipType, players } })
+  return clip
 }
 
 /** Marks the clip 'ready' once Drive has the whole file. Returns the saved row. */

@@ -10,8 +10,9 @@
  * from the last piece Google confirmed. After several tries with no progress
  * it stops as 'failed' and the user can tap Retry, which resumes too.
  *
- * Item: { key, matchId, matchLabel, name, kind, size, status, progress, error,
- *         clipId, uploadUrl, offset, driveFileId }
+ * Item: { key, target, targetKey, label, name, kind, tags, size, status,
+ *         progress, error, clipId, uploadUrl, offset, driveFileId }
+ *   target: { match } or { tournament }; targetKey: 'm:<id>' / 't:<id>'
  * status: 'queued' | 'uploading' | 'waiting' (lost signal, will retry)
  *       | 'failed' (needs a tap on Retry) | 'done'
  */
@@ -66,16 +67,23 @@ export const isActive = (it) => it.status === 'queued' || it.status === 'uploadi
 
 // ── Actions ─────────────────────────────────────────────────────────────────
 
+/** 'm:<match id>' or 't:<tournament id>': which sheet an upload belongs to. */
+export const targetKeyOf = (target) => (target.match ? `m:${target.match}` : `t:${target.tournament}`)
+
 /**
- * Adds files to the queue and starts uploading. kind: 'clip' | 'interview'.
- * matchLabel names the match in the app-wide uploads list ("Ana & Bea vs …").
+ * Adds files to the queue and starts uploading.
+ *   target: { match } or { tournament }
+ *   kind:   'clip' | 'interview'
+ *   label:  names the match or tournament in the app-wide uploads list
+ *   tags:   { clipType, players } applied to every file of this batch
  */
-export function addFiles(matchId, fileList, kind = 'clip', matchLabel = '') {
+export function addFiles(target, fileList, kind = 'clip', label = '', tags = {}) {
   const added = Array.from(fileList || []).map(file => {
     const key = `u${nextKey++}`
     files.set(key, file)
     return {
-      key, matchId, matchLabel, kind, name: file.name, size: file.size,
+      key, target, targetKey: targetKeyOf(target), label, kind, tags,
+      name: file.name, size: file.size,
       status: 'queued', progress: 0, error: null,
       clipId: null, uploadUrl: null, offset: 0, driveFileId: null,
     }
@@ -104,10 +112,10 @@ export function remove(key) {
   emit()
 }
 
-/** Drops the finished items of a match (they show in the saved list instead). */
-export function clearDone(matchId) {
+/** Drops finished items of one sheet (or all): they show in the saved list instead. */
+export function clearDone(targetKey) {
   const before = items.length
-  items = items.filter(it => !(it.status === 'done' && (!matchId || it.matchId === matchId)))
+  items = items.filter(it => !(it.status === 'done' && (!targetKey || it.targetKey === targetKey)))
   if (items.length !== before) emit()
 }
 
@@ -156,7 +164,7 @@ async function attempt(key) {
         offset = q.offset
       }
     } else {
-      const { clip, uploadUrl } = await startClipUpload(it.matchId, file, it.kind)
+      const { clip, uploadUrl } = await startClipUpload(it.target, file, it.kind, it.tags)
       patch(key, { clipId: clip.id, uploadUrl, offset: 0 })
       offset = 0
     }

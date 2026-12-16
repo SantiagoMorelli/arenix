@@ -35,6 +35,7 @@ import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import YourNextMatchCard from '../components/tournament/YourNextMatchCard'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
+import TournamentMomentsCard from '../components/tournament/TournamentMomentsCard'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
@@ -435,6 +436,10 @@ export default function TournamentDetail() {
               />
             )}
 
+            {!isGuest && tournament.phase !== 'setup' && (
+              <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
+            )}
+
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
@@ -533,6 +538,11 @@ export default function TournamentDetail() {
               setActiveTab('matches')
             }}
           />
+        )}
+
+        {/* ── Uploads that don't belong to a match (Drive folders on) ── */}
+        {!isGuest && tournament.phase !== 'setup' && (
+          <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
         )}
 
         {/* ── Tabs: stay pinned at the top while the page scrolls ── */}

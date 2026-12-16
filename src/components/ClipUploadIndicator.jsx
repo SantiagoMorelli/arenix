@@ -75,7 +75,7 @@ export default function ClipUploadIndicator() {
       >
         <div className="flex flex-col gap-3">
           {uploads.length
-            ? <ClipUploadRows uploads={uploads} showMatch={(u) => u.matchLabel} />
+            ? <ClipUploadRows uploads={uploads} showMatch={(u) => u.label} />
             : <div className="text-[15px] text-dim py-2 text-center">No uploads left.</div>}
           <div className="text-[13px] text-dim text-center">
             Uploads keep going while Arenix is open, and pause if you close it or lock the phone.

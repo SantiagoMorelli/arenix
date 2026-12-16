@@ -1,11 +1,81 @@
 /**
  * Shared layout for the sign-in and sign-up screens, in the Mixto style:
  * brand at the top, big left-aligned title, 16px fields, 48px buttons.
+ *
+ * Laptops (no side navigation on these pages): two halves, the brand and
+ * what Arenix does on the left, the form centred on the right.
  */
-import { ChevronLeft } from 'lucide-react'
-import { BrandLockup } from '../home/HomeParts'
+import { ChevronLeft, Radio, Trophy, WifiOff } from 'lucide-react'
+import { BrandLockup, BrandMark } from '../home/HomeParts'
+import { useIsDesktop } from '../../hooks/useMediaQuery'
 
-export function AuthScreen({ title, subtitle, onBack, children, footer }) {
+const HIGHLIGHTS = [
+  { icon: <Radio size={20} />,   text: 'Score matches point by point, live for everyone' },
+  { icon: <Trophy size={20} />,  text: 'Standings, brackets and player stats for your league' },
+  { icon: <WifiOff size={20} />, text: 'Run a tournament even without signal' },
+]
+
+function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
+  return (
+    <div className="screen bg-bg text-text">
+      <div className="flex-1 min-h-0 grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <aside className="relative overflow-hidden bg-surface flex flex-col justify-between p-12 xl:p-16">
+          <div aria-hidden="true" className="absolute -right-28 -bottom-28 opacity-40 pointer-events-none">
+            <BrandMark size={420} />
+          </div>
+          <div className="relative">
+            <BrandLockup />
+          </div>
+          <div className="relative max-w-[440px]">
+            <h2 className="m-0 text-[40px] font-bold tracking-tight leading-[1.1] text-text">
+              Beach volley, scored live.
+            </h2>
+            <ul className="m-0 mt-8 p-0 list-none flex flex-col gap-4">
+              {HIGHLIGHTS.map(h => (
+                <li key={h.text} className="flex items-center gap-3 text-[16px] text-text">
+                  <span className="w-10 h-10 rounded-[12px] bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                    {h.icon}
+                  </span>
+                  {h.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="relative text-[13px] text-dim">Arenix · beach volleyball leagues and tournaments</div>
+        </aside>
+
+        <main className="min-h-0 overflow-y-auto flex flex-col">
+          <div className="px-8 pt-6">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text hover:bg-alt/60"
+            >
+              <ChevronLeft size={24} />
+            </button>
+          </div>
+          <div className="flex-1 flex items-center justify-center px-8 pt-4 pb-16">
+            <div className="w-full max-w-[420px]">
+              <h1 className="m-0 text-[34px] font-bold tracking-tight leading-tight text-text">{title}</h1>
+              {subtitle && <p className="m-0 mt-1.5 text-[15px] text-dim">{subtitle}</p>}
+              <div className="mt-7">{children}</div>
+              {footer && <div className="mt-6 text-center text-[15px] text-dim">{footer}</div>}
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+export function AuthScreen(props) {
+  const isDesktop = useIsDesktop()
+  if (isDesktop) return <DesktopAuthScreen {...props} />
+  return <PhoneAuthScreen {...props} />
+}
+
+function PhoneAuthScreen({ title, subtitle, onBack, children, footer }) {
   return (
     <div className="screen bg-bg text-text">
       <div className="screen__top flex items-center gap-2 px-2 py-1.5 bg-bg">
@@ -60,7 +130,7 @@ export function AuthPrimaryButton({ children, ...props }) {
   return (
     <button
       {...props}
-      className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-60 active:opacity-90 transition-opacity"
+      className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-60 active:opacity-90 transition-opacity enabled:hover:opacity-90"
     >
       {children}
     </button>
@@ -69,7 +139,7 @@ export function AuthPrimaryButton({ children, ...props }) {
 
 export function AuthLink({ children, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="text-accent font-semibold bg-transparent border-0 cursor-pointer p-0 text-[15px]">
+    <button type="button" onClick={onClick} className="text-accent font-semibold bg-transparent border-0 cursor-pointer p-0 text-[15px] hover:underline">
       {children}
     </button>
   )
@@ -90,7 +160,7 @@ export function GoogleButton({ onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full h-12 rounded-[14px] bg-surface border-0 text-text font-semibold text-[16px] cursor-pointer flex items-center justify-center gap-3 active:opacity-80 transition-opacity"
+      className="w-full h-12 rounded-[14px] bg-surface border-0 text-text font-semibold text-[16px] cursor-pointer flex items-center justify-center gap-3 active:opacity-80 transition-opacity hover:bg-alt"
     >
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>

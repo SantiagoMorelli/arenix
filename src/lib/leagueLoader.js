@@ -52,6 +52,7 @@ async function tournament(client, row) {
   return {
     id: row.id, name: row.name, date: row.date, teamSize: row.team_size, setsPerMatch: row.sets_per_match,
     phase: row.phase, status: row.status, elo_processed: row.elo_processed, elo_log: row.elo_log,
+    elo_adjustments: row.elo_adjustments ?? null,
     winnerTeamId: row.winner_team_id,
     tieBreakerConfig: row.tie_breaker_config ?? { tieBreakerMode: 'id', seedMap: {}, drawMap: {} },
     scoringConfig: row.scoring_config ?? null,

@@ -1,30 +1,25 @@
-import { ChevronRight, Trophy } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 
-function playerCount(t) {
-  return new Set((t.teams || []).flatMap(team => team.players || [])).size
-}
-
-/** A tournament that is being played now, shown above the league tabs. */
+/**
+ * A tournament being played now, shown at the top of the league (Marcador
+ * style): a dark strip with a pulsing red dot, "Live now", the tournament's
+ * name in Bebas and an arrow. Dark in both light and dark mode.
+ */
 export default function LiveTournamentCard({ tournament, onOpen }) {
   return (
     <button
+      type="button"
       onClick={onOpen}
-      className="w-full rounded-[18px] bg-success/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-success/15"
+      className="w-full rounded-[18px] bg-[#0F1923] dark:bg-alt border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-90 text-left"
     >
-      <span className="w-10 h-10 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0">
-        <Trophy size={20} />
-      </span>
-      <span className="flex-1 min-w-0">
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-1.5">
-          <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
-          <span className="text-[13px] font-semibold text-success">Live now</span>
+          <span className="dot-pulse w-2 h-2 rounded-full bg-error" />
+          <span className="text-[12px] font-bold tracking-[0.08em] uppercase text-error">Live now</span>
         </span>
-        <span className="block text-[16px] font-semibold text-text leading-tight truncate">{tournament.name}</span>
-        <span className="block text-[13px] text-dim">
-          {(tournament.teams || []).length} teams · {playerCount(tournament)} players
-        </span>
+        <span className="font-display text-[28px] leading-none text-white truncate">{tournament.name}</span>
       </span>
-      <ChevronRight size={18} className="text-success shrink-0" />
+      <ChevronRight size={22} className="text-white/70 shrink-0" />
     </button>
   )
 }

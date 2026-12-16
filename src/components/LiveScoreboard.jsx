@@ -43,6 +43,7 @@ const undoLabelFor = (entry) => (
  *   isSaving             — bool
  *   enableQR             — show QR export button + overflow menu
  *   getQRPayload         — () => payload for QRExportModal
+ *   onQRExportOpen       — () => void  called when the QR export modal opens (upload the log)
  *   onQRExportDone       — (onClose) => void  called when user taps Done on QR export modal
  *   enableBattery        — show low-battery banner (tournament only)
  *   onLeave              — leave the match screen on purpose (called from the
@@ -131,6 +132,7 @@ function ScoreboardView({
   isSaving = false,
   enableQR = false,
   getQRPayload = null,
+  onQRExportOpen = null,
   onQRExportDone = null,
   enableBattery = false,
 }) {
@@ -649,6 +651,7 @@ function ScoreboardView({
         <Suspense fallback={null}>
           <QRExportModal
             payload={getQRPayload()}
+            onOpen={onQRExportOpen}
             onClose={() => setShowQRExport(false)}
             onDone={onQRExportDone ? (onClose) => { onQRExportDone(onClose); setShowQRExport(false) } : null}
           />

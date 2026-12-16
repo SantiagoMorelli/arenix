@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { QrCode } from 'lucide-react'
 import useFocusTrap from '../hooks/useFocusTrap'
@@ -8,13 +8,22 @@ import useFocusTrap from '../hooks/useFocusTrap'
  *
  * Props:
  *   payload        — object to encode in the QR
+ *   onOpen         — called once when the modal opens; the parent uploads the
+ *                    point log right away, before the other phone scans
  *   onClose        — called when the user dismisses without saving the log
  *   onDone         — called when the user taps "Done"; the parent uses this
  *                    hook to save the partial log to Supabase before closing.
  *                    Falls back to onClose if not provided.
  */
-export default function QRExportModal({ payload, onClose, onDone }) {
+export default function QRExportModal({ payload, onOpen, onClose, onDone }) {
   const data = JSON.stringify(payload)
+
+  // Upload the point log as soon as the QR shows, not only on Done: the phone
+  // handing off may die before anyone taps Done.
+  useEffect(() => {
+    onOpen?.()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const dialogRef  = useRef(null)
   const doneBtnRef = useRef(null)
@@ -43,8 +52,8 @@ export default function QRExportModal({ payload, onClose, onDone }) {
         <div id="qr-export-title" className="text-[22px] font-bold text-text mb-1.5">Hand off this match</div>
         <div className="text-[14px] text-dim mb-5 leading-relaxed">
           Scan this QR with another phone to resume from the current score.
-          When you tap Done, the point log is saved so it will be merged into
-          the full match stats when the other device finishes the game.
+          The points so far are saved as soon as this opens, and are joined
+          to the rest when the other phone finishes the game.
         </div>
         <div className="bg-white p-4 rounded-[18px] flex items-center justify-center mb-5">
           <QRCodeSVG value={data} size={220} />

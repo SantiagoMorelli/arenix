@@ -130,6 +130,9 @@ export function useLiveGame({
 
   // ── 9. Persistence sub-hook ───────────────────────────────────────────────
   const buildSnapshot = () => ({
+    // Which match this game belongs to, so a phone that kept unsaved points
+    // can add them to the right finished match later (null in free play).
+    matchId:       preloadMatchId ?? null,
     team1Id:       setup.team1Id,
     team2Id:       setup.team2Id,
     gameStarted:   setup.gameStarted,

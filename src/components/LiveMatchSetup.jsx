@@ -1,7 +1,7 @@
 /**
  * LiveMatchSetup — the pre-match phase of a live match.
  *
- * Serving order, who serves first, sides, and the 3v3 rotation toggle. Pure UI
+ * Serving order, who serves first, sides, and the rotation toggle (teams of 3 or more). Pure UI
  * over the `live` game state: it holds no data source of its own, so the same
  * screen serves both league matches and device-only local tournaments.
  *
@@ -136,8 +136,8 @@ export default function LiveMatchSetup({
         </SetupSection>
       )}
 
-      {/* Rotate on first point (3v3 only) */}
-      {(live.t1ServeOrder?.length === 3 || live.t2ServeOrder?.length === 3) && (
+      {/* Rotate on first point (teams of 3 or more) */}
+      {(live.t1ServeOrder?.length >= 3 || live.t2ServeOrder?.length >= 3) && (
         <RotateRow on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
       )}
     </SetupShell>

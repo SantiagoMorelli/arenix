@@ -123,8 +123,8 @@ function MatchSetup({ live, teams, team1Id, team2Id, onBack }) {
         </SetupSection>
       )}
 
-      {/* Rotate on first point (3v3 only) */}
-      {(live.t1ServeOrder?.length === 3 || live.t2ServeOrder?.length === 3) && (
+      {/* Rotate on first point (teams of 3 or more) */}
+      {(live.t1ServeOrder?.length >= 3 || live.t2ServeOrder?.length >= 3) && (
         <RotateRow on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
       )}
     </SetupShell>

@@ -278,10 +278,11 @@ export default function TournamentSetupWizard() {
             {/* Team size */}
             <div>
               <div className="text-[14px] font-semibold text-text mb-2">Team size</div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {[
                   { v: 2, title: '2 players', sub: 'Doubles' },
                   { v: 3, title: '3 players', sub: 'Triples' },
+                  { v: 4, title: '4 players', sub: 'Quads' },
                 ].map(o => (
                   <button
                     key={o.v}

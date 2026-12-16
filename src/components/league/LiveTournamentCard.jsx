@@ -9,7 +9,7 @@ export default function LiveTournamentCard({ tournament, onOpen }) {
   return (
     <button
       onClick={onOpen}
-      className="w-full rounded-[18px] bg-success/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left"
+      className="w-full rounded-[18px] bg-success/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-success/15"
     >
       <span className="w-10 h-10 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0">
         <Trophy size={20} />

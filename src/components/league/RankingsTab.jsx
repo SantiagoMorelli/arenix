@@ -120,7 +120,7 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
       {view === 'stats' && highlights.length > 0 && (
         <>
           <SectionTitle>Highlights</SectionTitle>
-          <div className="flex gap-2.5 overflow-x-auto -mx-4 px-4 pb-1 mb-6 [scrollbar-width:none]">
+          <div className="flex gap-2.5 overflow-x-auto -mx-4 px-4 pb-1 mb-6 [scrollbar-width:none] lg:mx-0 lg:px-0 lg:flex-wrap lg:overflow-visible">
             {highlights.map(tile => {
               const Icon = HIGHLIGHT_ICONS[tile.id] || Trophy
               return (
@@ -130,7 +130,7 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                     const p = rankedPlayers.find(pl => pl.id === tile.playerId)
                     if (p) setSheetPlayer(p)
                   }}
-                  className="min-w-[140px] bg-surface border-0 rounded-[18px] p-4 flex flex-col items-start gap-1 cursor-pointer hover:bg-alt active:opacity-80 transition-colors text-left"
+                  className="min-w-[140px] lg:min-w-[170px] lg:flex-1 bg-surface border-0 rounded-[18px] p-4 flex flex-col items-start gap-1 cursor-pointer hover:bg-alt active:opacity-80 transition-colors text-left"
                 >
                   <div className="flex items-center gap-1.5">
                     <Icon size={16} className="text-accent" />

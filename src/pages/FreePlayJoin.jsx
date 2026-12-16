@@ -14,6 +14,13 @@ import { calcOverallStandings, calcPlayerStandings } from '../lib/standings'
 import { useAuth } from '../contexts/AuthContext'
 import { AppBadge } from '../components/ui-new'
 import ScreenSkeleton from '../components/ScreenSkeleton'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+
+// Large screens. The header has its own px-4, so its inner block only needs the
+// column width (DESK minus that padding). Rows that sit directly in the .screen
+// flex column (notice, tab bar) take explicit widths so they line up with it.
+const DESK_INNER = 'md:mx-auto md:max-w-[728px] lg:max-w-[1168px] lg:px-4'
+const DESK_ROW   = 'md:mx-auto md:w-full md:max-w-[728px] lg:w-[calc(100%-4rem)] lg:max-w-[1136px]'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const Svg = ({ children, size = 20 }) => (
@@ -93,13 +100,13 @@ const TABS = ['matches', 'players', 'teams']
 
 function TabBar({ active, onChange }) {
   return (
-    <div className="flex gap-1 px-4 mb-4">
+    <div className="flex gap-1 px-4 mb-4 md:mx-auto md:w-full md:max-w-[760px] lg:hidden">
       {TABS.map(t => (
         <button
           key={t}
           onClick={() => onChange(t)}
           className={`flex-1 py-2 rounded-xl text-[14px] font-bold capitalize transition-all border-0 cursor-pointer
-            ${active === t ? 'bg-free text-white' : 'bg-surface text-dim'}`}
+            ${active === t ? 'bg-free text-white' : 'bg-surface text-dim hover:text-text'}`}
         >
           {t}
         </button>
@@ -120,6 +127,8 @@ export default function FreePlayJoin() {
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState(null)
   const [activeTab, setActiveTab] = useState('matches')
+  // Laptop: all three sections at once (matches | standings), no tab bar.
+  const isDesktop = useIsDesktop()
 
   useEffect(() => {
     let cancelled = false
@@ -206,6 +215,7 @@ export default function FreePlayJoin() {
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div className="screen__top px-4 pt-1.5 pb-3">
+        <div className={DESK_INNER}>
         {authSession ? (
           <button
             onClick={() => navigate(-1)}
@@ -224,7 +234,7 @@ export default function FreePlayJoin() {
               <span className={`w-2 h-2 rounded-full ${isFinished ? 'bg-dim' : 'bg-free'}`} />
               Free play · {isFinished ? 'Finished' : 'Live'} · <EyeIcon /> View only
             </div>
-            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight truncate">
+            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight truncate lg:text-[34px]">
               {fpSession.name || 'Free play'}
             </h1>
           </div>
@@ -239,10 +249,11 @@ export default function FreePlayJoin() {
             </button>
           )}
         </div>
+        </div>
       </div>
 
       {/* ── View-only notice bar ────────────────────────────────────────── */}
-      <div className="mx-4 mb-3 flex items-center gap-2 bg-alt rounded-[18px] px-3.5 py-2.5">
+      <div className={`mx-4 mb-3 flex items-center gap-2 bg-alt rounded-[18px] px-3.5 py-2.5 ${DESK_ROW}`}>
         <span className="text-dim shrink-0"><LockIcon /></span>
         <span className="text-[14px] text-dim">
           You&apos;re viewing a shared session — read only.
@@ -257,10 +268,11 @@ export default function FreePlayJoin() {
 
       {/* ── Body ────────────────────────────────────────────────────────── */}
       <div className="screen__body pb-10 px-4">
+        <div className={`${DESK_INNER} lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-6 xl:gap-x-8 lg:gap-y-8 lg:items-start lg:pt-1`}>
 
         {/* ── MATCHES tab ─────────────────────────────────────────────── */}
-        {activeTab === 'matches' && (
-          <div className="flex flex-col gap-2">
+        {(isDesktop || activeTab === 'matches') && (
+          <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <div className="text-[13px] font-bold text-dim mb-2">
               Past Matches ({playedGames.length})
             </div>
@@ -316,8 +328,8 @@ export default function FreePlayJoin() {
         )}
 
         {/* ── PLAYERS tab ─────────────────────────────────────────────── */}
-        {activeTab === 'players' && (
-          <div className="flex flex-col gap-4">
+        {(isDesktop || activeTab === 'players') && (
+          <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
             <div className="text-[13px] font-bold text-dim">
               Player Standings
             </div>
@@ -344,8 +356,8 @@ export default function FreePlayJoin() {
         )}
 
         {/* ── TEAMS tab ─────────────────────────────────────────────── */}
-        {activeTab === 'teams' && (
-          <div className="flex flex-col gap-4">
+        {(isDesktop || activeTab === 'teams') && (
+          <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-2">
             <div className="text-[13px] font-bold text-dim">
               Team Standings
             </div>
@@ -359,7 +371,7 @@ export default function FreePlayJoin() {
               Teams Roster ({fpSession.teams.length})
             </div>
             {fpSession.teams.length > 0 && (
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 md:grid md:grid-cols-2 lg:flex xl:grid">
                 {fpSession.teams.map(t => {
                   const tPlayers = t.playerIds.map(pid => fpSession.players.find(p => p.id === pid)).filter(Boolean)
                   return (
@@ -384,6 +396,7 @@ export default function FreePlayJoin() {
           </div>
         )}
 
+        </div>
       </div>
     </div>
   )

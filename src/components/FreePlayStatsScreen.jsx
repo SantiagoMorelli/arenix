@@ -13,6 +13,15 @@ import StandingsLegend from './stats/StandingsLegend'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import TieBreakerControls from './standings/TieBreakerControls'
 
+// Large screens. Full-width bars keep their background and pad their content
+// into the same column as the body (728px on tablets, DESK width on laptops).
+const BAR_PAD = 'md:px-[max(1rem,calc((100%_-_728px)/2))] lg:px-[max(2rem,calc((100%_-_1136px)/2))]'
+// Body column. Sections keep their own px-4, so this adds the other half of
+// DESK's lg:px-8.
+const BODY_COL = 'md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-4'
+// Laptop: podium on the left, the two other sections stacked on the right.
+const BODY_GRID = 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-2 xl:gap-x-4 lg:items-start'
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Map free-play games → generic match shape used by stats helpers */
@@ -585,7 +594,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
     <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
 
       {/* Header */}
-      <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line">
+      <div className={`flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line ${BAR_PAD}`}>
         <button
           onClick={onClose}
           className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
@@ -606,44 +615,47 @@ export default function FreePlayStatsScreen({ session, onClose }) {
       </div>
 
       {/* Tab switcher */}
-      <div className="flex-shrink-0 px-4 pt-3 pb-2 bg-bg border-b border-line">
+      <div className={`flex-shrink-0 px-4 pt-3 pb-2 bg-bg border-b border-line ${BAR_PAD}`}>
         <PillTabs
           items={[{ id: 'teams', label: 'Teams' }, { id: 'players', label: 'Players' }]}
           active={tab}
           onChange={setTab}
           accent="free"
+          className="mx-4 mb-3.5 lg:mx-0 lg:max-w-[420px]"
         />
       </div>
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto pb-8">
+        <div className={BODY_COL}>
 
         <div className="px-4 pt-3 -mb-3">
           <HelpDiscoveryHint show={!helpHintSeen} onDismiss={() => setHelpHintSeen(true)} />
         </div>
 
+        <div className={BODY_GRID}>
         {/* ── Teams tab ── */}
         {tab === 'teams' && (
           <>
             {/* Podium */}
-            <div className="pt-5 pb-4">
+            <div className="pt-5 pb-4 lg:row-span-2">
               <div className="px-4 mb-4">
                 <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.podium}>Podium</SectionLabelWithHelp>
               </div>
               <Podium rows={standings} session={session} />
             </div>
 
-            <div className="h-px bg-line mx-4 mb-5" />
+            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
 
             {/* Final Standings */}
-            <div className="mb-5">
+            <div className="mb-5 lg:pt-5">
               <div className="px-4 mb-3">
                 <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.finalStandings}>Final Standings</SectionLabelWithHelp>
               </div>
               <StandingsSection rows={standings} />
             </div>
 
-            <div className="h-px bg-line mx-4 mb-5" />
+            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
 
             {/* Match Records */}
             <div className="mb-2">
@@ -659,24 +671,24 @@ export default function FreePlayStatsScreen({ session, onClose }) {
         {tab === 'players' && (
           <>
             {/* Player Podium */}
-            <div className="pt-5 pb-4">
+            <div className="pt-5 pb-4 lg:row-span-2">
               <div className="px-4 mb-4">
                 <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerPodium}>Podium</SectionLabelWithHelp>
               </div>
               <PlayerPodium ranking={playerRanking} />
             </div>
 
-            <div className="h-px bg-line mx-4 mb-5" />
+            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
 
             {/* Player Awards */}
-            <div className="mb-5">
+            <div className="mb-5 lg:pt-5">
               <div className="px-4 mb-3">
                 <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerAwards}>Player Awards</SectionLabelWithHelp>
               </div>
               <Awards playerStats={playerStats} session={session} />
             </div>
 
-            <div className="h-px bg-line mx-4 mb-5" />
+            <div className="h-px bg-line mx-4 mb-5 lg:hidden" />
 
             {/* Player Rankings */}
             <div className="mb-2">
@@ -687,7 +699,9 @@ export default function FreePlayStatsScreen({ session, onClose }) {
             </div>
           </>
         )}
+        </div>
 
+        </div>
       </div>
     </div>
   )

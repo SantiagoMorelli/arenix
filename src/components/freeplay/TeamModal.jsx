@@ -60,7 +60,7 @@ export default function TeamModal({ session, team, onSave, onClose }) {
                     key={p.id}
                     onClick={() => toggle(p.id)}
                     className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl border-2 text-left transition-all cursor-pointer
-                      ${on ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-text'}`}
+                      ${on ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-text hover:border-free/40'}`}
                   >
                     <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
                       ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>

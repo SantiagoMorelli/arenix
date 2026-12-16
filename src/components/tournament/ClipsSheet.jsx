@@ -117,9 +117,11 @@ function ExpandLine({ open, onToggle, children, content }) {
  *   leaguePlayers: names for the counters
  *   match:         the match object when target is a match
  *   players:       [{ id, name }] offered as tags (the match's or the tournament's)
+ *   countersReady: false keeps the counters loading (tournament moments wait
+ *                  for the point logs, which name the MVP)
  *   label:         names the target in the app-wide uploads list (default: title)
  */
-export default function ClipsSheet({ open, onClose, title, label, target, tournament = null, leaguePlayers = [], match = null, players = [], canUpload }) {
+export default function ClipsSheet({ open, onClose, title, label, target, tournament = null, leaguePlayers = [], match = null, players = [], canUpload, countersReady = true }) {
   const uploadLabel = label || title
   const scope = target.match ? 'match' : 'tournament'
   const targetKey = targetKeyOf(target)
@@ -171,7 +173,8 @@ export default function ClipsSheet({ open, onClose, title, label, target, tourna
   const queued = new Set(uploads.map(u => u.clipId).filter(Boolean))
   const saved = clips?.filter(c => !(c.status === 'uploading' && queued.has(c.id))) ?? null
   const pending = tagSummary(tags, playerName)
-  const counters = tournament && allClips
+  // countersReady: false while the tournament's point logs (for the MVP) load
+  const counters = tournament && allClips && countersReady
     ? filmCounters({ tournament, leaguePlayers, clips: allClips, match: scope === 'match' ? match : null })
     : null
   // a guide card shows the counter as it is now, so it moves after uploads

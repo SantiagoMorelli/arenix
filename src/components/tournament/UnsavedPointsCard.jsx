@@ -8,6 +8,7 @@ import { loadSaved, SAVE_KEY } from '../../hooks/useLiveGame'
 import { clearHandoff } from '../../hooks/useMatchLogBackup'
 import { fetchMatchLog, recoverMatchLog } from '../../services/tournamentService'
 import { useToast } from '../../contexts/ToastContext'
+import { useTournamentWithLogs } from '../../hooks/useLeagueLogs'
 
 /**
  * UnsavedPointsCard — shown to scorers and admins on the phone that still
@@ -20,7 +21,14 @@ export default function UnsavedPointsCard({ tournament, players = [], onRecovere
   const [snapshot, setSnapshot] = useState(() => loadSaved())
   const [busyId, setBusyId] = useState(null)
 
-  const matches = tournament ? getAllMatches(tournament) : []
+  // The league loads without point logs. Without them every point of a
+  // played match the snapshot belongs to reads as missing, so a non-empty list
+  // here only says there is a match to check: its log is fetched for that.
+  const leanMatches = tournament ? getAllMatches(tournament) : []
+  const needsLogs = findRecoverableMatches(snapshot, leanMatches).length > 0
+  const { tournament: withLogs } = useTournamentWithLogs(tournament, { enabled: needsLogs })
+
+  const matches = withLogs ? getAllMatches(withLogs) : []
   const found = findRecoverableMatches(snapshot, matches)
   if (!found.length) return null
 

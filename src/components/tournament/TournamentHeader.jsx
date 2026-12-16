@@ -19,7 +19,7 @@ async function driveExtras(tournamentId) {
  * before: close (or finish) the tournament, tie-break rule, Elo audit, story
  * export, Drive folders and delete.
  */
-function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+function TournamentMenu({ tournament, league, loadLeagueWithLogs, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const fullyDone = isEloProcessed && isCompleted
   const needsRecovery = isEloProcessed && !isCompleted
   const closeLabel = closingTournament ? 'Closing…'
@@ -37,9 +37,14 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
     URL.revokeObjectURL(url)
   }
 
+  // The export reads the point logs, which the league loads without
   const downloadStory = async () => {
     try {
-      downloadTournamentStoryExport(league, tournament.id, await driveExtras(tournament.id))
+      const [full, extras] = await Promise.all([
+        loadLeagueWithLogs ? loadLeagueWithLogs() : league,
+        driveExtras(tournament.id),
+      ])
+      downloadTournamentStoryExport(full, tournament.id, extras)
     } catch (err) {
       console.error('Story export failed:', err)
     }
@@ -76,7 +81,7 @@ function shortDate(val) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const kicker = [league?.name, shortDate(tournament.date)].filter(Boolean).join(' · ')
   return (
     <div className="screen__top px-4 pt-1 pb-3 w-full md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-8 lg:pt-4">
@@ -93,6 +98,7 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
           <TournamentMenu
             tournament={tournament}
             league={league}
+            loadLeagueWithLogs={loadLeagueWithLogs}
             onDelete={onDelete}
             deleting={deleting}
             onCloseTournament={onCloseTournament}

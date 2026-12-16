@@ -14,6 +14,7 @@ import { MarcadorTitle } from './Marcador'
 import MarcadorPodium from './tournament/MarcadorPodium'
 import { MarcadorTable } from './tournament/MarcadorParts'
 import StandingsViewBar from './tournament/StandingsViewBar'
+import StatsLoading from './StatsLoading'
 
 /**
  * Final standings & awards of a finished tournament, in the Marcador style:
@@ -23,7 +24,7 @@ import StandingsViewBar from './tournament/StandingsViewBar'
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function TournamentStatsScreen({ tournament, league, leaguePlayers, onClose, tbOptions, onTbOptionsChange, isAdmin = false }) {
+export default function TournamentStatsScreen({ tournament, league, leaguePlayers, onClose, tbOptions, onTbOptionsChange, isAdmin = false, loading = false }) {
   const allMatches = useMemo(() => getAllMatches(tournament), [tournament])
   const playerStats = useMemo(() => computePlayerStats(allMatches), [allMatches])
   const records = useMemo(() => computeMatchRecords(allMatches), [allMatches])
@@ -64,6 +65,8 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto pt-2 pb-8 md:px-[max(0px,calc((100%-760px)/2))] lg:px-[max(1rem,calc((100%-1000px)/2))]">
 
+        {/* Waiting for the point logs (awards, records, team details) */}
+        {loading ? <StatsLoading /> : <>
         <MarcadorPodium tournament={tournament} players={leaguePlayers} />
 
         <section className="px-4 mb-6">
@@ -104,6 +107,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
             onSelectRecord={({ match, title }) => setActiveSheet({ kind: 'match', payload: { match, title } })}
           />
         </section>
+        </>}
 
       </div>
 

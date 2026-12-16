@@ -6,6 +6,8 @@ import { LEAGUE_AWARDS, MIN_TO_SHOW } from './leagueAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import PlayerStatsSheet from './PlayerStatsSheet'
 import { MarcadorTitle, MarcadorStatRow as StatRow, MarcadorEmpty } from '../Marcador'
+import { useLeagueWithLogs } from '../../hooks/useLeagueLogs'
+import StatsLoading from '../StatsLoading'
 
 const PREVIEW = 4
 
@@ -38,12 +40,15 @@ function StatList({ title, aside, rows }) {
  * tournament, and all-time records, each as one short list. Tapping a row
  * opens the player, the full award ranking or the tournament.
  */
-export default function LeagueStats({ league, isGuest }) {
+export default function LeagueStats({ league: leanLeague, isGuest }) {
   const navigate = useNavigate()
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [activeAward, setActiveAward] = useState(null)
 
-  const insights = useMemo(() => computeLeagueInsights(league), [league])
+  // Leaders, records and highlights read the point logs of every tournament
+  const { league } = useLeagueWithLogs(leanLeague)
+  const insights = useMemo(() => (league ? computeLeagueInsights(league) : null), [league])
+  if (!insights) return <StatsLoading />
   const players  = league.players || []
   const openPlayer = pid => {
     const p = players.find(pl => pl.id === pid)

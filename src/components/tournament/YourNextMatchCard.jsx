@@ -24,7 +24,7 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
     <button
       type="button"
       onClick={() => onOpen?.(match)}
-      className="mx-4 mb-4 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left"
+      className="mx-4 mb-4 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-accent/15"
     >
       <span className="flex-1 min-w-0">
         <span className="block text-[13px] font-semibold text-accent truncate">Your next match · {label}</span>

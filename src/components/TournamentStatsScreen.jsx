@@ -180,7 +180,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
   return (
     <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line">
+      <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-968px)/2))]">
         <button
           onClick={onClose}
           className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
@@ -202,7 +202,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto pb-8">
+      <div className="flex-1 overflow-y-auto pb-8 md:px-[max(0px,calc((100%-760px)/2))] lg:px-[max(1rem,calc((100%-1000px)/2))]">
 
         <div className="px-4 pt-3 -mb-3">
           <HelpDiscoveryHint show={!helpHintSeen} onDismiss={() => setHelpHintSeen(true)} />

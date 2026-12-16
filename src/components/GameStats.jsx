@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import {
-  Trophy, Check, Volleyball, Undo2, X, Target, Zap, Shield, Hand, HelpCircle,
+  Trophy, Check, Volleyball, Undo2, X, Target, Zap, Shield, Hand, HelpCircle, Loader2,
 } from "lucide-react";
 import { formatDuration, getMatchDuration, getLongestRally } from "../lib/utils";
-import { AppCard, AppButton, BallSpinner } from "./ui-new";
+import { AppCard, AppButton } from "./ui-new";
 import SegmentedTabs from "./tournament/SegmentedTabs";
 import {
   calcLeadStats, calcDynamics, calcMVP, calcPressureTags,
@@ -594,7 +594,7 @@ const GameStats = ({
           >
             {isSaving ? (
               <span className="flex items-center gap-2">
-                <BallSpinner size={16} color="#fff" />
+                <Loader2 size={16} className="animate-spin" />
                 Saving…
               </span>
             ) : (

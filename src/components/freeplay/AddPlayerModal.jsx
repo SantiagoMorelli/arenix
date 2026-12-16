@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Search } from 'lucide-react'
 import { getLeaguePlayers } from '../../services/playerService'
-import { AppBadge, AppButton, BallSpinner } from '../ui-new'
+import { AppBadge, AppButton } from '../ui-new'
+import { Skeleton } from '../ScreenSkeleton'
 
 export default function AddPlayerModal({ session, onAdd, onClose }) {
   const hasLeague = !!session.league_id
@@ -82,8 +83,10 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
               </div>
 
               {loadingLeague ? (
-                <div className="flex justify-center py-8">
-                  <BallSpinner size={24} color="var(--c-free)" />
+                <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
+                  <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
+                  <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
+                  <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="text-center text-[15px] text-dim py-8">

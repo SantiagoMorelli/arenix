@@ -13,7 +13,7 @@ import {
 } from '../lib/teamBuilder'
 import { useToast } from '../contexts/ToastContext'
 import AddPlayerSheet from '../components/AddPlayerSheet'
-import { BallSpinner } from '../components/ui-new'
+import SplashScreen from '../components/SplashScreen'
 import ScoringLevelSelect from '../components/ScoringLevelSelect'
 import { ensureTournamentFoldersInBackground } from '../services/driveService'
 
@@ -206,11 +206,7 @@ export default function TournamentSetupWizard() {
   }
 
   if (!league) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg text-text">
-        <BallSpinner size={32} />
-      </div>
-    )
+    return <SplashScreen />
   }
 
   const totalSteps = 4

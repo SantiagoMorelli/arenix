@@ -1,5 +1,5 @@
-import { Trophy, Check, Undo2 } from "lucide-react";
-import { AppButton, BallSpinner } from "./ui-new";
+import { Trophy, Check, Undo2, Loader2 } from "lucide-react";
+import { AppButton } from "./ui-new";
 import { buildResultFraming } from "../lib/matchInsights";
 import { useAuth } from "../contexts/AuthContext";
 import { TONES, ICONS } from "./stats/storyTheme";
@@ -185,7 +185,7 @@ const MatchFinishedScreen = ({
           >
             {isSaving ? (
               <>
-                <BallSpinner size={18} color="#fff" />
+                <Loader2 size={18} className="animate-spin" />
                 Saving…
               </>
             ) : (

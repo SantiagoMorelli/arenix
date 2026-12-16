@@ -19,7 +19,7 @@ import { saveLocalMatchResult, saveLocalTeamServeOrder } from '../services/local
 import LiveMatchSetup from '../components/LiveMatchSetup'
 import { ResumePrompt } from '../components/live/LiveSetupParts'
 import LiveScoreboard from '../components/LiveScoreboard'
-import { BallSpinner } from '../components/ui-new'
+import SplashScreen from '../components/SplashScreen'
 import { useToast } from '../contexts/ToastContext'
 
 /** Namespaced so it can never collide with the league match snapshot. */
@@ -78,11 +78,7 @@ export default function LocalLiveMatch() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg">
-        <BallSpinner size={36} />
-      </div>
-    )
+    return <SplashScreen message="Getting the match ready…" />
   }
 
   if (!tournament) {

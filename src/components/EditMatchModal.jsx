@@ -2,8 +2,7 @@ import { useRef, useState } from 'react'
 import { SAVE_KEY } from '../hooks/useLiveGame'
 import { reopenMatch, quickEditMatchScores } from '../services/tournamentService'
 import useFocusTrap from '../hooks/useFocusTrap'
-import { X } from 'lucide-react'
-import { BallSpinner } from './ui-new'
+import { X, Loader2 } from 'lucide-react'
 
 function teamName(teams, id) {
   return teams?.find(t => t.id === id)?.name || '?'
@@ -283,7 +282,7 @@ export default function EditMatchModal({
             >
               {saving ? (
                 <>
-                  <BallSpinner size={16} color="#fff" />
+                  <Loader2 size={16} className="animate-spin" />
                   Saving…
                 </>
               ) : 'Save Changes'}
@@ -296,7 +295,7 @@ export default function EditMatchModal({
             >
               {reopening ? (
                 <>
-                  <BallSpinner size={16} />
+                  <Loader2 size={16} className="animate-spin" />
                   Opening…
                 </>
               ) : (

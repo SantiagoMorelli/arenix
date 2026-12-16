@@ -10,6 +10,7 @@
  *    The browser PUTs the file to uploadUrl.
  *
  *  { action: 'finish', clip, driveFileId }  → { clip }   marks it 'ready'
+ *    (also after a resumed upload, even if it had been marked failed)
  *  { action: 'fail',   clip }               → { ok }     marks it 'failed'
  */
 import { randomUUID } from 'node:crypto'
@@ -22,6 +23,8 @@ import { startResumableUpload, getFile } from '../_lib/googleDrive.js'
 export const MAX_CLIP_BYTES = 4 * 1024 ** 3 // 4 GB
 const OK_TYPES = /^(video|image|audio)\//
 export const CLIP_KINDS = ['clip', 'interview']
+// An upload still 'uploading' after this long was abandoned (app closed mid-upload).
+export const STALE_UPLOAD_MS = 12 * 60 * 60 * 1000
 const FOLDER_FOR_KIND = { clip: 'clips_folder_id', interview: 'entrevistas_folder_id' }
 
 /**
@@ -99,6 +102,12 @@ export default handler(['POST'], async (req, res) => {
       appProperties: { arenixClipId: id, arenixMatchId: match.id, arenixTournamentId: t.id, arenixKind: kind },
       origin: requestOrigin(req),
     })
+
+    // Tidy up: uploads left half-way by a closed app stop showing as "Uploading".
+    // If one of them does finish later, 'finish' still marks it ready.
+    await db.from('match_clips').update({ status: 'failed' })
+      .eq('status', 'uploading').lt('created_at', new Date(Date.now() - STALE_UPLOAD_MS).toISOString())
+      .then(({ error: e }) => { if (e) console.warn('clips: stale cleanup failed', e.message) })
 
     const { error } = await db.from('match_clips').insert({
       id, match_id: match.id, tournament_id: t.id, file_name: name, original_name: fileName,

@@ -28,6 +28,7 @@ import MainLayout     from './layouts/MainLayout'
 import LeagueLayout   from './layouts/LeagueLayout'
 import SplashScreen from './components/SplashScreen'
 import DesktopSidebar from './components/desktop/DesktopSidebar'
+import ClipUploadIndicator from './components/ClipUploadIndicator'
 
 // Kept eager: small, always needed on first paint (auth path)
 import Login  from './pages/Login'
@@ -107,6 +108,8 @@ export default function AppRouter() {
     <ChunkErrorBoundary>
       {/* Laptop / desktop only (renders nothing on phones) */}
       <DesktopSidebar />
+      {/* Clip uploads keep running across screens; shows their progress */}
+      <ClipUploadIndicator />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
 

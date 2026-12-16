@@ -2,7 +2,8 @@
  * Google Drive integration (client side). Google calls happen in the
  * /api/drive/* functions with the platform owner's connection; the browser
  * only sends its Supabase session token. Clip bytes go straight from the
- * phone to Google through a resumable upload URL the server opens.
+ * phone to Google through a resumable upload URL the server opens
+ * (lib/clipUploadQueue.js drives that, piece by piece).
  */
 import { supabase } from '../lib/supabase'
 
@@ -70,6 +71,9 @@ export async function fetchTournamentDrive(tournamentId) {
 
 // ── Clips ───────────────────────────────────────────────────────────────────
 
+/** Clips stuck as 'uploading' longer than this were abandoned (app closed mid-upload). */
+export const STALE_UPLOAD_MS = 12 * 60 * 60 * 1000
+
 export async function fetchMatchClips(matchId) {
   const { data, error } = await supabase
     .from('match_clips')
@@ -78,7 +82,8 @@ export async function fetchMatchClips(matchId) {
     .neq('status', 'failed')
     .order('created_at', { ascending: true })
   if (error) throw error
-  return data || []
+  const staleBefore = Date.now() - STALE_UPLOAD_MS
+  return (data || []).filter(c => c.status !== 'uploading' || Date.parse(c.created_at) > staleBefore)
 }
 
 export async function fetchTournamentClips(tournamentId) {
@@ -87,29 +92,14 @@ export async function fetchTournamentClips(tournamentId) {
   return data || []
 }
 
-function putFile(uploadUrl, file, onProgress) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', uploadUrl)
-    if (file.type) xhr.setRequestHeader('Content-Type', file.type)
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total) }
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try { resolve(JSON.parse(xhr.responseText)) } catch { reject(new Error('Unexpected upload response')) }
-      } else reject(new Error(`Upload failed (${xhr.status})`))
-    }
-    xhr.onerror = () => reject(new Error('Upload failed: check your connection'))
-    xhr.send(file)
-  })
-}
-
 /**
- * Uploads one file to a match. kind: 'clip' (default) or 'interview'
- * (post-match interview, saved in the entrevistas folder). onProgress gets 0..1.
- * Returns the saved match_clips row.
+ * Opens an upload for one file of a match. kind: 'clip' (default) or
+ * 'interview' (post-match interview, saved in the entrevistas folder).
+ * Returns { clip: { id, fileName, kind }, uploadUrl }. The bytes then go to
+ * uploadUrl (see lib/resumableUpload.js) and finishClipUpload saves it.
  */
-export async function uploadMatchClip(matchId, file, onProgress, kind = 'clip') {
-  const { clip, uploadUrl } = await api('/api/drive/clips', {
+export function startClipUpload(matchId, file, kind = 'clip') {
+  return api('/api/drive/clips', {
     method: 'POST',
     body: {
       action: 'start',
@@ -121,15 +111,15 @@ export async function uploadMatchClip(matchId, file, onProgress, kind = 'clip') 
       kind,
     },
   })
-  try {
-    const driveFile = await putFile(uploadUrl, file, onProgress)
-    const { clip: saved } = await api('/api/drive/clips', {
-      method: 'POST',
-      body: { action: 'finish', clip: clip.id, driveFileId: driveFile.id },
-    })
-    return saved
-  } catch (err) {
-    api('/api/drive/clips', { method: 'POST', body: { action: 'fail', clip: clip.id } }).catch(() => {})
-    throw err
-  }
+}
+
+/** Marks the clip 'ready' once Drive has the whole file. Returns the saved row. */
+export async function finishClipUpload(clipId, driveFileId) {
+  const { clip } = await api('/api/drive/clips', { method: 'POST', body: { action: 'finish', clip: clipId, driveFileId } })
+  return clip
+}
+
+/** Marks an abandoned upload as failed so it stops showing as "Uploading". Never throws. */
+export function failClipUpload(clipId) {
+  return api('/api/drive/clips', { method: 'POST', body: { action: 'fail', clip: clipId }, keepalive: true }).catch(() => {})
 }

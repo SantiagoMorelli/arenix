@@ -6,7 +6,7 @@ import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, savePartialMatchLog, fetchMatchLog } from '../services/tournamentService'
 import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import LiveScoreboard from '../components/LiveScoreboard'
-import { BallSpinner } from '../components/ui-new'
+import SplashScreen from '../components/SplashScreen'
 const QRImportModal = lazy(() => import('../components/QRImportModal'))
 import { useToast } from '../contexts/ToastContext'
 import LiveMatchSetup from '../components/LiveMatchSetup'
@@ -18,8 +18,8 @@ export default function LiveMatch() {
   const location = useLocation()
   const { showError, showSuccess } = useToast()
 
-  // eslint-disable-next-line no-unused-vars
   // No quiet refresh on return here: the match in progress lives on this screen.
+  // eslint-disable-next-line no-unused-vars
   const { league, loading: leagueLoading, refetch } = useLeague(id, { refreshOnReturn: false })
   const { canScore, isAdmin, loading: roleLoading }  = useLeagueRole(id)
   const tournament = league?.tournaments?.find(t => t.id === tid) || null
@@ -226,11 +226,7 @@ export default function LiveMatch() {
 
   // Show spinner while league or role data is loading
   if (leagueLoading || roleLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg">
-        <BallSpinner size={36} />
-      </div>
-    )
+    return <SplashScreen message="Getting the match ready…" />
   }
 
   // Redirect viewers away from the live match screen (admins are always allowed)

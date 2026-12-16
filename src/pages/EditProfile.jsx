@@ -1,9 +1,8 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Camera } from 'lucide-react'
+import { Camera, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { uploadAvatar } from '../services/profileService'
-import { BallSpinner } from '../components/ui-new'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { PageNav, PageTitle, TextField, BigButton } from '../components/mixto/MixtoParts'
@@ -172,7 +171,7 @@ function EditProfileForm({ profile }) {
             )}
 
             <BigButton onClick={handleSave} disabled={saving} className="flex items-center justify-center gap-2 mt-1">
-              {saving && <BallSpinner size={16} color="#fff" />}
+              {saving && <Loader2 size={16} className="animate-spin" />}
               {saving ? 'Saving…' : 'Save changes'}
             </BigButton>
           </div>

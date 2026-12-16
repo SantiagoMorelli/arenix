@@ -3,7 +3,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useFreePlay } from '../hooks/useFreePlay'
 import { useLiveGame, FP_SAVE_KEY } from '../hooks/useLiveGame'
 import LiveScoreboard from '../components/LiveScoreboard'
-import { BallSpinner } from '../components/ui-new'
+import SplashScreen from '../components/SplashScreen'
 import { saveFreePlayGame, saveFreePlayTeamServeOrder } from '../services/freePlayService'
 import { useToast } from '../contexts/ToastContext'
 import {
@@ -235,11 +235,7 @@ export default function FreePlayLiveMatch() {
 
   // ── Guards ───────────────────────────────────────────────────────────────
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg">
-        <BallSpinner size={36} color="var(--c-free)" />
-      </div>
-    )
+    return <SplashScreen message="Getting the match ready…" />
   }
 
   // Non-admin visitors cannot score matches — redirect to session view

@@ -1,7 +1,6 @@
-import { Play, PencilLine } from 'lucide-react'
+import { Play, PencilLine, Loader2 } from 'lucide-react'
 import { Sheet } from '../mixto/MixtoParts'
 import { teamName, isDefaultTeamName } from '../../lib/tournament'
-import { BallSpinner } from '../ui-new'
 import MatchClipsButton from './MatchClipsButton'
 
 export default function StartMatchModal({
@@ -49,7 +48,7 @@ export default function StartMatchModal({
             disabled={checkingScorer}
             className="w-full h-14 rounded-[16px] bg-accent text-white font-bold text-[17px] flex items-center justify-center gap-2 border-0 cursor-pointer active:opacity-90 transition-opacity disabled:opacity-60"
           >
-            {checkingScorer ? <BallSpinner size={18} color="#fff" /> : <Play size={20} fill="currentColor" />}
+            {checkingScorer ? <Loader2 size={18} className="animate-spin" /> : <Play size={20} fill="currentColor" />}
             {checkingScorer ? 'Checking…' : 'Play live'}
           </button>
           <button
@@ -86,7 +85,7 @@ export default function StartMatchModal({
             >
               {savingScore ? (
                 <>
-                  <BallSpinner size={16} color="#fff" />
+                  <Loader2 size={16} className="animate-spin" />
                   Saving…
                 </>
               ) : 'Save result'}

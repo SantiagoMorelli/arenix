@@ -10,7 +10,8 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { getMyLeagues } from '../services/leagueService'
 import { getLeaguePlayers } from '../services/playerService'
-import { AppBadge, AppButton, BallSpinner } from '../components/ui-new'
+import { AppBadge, AppButton } from '../components/ui-new'
+import { Skeleton } from '../components/ScreenSkeleton'
 import { useToast } from '../contexts/ToastContext'
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -458,8 +459,10 @@ export default function FreePlayWizard() {
                   />
                 </div>
                 {lpLoading ? (
-                  <div className="flex justify-center py-8">
-                    <BallSpinner size={24} color="var(--c-free)" />
+                  <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
+                    <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
+                    <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
+                    <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
                   </div>
                 ) : filteredLeaguePlayers.length === 0 ? (
                   <div className="text-center text-[15px] text-dim py-8">

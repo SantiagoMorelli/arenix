@@ -186,6 +186,7 @@ CREATE TABLE IF NOT EXISTS public.tournaments (
   tie_breaker_config JSONB NOT NULL DEFAULT '{"tieBreakerMode":"id","seedMap":{},"drawMap":{}}'::jsonb,
   scoring_config     JSONB,
   elo_processed      BOOLEAN NOT NULL DEFAULT FALSE,
+  elo_adjustments    JSONB,
   created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

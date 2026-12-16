@@ -1,5 +1,6 @@
 import { describeTeamById } from '../../lib/teamDisplay'
 import { MarcadorMatch } from './MarcadorParts'
+import { MarcadorLabel } from '../Marcador'
 
 /**
  * MatchCard — one tournament match (pending or played) as a Marcador
@@ -16,15 +17,15 @@ import { MarcadorMatch } from './MarcadorParts'
  *   onClick   fn(match) — a tap on a played match opens its stats
  *   myTeamId  the signed-in player's team
  *   closed    the tournament is closed — an unplayed match says "Not played"
- *   upNext    this is the next match to play in its list — "Up next"
- *   mineNext  this is the viewer's next match — "You play next" or
- *             "Your next match · N before it", in orange
- *   ahead     with mineNext: matches still to play before it in its list
+ *
+ * Matches have no fixed order: the list is only a suggestion and each referee
+ * starts whichever match the teams are free for. So a pending match never says
+ * "next"; the viewer's own pending matches just say "Your match" in orange.
  */
-export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false, upNext = false, mineNext = false, ahead = 0 }) {
+export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false }) {
   const ready = !m.played && m.team1 && m.team2
   const info = id => (id ? describeTeamById(teams, id, players) : { title: 'To be decided' })
-  const mine = ready && !closed && mineNext
+  const mine = ready && !closed && !!myTeamId && (m.team1 === myTeamId || m.team2 === myTeamId)
 
   const status = m.played
     ? null
@@ -33,14 +34,14 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
       : !ready
         ? 'Waiting'
         : mine
-          ? (ahead > 0 ? `Your next match · ${ahead} before it` : 'You play next')
-          : upNext ? 'Up next' : null
+          ? 'Your match'
+          : null
 
   const note = (label || status) ? (
     <>
       {label}
       {label && status ? ' · ' : ''}
-      {status && <span className={mine ? 'text-accent' : status === 'Up next' ? 'text-text' : ''}>{status}</span>}
+      {status && <span className={mine ? 'text-accent' : ''}>{status}</span>}
     </>
   ) : null
 
@@ -54,28 +55,20 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
 }
 
 /**
- * One list of matches in playing order. The first match still to play says
- * "Up next"; the viewer's first one says how many are to play before it, so
- * a player on the beach knows roughly when to be ready.
+ * One list of matches: the ones still to play first (in the suggested order,
+ * which referees don't have to follow), then the played ones.
  */
 export function MatchList({ matches = [], myTeamId = null, ...card }) {
-  const pending = matches.filter(m => !m.played && m.team1 && m.team2)
-  const mineIdx = myTeamId ? pending.findIndex(m => m.team1 === myTeamId || m.team2 === myTeamId) : -1
-  const upNextId = pending[0]?.id
-  const mineId = mineIdx >= 0 ? pending[mineIdx].id : null
+  const toPlay = matches.filter(m => !m.played)
+  const played = matches.filter(m => m.played)
+  const both = toPlay.length > 0 && played.length > 0
+  const rows = ms => ms.map(m => <MatchCard key={m.id} match={m} myTeamId={myTeamId} {...card} />)
   return (
     <div className="flex flex-col gap-2">
-      {matches.map(m => (
-        <MatchCard
-          key={m.id}
-          match={m}
-          myTeamId={myTeamId}
-          upNext={m.id === upNextId}
-          mineNext={m.id === mineId}
-          ahead={mineIdx}
-          {...card}
-        />
-      ))}
+      {both && <MarcadorLabel className="px-1 text-dim">To play · {toPlay.length}</MarcadorLabel>}
+      {rows(toPlay)}
+      {both && <MarcadorLabel className="px-1 pt-3 text-dim">Played · {played.length}</MarcadorLabel>}
+      {rows(played)}
     </div>
   )
 }

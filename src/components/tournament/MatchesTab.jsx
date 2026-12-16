@@ -6,9 +6,9 @@ import { MarcadorTitle, MarcadorPills, MarcadorEmpty } from '../Marcador'
 /**
  * Matches column of the laptop layout, in the Marcador style (same look as
  * the phone's Matches tab): pills pick one group, the round robin or the
- * knockout; the matches show as scoreboards in playing order, the next one
- * to play marked "Up next" and the viewer's next one saying how many come
- * before it. A played match opens its details; for scorers an
+ * knockout; the matches show as scoreboards, the ones to play first and the
+ * played ones after (no fixed order: referees start whichever match the
+ * teams are free for). A played match opens its details; for scorers an
  * unplayed one opens the start sheet.
  *   initialSubTab: 'g_<groupId>' | 'all' | 'knockout' — part to open on
  */
@@ -36,7 +36,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
 
   const startable = canScore && !closed ? onStartMatch : undefined
 
-  // One list of scoreboards: "Up next", and the viewer's next match.
+  // One list of scoreboards: to play first, then played (no fixed order).
   const list = (matches, { label } = {}) => (
     <MatchList
       matches={matches}

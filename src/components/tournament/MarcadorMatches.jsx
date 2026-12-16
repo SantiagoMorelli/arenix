@@ -7,9 +7,9 @@ import { MatchList } from './MatchCard'
  * Matches tab: the tournament's matches as scoreboards, one part at a time.
  * Pills on top pick the knockout or one group; it opens on the knockout once
  * that has started, otherwise on the viewer's group (or the first). A round
- * robin has no pills. In each list the next match to play says "Up next" and
- * the viewer's next one says how many are to play before it; the viewer's
- * matches have an orange edge. A played match opens its details; an unplayed
+ * robin has no pills. Each list shows the matches to play, then the played
+ * ones; matches have no fixed order. The viewer's matches have an orange edge
+ * and the pending ones say "Your match". A played match opens its details; an unplayed
  * one opens the start sheet for scorers.
  */
 export default function MarcadorMatches({

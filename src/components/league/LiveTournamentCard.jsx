@@ -25,7 +25,11 @@ function stageOf(t) {
   }
 }
 
-/** The viewer's line: their next match, or their place in the group. */
+/**
+ * The viewer's line: who they still play, or their place in the group.
+ * Matches have no fixed order (each referee starts whichever match the teams
+ * are free for), so this never says which match comes next.
+ */
 function myLine(t, players, myPlayerId) {
   if (!myPlayerId) return null
   const teams = t.teams || []
@@ -36,12 +40,15 @@ function myLine(t, players, myPlayerId) {
     ...(t.groups || []).flatMap(g => real(g.matches)),
     ...real(t.matches),
   ]
-  const next = all.find(m => !m.played && (m.team1 === mine.id || m.team2 === mine.id))
-  if (next) {
-    const rival = teams.find(tm => tm.id === (next.team1 === mine.id ? next.team2 : next.team1))
-    const d = rival ? describeTeam(rival, players) : null
-    const name = d ? d.title : 'to be decided'
-    return `Your next match vs ${name}`
+  const left = all.filter(m => !m.played && (m.team1 === mine.id || m.team2 === mine.id))
+  if (left.length) {
+    const name = m => {
+      const rival = teams.find(tm => tm.id === (m.team1 === mine.id ? m.team2 : m.team1))
+      return rival ? describeTeam(rival, players).title : 'to be decided'
+    }
+    if (left.length === 1) return `You still play ${name(left[0])}`
+    if (left.length === 2) return `You still play ${name(left[0])} and ${name(left[1])}`
+    return `You have ${left.length} matches to play`
   }
   const group = (t.groups || []).find(g => (g.teamIds || []).includes(mine.id))
   if (group && t.phase === 'group') {
@@ -55,7 +62,7 @@ function myLine(t, players, myPlayerId) {
 /**
  * A tournament being played now, at the top of the league: a green "Live"
  * mark with the number of teams, the name in Bebas, the stage it's in with
- * matches played, and the viewer's next match or place. No date: it's today.
+ * matches played, and who the viewer still plays or their place. No date: it's today.
  */
 export default function LiveTournamentCard({ tournament, players = [], myPlayerId = null, onOpen }) {
   const teams = (tournament.teams || []).length

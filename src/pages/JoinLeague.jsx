@@ -7,15 +7,21 @@ import { Link2Off, PartyPopper, AlertTriangle } from 'lucide-react'
 import SplashScreen from '../components/SplashScreen'
 import { LeagueBadge } from '../components/home/HomeParts'
 import { PageNav, BigButton } from '../components/mixto/MixtoParts'
+import { DESK_NARROW } from '../lib/desktop'
+
+// Lines PageNav's back button up with the reading column on large screens
+const NAV_COLUMN = 'md:mx-auto md:w-full md:max-w-[680px] lg:max-w-[712px] lg:pt-2'
 
 /** Centered message screen used for the not-found, done and error states. */
 function StateScreen({ icon, tone, title, body, action, onBack }) {
   const tones = { accent: 'bg-accent/15 text-accent', error: 'bg-error/15 text-error', success: 'bg-success/15 text-success' }
   return (
     <div className="screen bg-bg text-text">
-      <PageNav onBack={onBack} />
+      <div className={NAV_COLUMN}>
+        <PageNav onBack={onBack} />
+      </div>
       <main className="screen__body">
-        <div className="px-6 pt-10 pb-10 max-w-[420px] mx-auto text-center">
+        <div className="px-6 pt-10 pb-10 max-w-[420px] mx-auto text-center lg:pt-16">
           <span className={`w-16 h-16 rounded-full mx-auto mb-5 flex items-center justify-center ${tones[tone]}`}>{icon}</span>
           <h1 className="m-0 text-[26px] font-bold tracking-tight text-text">{title}</h1>
           {body && <p className="m-0 mt-2 text-[15px] text-dim leading-relaxed">{body}</p>}
@@ -116,9 +122,11 @@ export default function JoinLeague() {
   // status === 'found' or 'joining'
   return (
     <div className="screen bg-bg text-text">
-      <PageNav onBack={() => navigate('/')} />
+      <div className={NAV_COLUMN}>
+        <PageNav onBack={() => navigate('/')} />
+      </div>
       <main className="screen__body">
-        <div className="px-4 pb-10">
+        <div className={`px-4 pb-10 ${DESK_NARROW}`}>
           <div className="pt-1 pb-6">
             <div className="text-[14px] text-dim mb-0.5">You're invited to join</div>
             <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">{league?.name}</h1>

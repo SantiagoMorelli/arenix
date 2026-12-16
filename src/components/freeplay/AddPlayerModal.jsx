@@ -44,8 +44,8 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[80vh]">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
+      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[80vh] md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)]">
         <div className="px-6 pt-5 pb-4 shrink-0">
           <div className="flex items-center justify-between mb-4">
             <div className="text-[20px] font-bold text-text">Add player</div>

@@ -253,7 +253,7 @@ export function AppToast({ toast, onDismiss }) {
 
   return (
     <div
-      className={`fixed top-4 left-4 right-4 z-[60] transition-all duration-300 ease-out ${
+      className={`fixed top-4 left-4 right-4 z-[60] md:left-auto md:w-[400px] md:right-6 md:top-6 transition-all duration-300 ease-out ${
         visible ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0 pointer-events-none'
       }`}
     >
@@ -327,10 +327,10 @@ export function AppSheet({ open, onClose, title, icon, children }) {
   // Portal to <body>: ancestors with overflow/transform (e.g. .screen__body's
   // momentum scrolling) would otherwise clip the fixed overlay on iOS.
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex items-end">
+    <div className="fixed inset-0 z-[150] flex items-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative z-[151] w-full bg-surface rounded-t-[24px] px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-2xl">
-        <div className="w-9 h-1 bg-line rounded-full mx-auto mb-3" />
+      <div className="relative z-[151] w-full bg-surface rounded-t-[24px] px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-2xl md:max-w-[600px] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6">
+        <div className="w-9 h-1 bg-line rounded-full mx-auto mb-3 md:hidden" />
         {(title || icon) && (
           <div className="flex items-center gap-2 mb-3">
             {icon && <div className="flex-shrink-0">{icon}</div>}

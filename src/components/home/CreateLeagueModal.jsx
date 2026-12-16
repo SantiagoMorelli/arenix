@@ -29,8 +29,8 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-[24px] p-6 pb-8 flex flex-col gap-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
+      <div className="w-full max-w-[440px] bg-surface rounded-t-[24px] p-6 pb-8 md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)] flex flex-col gap-5">
 
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-[22px] font-bold tracking-tight text-text">New league</h2>

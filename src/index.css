@@ -90,6 +90,27 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
+/* ─── Large screens: side navigation ─────────────────────────────────────────
+   DesktopSidebar adds .has-sidebar to <html> from 1024px up (and never on
+   phones). Every fixed .screen and the normal page flow start after it. */
+@media (min-width: 1024px) {
+  html.has-sidebar body {
+    padding-left: 248px;
+  }
+  html.has-sidebar .screen,
+  html.has-sidebar .desk-offset {      /* full-screen page overlays (match detail, results) */
+    left: 248px;
+  }
+}
+
+/* Thin, quiet scrollbars on large screens (phones use overlay scrollbars) */
+@media (min-width: 1024px) and (hover: hover) {
+  .screen__body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-line) transparent;
+  }
+}
+
 /* Live pulse dot */
 @keyframes dot-pulse {
   0%, 100% { opacity: 1; }

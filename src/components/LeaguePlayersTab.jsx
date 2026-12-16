@@ -35,10 +35,10 @@ const levelCap     = v => (v ? v[0].toUpperCase() + v.slice(1) : '—')
 function Sheet({ open, onClose, children }) {
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-40 flex items-end">
+    <div className="fixed inset-0 z-40 flex items-end md:items-center md:justify-center md:p-6">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative z-50 w-full bg-surface rounded-t-2xl px-4 pt-2 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl">
-        <div className="w-8 h-1 bg-line rounded-full mx-auto mb-4" />
+      <div className="relative z-50 w-full bg-surface rounded-t-2xl px-4 pt-2 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl md:max-w-[520px] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6 md:max-h-[85dvh]">
+        <div className="w-8 h-1 bg-line rounded-full mx-auto mb-4 md:hidden" />
         {children}
       </div>
     </div>

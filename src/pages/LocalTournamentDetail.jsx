@@ -36,6 +36,9 @@ import { DESK } from '../lib/desktop'
 // The tab bar is a block in the header: from md up it follows the DESK column
 // (DESK minus its padding), so it lines up with the title and the tab content.
 const DESK_ROW = 'md:mx-auto md:w-full md:max-w-[728px] lg:w-[calc(100%-4rem)] lg:max-w-[1136px]'
+// Body column: the tab components bring their own px-4, so lg:px-4 here makes
+// 32px in total, the same as the header's lg:px-8.
+const DESK_COLUMN = 'w-full md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-4'
 
 export default function LocalTournamentDetail() {
   const navigate = useNavigate()
@@ -216,7 +219,7 @@ export default function LocalTournamentDetail() {
 
       <main className="screen__body">
         {/* Wide column for the tab content; the tab components lay themselves out inside it. */}
-        <div className={DESK}>
+        <div className={DESK_COLUMN}>
         {activeTab === 'standings' && (
           <StandingsTab
             tournament={tournament}

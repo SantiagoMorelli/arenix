@@ -72,7 +72,7 @@ export function Row({ icon, tone = 'dim', label, sublabel, trailing, onClick, da
   return (
     <Tag
       {...(onClick ? { type: 'button', onClick } : {})}
-      className={`w-full flex items-center gap-3 px-4 py-2.5 min-h-[56px] text-left bg-transparent border-0 ${onClick ? 'cursor-pointer active:bg-alt/60 transition-colors' : ''}`}
+      className={`w-full flex items-center gap-3 px-4 py-2.5 min-h-[56px] text-left bg-transparent border-0 ${onClick ? 'cursor-pointer active:bg-alt/60 hover:bg-alt/40 transition-colors' : ''}`}
     >
       {icon && (
         <span className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${TONES[danger ? 'error' : tone]}`}>

@@ -1,5 +1,5 @@
-import { uid } from './utils'
-import { applyH2HTieBreakers } from './standings'
+import { uid } from './utils.js'
+import { applyH2HTieBreakers } from './standings.js'
 
 // ─── Basic lookup ──────────────────────────────────────────────────────────────
 export function teamName(teams, id) {

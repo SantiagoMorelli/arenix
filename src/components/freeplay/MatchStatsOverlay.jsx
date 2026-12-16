@@ -3,6 +3,10 @@ import { ChevronLeft, Clipboard } from 'lucide-react'
 import GameStats from '../GameStats'
 import { BigButton } from '../mixto/MixtoParts'
 
+// Large screens: header and body content follow the DESK column (728px on
+// tablets, up to 1136px on laptops) while the overlay itself stays full-bleed.
+const BAR_PAD = 'md:px-[max(1rem,calc((100%_-_728px)/2))] lg:px-[max(2rem,calc((100%_-_1136px)/2))]'
+
 const STATS_T = {
   winner: 'Winner',
   totalPoints: 'Total points',
@@ -44,7 +48,7 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
 
   return (
     <div className="absolute inset-0 z-[100] bg-bg flex flex-col overflow-hidden">
-      <div className="flex-shrink-0 px-4 pt-1 pb-3 bg-bg">
+      <div className={`flex-shrink-0 px-4 pt-1 pb-3 bg-bg ${BAR_PAD}`}>
         <div className="flex items-center justify-between h-11">
           <button
             onClick={onClose}
@@ -55,10 +59,10 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
           </button>
         </div>
         <div className="text-[14px] font-medium text-free truncate">{match.label || 'Result'}</div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">Match details</h1>
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text lg:text-[34px]">Match details</h1>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative">
+      <div className={`flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative ${BAR_PAD}`}>
         {match.log && match.log.length > 0 ? (
           <GameStats
             winner={match.winner}

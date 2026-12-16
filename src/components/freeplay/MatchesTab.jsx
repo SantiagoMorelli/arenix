@@ -47,7 +47,7 @@ export default function MatchesTab({
   }, [session.games])
 
   return (
-    <div className="px-4">
+    <div className="px-4 lg:px-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">
       {/* Start Match at top */}
       {isAdmin && !isFinished && (
         <div className="mb-6">
@@ -110,7 +110,7 @@ export default function MatchesTab({
                       key={n}
                       onClick={() => setSetsPerMatch(n)}
                       className={`flex-1 py-2.5 rounded-xl border-2 text-[15px] font-bold transition-all cursor-pointer
-                        ${setsPerMatch === n ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-dim'}`}
+                        ${setsPerMatch === n ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-dim hover:text-text'}`}
                     >
                       {n === 1 ? '1 Set' : 'Best of 3'}
                     </button>
@@ -145,7 +145,7 @@ export default function MatchesTab({
       {labeledPlayed.length === 0 ? (
         <div className="text-[15px] text-dim">No matches played yet.</div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 md:grid md:grid-cols-2 lg:flex">
           {labeledPlayed.map(({ game: g, match: m, label }) => {
             const t1 = teamName(m.team1)
             const t2 = teamName(m.team2)

@@ -4,6 +4,10 @@ import { getFreePlays } from '../services/freePlayService'
 import { Plus, PlayCircle, Users } from 'lucide-react'
 import { PageNav, PageTitle, GroupLabel, GroupCard, Row, BigButton } from '../components/mixto/MixtoParts'
 import { Skeleton } from '../components/ScreenSkeleton'
+import { DESK } from '../lib/desktop'
+
+// Laptop: the session list becomes a grid of cards instead of one grouped list.
+const GRID = 'md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:bg-transparent md:rounded-none md:overflow-visible md:divide-y-0'
 
 function formatDate(val) {
   if (!val) return ''
@@ -46,14 +50,14 @@ export default function FreePlayList() {
       </PageNav>
 
       <main className="screen__body">
-        <div className="px-4 pb-10">
+        <div className={`px-4 pb-10 ${DESK}`}>
           <PageTitle
             eyebrow={loading ? 'Quick matches with any players' : count ? `${count} active ${count === 1 ? 'session' : 'sessions'}` : 'Quick matches with any players'}
             title="Free play"
           />
 
           {loading ? (
-            <div className="bg-surface rounded-[18px] p-4 flex flex-col gap-4">
+            <div className="bg-surface rounded-[18px] p-4 flex flex-col gap-4 md:max-w-[560px]">
               {[0, 1, 2].map(i => (
                 <div key={i} className="flex items-center gap-3">
                   <Skeleton className="w-10 h-10" rounded="rounded-[12px]" />
@@ -65,7 +69,7 @@ export default function FreePlayList() {
               ))}
             </div>
           ) : sessions.length === 0 ? (
-            <div className="bg-surface rounded-[18px] px-5 py-8 text-center">
+            <div className="bg-surface rounded-[18px] px-5 py-8 text-center md:max-w-[560px] md:mx-auto md:mt-6">
               <span className="w-14 h-14 rounded-full bg-free/15 text-free flex items-center justify-center mx-auto mb-4">
                 <PlayCircle size={28} />
               </span>
@@ -78,7 +82,7 @@ export default function FreePlayList() {
               {activeSessions.length > 0 && (
                 <>
                   <GroupLabel>Active</GroupLabel>
-                  <GroupCard className="mb-6">
+                  <GroupCard className={`mb-6 ${GRID}`}>
                     {activeSessions.map(s => (
                       <SessionRow key={s.id} session={s} onClick={() => navigate(`/free-play/${s.id}`)} />
                     ))}
@@ -88,7 +92,7 @@ export default function FreePlayList() {
               {finishedSessions.length > 0 && (
                 <>
                   <GroupLabel>Finished</GroupLabel>
-                  <GroupCard>
+                  <GroupCard className={GRID}>
                     {finishedSessions.map(s => (
                       <SessionRow key={s.id} session={s} onClick={() => navigate(`/free-play/${s.id}`)} />
                     ))}
@@ -106,12 +110,15 @@ export default function FreePlayList() {
 function SessionRow({ session, onClick }) {
   const isFinished = session.status === 'finished'
   return (
-    <Row
-      icon={session.league_id ? <Users size={20} /> : <PlayCircle size={20} />}
-      tone={isFinished ? 'dim' : 'free'}
-      label={session.name || 'Free play'}
-      sublabel={[formatDate(session.created_at), session.league_id ? 'League players' : null].filter(Boolean).join(' · ')}
-      onClick={onClick}
-    />
+    // The wrapper only matters from md up, where each session is its own card.
+    <div className="md:bg-surface md:rounded-[18px] md:overflow-hidden md:transition-colors md:hover:bg-alt/60">
+      <Row
+        icon={session.league_id ? <Users size={20} /> : <PlayCircle size={20} />}
+        tone={isFinished ? 'dim' : 'free'}
+        label={session.name || 'Free play'}
+        sublabel={[formatDate(session.created_at), session.league_id ? 'League players' : null].filter(Boolean).join(' · ')}
+        onClick={onClick}
+      />
+    </div>
   )
 }

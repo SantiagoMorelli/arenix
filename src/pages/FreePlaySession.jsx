@@ -16,12 +16,20 @@ import TeamModal from '../components/freeplay/TeamModal'
 import EditSessionModal from '../components/freeplay/EditSessionModal'
 import MatchStatsOverlay from '../components/freeplay/MatchStatsOverlay'
 import ResumeMatchModal from '../components/freeplay/ResumeMatchModal'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { DESK } from '../lib/desktop'
+
+// Rows that sit directly in the .screen flex column (banners, tabs): from md up
+// they follow the same column as the header and body (DESK minus its padding).
+const DESK_ROW = 'md:mx-auto md:w-full md:max-w-[728px] lg:w-[calc(100%-4rem)] lg:max-w-[1136px]'
 
 export default function FreePlaySession() {
   const navigate = useNavigate()
   const location = useLocation()
   const { id }   = useParams()
   const { showError } = useToast()
+  // Laptop: players, teams and matches side by side instead of one tab at a time.
+  const isDesktop = useIsDesktop()
 
   const {
     session, loading, error, isAdmin,
@@ -171,7 +179,7 @@ export default function FreePlaySession() {
 
       {/* ── End confirm banner ── */}
       {confirmEnd && (
-        <div className="bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0">
+        <div className={`bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0 ${DESK_ROW}`}>
           <span className="text-[15px] font-bold text-error">End this session?</span>
           <div className="flex gap-3">
             <button onClick={() => setConfirmEnd(false)} className="text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
@@ -186,7 +194,7 @@ export default function FreePlaySession() {
 
       {/* ── Delete confirm banner ── */}
       {confirmDelete && (
-        <div className="bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0">
+        <div className={`bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0 ${DESK_ROW}`}>
           <span className="text-[15px] font-bold text-error">Delete this session?</span>
           <div className="flex gap-3">
             <button onClick={() => setConfirmDelete(false)} className="text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
@@ -211,7 +219,7 @@ export default function FreePlaySession() {
         <button
           type="button"
           onClick={() => setShowSessionStats(true)}
-          className="mx-4 mb-3 w-[calc(100%-2rem)] min-h-[60px] rounded-[18px] bg-surface border-0 flex items-center gap-3 px-4 py-2.5 cursor-pointer text-left active:opacity-80 transition-opacity"
+          className={`mx-4 mb-3 w-[calc(100%-2rem)] min-h-[60px] rounded-[18px] bg-surface border-0 flex items-center gap-3 px-4 py-2.5 cursor-pointer text-left active:opacity-80 transition-opacity hover:bg-alt/60 ${DESK_ROW}`}
         >
           <span className="w-10 h-10 rounded-full bg-free/15 text-free flex items-center justify-center shrink-0">
             <Trophy size={20} />
@@ -233,12 +241,16 @@ export default function FreePlaySession() {
         ]}
         active={activeTab}
         onChange={setActiveTab}
-        className="mx-4 mb-3 shrink-0"
+        className={`mx-4 mb-3 shrink-0 lg:hidden ${DESK_ROW}`}
       />
 
       {/* ── Body ── */}
       <div className="screen__body pb-10">
-        {activeTab === 'players' && (
+        {/* Phones and tablets: one tab at a time. Laptop: a two-column grid,
+            matches on the left, player and team standings on the right
+            (each tab component places itself with lg:col-/row- classes). */}
+        <div className={`${DESK} lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-6 xl:gap-x-8 lg:gap-y-8 lg:items-start lg:pt-1`}>
+        {(isDesktop || activeTab === 'players') && (
           <PlayersTab
             session={session}
             isFinished={isFinished}
@@ -250,7 +262,7 @@ export default function FreePlaySession() {
             onCopyLink={handleCopyLink}
           />
         )}
-        {activeTab === 'teams' && (
+        {(isDesktop || activeTab === 'teams') && (
           <TeamsTab
             session={session}
             isFinished={isFinished}
@@ -260,7 +272,7 @@ export default function FreePlaySession() {
             onDeleteTeam={deleteTeam}
           />
         )}
-        {activeTab === 'matches' && (
+        {(isDesktop || activeTab === 'matches') && (
           <MatchesTab
             session={session}
             isAdmin={isAdmin}
@@ -278,6 +290,7 @@ export default function FreePlaySession() {
             onResumeMatch={() => handleResumeMatch(pendingGame)}
           />
         )}
+        </div>
       </div>
 
       {/* ── Modals ── */}

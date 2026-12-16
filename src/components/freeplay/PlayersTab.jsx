@@ -27,7 +27,7 @@ export default function PlayersTab({ session, isFinished, isAdmin, onOpenAdd, on
   )
 
   return (
-    <div className="px-4">
+    <div className="px-4 lg:px-0 lg:col-start-2 lg:row-start-1">
       <SectionLabel color="free">
         Player standings
       </SectionLabel>

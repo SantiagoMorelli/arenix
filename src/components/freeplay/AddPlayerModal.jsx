@@ -98,7 +98,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
                     key={p.id}
                     onClick={() => handleAddLeague(p)}
                     disabled={adding}
-                    className="flex items-center justify-between w-full bg-bg rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors disabled:opacity-50 cursor-pointer"
+                    className="flex items-center justify-between w-full bg-bg rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors disabled:opacity-50 cursor-pointer hover:bg-alt/60"
                   >
                     <div className="text-[14px] font-semibold text-text">{p.name}</div>
                     <AppBadge text={p.level || 'beginner'} variant="dim" />

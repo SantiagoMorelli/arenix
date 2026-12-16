@@ -4,7 +4,7 @@ import { computePlayerStats, computeMatchRecords } from '../../lib/tournamentSta
 import { Awards, MatchRecords } from '../stats/TournamentAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import MatchBreakdownSheet from '../stats/MatchBreakdownSheet'
-import { MarcadorTitle } from '../Marcador'
+import { MarcadorTitle, MarcadorEmpty } from '../Marcador'
 
 /**
  * StatsTab — live player-award leaders and match records for one tournament.
@@ -24,8 +24,8 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
 
   if (!hasPlayed) {
     return (
-      <div className="px-4 text-[13px] text-dim text-center py-10">
-        No matches played yet — stats will appear as games finish
+      <div className="px-4">
+        <MarcadorEmpty title="No stats yet" text="Awards and records show up here as matches finish." />
       </div>
     )
   }
@@ -45,8 +45,10 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
             onSelectAward={({ award, ranked }) => setActiveSheet({ kind: 'award', payload: { award, ranked } })}
           />
         ) : (
-          <div className="px-4 text-[13px] text-dim text-center py-4">
-            Per-player awards need scoring level 2 or higher
+          <div className="px-4">
+            <div className="bg-surface rounded-[18px] px-4 py-4 text-[15px] text-dim">
+              Player awards need scoring level 2 or higher.
+            </div>
           </div>
         )}
       </div>

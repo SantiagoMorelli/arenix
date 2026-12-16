@@ -70,12 +70,12 @@ export default function AccountButtons() {
       <div className="flex items-center gap-2">
         <button
           onClick={() => setShowNotifs(v => !v)}
-          className="relative w-10 h-10 flex items-center justify-center rounded-full bg-alt text-text border-0 cursor-pointer active:opacity-70"
+          className="relative w-10 h-10 flex items-center justify-center rounded-full bg-surface text-text border-0 cursor-pointer active:opacity-70"
           aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         >
           <Bell size={19} />
           {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-error text-white text-[11px] font-bold px-1 leading-none">
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] flex items-center justify-center rounded-full bg-accent text-white font-display text-[15px] px-1 leading-none pt-px">
               {unreadCount}
             </span>
           )}

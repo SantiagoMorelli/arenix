@@ -1,5 +1,11 @@
-import { ChevronRight, Trophy } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { hueFromString, leagueColor } from './homeUtils'
+
+/**
+ * Pieces of the home and explore screens in the Marcador style: lists of
+ * leagues and tournaments where each row is a small kicker line and the
+ * name in Bebas, "LIVE" in words, no icon tiles.
+ */
 
 /** Arenix logo: the volleyball in its halo. */
 export function BrandMark({ size = 28 }) {
@@ -19,7 +25,7 @@ export function BrandLockup() {
   return (
     <div className="flex items-center gap-2">
       <BrandMark size={28} />
-      <span className="font-display text-[24px] leading-none text-text tracking-[2px] pt-0.5">ARENIX</span>
+      <span className="font-display text-[26px] leading-none text-text tracking-[2px] pt-0.5">ARENIX</span>
     </div>
   )
 }
@@ -38,7 +44,7 @@ export function UserAvatar({ name, userId, size = 38 }) {
   )
 }
 
-/** Rounded square with the league's colour and its first letter. */
+/** Rounded square with the league's colour and its first letter (used by Profile). */
 export function LeagueBadge({ league, size = 40 }) {
   const letter = (league?.name || '?').trim()[0]?.toUpperCase() || '?'
   return (
@@ -51,118 +57,117 @@ export function LeagueBadge({ league, size = 40 }) {
   )
 }
 
-/** Mixto list card: borderless, 18px radius, rows split by hairlines. */
+/** Marcador list card: surface, 18px radius, rows split by inset hairlines. */
 export function ListCard({ children, className = '' }) {
   return (
-    <div className={`bg-surface rounded-[18px] overflow-hidden divide-y divide-line ${className}`}>
+    <div className={`bg-surface rounded-[18px] px-4 divide-y divide-line ${className}`}>
       {children}
     </div>
   )
 }
 
-/**
- * One tappable row: leading visual, title + subtitle, trailing (pill or
- * chevron). `trailing` defaults to a chevron.
- */
-export function ListRow({ leading, title, subtitle, trailing, onClick, ariaLabel }) {
+/** "● LIVE" in words, green, kicker size. */
+export function LiveMark({ className = '' }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={ariaLabel}
-      className="w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 cursor-pointer active:bg-alt/60 hover:bg-alt/60 transition-colors"
-    >
-      {leading}
-      <span className="flex-1 min-w-0">
-        <span className="block text-[16px] font-semibold text-text leading-snug truncate">{title}</span>
-        {subtitle && <span className="block text-[14px] text-dim leading-snug truncate mt-0.5">{subtitle}</span>}
-      </span>
-      {trailing === undefined ? <ChevronRight size={18} className="text-dim shrink-0" /> : trailing}
-    </button>
-  )
-}
-
-/** Round icon tile used as a row's leading visual. */
-export function IconTile({ icon, tone = 'accent' }) {
-  const tones = {
-    accent:  'bg-accent/15 text-accent',
-    free:    'bg-free/15 text-free',
-    success: 'bg-success/15 text-success',
-    dim:     'bg-alt text-dim',
-  }
-  return (
-    <span className={`w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 ${tones[tone]}`}>
-      {icon}
-    </span>
-  )
-}
-
-export function LivePill() {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-success shrink-0">
+    <span className={`inline-flex items-center gap-1.5 text-[12px] font-bold tracking-[0.08em] uppercase text-success shrink-0 ${className}`}>
       <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
       Live
     </span>
   )
 }
 
-/** Small text button for a section title's right side (e.g. "+ New"). */
+/** Kept for older imports: same as LiveMark. */
+export function LivePill() {
+  return <LiveMark />
+}
+
+/** Small uppercase line above a name. tone: dim | success | free | accent. */
+export function Kicker({ children, tone = 'dim', className = '' }) {
+  const color = { dim: 'text-dim', success: 'text-success', free: 'text-free', accent: 'text-accent', error: 'text-error' }[tone] || 'text-dim'
+  return (
+    <span className={`text-[12px] font-semibold tracking-[0.08em] uppercase truncate ${color} ${className}`}>{children}</span>
+  )
+}
+
+/**
+ * One tappable row of a ListCard: a kicker line on top (with an optional
+ * LIVE mark in front), the name in Bebas and an optional dim note. `trailing`
+ * replaces the chevron (pass null for none). small: 24px name instead of 26px.
+ */
+export function NameRow({ kicker, kickerTone, live, name, note, trailing, onClick, ariaLabel, small = false }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      className="w-full flex items-center gap-3 py-3 text-left bg-transparent border-0 cursor-pointer active:opacity-70"
+    >
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        {(kicker || live) && (
+          <span className="flex items-center gap-2 min-w-0">
+            {live && <LiveMark />}
+            {kicker && <Kicker tone={kickerTone}>{kicker}</Kicker>}
+          </span>
+        )}
+        <span className={`font-display leading-none text-text truncate ${small ? 'text-[24px]' : 'text-[26px]'}`}>
+          {name}
+        </span>
+        {note && <span className="text-[14px] text-dim truncate">{note}</span>}
+      </span>
+      {trailing === undefined ? <ChevronRight size={20} className="text-dim shrink-0" /> : trailing}
+    </button>
+  )
+}
+
+/** Small text button for a section title's right side ("New"). `icon` is ignored. */
+// eslint-disable-next-line no-unused-vars
 export function SectionAction({ icon, children, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 text-[15px] font-semibold text-accent bg-transparent border-0 cursor-pointer p-0 active:opacity-70 hover:opacity-80"
+      className="text-[15px] font-semibold text-accent bg-transparent border-0 cursor-pointer p-0 active:opacity-70 hover:opacity-80"
     >
-      {icon}{children}
+      {children}
     </button>
   )
 }
 
-/** "Live now" card for a tournament on the home screen. */
-export function LiveNowCard({ tournament, onOpen }) {
+/** A live tournament as a list row: LIVE · league, the name in Bebas, teams. */
+export function LiveRow({ tournament, onOpen }) {
   return (
-    <button
-      type="button"
+    <NameRow
+      live
+      kicker={tournament.league?.name}
+      name={tournament.name}
+      note={tournament.teams > 0 ? `${tournament.teams} teams` : null}
       onClick={onOpen}
-      className="w-full rounded-[18px] bg-success/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-success/15"
-    >
-      <span className="w-10 h-10 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0">
-        <Trophy size={20} />
-      </span>
-      <span className="flex-1 min-w-0">
-        <span className="flex items-center gap-1.5">
-          <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
-          <span className="text-[13px] font-semibold text-success truncate">Live now · {tournament.league?.name}</span>
-        </span>
-        <span className="block text-[16px] font-semibold text-text leading-tight truncate">{tournament.name}</span>
-        {tournament.teams > 0 && <span className="block text-[13px] text-dim">{tournament.teams} teams</span>}
-      </span>
-      <ChevronRight size={18} className="text-success shrink-0" />
-    </button>
+    />
   )
 }
 
 /**
- * League card for the grids on large screens (home, explore): badge on top,
- * name and a short line under it. `aside` sits at the top right (a pill or a
- * Join control), `meta` is a small last line.
+ * League card for the grids on large screens (home, explore): the kicker
+ * line on top with `aside` at its right (a Join control), the name in Bebas
+ * at the bottom and an optional dim `meta` line.
  */
-export function LeagueTile({ league, subtitle, aside, meta, onClick }) {
+export function LeagueTile({ league, subtitle, aside, meta, live, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full min-w-0 min-h-[136px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
+      className="w-full min-w-0 min-h-[128px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
     >
-      <span className="w-full flex items-start justify-between gap-2">
-        <LeagueBadge league={league} size={44} />
+      <span className="w-full min-h-8 flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 min-w-0">
+          {live && <LiveMark />}
+          {subtitle && <Kicker>{subtitle}</Kicker>}
+        </span>
         {aside}
       </span>
-      <span className="w-full min-w-0 mt-auto">
-        <span className="block text-[16px] font-semibold text-text leading-snug truncate">{league.name}</span>
-        {subtitle && <span className="block text-[14px] text-dim leading-snug truncate mt-0.5">{subtitle}</span>}
-        {meta && <span className="block text-[13px] text-dim leading-snug truncate mt-1">{meta}</span>}
+      <span className="w-full min-w-0 mt-auto flex flex-col gap-1">
+        <span className="font-display text-[30px] leading-none text-text truncate">{league.name}</span>
+        {meta && <span className="text-[14px] text-dim truncate">{meta}</span>}
       </span>
     </button>
   )

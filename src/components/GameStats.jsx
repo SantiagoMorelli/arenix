@@ -1,11 +1,9 @@
-import React, { useState } from "react";
-import {
-  Check, Undo2, Loader2,
-} from "lucide-react";
+import { useState } from "react";
 import { formatDuration, getMatchDuration, getLongestRally } from "../lib/utils";
 import { describeTeamById } from "../lib/teamDisplay";
-import { AppCard, AppButton } from "./ui-new";
+import { AppButton } from "./ui-new";
 import SegmentedTabs from "./tournament/SegmentedTabs";
+import { MarcadorMenu, MarcadorTitle } from "./Marcador";
 import {
   calcLeadStats, calcDynamics, calcMVP, calcPressureTags,
 } from "../lib/matchStats";
@@ -18,12 +16,21 @@ import MatchHighlights from "./stats/MatchHighlights";
 import TopPerformers from "./stats/TopPerformers";
 import ServeBreakdown from "./stats/ServeBreakdown";
 import MatchDynamics from "./stats/MatchDynamics";
+import { StatExpandRow } from "./stats/ExpandableStatCard";
 import {
-  HelpToggle, SectionLabelWithHelp, HelpInlineButton, InfoPanel, HelpDiscoveryHint,
+  SectionLabelWithHelp, InfoPanel, HelpDiscoveryHint,
 } from "./stats/StatInfo";
 import { EXPLANATIONS } from "./stats/explanations";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 
+/**
+ * A played match's details (tournament and free play), Marcador style.
+ * Overview answers what a player opens it for: who won (scoreboard), how
+ * (match story), who played best and the key moments (highlights); the score
+ * chart is one tap away inside the scoreboard. Stats holds the deeper lists
+ * (players, how points were won, serving, dynamics), each line opening in
+ * place. History is every point. Explain and the AI coach prompt sit in ⋯.
+ */
 const GameStats = ({
   winner,
   team1Id, team2Id,
@@ -44,8 +51,6 @@ const GameStats = ({
   const [tab, setTab] = useState("overview");
   const [selectedPointId, setSelectedPointId] = useState(null);
   const [helpMode, setHelpMode] = useState(false);
-  const [pointTypesHelpOpen, setPointTypesHelpOpen] = useState(false);
-  const [historyHelpOpen, setHistoryHelpOpen] = useState(false);
   const [helpHintSeen, setHelpHintSeen] = useLocalStorage("arenix-help-hint-seen", false);
 
   const getPlayer = id => {
@@ -138,43 +143,63 @@ const GameStats = ({
     firstName, viewerPlayerId,
   });
 
-  const renderStatBar = (pt, v1, v2) => {
+  // One line per point type: team 1's count (orange), the type, team 2's
+  // count (blue), and a split bar under it.
+  const renderStatBar = (pt, v1, v2, last) => {
     const total = (v1 || 0) + (v2 || 0) || 1;
     return (
-      <div key={pt.id} className="mb-3">
-        <div className="flex justify-between mb-1 items-end">
-          <span className="font-display text-[26px] leading-none text-accent">{v1 || 0}</span>
-          <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{pt.label}</span>
-          <span className="font-display text-[26px] leading-none text-free">{v2 || 0}</span>
+      <div key={pt.id} className={`py-3 ${last ? "" : "border-b border-line"}`}>
+        <div className="flex justify-between mb-2 items-center gap-3">
+          <span className="font-display text-[28px] leading-none text-accent w-10">{v1 || 0}</span>
+          <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim text-center">{pt.label}</span>
+          <span className="font-display text-[28px] leading-none text-free w-10 text-right">{v2 || 0}</span>
         </div>
-        <div className="flex h-[6px] rounded-[3px] overflow-hidden bg-alt">
-          <div style={{ width: `${(v1 || 0.1) / total * 100}%` }} className="bg-accent" />
-          <div style={{ width: `${(v2 || 0.1) / total * 100}%` }} className="bg-free" />
+        <div className="flex h-[6px] gap-[2px] rounded-full overflow-hidden bg-alt">
+          {v1 > 0 && <div style={{ width: `${v1 / total * 100}%` }} className="bg-accent" />}
+          {v2 > 0 && <div style={{ width: `${v2 / total * 100}%` }} className="bg-free" />}
         </div>
       </div>
     );
   };
 
+  const toggleHelp = () => {
+    setHelpMode(v => !v);
+    setHelpHintSeen(true);
+  };
+
+  const shownPointTypes = POINT_TYPES
+    .filter(pt => (s1.byType[pt.id] || 0) + (s2.byType[pt.id] || 0) > 0);
+
   return (
     <div>
 
       {pendingUndo && (
-        <div className="bg-error text-white px-4 py-2.5 flex items-center justify-between text-[13px] font-bold rounded-xl mb-3">
-          <span>Undo last point?</span>
-          <div className="flex gap-4">
-            <button onClick={onCancelUndo} className="bg-transparent border-0 text-white/70 cursor-pointer">Cancel</button>
-            <button onClick={onConfirmUndo} className="bg-white text-error px-3 py-1 rounded cursor-pointer">Yes</button>
-          </div>
+        <div className="bg-surface rounded-[18px] pl-4 pr-3 py-3 mb-3 flex items-center gap-2">
+          <span className="flex-1 min-w-0 text-[15px] font-semibold text-text">Undo the last point?</span>
+          <button
+            type="button"
+            onClick={onCancelUndo}
+            className="h-10 px-4 rounded-[12px] border-0 bg-alt text-text text-[14px] font-semibold cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmUndo}
+            className="h-10 px-4 rounded-[12px] border-0 bg-error text-white text-[14px] font-bold cursor-pointer"
+          >
+            Undo
+          </button>
         </div>
       )}
 
       {hasHistory && !pendingUndo && (
         <button
+          type="button"
           onClick={onRequestUndo}
-          className="flex items-center gap-1.5 text-dim text-[13px] font-semibold mb-3 bg-transparent border-0 cursor-pointer px-0 py-1"
+          className="text-accent text-[14px] font-semibold mb-3 bg-transparent border-0 cursor-pointer px-0 py-1"
         >
-          <Undo2 size={16} />
-          <span>Undo last point</span>
+          Undo last point
         </button>
       )}
 
@@ -186,39 +211,36 @@ const GameStats = ({
             { id: "history",  label: "History" },
           ]}
           active={tab}
-          onChange={(id) => {
-            setTab(id);
-            setPointTypesHelpOpen(false);
-            setHistoryHelpOpen(false);
-          }}
+          onChange={setTab}
           className="flex-1 min-w-0"
         />
-        {onExport && (
-          <button
-            onClick={onExport}
-            className="w-10 h-10 flex items-center justify-center rounded-full bg-surface text-free cursor-pointer border-0 shrink-0"
-            aria-label="Copy AI Coach Prompt"
-          >
-             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-clipboard"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
-          </button>
-        )}
-        <HelpToggle on={helpMode} onChange={(val) => {
-          setHelpMode(val);
-          setHelpHintSeen(true);
-          if (!val) {
-            setPointTypesHelpOpen(false);
-            setHistoryHelpOpen(false);
-          }
-        }} />
+        <MarcadorMenu
+          ariaLabel="More match options"
+          items={[
+            { label: helpMode ? "Hide explanations" : "Explain the stats", onClick: toggleHelp },
+            { label: "Copy AI coach prompt", onClick: onExport, hidden: !onExport },
+          ]}
+        />
       </div>
 
-      <HelpDiscoveryHint show={!helpHintSeen} onDismiss={() => setHelpHintSeen(true)} />
+      <HelpDiscoveryHint
+        show={!helpHintSeen}
+        onDismiss={() => setHelpHintSeen(true)}
+        text="New to volleyball stats? Open ⋯ at the top and pick Explain the stats."
+      />
 
       {tab === "overview" && (
         <>
-          {/* Scoreboard: one line per team, the winner in full colour.
-              Team colours (orange / blue) match the charts below. */}
-          <div className="bg-surface rounded-[18px] px-4 pt-2 pb-4 mb-4">
+          {/* Scoreboard: one line per team, the winner in full colour. Team
+              colours (orange / blue) match the charts. The score chart is
+              the last line, one tap away. */}
+          <div className="bg-surface rounded-[18px] px-4 pt-3 mb-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Final</span>
+              {sets.length > 1 && (
+                <span className="text-[12px] font-semibold text-dim">Points {s1.total}–{s2.total}</span>
+              )}
+            </div>
             {[
               { id: team1Id, won: winnerIsTeam1, color: "text-accent", score: sets.length === 1 ? sets[0].s1 : t1Sets, key: "s1" },
               { id: team2Id, won: !winnerIsTeam1, color: "text-free", score: sets.length === 1 ? sets[0].s2 : t2Sets, key: "s2" },
@@ -233,7 +255,7 @@ const GameStats = ({
                   {sets.length > 1 && (
                     <span className="flex gap-2 shrink-0">
                       {sets.map((st, si) => (
-                        <span key={si} className={`font-display text-[20px] leading-none ${st.winner === i + 1 ? "text-text" : "text-dim"}`}>
+                        <span key={si} className={`font-display text-[20px] leading-none w-5 text-center ${st.winner === i + 1 ? "text-text" : "text-dim"}`}>
                           {st[side.key]}
                         </span>
                       ))}
@@ -246,17 +268,20 @@ const GameStats = ({
               );
             })}
 
-            <MatchFlow
-              pointLog={pointLog}
-              getPlayer={getPlayer}
-              getTeam={getTeam}
-              team1Id={team1Id}
-              team2Id={team2Id}
-              setsCount={sets.length}
-              selectedId={selectedPointId}
-              setSelectedId={setSelectedPointId}
-              helpMode={helpMode}
-            />
+            {pointLog.length > 0 && (
+              <MatchFlow
+                pointLog={pointLog}
+                getPlayer={getPlayer}
+                getTeam={getTeam}
+                team1Id={team1Id}
+                team2Id={team2Id}
+                setsCount={sets.length}
+                selectedId={selectedPointId}
+                setSelectedId={setSelectedPointId}
+                helpMode={helpMode}
+              />
+            )}
+            {pointLog.length === 0 && <div className="h-2" />}
           </div>
 
           {story && <MatchStory story={story} helpMode={helpMode} />}
@@ -276,51 +301,13 @@ const GameStats = ({
             helpMode={helpMode}
             scoringLevel={scoringLevel}
           />
-
-          {/* Total points — multi-set only; single-set score is in the banner */}
-          {sets.length > 1 && (
-            <AppCard className="p-4 mb-3">
-              <SectionLabelWithHelp
-                color="accent"
-                helpMode={helpMode}
-                explanation={EXPLANATIONS.totalPoints}
-              >
-                Total points
-              </SectionLabelWithHelp>
-              <div className="flex justify-between items-center mb-2.5">
-                <div className="text-center flex-1">
-                  <div className="text-[14px] text-dim">{tName(team1Id)}</div>
-                  <div className="font-display text-[52px] text-accent leading-none">{s1.total}</div>
-                </div>
-                <div className="text-center text-dim text-[14px]">
-                  <div className="font-display text-[22px]">–</div>
-                  {s1.total + s2.total} total
-                </div>
-                <div className="text-center flex-1">
-                  <div className="text-[14px] text-dim">{tName(team2Id)}</div>
-                  <div className="font-display text-[52px] text-free leading-none">{s2.total}</div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                {sets.map((s, i) => (
-                  <div key={i} className="flex-1 bg-alt rounded-[12px] p-2 text-center">
-                    <div className="text-[14px] text-dim">Set {i + 1}</div>
-                    <div className="font-display text-[20px]">{s.s1}–{s.s2}</div>
-                    <div className={`text-[14px] font-bold ${s.winner === 1 ? "text-accent" : "text-free"}`}>
-                      {tName(s.winner === 1 ? team1Id : team2Id)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </AppCard>
-          )}
         </>
       )}
 
       {tab === "stats" && (
         <>
-          {/* Who did what: kept here so the overview stays short (score, chart,
-              story, highlights). */}
+          {/* Who played best first; then how the points came, serving and
+              the shape of the match. Every line opens for the detail. */}
           {scoringLevel >= 2 && (
             <TopPerformers
               pointLog={pointLog}
@@ -340,70 +327,61 @@ const GameStats = ({
             />
           )}
 
-          {allIds.length > 0 && scoringLevel >= 1 && (
-            <AppCard className="p-4 mb-3">
-              <ServeBreakdown
-                pointLog={pointLog}
-                allIds={allIds}
-                t1Ids={t1Ids}
-                getPlayer={getPlayer}
-                helpMode={helpMode}
-              />
-            </AppCard>
-          )}
-          {scoringLevel >= 3 && (
-            <AppCard className="p-4 mb-3">
-              <div className="flex justify-between items-center mb-2.5">
-                <span className="text-[15px] font-bold text-accent truncate">{tName(team1Id)}</span>
-                <span className="text-[14px] font-bold text-dim flex items-center gap-1.5">
-                  How points were won
-                  <HelpInlineButton
-                    helpMode={helpMode}
-                    open={pointTypesHelpOpen}
-                    onToggle={() => setPointTypesHelpOpen(o => !o)}
-                  />
-                </span>
-                <span className="text-[15px] font-bold text-free truncate">{tName(team2Id)}</span>
+          {scoringLevel >= 3 && shownPointTypes.length > 0 && (
+            <>
+              <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.pointTypes}>
+                How points were won
+              </SectionLabelWithHelp>
+              <div className="bg-surface rounded-[18px] px-4 mb-4">
+                <div className="flex justify-between items-baseline gap-3 pt-3">
+                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-accent truncate">{tName(team1Id)}</span>
+                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-free truncate text-right">{tName(team2Id)}</span>
+                </div>
+                {shownPointTypes.map(pt => renderStatBar(pt, s1.byType[pt.id], s2.byType[pt.id], false))}
+                <div className="flex justify-between items-center py-3">
+                  <span className="font-display text-[34px] leading-none text-accent">{s1.total}</span>
+                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Total points</span>
+                  <span className="font-display text-[34px] leading-none text-free">{s2.total}</span>
+                </div>
               </div>
-              <InfoPanel open={helpMode && pointTypesHelpOpen}>
-                {EXPLANATIONS.pointTypes}
-              </InfoPanel>
-              {POINT_TYPES
-                .filter(pt => (s1.byType[pt.id] || 0) + (s2.byType[pt.id] || 0) > 0)
-                .map(pt => renderStatBar(pt, s1.byType[pt.id], s2.byType[pt.id]))}
-              <div className="flex justify-between items-end mt-1.5 pt-2 border-t border-line">
-                <span className="font-display text-[30px] leading-none text-accent">{s1.total}</span>
-                <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Total</span>
-                <span className="font-display text-[30px] leading-none text-free">{s2.total}</span>
-              </div>
-            </AppCard>
+            </>
           )}
 
-          {scoringLevel >= 3 && (
-            <AppCard className="p-4 mb-3">
-              <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.serveEfficiency}>
-                Serve efficiency
-              </SectionLabelWithHelp>
-              <div className="text-[13px] text-dim -mt-1 mb-1">
-                Points won on their own serve. Above 50% means stronger when serving.
-              </div>
-              {[
-                { tn: 1, st: s1, tid: team1Id, color: "text-accent" },
-                { tn: 2, st: s2, tid: team2Id, color: "text-free" },
-              ].map(({ tn, st, tid, color }, i) => {
-                const tot = st.whileServing + st.whileReceiving || 1;
-                const pct = Math.round(st.whileServing / tot * 100);
-                return (
-                  <div key={tn} className={`flex items-center gap-3 py-2.5 ${i === 0 ? "border-b border-line" : ""}`}>
-                    <span className="flex-1 min-w-0">
-                      <span className={`block truncate text-[16px] font-semibold ${color}`}>{tName(tid)}</span>
-                      <span className="block text-[13px] text-dim">{st.whileServing} won serving · {st.whileReceiving} receiving</span>
-                    </span>
-                    <span className={`font-display text-[36px] leading-none shrink-0 ${color}`}>{pct}%</span>
+          {allIds.length > 0 && scoringLevel >= 1 && (
+            <>
+              <MarcadorTitle>Serving</MarcadorTitle>
+              <div className="bg-surface rounded-[18px] px-4 mb-4">
+                {scoringLevel >= 3 && (
+                  <div className="border-b border-line pb-1">
+                    <span className="block pt-3 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Points won on own serve</span>
+                    <InfoPanel open={helpMode}>{EXPLANATIONS.serveEfficiency}</InfoPanel>
+                    {[
+                      { tn: 1, st: s1, tid: team1Id, color: "text-accent" },
+                      { tn: 2, st: s2, tid: team2Id, color: "text-free" },
+                    ].map(({ tn, st, tid, color }, i) => {
+                      const tot = st.whileServing + st.whileReceiving || 1;
+                      const pct = Math.round(st.whileServing / tot * 100);
+                      return (
+                        <div key={tn} className={`flex items-center gap-3 py-3 pr-[30px] ${i === 0 ? "border-b border-line" : ""}`}>
+                          <span className="flex-1 min-w-0">
+                            <span className={`block truncate text-[16px] font-semibold ${color}`}>{tName(tid)}</span>
+                            <span className="block text-[13px] text-dim">{st.whileServing} on serve · {st.whileReceiving} on receive</span>
+                          </span>
+                          <span className="font-display text-[30px] leading-none shrink-0 text-text">{pct}%</span>
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </AppCard>
+                )}
+                <ServeBreakdown
+                  pointLog={pointLog}
+                  allIds={allIds}
+                  t1Ids={t1Ids}
+                  getPlayer={getPlayer}
+                  helpMode={helpMode}
+                />
+              </div>
+            </>
           )}
 
           <MatchDynamics
@@ -416,50 +394,25 @@ const GameStats = ({
             team2Id={team2Id}
             dynStats={dynStats}
             helpMode={helpMode}
-          />
-
-          {(matchDuration || longestRally) && (
-            <AppCard className="p-4 mb-3">
-              <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.timing}>
-                Timing
-              </SectionLabelWithHelp>
-              {matchDuration && (
-                <div className={`flex items-center justify-between py-2 ${longestRally ? "border-b border-line" : ""}`}>
-                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Match duration</span>
-                  <span className="font-display text-[30px] leading-none text-text">{matchDuration}</span>
-                </div>
-              )}
-              {longestRally && (
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Longest rally</span>
-                  <span className="font-display text-[30px] leading-none text-text">{longestRally}</span>
-                </div>
-              )}
-            </AppCard>
-          )}
+          >
+            {matchDuration && (
+              <StatExpandRow label="Timing" title="Match length" value={matchDuration} last={!longestRally} />
+            )}
+            {longestRally && (
+              <StatExpandRow label="Timing" title="Longest rally" value={longestRally} last />
+            )}
+          </MatchDynamics>
         </>
       )}
 
       {tab === "history" && (
-        <div className="mb-3">
-          <div className="font-display text-[26px] leading-none text-text mb-3 flex items-center justify-between gap-2">
-            <span className="flex items-baseline gap-2">
-              History
-              <span className="font-sans text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Newest first</span>
-            </span>
-            <HelpInlineButton
-              helpMode={helpMode}
-              open={historyHelpOpen}
-              onToggle={() => setHistoryHelpOpen(o => !o)}
-            />
-          </div>
-          <InfoPanel open={helpMode && historyHelpOpen}>
-            {EXPLANATIONS.history}
-          </InfoPanel>
-          <AppCard className="px-4 py-1">
+        <div className="mb-4">
+          <MarcadorTitle aside="Newest first">History</MarcadorTitle>
+          <InfoPanel open={helpMode}>{EXPLANATIONS.history}</InfoPanel>
+          <div className="bg-surface rounded-[18px] px-4">
             {[...log].reverse().map((entry) => {
               if (!entry.team) return (
-                <div key={entry.id} className="py-2.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-accent text-center border-b border-line last:border-b-0">
+                <div key={entry.id} className="py-2.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim text-center border-b border-line last:border-b-0">
                   {entry.msg}
                 </div>
               );
@@ -474,8 +427,8 @@ const GameStats = ({
                     .filter(Boolean).join(" ")
                 : [ptLabel, entry.scoringPlayerId ? playerName(entry.scoringPlayerId) : null].filter(Boolean).join(" · ") || "Point";
               return (
-                <div key={entry.id} className="flex items-center gap-3 py-2.5 border-b border-line last:border-b-0">
-                  <span className="font-display text-[24px] leading-none w-14 shrink-0">
+                <div key={entry.id} className="flex items-center gap-3 py-3 border-b border-line last:border-b-0">
+                  <span className="font-display text-[24px] leading-none w-[60px] shrink-0 whitespace-nowrap">
                     <span className={isTeam1 ? "text-accent" : "text-dim"}>{entry.t1}</span>
                     <span className="text-dim">–</span>
                     <span className={!isTeam1 ? "text-free" : "text-dim"}>{entry.t2}</span>
@@ -485,14 +438,15 @@ const GameStats = ({
                     <span className={`block truncate text-[13px] ${isError ? "text-error" : "text-dim"}`}>{what}</span>
                   </span>
                   {entry.serverPlayerId && (
-                    <span className="shrink-0 text-right text-[12px] text-dim max-w-[30%] truncate">
-                      Serve<br /><span className="text-text font-semibold">{playerName(entry.serverPlayerId)}</span>
+                    <span className="shrink-0 text-right max-w-[30%] min-w-0 flex flex-col">
+                      <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Serve</span>
+                      <span className="text-[13px] text-text font-semibold truncate">{playerName(entry.serverPlayerId)}</span>
                     </span>
                   )}
                 </div>
               );
             })}
-          </AppCard>
+          </div>
         </div>
       )}
 
@@ -502,26 +456,16 @@ const GameStats = ({
         const finalS2 = sets.reduce((acc, s) => acc + (s.winner === 2 ? 1 : 0), 0);
         return (
           <AppButton
-            variant="success"
             disabled={isSaving}
             onClick={() => !isSaving && onSaveResult(activeTourMatchId, finalS1, finalS2, winnerTeamId, log, sets)}
             className="mb-2.5"
           >
-            {isSaving ? (
-              <span className="flex items-center gap-2">
-                <Loader2 size={16} className="animate-spin" />
-                Saving…
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <Check size={16} /> Save result
-              </span>
-            )}
+            {isSaving ? "Saving…" : "Save result"}
           </AppButton>
         );
       })()}
       {reset && (
-        <AppButton variant="accent" onClick={reset}>
+        <AppButton variant={onSaveResult && activeTourMatchId ? "outline" : "accent"} onClick={reset}>
           New match
         </AppButton>
       )}

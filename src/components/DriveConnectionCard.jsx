@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { FolderOpen } from 'lucide-react'
 import { GroupLabel, GroupCard, Row } from './mixto/MixtoParts'
 import { useToast } from '../contexts/ToastContext'
 import { useDriveSettings } from '../hooks/useDriveSettings'
@@ -41,10 +40,8 @@ export default function DriveConnectionCard() {
       <GroupLabel>Admin · Google Drive</GroupLabel>
       <GroupCard>
         <Row
-          icon={<FolderOpen size={20} />}
-          tone="accent"
-          label={connected ? 'Connected' : 'Not connected'}
-          sublabel={connected ? (settings.email || 'Google account') : 'Tournament folders and match clips go here'}
+          label={connected ? (settings.email || 'Google account') : 'Not connected'}
+          sublabel={connected ? 'Connected · folders and clips go here' : 'Tournament folders and match clips go here'}
           trailing={
             <button
               type="button"

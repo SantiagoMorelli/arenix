@@ -1,5 +1,6 @@
 /**
- * Explore — all public leagues with search, reached from home.
+ * Explore — all public leagues with search, reached from home (Marcador
+ * style: kicker + Bebas title, one list of leagues with names in Bebas).
  * Signed-in users can join a league from its row.
  */
 import { useEffect, useMemo, useState } from 'react'
@@ -71,16 +72,16 @@ export default function Explore() {
             <ChevronLeft size={26} strokeWidth={2} />
           </button>
         </div>
-        <div className="text-[14px] font-medium text-dim">
+        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
           {leagues ? `${leagues.length} public leagues` : 'Public leagues'}
         </div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text lg:text-[34px]">Explore leagues</h1>
+        <h1 className="m-0 mt-1 font-display font-normal text-[40px] leading-none text-text lg:text-[52px]">Explore leagues</h1>
       </div>
       <main className="screen__body">
         <div className={`px-4 pt-1 pb-8 ${DESK} lg:pb-10`}>
           {leagues === null ? (
             <>
-              <Skeleton className="h-11 w-full mb-3 lg:max-w-[480px] lg:mb-4" rounded="rounded-[12px]" />
+              <Skeleton className="h-12 w-full mb-3 lg:max-w-[480px] lg:mb-4" rounded="rounded-[14px]" />
               <Skeleton className="h-[260px] w-full" rounded="rounded-[18px]" />
             </>
           ) : (

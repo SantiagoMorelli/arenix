@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { signInWithPassword, signInWithGoogle } from '../services/authService'
-import { Mail, Lock } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import {
   AuthScreen, AuthError, AuthField, AuthPrimaryButton, AuthLink, OrDivider, GoogleButton,
@@ -53,13 +52,13 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <AuthField
-          label="Email" icon={<Mail size={20} />}
+          label="Email"
           type="email" required autoComplete="email"
           value={email} onChange={e => setEmail(e.target.value)}
           placeholder="you@example.com"
         />
         <AuthField
-          label="Password" icon={<Lock size={20} />}
+          label="Password"
           type="password" required autoComplete="current-password"
           value={password} onChange={e => setPassword(e.target.value)}
           placeholder="Your password"

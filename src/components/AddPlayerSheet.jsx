@@ -1,22 +1,71 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { AppSheet } from './ui-new'
 
 const GENDERS = [{ k: 'F', l: 'Female' }, { k: 'M', l: 'Male' }, { k: 'X', l: 'Other' }]
 const LEVELS  = ['Beginner', 'Intermediate', 'Advanced']
 
-export function Sheet({ open, onClose, children }) {
+/**
+ * Plain bottom sheet (kept for older imports). Marcador look: surface sheet,
+ * handle bar, optional Bebas title with a round close button.
+ */
+export function Sheet({ open, onClose, title, children }) {
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-40 flex items-end md:items-center md:justify-center md:p-6">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative z-50 w-full bg-surface rounded-t-2xl px-4 pt-2 pb-8 max-h-[88vh] overflow-y-auto shadow-2xl md:max-w-[520px] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6 md:max-h-[85dvh]">
-        <div className="w-8 h-1 bg-line rounded-full mx-auto mb-4 md:hidden" />
+  return createPortal(
+    <div className="fixed inset-0 z-[150] flex items-end md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="relative z-[151] w-full bg-surface rounded-t-[24px] px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[88dvh] overflow-y-auto shadow-2xl md:max-w-[520px] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6 md:max-h-[85dvh]">
+        <div className="w-9 h-1 bg-line rounded-full mx-auto mb-3 md:hidden" />
+        {title && (
+          <div className="flex items-center gap-2 mb-4">
+            <h2 className="m-0 flex-1 min-w-0 font-display font-normal text-[30px] leading-none text-text pt-1">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="w-9 h-9 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        )}
         {children}
       </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** Kicker label above a field. */
+function FieldLabel({ children }) {
+  return <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1.5">{children}</div>
+}
+
+/** One row of pills, the picked one orange. */
+function PillChoice({ options, value, onPick }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(o => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onPick(o.value)}
+          className={`h-10 px-4 rounded-full border-0 text-[15px] font-semibold cursor-pointer transition-colors ${
+            value === o.value ? 'bg-accent text-white' : 'bg-bg text-dim'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   )
 }
 
+/**
+ * Add a guest player to the league: name, then gender and level as pills.
+ * Used from the Players tab and from the new-tournament wizard.
+ */
 export default function AddPlayerSheet({ open, onClose, onAdd }) {
   const [name,   setName]   = useState('')
   const [gender, setGender] = useState('')
@@ -24,6 +73,7 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
   const [saving, setSaving] = useState(false)
 
   function reset() { setName(''); setGender(''); setLevel('beginner') }
+  function close() { reset(); onClose() }
 
   async function handleSave() {
     if (!name.trim()) return
@@ -38,73 +88,53 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
   }
 
   return (
-    <Sheet open={open} onClose={() => { reset(); onClose() }}>
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-[16px] font-bold text-text">Add Player</div>
-        <button
-          onClick={() => { reset(); onClose() }}
-          className="w-8 h-8 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 hover:text-text"
-        >
-          <X size={14} />
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-3 mb-4">
-        <div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.6px] mb-1.5">Full Name</div>
+    <AppSheet open={open} onClose={close} title="Add player">
+      <div className="flex flex-col gap-4 mb-6">
+        <label className="block">
+          <FieldLabel>Full name</FieldLabel>
           <input
             value={name}
             onChange={e => setName(e.target.value)}
             placeholder="e.g. Carlos Mendez"
             autoFocus
-            className="w-full border border-transparent rounded-lg px-3 py-2.5 text-[15px] text-text bg-bg outline-none focus:border-accent"
+            className="w-full h-12 bg-bg rounded-[14px] px-4 text-[16px] text-text outline-none border border-transparent focus:border-accent placeholder:text-dim/60"
+          />
+        </label>
+        <div>
+          <FieldLabel>Gender</FieldLabel>
+          <PillChoice
+            options={GENDERS.map(g => ({ value: g.k, label: g.l }))}
+            value={gender}
+            onPick={k => setGender(gender === k ? '' : k)}
           />
         </div>
         <div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.6px] mb-1.5">Gender</div>
-          <div className="flex gap-1.5">
-            {GENDERS.map(g => (
-              <button
-                key={g.k}
-                onClick={() => setGender(gender === g.k ? '' : g.k)}
-                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text hover:border-accent/40'}`}
-              >
-                {g.l}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.6px] mb-1.5">Level</div>
-          <div className="flex gap-1.5">
-            {LEVELS.map(lv => (
-              <button
-                key={lv}
-                onClick={() => setLevel(lv.toLowerCase())}
-                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text hover:border-accent/40'}`}
-              >
-                {lv}
-              </button>
-            ))}
-          </div>
+          <FieldLabel>Level</FieldLabel>
+          <PillChoice
+            options={LEVELS.map(lv => ({ value: lv.toLowerCase(), label: lv }))}
+            value={level}
+            onPick={setLevel}
+          />
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex gap-3">
         <button
-          onClick={() => { reset(); onClose() }}
-          className="flex-1 min-h-[48px] rounded-xl bg-alt text-accent text-[15px] font-bold cursor-pointer"
+          type="button"
+          onClick={close}
+          className="flex-1 h-12 rounded-[14px] bg-alt text-text text-[16px] font-bold cursor-pointer border-0"
         >
           Cancel
         </button>
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving || !name.trim()}
-          className="flex-1 min-h-[48px] rounded-xl bg-accent text-white text-[15px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
-          {saving ? 'Saving…' : 'Add Player'}
+          {saving ? 'Saving…' : 'Add player'}
         </button>
       </div>
-    </Sheet>
+    </AppSheet>
   )
 }

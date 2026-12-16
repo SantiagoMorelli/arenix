@@ -1,5 +1,6 @@
-import { Swords, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { AppSheet } from '../../ui-new'
+import { MarcadorFigure } from '../../Marcador'
 import { describeTeam } from '../../../lib/teamDisplay'
 
 function formatDate(ms) {
@@ -22,6 +23,11 @@ function pointsForPlayer(match, pid) {
   return pts
 }
 
+/**
+ * One tournament of yours: record, points and aces as three big numbers,
+ * then one row per match ("WON · Nov 21", the opponent, the sets) with your
+ * points as the big number. Tap a match for its point-by-point log.
+ */
 export default function MatchDrillSheet({
   open,
   onClose,
@@ -34,44 +40,20 @@ export default function MatchDrillSheet({
   const losses = tournament?.losses || 0
 
   return (
-    <AppSheet
-      open={open}
-      onClose={onClose}
-      title={tournament?.tournamentName || 'Tournament'}
-      icon={<div className="w-7 h-7 rounded-lg bg-free/15 flex items-center justify-center"><Swords size={14} className="text-free" /></div>}
-    >
+    <AppSheet open={open} onClose={onClose} title={tournament?.tournamentName || 'Tournament'}>
       {/* Summary */}
-      <div className="bg-bg rounded-xl p-3 mb-3 flex items-center gap-3">
-        <div className="flex-1">
-          <div className="text-[12px] text-dim">Record</div>
-          <div className="font-display text-[22px] text-text leading-none">
-            {wins}-{losses}
-          </div>
-        </div>
-        {tournament?.points != null && (
-          <div className="flex-1">
-            <div className="text-[12px] text-dim">My points</div>
-            <div className="font-display text-[22px] text-accent leading-none">
-              {tournament.points}
-            </div>
-          </div>
-        )}
-        {tournament?.aces != null && (
-          <div className="flex-1">
-            <div className="text-[12px] text-dim">Aces</div>
-            <div className="font-display text-[22px] text-success leading-none">
-              {tournament.aces}
-            </div>
-          </div>
-        )}
+      <div className="flex gap-3 pb-4 mb-1 border-b border-line">
+        <MarcadorFigure value={`${wins}–${losses}`} label="Record" />
+        {tournament?.points != null && <MarcadorFigure value={tournament.points} label="My points" />}
+        {tournament?.aces != null && <MarcadorFigure value={tournament.aces} label="Aces" />}
       </div>
 
       {/* Match list */}
       {matches.length === 0 ? (
-        <div className="text-center text-[12px] text-dim py-6">No matches</div>
+        <div className="text-center text-[15px] text-dim py-6">No matches</div>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          {matches.map(a => {
+        <div>
+          {matches.map((a, i) => {
             const m = a.match
             const won = m.winner === a.playerTeamId
             const myPts = pointsForPlayer(m, a.pid)
@@ -80,30 +62,23 @@ export default function MatchDrillSheet({
             return (
               <button
                 key={m.id}
+                type="button"
                 onClick={() => onSelect(a)}
-                className="
-                  bg-surface rounded-[18px] px-3 py-2 cursor-pointer
-                  flex items-center gap-3 text-left
-                  active:opacity-80 transition-opacity
-                "
+                className={`w-full flex items-center gap-3 py-3 bg-transparent border-0 text-left cursor-pointer active:opacity-70 ${i < matches.length - 1 ? 'border-b border-line' : ''}`}
               >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-[12px] text-dim">{formatDate(a.date)}</span>
-                    <span className={`text-[11px] font-bold px-1.5 py-[1px] rounded ${won ? 'text-success bg-success/15' : 'text-error bg-error/15'}`}>
-                      {won ? 'WIN' : 'LOSS'}
-                    </span>
-                  </div>
-                  <div className="text-[12px] font-semibold text-text truncate">
-                    vs {opp}
-                  </div>
-                  <div className="text-[12px] text-dim">{setsStr || `${m.score1}-${m.score2}`}</div>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  <div className="font-display text-[18px] text-accent leading-none">{myPts}</div>
-                  <div className="text-[11px] text-dim mt-0.5">Pts</div>
-                </div>
-                <ChevronRight size={14} className="text-dim flex-shrink-0" />
+                <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+                    <span className={won ? 'text-success' : 'text-error'}>{won ? 'Won' : 'Lost'}</span>
+                    {formatDate(a.date) && ` · ${formatDate(a.date)}`}
+                  </span>
+                  <span className="text-[16px] font-semibold text-text truncate">vs {opp}</span>
+                  <span className="text-[13px] text-dim truncate">{setsStr || `${m.score1}-${m.score2}`}</span>
+                </span>
+                <span className="shrink-0 flex items-baseline gap-1">
+                  <span className="font-display text-[28px] leading-none text-text">{myPts}</span>
+                  <span className="text-[13px] text-dim">pts</span>
+                </span>
+                <ChevronRight size={18} className="text-dim shrink-0 -mr-1" />
               </button>
             )
           })}

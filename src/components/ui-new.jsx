@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { X, AlertCircle, CheckCircle2, Info } from 'lucide-react'
+import { X, ChevronLeft } from 'lucide-react'
 
 /**
  * New Tailwind-based UI primitives.
@@ -54,7 +54,7 @@ const BADGE_VARIANTS = {
 export function AppBadge({ text, variant = 'dim' }) {
   return (
     <span
-      className={`inline-block text-[12px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.dim}`}
+      className={`inline-block text-[11px] font-bold tracking-[0.08em] uppercase px-2.5 py-1 rounded-full whitespace-nowrap ${BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.dim}`}
     >
       {text}
     </span>
@@ -110,8 +110,8 @@ export function AppButton({
  *   children  ReactNode
  *   color     "dim" | "accent" | "free" | "success"
  */
-// Mixto: section headings are plain text colour whatever the old colour
-// prop said; colour is kept for numbers and badges.
+// Marcador: section headings are Bebas in the text colour whatever the old
+// colour prop said; colour is kept for numbers and badges.
 const LABEL_COLORS = {
   dim:     'text-text',
   accent:  'text-text',
@@ -123,7 +123,7 @@ const LABEL_COLORS = {
 export function SectionLabel({ children, color = 'dim' }) {
   return (
     <div
-      className={`text-[18px] font-bold tracking-tight leading-tight mb-2.5 ${LABEL_COLORS[color] ?? LABEL_COLORS.dim}`}
+      className={`font-display font-normal text-[28px] leading-none mb-2 ${LABEL_COLORS[color] ?? LABEL_COLORS.dim}`}
     >
       {children}
     </div>
@@ -142,7 +142,7 @@ export function Label({ htmlFor, children, className = '' }) {
   return (
     <label
       htmlFor={htmlFor}
-      className={`text-[14px] font-semibold text-text mb-1.5 block ${className}`}
+      className={`text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1.5 block ${className}`}
     >
       {children}
     </label>
@@ -195,24 +195,24 @@ export function BottomNav({ items, active, onChange }) {
  *   accent  "accent" | "free"  — highlight color for the active pill (default: accent)
  *   className string  — extra classes for the container (e.g. to override margin)
  */
-// Mixto: the selected segment reads in the text colour, like SegmentedTabs.
+// Marcador: rounded pills, the selected one in orange (or cyan for free play).
 const PILL_ACTIVE_COLOR = {
-  accent: 'text-text',
-  free:   'text-text',
+  accent: 'bg-accent text-white',
+  free:   'bg-free text-white',
 }
 
 export function PillTabs({ items, active, onChange, accent = 'accent', className = 'mx-4 mb-3.5' }) {
   const activeColor = PILL_ACTIVE_COLOR[accent] ?? PILL_ACTIVE_COLOR.accent
   return (
-    <div className={`flex bg-alt rounded-[10px] p-0.5 flex-shrink-0 ${className}`}>
+    <div className={`flex gap-2 overflow-x-auto flex-shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}>
       {items.map(item => (
         <button
           key={item.id}
           onClick={() => onChange(item.id)}
           className={`
-            flex-1 h-9 px-2 rounded-lg text-[14px] font-semibold cursor-pointer border-0 whitespace-nowrap
-            transition-all
-            ${active === item.id ? `bg-surface ${activeColor} shadow-sm` : 'bg-transparent text-dim'}
+            shrink-0 h-9 px-4 rounded-full text-[14px] font-semibold cursor-pointer border-0 whitespace-nowrap
+            transition-colors
+            ${active === item.id ? activeColor : 'bg-surface text-dim'}
           `}
         >
           {item.label}
@@ -233,16 +233,15 @@ export function PillTabs({ items, active, onChange, accent = 'accent', className
  *   onDismiss  fn — called when the toast auto-dismisses or is tapped
  */
 const TOAST_VARIANTS = {
-  error:   { icon: AlertCircle,  chipCls: 'bg-error/15 text-error',   autoDismissMs: 5000 },
-  success: { icon: CheckCircle2, chipCls: 'bg-success/15 text-success', autoDismissMs: 3500 },
-  info:    { icon: Info,         chipCls: 'bg-accent/15 text-accent', autoDismissMs: 3500 },
+  error:   { label: 'Error', labelCls: 'text-error',   edge: 'border-error',   autoDismissMs: 5000 },
+  success: { label: 'Done',  labelCls: 'text-success', edge: 'border-success', autoDismissMs: 3500 },
+  info:    { label: 'Note',  labelCls: 'text-accent',  edge: 'border-accent',  autoDismissMs: 3500 },
 }
 
 export function AppToast({ toast, onDismiss }) {
   const timerRef = useRef(null)
   const visible  = !!toast
   const meta     = toast ? (TOAST_VARIANTS[toast.variant] ?? TOAST_VARIANTS.info) : null
-  const ToastIcon = meta?.icon
 
   useEffect(() => {
     if (!toast) return
@@ -260,12 +259,10 @@ export function AppToast({ toast, onDismiss }) {
       {toast && (
         <div
           onClick={onDismiss}
-          className="bg-surface rounded-[18px] px-3.5 py-3 flex gap-3 items-center shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
+          className={`bg-surface rounded-[18px] border-0 border-l-4 ${meta.edge} px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer`}
         >
-          <div className={`w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center ${meta.chipCls}`}>
-            <ToastIcon size={19} />
-          </div>
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0">
+            <div className={`text-[12px] font-semibold tracking-[0.08em] uppercase ${meta.labelCls}`}>{meta.label}</div>
             <div className="text-[15px] font-semibold text-text leading-snug">{toast.title}</div>
             {toast.body && <div className="text-[13px] text-dim truncate">{toast.body}</div>}
           </div>
@@ -285,25 +282,23 @@ export function AppToast({ toast, onDismiss }) {
  */
 export function PageHeader({ title, onBack, rightSlot }) {
   return (
-    <div className="screen__top flex items-center gap-2 px-4 bg-surface border-b border-line flex-shrink-0 min-h-[52px]">
+    <div className="screen__top flex items-center gap-2 px-2 bg-bg flex-shrink-0 min-h-[52px]">
       {onBack ? (
         <button
           onClick={onBack}
-          className="w-[38px] h-[38px] rounded-xl bg-alt flex items-center justify-center cursor-pointer border-0 transition-opacity active:opacity-70 flex-shrink-0"
+          className="w-10 h-10 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0 active:opacity-70"
           aria-label="Back"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
+          <ChevronLeft size={26} strokeWidth={2} />
         </button>
       ) : (
-        <div className="w-[38px] flex-shrink-0" />
+        <div className="w-10 flex-shrink-0" />
       )}
-      <span className="flex-1 text-center text-[15px] font-bold text-text tracking-tight">{title}</span>
+      <span className="flex-1 min-w-0 truncate font-display font-normal text-[26px] leading-none text-text pt-0.5">{title}</span>
       {rightSlot ? (
         <div className="flex-shrink-0">{rightSlot}</div>
       ) : (
-        <div className="w-[38px] flex-shrink-0" />
+        <div className="w-10 flex-shrink-0" />
       )}
     </div>
   )
@@ -319,9 +314,10 @@ export function PageHeader({ title, onBack, rightSlot }) {
  *   open      boolean
  *   onClose   fn        — called when scrim or close button is tapped
  *   title     string?   — optional header text
- *   icon      ReactNode? — optional icon on the left of the title
+ *   icon      ReactNode? — ignored (Marcador titles are words only)
  *   children  ReactNode
  */
+// eslint-disable-next-line no-unused-vars
 export function AppSheet({ open, onClose, title, icon, children }) {
   if (!open) return null
   // Portal to <body>: ancestors with overflow/transform (e.g. .screen__body's
@@ -331,10 +327,9 @@ export function AppSheet({ open, onClose, title, icon, children }) {
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div className="relative z-[151] w-full bg-surface rounded-t-[24px] px-4 pt-2 pb-[max(2rem,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto shadow-2xl md:max-w-[600px] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6">
         <div className="w-9 h-1 bg-line rounded-full mx-auto mb-3 md:hidden" />
-        {(title || icon) && (
-          <div className="flex items-center gap-2 mb-3">
-            {icon && <div className="flex-shrink-0">{icon}</div>}
-            <div className="flex-1 text-[20px] font-bold text-text leading-tight tracking-tight">{title}</div>
+        {title && (
+          <div className="flex items-center gap-2 mb-4">
+            <h2 className="m-0 flex-1 min-w-0 font-display font-normal text-[30px] leading-none text-text pt-1">{title}</h2>
             <button
               onClick={onClose}
               className="w-9 h-9 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
@@ -382,7 +377,7 @@ export function ConfirmModal({
         onClick={onCancel}
       />
       <div className="relative z-[201] w-full max-w-sm bg-surface rounded-[22px] shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5">
-        <div className="text-[20px] font-bold text-text leading-snug tracking-tight mb-2">{title}</div>
+        <h2 className="m-0 font-display font-normal text-[30px] leading-none text-text mb-2">{title}</h2>
         <div className="text-[15px] text-dim leading-relaxed mb-5">{message}</div>
         <div className="flex gap-3">
           <AppButton

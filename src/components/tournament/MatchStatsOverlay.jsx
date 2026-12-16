@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronLeft, MoreHorizontal, Pencil } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
+import { MarcadorMenu } from '../Marcador'
 import { teamText, describeTeamById } from '../../lib/teamDisplay'
 import TeamName from '../TeamName'
 import GameStats from '../GameStats'
@@ -24,7 +25,6 @@ const STATS_T = {
 }
 
 export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null }) {
-  const [showMenu, setShowMenu] = useState(false)
   const [editingMatch, setEditingMatch] = useState(null)
 
   return (
@@ -32,7 +32,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
       <div className="flex-shrink-0 px-4 pt-1 pb-3 bg-bg md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))] lg:pt-4">
         <div className="flex items-center justify-between h-11">
           <button
-            onClick={() => { onClose(); setShowMenu(false) }}
+            onClick={onClose}
             aria-label="Back"
             className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0"
           >
@@ -49,28 +49,11 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
               title={`${teamText(tournament.teams, match.team1, leaguePlayers)} vs ${teamText(tournament.teams, match.team2, leaguePlayers)}`}
             />
             {isAdmin && (
-              <div className="relative flex-shrink-0">
-                <button
-                  onClick={() => setShowMenu(v => !v)}
-                  aria-label="Match menu"
-                  className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0"
-                >
-                  <MoreHorizontal size={22} />
-                </button>
-                {showMenu && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-                    <div className="absolute right-0 top-10 z-50 bg-surface rounded-[18px] shadow-lg overflow-hidden min-w-[180px]">
-                      <button
-                        onClick={() => { setShowMenu(false); setEditingMatch(match) }}
-                        className="w-full px-4 py-3 text-left text-[15px] font-medium text-text hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3"
-                      >
-                        <Pencil size={17} /> Edit match
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+              <MarcadorMenu
+                ariaLabel="Match menu"
+                className="-mr-2"
+                items={[{ label: 'Edit match', onClick: () => setEditingMatch(match) }]}
+              />
             )}
           </div>
         </div>

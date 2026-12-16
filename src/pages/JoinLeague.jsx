@@ -3,29 +3,31 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getLeagueByInviteCode, joinLeague } from '../services/inviteService'
 import { createNotification } from '../services/notificationService'
 import { useAuth } from '../contexts/AuthContext'
-import { Link2Off, PartyPopper, AlertTriangle } from 'lucide-react'
 import SplashScreen from '../components/SplashScreen'
-import { LeagueBadge } from '../components/home/HomeParts'
 import { PageNav, BigButton } from '../components/mixto/MixtoParts'
 import { DESK_NARROW } from '../lib/desktop'
 
 // Lines PageNav's back button up with the reading column on large screens
 const NAV_COLUMN = 'md:mx-auto md:w-full md:max-w-[680px] lg:max-w-[712px] lg:pt-2'
 
-/** Centered message screen used for the not-found, done and error states. */
-function StateScreen({ icon, tone, title, body, action, onBack }) {
-  const tones = { accent: 'bg-accent/15 text-accent', error: 'bg-error/15 text-error', success: 'bg-success/15 text-success' }
+/**
+ * Message screen for the not-found, done and error states (Marcador style):
+ * a kicker in the state's colour, the message as a Bebas title, one dim line
+ * and the button.
+ */
+function StateScreen({ kicker, tone, title, body, action, onBack }) {
+  const color = { accent: 'text-accent', error: 'text-error', success: 'text-success' }[tone] || 'text-dim'
   return (
     <div className="screen bg-bg text-text">
       <div className={NAV_COLUMN}>
         <PageNav onBack={onBack} />
       </div>
       <main className="screen__body">
-        <div className="px-6 pt-10 pb-10 max-w-[420px] mx-auto text-center lg:pt-16">
-          <span className={`w-16 h-16 rounded-full mx-auto mb-5 flex items-center justify-center ${tones[tone]}`}>{icon}</span>
-          <h1 className="m-0 text-[26px] font-bold tracking-tight text-text">{title}</h1>
+        <div className={`px-4 pt-1 pb-10 ${DESK_NARROW}`}>
+          {kicker && <div className={`text-[12px] font-semibold tracking-[0.08em] uppercase mb-1 ${color}`}>{kicker}</div>}
+          <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text break-words">{title}</h1>
           {body && <p className="m-0 mt-2 text-[15px] text-dim leading-relaxed">{body}</p>}
-          <div className="mt-8">{action}</div>
+          <div className="mt-8 flex flex-col gap-2">{action}</div>
         </div>
       </main>
     </div>
@@ -55,9 +57,9 @@ export default function JoinLeague() {
     try {
       const { alreadyMember } = await joinLeague(league.id)
       if (alreadyMember) {
-        setMessage("You're already a member of this league!")
+        setMessage("You're already a member")
       } else {
-        setMessage('You joined successfully!')
+        setMessage("You're in")
         const userId = session?.user?.id
         if (userId) {
           await createNotification(
@@ -84,10 +86,10 @@ export default function JoinLeague() {
     return (
       <StateScreen
         onBack={() => navigate('/')}
-        icon={<Link2Off size={28} />}
+        kicker="Invite link"
         tone="error"
-        title="Invalid invite link"
-        body="This invite code doesn't exist or has expired. Ask the league admin for a new link."
+        title="This link doesn't work"
+        body="The invite code doesn't exist or has expired. Ask the league admin for a new link."
         action={<BigButton onClick={() => navigate('/')}>Go home</BigButton>}
       />
     )
@@ -97,10 +99,9 @@ export default function JoinLeague() {
     return (
       <StateScreen
         onBack={() => navigate('/')}
-        icon={<PartyPopper size={28} />}
+        kicker={message}
         tone="success"
-        title={message}
-        body={league?.name}
+        title={league?.name}
         action={<BigButton onClick={() => navigate(`/league/${league.id}`)}>Go to league</BigButton>}
       />
     )
@@ -110,7 +111,7 @@ export default function JoinLeague() {
     return (
       <StateScreen
         onBack={() => navigate('/')}
-        icon={<AlertTriangle size={28} />}
+        kicker="Couldn't join"
         tone="error"
         title="Something went wrong"
         body={message}
@@ -127,17 +128,12 @@ export default function JoinLeague() {
       </div>
       <main className="screen__body">
         <div className={`px-4 pb-10 ${DESK_NARROW}`}>
-          <div className="pt-1 pb-6">
-            <div className="text-[14px] text-dim mb-0.5">You're invited to join</div>
-            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">{league?.name}</h1>
-          </div>
-
-          <div className="bg-surface rounded-[18px] p-4 flex items-center gap-3 mb-6">
-            <LeagueBadge league={league} size={48} />
-            <div className="min-w-0">
-              <div className="text-[16px] font-semibold text-text truncate">{league?.name}</div>
-              <div className="text-[14px] text-dim">Season {league?.season} · You'll join as a player</div>
-            </div>
+          <div className="pt-1 pb-8">
+            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1">You&apos;re invited to join</div>
+            <h1 className="m-0 font-display font-normal text-[44px] leading-none text-text break-words">{league?.name}</h1>
+            <p className="m-0 mt-2 text-[15px] text-dim">
+              {league?.season ? `Season ${league.season} · ` : ''}You&apos;ll join as a player.
+            </p>
           </div>
 
           <div className="flex flex-col gap-2">

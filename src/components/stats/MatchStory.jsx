@@ -1,117 +1,100 @@
-import { Trophy, Star } from "lucide-react";
-import { AppBadge } from "../ui-new";
+import { MarcadorFigure } from "../Marcador";
 import { SectionLabelWithHelp } from "./StatInfo";
 import { EXPLANATIONS } from "./explanations";
-import { ICONS, TONES } from "./storyTheme";
+import { TONES } from "./storyTheme";
 
 /**
- * Plain-language match summary card. Renders the story object produced by
- * `buildMatchStory` (src/lib/matchInsights.js): a hero result line, up to
- * four insights, and — when the viewer played in the match — a personal
- * "How you played" card.
- *
- * Icon/tone values arrive as string keys (engine stays React-free) and are
- * resolved through the shared maps in ./storyTheme.js.
+ * How the match went, in words (Marcador style). Renders the story object
+ * produced by `buildMatchStory` (src/lib/matchInsights.js):
+ *   - one card: a kicker naming the kind of match (comeback, nail-biter…),
+ *     the headline in Bebas, one plain sentence, then up to four short
+ *     findings as list rows;
+ *   - when the viewer played, a "How you played" card with 2–4 big numbers
+ *     and the takeaway.
+ * The score itself is on the scoreboard above, so it is not repeated here.
  */
+
+const KIND = {
+  "comeback":    "Comeback",
+  "nail-biter":  "Nail-biter",
+  "comfortable": "Comfortable win",
+  "solid":       "Result",
+};
 
 export default function MatchStory({ story, helpMode = false }) {
   if (!story) return null;
-  const { framing, insights, personal, viewerTeam } = story;
+  const { framing, insights, personal } = story;
   const tone = TONES[framing.tone] ?? TONES.dim;
-  const HeroIcon = ICONS[framing.icon] ?? Trophy;
 
   return (
     <>
-      <div className={`rounded-[18px] px-4 py-4 mb-3 ${tone.card}`}>
-        <SectionLabelWithHelp
-          color={tone.label}
-          helpMode={helpMode}
-          explanation={EXPLANATIONS.matchStory}
-        >
-          Match story
-        </SectionLabelWithHelp>
+      <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.matchStory}>
+        Match story
+      </SectionLabelWithHelp>
 
-        <div className="flex items-center gap-3">
-          <div className={`w-9 h-9 rounded-[12px] flex items-center justify-center flex-shrink-0 ${tone.chip}`}>
-            <HeroIcon size={18} />
-          </div>
-          <div className="flex-1 min-w-0 text-[16px] font-bold text-text leading-snug">
+      <div className="bg-surface rounded-[18px] px-4 mb-4">
+        <div className="py-4">
+          <span className={`block text-[12px] font-semibold tracking-[0.08em] uppercase ${tone.text}`}>
+            {KIND[framing.id] || "Result"}
+          </span>
+          <h3 className="m-0 mt-1 font-display font-normal text-[30px] leading-none text-text">
             {framing.headline}
-          </div>
-          <div className={`font-display text-[34px] leading-none flex-shrink-0 ${tone.chip.split(" ")[1]}`}>
-            {framing.scoreline}
-          </div>
-        </div>
-        <div className="text-[14px] text-dim leading-relaxed mt-2">
-          {framing.detail}
+          </h3>
+          <p className="m-0 mt-2 text-[15px] text-dim leading-snug">
+            {framing.detail}
+          </p>
         </div>
 
-        {insights.length > 0 && (
-          <div className="border-t border-line/50 mt-3 pt-3 space-y-2.5">
-            {insights.map(insight => {
-              const iTone = TONES[insight.tone] ?? TONES.dim;
-              const Icon = ICONS[insight.icon] ?? Star;
-              return (
-                <div key={insight.id} className="flex items-start gap-2.5">
-                  <div className={`w-8 h-8 rounded-[12px] flex items-center justify-center flex-shrink-0 ${iTone.chip}`}>
-                    <Icon size={14} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[13px] font-bold text-text leading-snug">{insight.headline}</div>
-                    <div className="text-[14px] text-dim leading-relaxed mt-0.5">{insight.detail}</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {personal && <HowYouPlayed personal={personal} viewerTeam={viewerTeam} />}
-    </>
-  );
-}
-
-function HowYouPlayed({ personal, viewerTeam }) {
-  const tone = viewerTeam === 2 ? TONES.free : TONES.accent;
-
-  const chips = personal.slim
-    ? [
-        { value: personal.serve.count, label: "Serves" },
-        { value: `${personal.serve.pct}%`, label: "Serve wins" },
-      ]
-    : [
-        { value: personal.pts, label: "Points" },
-        { value: `${personal.contributionPct}%`, label: "Of team" },
-        ...(personal.serve.count > 0
-          ? [{ value: `${personal.serve.pct}%`, label: "Serve wins" }]
-          : []),
-        ...(personal.showErrors
-          ? [{ value: personal.errors, label: "Mistakes", valueClass: personal.errors > personal.pts ? "text-error" : "" }]
-          : []),
-      ];
-
-  return (
-    <div className={`rounded-[18px] px-4 py-4 mb-3 ${tone.card}`}>
-      <div className={`text-[18px] font-bold mb-3 flex items-center justify-between gap-2 ${tone.label === "free" ? "text-free" : "text-accent"}`}>
-        <span>How you played</span>
-        {personal.isTopScorer && <AppBadge text="Top scorer" variant="success" />}
-      </div>
-
-      <div className="flex gap-2">
-        {chips.map(chip => (
-          <div key={chip.label} className="flex-1 bg-alt rounded-[12px] py-2 px-1 text-center">
-            <div className={`font-display text-[22px] leading-none ${chip.valueClass || "text-text"}`}>
-              {chip.value}
-            </div>
-            <div className="text-[12px] text-dim mt-1">{chip.label}</div>
+        {insights.map(insight => (
+          <div key={insight.id} className="py-3 border-t border-line">
+            <span className="block text-[16px] font-semibold text-text leading-snug">{insight.headline}</span>
+            <span className="block text-[14px] text-dim leading-snug mt-0.5">{insight.detail}</span>
           </div>
         ))}
       </div>
 
-      <div className="text-[14px] text-dim italic leading-relaxed mt-2.5">
-        {personal.takeaway}
+      {personal && <HowYouPlayed personal={personal} />}
+    </>
+  );
+}
+
+function HowYouPlayed({ personal }) {
+  const figures = personal.slim
+    ? [
+        { value: personal.serve.count, label: "Serves" },
+        { value: `${personal.serve.pct}%`, label: "Serves won" },
+      ]
+    : [
+        { value: personal.pts, label: "Points", tone: "accent" },
+        { value: `${personal.contributionPct}%`, label: "Of team" },
+        ...(personal.serve.count > 0
+          ? [{ value: `${personal.serve.pct}%`, label: "Serves won" }]
+          : []),
+        ...(personal.showErrors
+          ? [{ value: personal.errors, label: "Mistakes", tone: personal.errors > personal.pts ? "error" : undefined }]
+          : []),
+      ];
+
+  return (
+    <div className="bg-surface rounded-[18px] px-4 py-4 mb-4">
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">How you played</span>
+        {personal.isTopScorer && (
+          <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-success">Top scorer</span>
+        )}
       </div>
+
+      <div className="flex gap-3">
+        {figures.map(f => (
+          <MarcadorFigure key={f.label} value={f.value} label={f.label} tone={f.tone} />
+        ))}
+      </div>
+
+      {personal.takeaway && (
+        <p className="m-0 mt-3 pt-3 border-t border-line text-[15px] text-text leading-snug">
+          {personal.takeaway}
+        </p>
+      )}
     </div>
   );
 }

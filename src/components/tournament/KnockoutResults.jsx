@@ -1,7 +1,8 @@
 import { roundLabel } from '../../lib/tournament'
 import MatchCard from './MatchCard'
-import SectionTitle from './SectionTitle'
+import { MarcadorTitle } from '../Marcador'
 
+/** The knockout as Marcador scoreboards, one section per round. */
 export default function KnockoutResults({ tournament, onMatchClick, players = [] }) {
   const rounds = (tournament.knockout?.rounds || [])
     .filter(r => r.matches.some(m => m.team1 && m.team2))
@@ -9,16 +10,11 @@ export default function KnockoutResults({ tournament, onMatchClick, players = []
   if (!rounds.length) return null
 
   return (
-    <div className="mt-6">
-      <SectionTitle>Knockout</SectionTitle>
-
+    <div className="mt-2">
       {rounds.map(round => (
-        <div key={round.id} className="mb-4">
-          <div className="text-[13px] font-semibold text-dim mb-1.5">
-            {roundLabel(round.id)}
-          </div>
-
-          <div className="flex flex-col gap-2.5">
+        <section key={round.id} className="mb-6">
+          <MarcadorTitle>{roundLabel(round.id)}</MarcadorTitle>
+          <div className="flex flex-col gap-2">
             {round.matches
               .filter(m => m.team1 && m.team2)
               .map(m => (
@@ -32,7 +28,7 @@ export default function KnockoutResults({ tournament, onMatchClick, players = []
                 />
               ))}
           </div>
-        </div>
+        </section>
       ))}
     </div>
   )

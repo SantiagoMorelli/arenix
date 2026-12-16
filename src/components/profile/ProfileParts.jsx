@@ -1,13 +1,17 @@
 /**
  * Shared pieces of the two profile screens (your own profile and another
- * player's), in the Mixto style: big title, 3 big numbers, borderless
- * 18px-radius cards and one (?) per screen.
+ * player's), in the Marcador style: Bebas name, the rank card with ELO and
+ * trend on top, three big numbers, then plain lists. Explanations sit one
+ * tap away next to each section title.
  */
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { HelpToggle, InfoPanel } from '../stats/StatInfo'
-import SectionTitle from '../tournament/SectionTitle'
+import { MarcadorLabel, MarcadorFigure, MarcadorEmpty } from '../Marcador'
+import EloSparkline from '../league/EloSparkline'
 import { PROFILE_EXPLANATIONS } from './profileExplanations'
-import { PCT, formatShortDate } from './profileUtils'
+import { PCT, formatShortDate, moveLine } from './profileUtils'
+
+const HERO_TEXT = 'text-[#0F1923]' // dark text on the orange card, both modes
 
 const FLAG = {
   argentina: '🇦🇷', 'united states': '🇺🇸', brazil: '🇧🇷', spain: '🇪🇸',
@@ -25,10 +29,10 @@ function hueFromString(str) {
 }
 
 /**
- * Back button on the left, the screen's own actions (?, settings) on the right.
+ * Back button on the left, the screen's own actions (as words) on the right.
  * On tablets and laptops it lines up with the page column (DESK_MID).
  */
-export function ProfileNav({ onBack, helpMode, onHelpChange, children }) {
+export function ProfileNav({ onBack, children }) {
   return (
     <div className="screen__top flex items-center gap-1 px-2 py-1.5 bg-bg text-text md:mx-auto md:w-full md:max-w-[760px] lg:max-w-[1040px] lg:px-6 lg:pt-3">
       <button
@@ -40,13 +44,25 @@ export function ProfileNav({ onBack, helpMode, onHelpChange, children }) {
         <ChevronLeft size={24} />
       </button>
       <div className="flex-1" />
-      <HelpToggle on={helpMode} onChange={onHelpChange} />
       {children}
     </div>
   )
 }
 
-function Avatar({ profile, name, size = 72 }) {
+/** Text action for the top bar ("Settings"). */
+export function NavTextButton({ children, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="h-10 px-3 bg-transparent border-0 text-[15px] font-semibold text-accent cursor-pointer active:opacity-70"
+    >
+      {children}
+    </button>
+  )
+}
+
+function Avatar({ profile, name, size = 56 }) {
   const avatarUrl = profile?.avatar_url?.startsWith('http') ? profile.avatar_url : null
   if (avatarUrl) {
     return <img src={avatarUrl} alt="" className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
@@ -67,45 +83,158 @@ function Avatar({ profile, name, size = 72 }) {
   )
 }
 
-/**
- * Avatar, big name, a short line under it and the 3 big numbers.
- * Laptops: one row, the name on the left and the numbers on the right.
- */
-export function ProfileTop({ profile, name, subLine, stats }) {
+/** Avatar, the name as a Bebas page title and one short line under it. */
+export function ProfileTop({ profile, name, subLine }) {
   const flag = FLAG[(profile?.country || '').toLowerCase()] || ''
   return (
-    <div className="pt-1 pb-5 lg:pt-2 lg:pb-6 lg:flex lg:items-center lg:justify-between lg:gap-8">
-      <div className="flex items-center gap-4 lg:min-w-0">
-        <Avatar profile={profile} name={name} />
-        <div className="min-w-0">
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text truncate lg:text-[34px]">
-            {name}{flag && <span className="ml-2 text-[24px]">{flag}</span>}
-          </h1>
-          {subLine && <div className="text-[14px] text-dim mt-0.5 truncate">{subLine}</div>}
-        </div>
-      </div>
-      <div className="grid grid-cols-3 gap-2 mt-5 lg:mt-0 lg:shrink-0 lg:w-[360px] xl:w-[420px] lg:gap-3">
-        {stats.map(s => (
-          <div key={s.label} className="bg-surface rounded-[18px] py-3 px-2 text-center">
-            <div className={`font-display text-[32px] leading-none ${s.colorClass}`}>{s.value}</div>
-            <div className="text-[13px] text-dim mt-1.5">{s.label}</div>
-          </div>
-        ))}
+    <div className="flex items-center gap-4 pt-1 pb-5 lg:pt-2">
+      <Avatar profile={profile} name={name} />
+      <div className="min-w-0">
+        <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text truncate">
+          {name}{flag && <span className="ml-2 font-sans text-[22px] align-middle">{flag}</span>}
+        </h1>
+        {subLine && <div className="text-[14px] text-dim mt-1 truncate">{subLine}</div>}
       </div>
     </div>
   )
 }
 
-export function EmptyCard({ children }) {
+/**
+ * Where the player stands: rank and ELO in big numbers, the move since the
+ * last closed tournament and the ELO curve. `mine` paints it orange (the
+ * viewer's own card); anyone else's is a plain surface card.
+ */
+export function RankCard({ standing, mine = false, label, onClick }) {
+  if (!standing) return null
+  const line = moveLine(standing)
+  const Tag = onClick ? 'button' : 'div'
+  const tone = mine ? `bg-accent ${HERO_TEXT}` : 'bg-surface text-text'
   return (
-    <div className="bg-surface rounded-[18px] py-8 px-4 text-center text-[14px] text-dim">
-      {children}
+    <Tag
+      {...(onClick ? { type: 'button', onClick } : {})}
+      className={`w-full rounded-[18px] border-0 px-[18px] pt-4 pb-[18px] flex items-end gap-3 text-left ${tone} ${onClick ? 'cursor-pointer active:opacity-90' : ''}`}
+    >
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <MarcadorLabel className={`truncate ${mine ? 'font-bold' : 'text-dim'}`}>
+          {label} · {standing.leagueName}
+        </MarcadorLabel>
+        <span className="flex items-baseline gap-3">
+          <span className={`font-display text-[56px] leading-none ${mine ? '' : 'text-accent'}`}>#{standing.rank}</span>
+          <span className="font-display text-[30px] leading-none opacity-80">{standing.elo} ELO</span>
+        </span>
+        <span className={`text-[14px] font-semibold ${mine ? '' : 'text-dim'}`}>
+          {line || `of ${standing.of} players`}
+        </span>
+      </span>
+      {standing.curve.length >= 2 && (
+        <span className="w-24 h-14 shrink-0" aria-hidden="true">
+          <EloSparkline points={standing.curve} className={mine ? HERO_TEXT : 'text-accent'} />
+        </span>
+      )}
+    </Tag>
+  )
+}
+
+/** The three headline numbers in one card. */
+export function ProfileFigures({ stats }) {
+  if (!stats?.length) return null
+  return (
+    <div className="bg-surface rounded-[18px] px-4 py-3.5 flex gap-3">
+      {stats.map(s => <MarcadorFigure key={s.label} value={s.value} label={s.label} />)}
     </div>
   )
+}
+
+/**
+ * Section heading: Bebas title, an optional small note and action on the
+ * right, and a "What's this?" link that opens the explanation under it.
+ */
+export function SectionHead({ title, aside, action, explain, className = '' }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={`mb-2 ${className}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="m-0 font-display font-normal text-[28px] leading-none text-text">{title}</h2>
+        <span className="flex items-baseline gap-3 shrink-0">
+          {aside && <span className="text-[12px] font-semibold text-dim">{aside}</span>}
+          {action}
+          {explain && (
+            <button
+              type="button"
+              onClick={() => setOpen(v => !v)}
+              aria-expanded={open}
+              className="bg-transparent border-0 p-0 text-[13px] font-semibold text-accent cursor-pointer active:opacity-70"
+            >
+              {open ? 'Hide' : "What's this?"}
+            </button>
+          )}
+        </span>
+      </div>
+      {explain && open && <p className="m-0 mt-2 text-[14px] leading-snug text-dim">{explain}</p>}
+    </div>
+  )
+}
+
+/** Small accent text button for a section heading ("See all"). */
+export function HeadAction({ children, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer active:opacity-70"
+    >
+      {children}
+    </button>
+  )
+}
+
+/** One stat in a list: label (and a dim note) on the left, Bebas number right. */
+export function StatLine({ label, note, value, tone, last }) {
+  const color = tone === 'accent' ? 'text-accent' : tone === 'success' ? 'text-success' : tone === 'error' ? 'text-error' : 'text-text'
+  return (
+    <div className={`flex items-center gap-3 py-3 ${last ? '' : 'border-b border-line'}`}>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[15px] font-semibold text-text">{label}</span>
+        {note && <span className="block text-[13px] text-dim mt-0.5">{note}</span>}
+      </span>
+      <span className={`font-display text-[26px] leading-none shrink-0 ${color}`}>{value}</span>
+    </div>
+  )
+}
+
+/**
+ * The headline of a stats panel: small label, one big number (or word)
+ * with a dim note beside it, and optional content under it (a bar).
+ */
+export function PanelLead({ label, value, note, children }) {
+  return (
+    <div className="py-4 border-b border-line">
+      <MarcadorLabel className="text-dim">{label}</MarcadorLabel>
+      <div className="flex items-baseline gap-2 mt-1.5 min-w-0">
+        <span className="font-display text-[48px] leading-none text-text shrink-0">{value}</span>
+        {note && <span className="text-[14px] text-dim min-w-0">{note}</span>}
+      </div>
+      {children && <div className="mt-3">{children}</div>}
+    </div>
+  )
+}
+
+/** Small label that starts a group of rows inside a panel. */
+export function PanelGroup({ children, aside }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 pt-4 pb-1">
+      <MarcadorLabel className="text-dim">{children}</MarcadorLabel>
+      {aside && <span className="text-[13px] text-dim shrink-0">{aside}</span>}
+    </div>
+  )
+}
+
+export function EmptyCard({ children, title = 'Nothing yet' }) {
+  return <MarcadorEmpty title={title} text={children} />
 }
 
 /** Short performance summary (points, aces, serve, side-out, streak, titles). */
-export function PerformanceCard({ stats, helpMode }) {
+export function PerformanceCard({ stats }) {
   const l2 = stats.perMatchAverages
   const l3 = stats.serving
   const sample = stats.winRate?.sampleSize ?? stats.totalMatches
@@ -120,43 +249,48 @@ export function PerformanceCard({ stats, helpMode }) {
   ]
   return (
     <section className="mb-6">
-      <SectionTitle aside={sample < total ? `${sample} of ${total} matches` : null}>Performance</SectionTitle>
-      <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.performance}</InfoPanel>
-      <div className="bg-surface rounded-[18px] divide-y divide-line px-4">
-        {rows.map(r => (
-          <div key={r.l} className="flex items-center justify-between min-h-[48px]">
-            <span className="text-[15px] text-text">{r.l}</span>
-            <span className="font-display text-[24px] leading-none text-text">{r.v}</span>
-          </div>
-        ))}
+      <SectionHead
+        title="Performance"
+        aside={sample < total ? `${sample} of ${total} matches` : null}
+        explain={PROFILE_EXPLANATIONS.performance}
+      />
+      <div className="bg-surface rounded-[18px] px-4">
+        {rows.map((r, i) => <StatLine key={r.l} label={r.l} value={r.v} last={i === rows.length - 1} />)}
       </div>
     </section>
   )
 }
 
-function MatchRow({ m, onPress }) {
+/** The player's score first: 21–15 for a win, 15–21 for a loss. */
+function myScore(m) {
+  const a = Number(m.score1)
+  const b = Number(m.score2)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return `${m.score1 ?? 0}–${m.score2 ?? 0}`
+  const hi = Math.max(a, b)
+  const lo = Math.min(a, b)
+  return m.won ? `${hi}–${lo}` : `${lo}–${hi}`
+}
+
+/**
+ * One match: "WON · Nov 21 · Summer Cup" kicker, the opponent, and the
+ * score (yours first) as a big number with your points under it.
+ */
+function MatchRow({ m, onPress, last }) {
   const Tag = onPress ? 'button' : 'div'
   return (
     <Tag
       {...(onPress ? { type: 'button', onClick: () => onPress(m) } : {})}
-      className={`w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 ${onPress ? 'cursor-pointer active:bg-alt/60 hover:bg-alt/60 transition-colors' : ''}`}
+      className={`w-full flex items-center gap-3 py-3 text-left bg-transparent border-0 ${onPress ? 'cursor-pointer active:opacity-70' : ''} ${last ? '' : 'border-b border-line'}`}
     >
-      <span
-        className={`w-9 h-9 rounded-full flex items-center justify-center text-[14px] font-bold shrink-0 ${
-          m.won ? 'bg-success/15 text-success' : 'bg-error/15 text-error'
-        }`}
-        aria-label={m.won ? 'Win' : 'Loss'}
-      >
-        {m.won ? 'W' : 'L'}
-      </span>
-      <span className="flex-1 min-w-0">
-        <span className="block text-[16px] font-semibold text-text leading-snug truncate">vs {m.opponentName}</span>
-        <span className="block text-[14px] text-dim leading-snug truncate mt-0.5">
-          {[formatShortDate(m.date), m.tournamentName].filter(Boolean).join(' · ')}
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+          <span className={m.won ? 'text-success' : 'text-error'}>{m.won ? 'Won' : 'Lost'}</span>
+          {[formatShortDate(m.date), m.tournamentName].filter(Boolean).map(s => ` · ${s}`).join('')}
         </span>
+        <span className="text-[16px] font-semibold text-text truncate">vs {m.opponentName}</span>
       </span>
       <span className="text-right shrink-0">
-        <span className="block font-display text-[24px] leading-none text-text">{m.score1}–{m.score2}</span>
+        <span className={`block font-display text-[26px] leading-none ${m.won ? 'text-text' : 'text-dim'}`}>{myScore(m)}</span>
         {m.points != null && <span className="block text-[13px] text-dim mt-1">{m.points} pts</span>}
       </span>
       {onPress && <ChevronRight size={18} className="text-dim shrink-0 -mr-1" />}
@@ -165,43 +299,33 @@ function MatchRow({ m, onPress }) {
 }
 
 /**
- * Match results as one Mixto list card. `wide` (laptops, full-width lists):
- * two columns of separate match cards instead.
+ * Match results as one list card. `wide` (laptops): the rows flow into two
+ * columns inside the same card.
  */
 export function MatchList({ matches, limit = 30, onPress, wide = false }) {
   if (!matches.length) return <EmptyCard>No matches played yet.</EmptyCard>
-  if (wide) {
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        {matches.slice(0, limit).map(m => (
-          <div key={m.matchId} className="bg-surface rounded-[18px] overflow-hidden">
-            <MatchRow m={m} onPress={onPress} />
-          </div>
-        ))}
-      </div>
-    )
-  }
+  const shown = matches.slice(0, limit)
+  const n = shown.length
+  const lastFrom = wide ? n - (n % 2 === 0 ? 2 : 1) : n - 1
   return (
-    <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
-      {matches.slice(0, limit).map(m => <MatchRow key={m.matchId} m={m} onPress={onPress} />)}
+    <div className={`bg-surface rounded-[18px] px-4 ${wide ? 'grid grid-cols-2 gap-x-8' : ''}`}>
+      {shown.map((m, i) => <MatchRow key={m.matchId} m={m} onPress={onPress} last={i >= lastFrom} />)}
     </div>
   )
 }
 
-/** Overview: last 3 matches, the performance summary, then the achievements. */
-export function RecentMatches({ matches, onSeeAll, onPress, helpMode }) {
+/** Overview: the last 3 results, with the record of the last 5 on the right. */
+export function RecentMatches({ matches, onSeeAll, onPress }) {
+  const last5 = matches.slice(0, 5)
+  const wins = last5.filter(m => m.won).length
+  const form = last5.length >= 2 ? `${wins}–${last5.length - wins} in last ${last5.length}` : null
   return (
     <section className="mb-6">
-      <SectionTitle
-        aside={matches.length > 3 ? (
-          <button type="button" onClick={onSeeAll} className="bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer hover:opacity-80">
-            See all
-          </button>
-        ) : null}
-      >
-        Recent matches
-      </SectionTitle>
-      <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
+      <SectionHead
+        title="Recent results"
+        aside={form}
+        action={matches.length > 3 ? <HeadAction onClick={onSeeAll}>See all</HeadAction> : null}
+      />
       <MatchList matches={matches} limit={3} onPress={onPress} />
     </section>
   )

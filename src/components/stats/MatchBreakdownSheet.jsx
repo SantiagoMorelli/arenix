@@ -1,13 +1,18 @@
 import { useMemo } from 'react'
-import { Trophy } from 'lucide-react'
-import { AppSheet, SectionLabel } from '../ui-new'
+import { AppSheet } from '../ui-new'
+import { MarcadorFigure } from '../Marcador'
 import { computeMatchBreakdown } from '../../lib/tournamentStats'
 import { teamText } from '../../lib/teamDisplay'
 import { POINT_TYPES } from './pointTypes'
 import { calcLeadStats } from '../../lib/matchStats'
 
 /**
- * MatchBreakdownSheet — bottom sheet showing one match's per-team breakdown.
+ * MatchBreakdownSheet — one match in a bottom sheet, Marcador style:
+ *   1. the result: a two-line scoreboard (winner in their team colour, set
+ *      scores on the right of the "Final" label);
+ *   2. how the points were won, type by type, first team orange / second blue;
+ *   3. the players, best net score first;
+ *   4. biggest lead and lead changes as two big numbers.
  *
  * Props:
  *   open     boolean
@@ -18,6 +23,9 @@ import { calcLeadStats } from '../../lib/matchStats'
  *   recordTitle? string — e.g. "Most Dominant" — surfaces context when opened
  *                          via a Match Record card
  */
+
+const KICKER = 'text-[12px] font-semibold tracking-[0.08em] uppercase'
+
 export default function MatchBreakdownSheet({
   open, onClose, match, tournament, leaguePlayers, recordTitle,
 }) {
@@ -37,111 +45,129 @@ export default function MatchBreakdownSheet({
 
   const { team1, team2 } = breakdown
   const winnerSide = match.winner === match.team1 ? 1 : match.winner === match.team2 ? 2 : null
+  const nameOf = (teamId) => teamText(tournament?.teams, teamId, leaguePlayers)
+
+  const typeRows = POINT_TYPES
+    .map(pt => ({ pt, v1: team1.byType[pt.id] || 0, v2: team2.byType[pt.id] || 0 }))
+    .filter(r => r.v1 + r.v2 > 0)
+
+  const players = [
+    ...team1.perPlayer.map(p => ({ ...p, side: 1 })),
+    ...team2.perPlayer.map(p => ({ ...p, side: 2 })),
+  ].sort((a, b) => (b.points - b.errors) - (a.points - a.errors) || b.points - a.points)
+  const showPlayers = players.some(p => p.points > 0 || p.errors > 0)
+
+  const sideColor = side => side === 1 ? 'text-accent' : 'text-free'
 
   return (
     <AppSheet
       open={open}
       onClose={onClose}
-      title={recordTitle || match.label || 'Match Breakdown'}
-      icon={
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-accent/15">
-          <Trophy size={18} className="text-accent" />
-        </div>
-      }
+      title={recordTitle || match.label || 'Match breakdown'}
     >
-      {/* Final score row */}
-      <div className="bg-gradient-to-br from-accent/10 to-surface rounded-[14px] p-4 mb-4">
-        <div className="flex items-center justify-between">
-          <div className={`flex-1 text-center ${winnerSide === 1 ? 'text-accent' : 'text-dim'}`}>
-            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{teamText(tournament?.teams, team1.teamId, leaguePlayers)}</div>
-            <div className="font-display text-[40px] leading-none mt-1">{match.score1 || 0}</div>
-          </div>
-          <div className="text-[12px] font-bold text-dim px-3">vs</div>
-          <div className={`flex-1 text-center ${winnerSide === 2 ? 'text-accent' : 'text-dim'}`}>
-            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{teamText(tournament?.teams, team2.teamId, leaguePlayers)}</div>
-            <div className="font-display text-[40px] leading-none mt-1">{match.score2 || 0}</div>
-          </div>
-        </div>
-        {match.sets?.length > 0 && (
-          <div className="text-[12px] text-dim text-center mt-3">
-            {match.sets.map((s, i) => (
-              <span key={i}>
-                {i > 0 && <span className="mx-1.5">·</span>}
-                {s.s1}–{s.s2}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      {recordTitle && match.label && (
+        <span className={`block -mt-1 mb-3 ${KICKER} text-dim`}>{match.label}</span>
+      )}
 
-      {/* Points by type — one row per type, side-by-side counts */}
-      <SectionLabel>Points by type</SectionLabel>
-      <div className="flex flex-col gap-2 mb-4">
-        {POINT_TYPES.filter(pt => pt.id !== 'error').map(pt => {
-          const v1 = team1.byType[pt.id] || 0
-          const v2 = team2.byType[pt.id] || 0
-          const total = Math.max(1, v1 + v2)
-          const Icon = pt.icon
+      {/* 1. Result */}
+      <div className="bg-alt rounded-[18px] px-4 pt-3 mb-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className={`${KICKER} text-dim`}>Final</span>
+          {match.sets?.length > 1 && (
+            <span className="text-[13px] font-semibold text-dim">
+              {match.sets.map(s => `${s.s1}–${s.s2}`).join(' · ')}
+            </span>
+          )}
+        </div>
+        {[
+          { side: 1, teamId: team1.teamId, score: match.score1 || 0 },
+          { side: 2, teamId: team2.teamId, score: match.score2 || 0 },
+        ].map(({ side, teamId, score }, i) => {
+          const won = winnerSide === side
           return (
-            <div key={pt.id} className="bg-bg rounded-[12px] px-3 py-2.5">
-              <div className="flex items-center gap-2 mb-1.5">
-                <Icon size={14} className="text-dim" />
-                <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{pt.label}</span>
-                <span className="font-display text-[14px] text-text">{v1}</span>
-                <span className="text-[12px] text-dim mx-1">·</span>
-                <span className="font-display text-[14px] text-free">{v2}</span>
-              </div>
-              <div className="flex h-1.5 rounded-full overflow-hidden bg-alt">
-                <div className="bg-accent" style={{ width: `${(v1 / total) * 100}%` }} />
-                <div className="bg-free"   style={{ width: `${(v2 / total) * 100}%` }} />
-              </div>
+            <div key={side} className={`flex items-center gap-3 py-2.5 ${i === 0 ? 'border-b border-line' : ''}`}>
+              <span className={`flex-1 min-w-0 truncate text-[17px] ${won ? `font-bold ${sideColor(side)}` : 'font-semibold text-text'}`}>
+                {nameOf(teamId)}
+              </span>
+              <span className={`shrink-0 font-display text-[44px] leading-none ${won ? sideColor(side) : 'text-dim'}`}>
+                {score}
+              </span>
             </div>
           )
         })}
       </div>
 
-      {/* Errors row */}
-      <SectionLabel>Errors</SectionLabel>
-      <div className="bg-bg rounded-[12px] px-3 py-2.5 mb-4">
-        <div className="flex items-center gap-3">
-          <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">Errors committed</span>
-          <span className="font-display text-[16px] text-error">{team1.byType.error || 0}</span>
-          <span className="text-[12px] text-dim mx-1">·</span>
-          <span className="font-display text-[16px] text-error">{team2.byType.error || 0}</span>
-        </div>
-      </div>
-
-      {/* Per-team player rows */}
-      <SectionLabel>Top performers</SectionLabel>
-      <div className="grid grid-cols-1 gap-3 mb-1">
-        {[team1, team2].map(team => (
-          <div key={team.teamId} className="bg-bg rounded-[12px] p-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-bold text-text truncate">{teamText(tournament?.teams, team.teamId, leaguePlayers)}</span>
-              <span className="text-[12px] text-dim tracking-[0.5px]">{team.total} pts</span>
+      {/* 2. How points were won */}
+      {typeRows.length > 0 && (
+        <>
+          <h3 className="m-0 mb-2 font-display font-normal text-[28px] leading-none text-text">How points were won</h3>
+          <div className="bg-alt rounded-[18px] px-4 mb-5">
+            <div className="flex justify-between items-baseline gap-3 pt-3">
+              <span className={`${KICKER} text-accent truncate`}>{nameOf(team1.teamId)}</span>
+              <span className={`${KICKER} text-free truncate text-right`}>{nameOf(team2.teamId)}</span>
             </div>
-            <div className="flex flex-col gap-1.5">
-              {team.perPlayer
-                .slice()
-                .sort((a, b) => (b.points - b.errors) - (a.points - a.errors))
-                .map(p => (
-                  <div key={p.pid} className="flex items-center text-[12px]">
-                    <span className="flex-1 truncate text-text">{p.name}</span>
-                    <span className="text-success font-semibold w-12 text-right">+{p.points}</span>
-                    <span className="text-error font-semibold w-12 text-right">−{p.errors}</span>
-                    <span className="text-dim font-display text-[14px] w-12 text-right leading-none">
-                      {p.points - p.errors >= 0 ? `+${p.points - p.errors}` : (p.points - p.errors)}
-                    </span>
+            {typeRows.map(({ pt, v1, v2 }) => {
+              const total = Math.max(1, v1 + v2)
+              return (
+                <div key={pt.id} className="py-3 border-b border-line">
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="font-display text-[26px] leading-none text-accent w-10">{v1}</span>
+                    <span className={`${KICKER} text-dim text-center`}>{pt.label}</span>
+                    <span className="font-display text-[26px] leading-none text-free w-10 text-right">{v2}</span>
                   </div>
-                ))}
+                  <div className="flex h-[6px] gap-[2px] rounded-full overflow-hidden bg-bg">
+                    {v1 > 0 && <div className="bg-accent" style={{ width: `${(v1 / total) * 100}%` }} />}
+                    {v2 > 0 && <div className="bg-free" style={{ width: `${(v2 / total) * 100}%` }} />}
+                  </div>
+                </div>
+              )
+            })}
+            <div className="flex items-center justify-between py-3">
+              <span className="font-display text-[32px] leading-none text-accent">{team1.total}</span>
+              <span className={`${KICKER} text-dim`}>Total points</span>
+              <span className="font-display text-[32px] leading-none text-free">{team2.total}</span>
             </div>
           </div>
-        ))}
-      </div>
+        </>
+      )}
 
+      {/* 3. Players */}
+      {showPlayers && (
+        <>
+          <div className="flex items-baseline justify-between gap-3 mb-2">
+            <h3 className="m-0 font-display font-normal text-[28px] leading-none text-text">Players</h3>
+            <span className="text-[12px] font-semibold text-dim">Net = points − errors</span>
+          </div>
+          <div className="bg-alt rounded-[18px] px-4 mb-5">
+            {players.map((p, i) => {
+              const net = p.points - p.errors
+              return (
+                <div key={p.pid} className={`flex items-center gap-3 py-3 ${i === players.length - 1 ? '' : 'border-b border-line'}`}>
+                  <span className="flex-1 min-w-0">
+                    <span className={`block truncate text-[16px] font-semibold ${sideColor(p.side)}`}>{p.name}</span>
+                    <span className="block text-[13px] text-dim">
+                      {p.points} {p.points === 1 ? 'point' : 'points'}
+                      {p.errors > 0 && <span className="text-error"> · {p.errors} {p.errors === 1 ? 'error' : 'errors'}</span>}
+                    </span>
+                  </span>
+                  <span className="shrink-0 flex items-baseline gap-1">
+                    <span className={`font-display text-[30px] leading-none ${net < 0 ? 'text-error' : 'text-text'}`}>
+                      {net > 0 ? `+${net}` : net}
+                    </span>
+                    <span className="text-[13px] text-dim">net</span>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {/* 4. Shape of the match */}
       {lead && lead.maxLead > 0 && (
-        <div className="text-[12px] text-dim text-center mt-3">
-          Biggest lead: {lead.maxLead} pts · Lead changes: {lead.changes}
+        <div className="bg-alt rounded-[18px] px-4 py-4 flex gap-4">
+          <MarcadorFigure value={`+${lead.maxLead}`} label="Biggest lead" />
+          <MarcadorFigure value={lead.changes} label="Lead changes" />
         </div>
       )}
     </AppSheet>

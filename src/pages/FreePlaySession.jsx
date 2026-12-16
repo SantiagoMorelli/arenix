@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useFreePlay } from '../hooks/useFreePlay'
 import { getMyLeagues } from '../services/leagueService'
-import { Trophy, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
+import { useAuth } from '../contexts/AuthContext'
+import { ConfirmModal } from '../components/ui-new'
+import { calcOverallStandings } from '../lib/standings'
+import { describeTeam } from '../lib/teamDisplay'
 import FreePlayStatsScreen from '../components/FreePlayStatsScreen'
 import SessionHeader from '../components/freeplay/SessionHeader'
 import PlayersTab from '../components/freeplay/PlayersTab'
@@ -28,6 +32,7 @@ export default function FreePlaySession() {
   const location = useLocation()
   const { id }   = useParams()
   const { showError } = useToast()
+  const { session: authSession } = useAuth()
   // Laptop: players, teams and matches side by side instead of one tab at a time.
   const isDesktop = useIsDesktop()
 
@@ -38,8 +43,8 @@ export default function FreePlaySession() {
     startGame, finishSession, deleteSession, updateSession, inviteLink,
   } = useFreePlay(id)
 
-  // Tabs
-  const [activeTab, setActiveTab] = useState(location.state?.tab || 'players')
+  // Tabs (matches first: playing is what a session is opened for)
+  const [activeTab, setActiveTab] = useState(location.state?.tab || 'matches')
 
   // Chrome state
   const [confirmEnd,    setConfirmEnd]    = useState(false)
@@ -150,9 +155,9 @@ export default function FreePlaySession() {
 
   if (error || !session) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3">
-        <div className="text-[20px] font-bold">Session not found</div>
-        <button onClick={() => navigate('/free-play')} className="text-[15px] text-free font-semibold bg-transparent border-0 cursor-pointer">
+      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3 px-6 text-center">
+        <div className="font-display text-[34px] leading-none">Session not found</div>
+        <button onClick={() => navigate('/free-play')} className="h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
           Back to free play
         </button>
       </div>
@@ -160,6 +165,26 @@ export default function FreePlaySession() {
   }
 
   const pendingGame = session.games.find(g => !g.played) || null
+
+  // The viewer's own player and team (league players linked to an account).
+  const viewerId   = authSession?.user?.id
+  const myPlayerId = viewerId ? session.players.find(p => p.userId && p.userId === viewerId)?.id ?? null : null
+  const myTeamId   = myPlayerId ? session.teams.find(t => (t.playerIds || []).includes(myPlayerId))?.id ?? null : null
+
+  // Finished: the winners lead the screen, the full results are one tap away.
+  let winners = null
+  if (isFinished) {
+    const played = session.games.filter(g => g.played).map(g => ({
+      team1: g.team1Id, team2: g.team2Id, played: true,
+      score1: g.setsPerMatch > 1 ? (g.sets || []).filter(s => s.winner === 1).length : (g.score1 ?? 0),
+      score2: g.setsPerMatch > 1 ? (g.sets || []).filter(s => s.winner === 2).length : (g.score2 ?? 0),
+    }))
+    const top = played.length
+      ? calcOverallStandings(session.teams || [], played, session.players || [], { tieBreakerMode: 'id', seedMap: {}, drawMap: {} })[0]
+      : null
+    const team = top && session.teams.find(t => t.id === top.id)
+    if (team) winners = { info: describeTeam({ ...team, players: team.playerIds || [] }, session.players), row: top }
+  }
 
   return (
     <div className="screen bg-bg text-text">
@@ -177,71 +202,71 @@ export default function FreePlaySession() {
         onConfirmDelete={() => setConfirmDelete(true)}
       />
 
-      {/* ── End confirm banner ── */}
-      {confirmEnd && (
-        <div className={`bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0 ${DESK_ROW}`}>
-          <span className="text-[15px] font-bold text-error">End this session?</span>
-          <div className="flex gap-3">
-            <button onClick={() => setConfirmEnd(false)} className="text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
-              Cancel
-            </button>
-            <button onClick={handleFinishSession} className="text-[15px] font-bold text-white bg-error h-9 px-4 rounded-full border-0 cursor-pointer">
-              Finish
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── Delete confirm banner ── */}
-      {confirmDelete && (
-        <div className={`bg-error/10 mx-4 mb-3 rounded-[14px] px-4 py-3 flex items-center justify-between shrink-0 ${DESK_ROW}`}>
-          <span className="text-[15px] font-bold text-error">Delete this session?</span>
-          <div className="flex gap-3">
-            <button onClick={() => setConfirmDelete(false)} className="text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer">
-              Cancel
-            </button>
-            <button onClick={handleDeleteSession} className="text-[15px] font-bold text-white bg-error h-9 px-4 rounded-full border-0 cursor-pointer">
-              Delete
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ── Finish / delete confirmations ── */}
+      <ConfirmModal
+        open={confirmEnd}
+        title="Finish session?"
+        message="The results are locked in and the final stats and awards open."
+        confirmLabel="Finish"
+        confirmVariant="accent"
+        onConfirm={handleFinishSession}
+        onCancel={() => setConfirmEnd(false)}
+      />
+      <ConfirmModal
+        open={confirmDelete}
+        title="Delete session?"
+        message="Its players, teams and matches are removed. This can't be undone."
+        confirmLabel="Delete"
+        confirmVariant="error"
+        onConfirm={handleDeleteSession}
+        onCancel={() => setConfirmDelete(false)}
+      />
 
       {/* ── Copied toast ── */}
       {copied && (
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-free text-white text-[14px] font-semibold px-4 py-2 rounded-full shadow-lg pointer-events-none">
-          Link copied!
+        <div className="fixed top-4 left-4 right-4 z-[60] md:left-auto md:right-6 md:top-6 md:w-[360px] pointer-events-none">
+          <div className="bg-surface rounded-[18px] px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
+            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-success">Done</div>
+            <div className="text-[15px] font-semibold text-text">Invite link copied</div>
+          </div>
         </div>
       )}
 
-      {/* ── Session Complete Banner ── */}
+      {/* ── Finished: winners, opens the final stats ── */}
       {isFinished && (
         <button
           type="button"
           onClick={() => setShowSessionStats(true)}
-          className={`mx-4 mb-3 w-[calc(100%-2rem)] min-h-[60px] rounded-[18px] bg-surface border-0 flex items-center gap-3 px-4 py-2.5 cursor-pointer text-left active:opacity-80 transition-opacity hover:bg-alt/60 ${DESK_ROW}`}
+          className={`mx-4 mb-4 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent text-[#0F1923] border-0 px-[18px] pt-4 pb-3 flex flex-col gap-1 text-left cursor-pointer active:opacity-90 ${DESK_ROW}`}
         >
-          <span className="w-10 h-10 rounded-full bg-free/15 text-free flex items-center justify-center shrink-0">
-            <Trophy size={20} />
+          <span className="text-[12px] font-bold tracking-[0.08em] uppercase">{winners ? 'Session winners' : 'Session complete'}</span>
+          {winners ? (
+            <>
+              <span className="font-display text-[40px] leading-none">{winners.info.title}</span>
+              <span className="text-[14px] font-semibold">
+                {[winners.info.subtitle, `${winners.row.wins}–${winners.row.losses}`].filter(Boolean).join(' · ')}
+              </span>
+            </>
+          ) : (
+            <span className="font-display text-[34px] leading-none">No matches played</span>
+          )}
+          <span className="mt-2 pt-2 border-t border-[#0F1923]/20 flex items-center justify-between text-[15px] font-bold">
+            Final stats and awards
+            <ChevronRight size={20} className="shrink-0" />
           </span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-[16px] font-semibold text-text leading-tight">Session complete</span>
-            <span className="block text-[14px] text-dim">See full stats and awards</span>
-          </span>
-          <ChevronRight size={18} className="text-dim shrink-0" />
         </button>
       )}
 
       {/* ── Tabs nav ── */}
       <SegmentedTabs
         items={[
+          { id: 'matches',  label: 'Matches' },
           { id: 'players',  label: 'Players' },
           { id: 'teams',    label: 'Teams' },
-          { id: 'matches',  label: 'Matches' },
         ]}
         active={activeTab}
         onChange={setActiveTab}
-        className={`mx-4 mb-3 shrink-0 lg:hidden ${DESK_ROW}`}
+        className={`mx-4 mb-4 shrink-0 lg:hidden ${DESK_ROW}`}
       />
 
       {/* ── Body ── */}
@@ -253,6 +278,7 @@ export default function FreePlaySession() {
         {(isDesktop || activeTab === 'players') && (
           <PlayersTab
             session={session}
+            myPlayerId={myPlayerId}
             isFinished={isFinished}
             isAdmin={isAdmin}
             removingId={removingId}
@@ -265,6 +291,7 @@ export default function FreePlaySession() {
         {(isDesktop || activeTab === 'teams') && (
           <TeamsTab
             session={session}
+            myTeamId={myTeamId}
             isFinished={isFinished}
             isAdmin={isAdmin}
             onNewTeam={() => { setEditingTeam(null); setShowTeamModal(true) }}
@@ -275,6 +302,7 @@ export default function FreePlaySession() {
         {(isDesktop || activeTab === 'matches') && (
           <MatchesTab
             session={session}
+            myTeamId={myTeamId}
             isAdmin={isAdmin}
             startingMatch={startingMatch}
             startError={startError}

@@ -1,15 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Moon, Bell, Trophy, Star, User, Mail, Lock, LogOut, Trash2, ShieldCheck,
-} from 'lucide-react'
-import {
   PageNav, PageTitle, GroupLabel, GroupCard, Row, Switch, Sheet, TextField, BigButton,
 } from '../components/mixto/MixtoParts'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import DriveConnectionCard from '../components/DriveConnectionCard'
+import { MarcadorList, MarcadorExpandRow } from '../components/Marcador'
 import { DESK_NARROW } from '../lib/desktop'
 import { updatePassword } from '../services/authService'
 import {
@@ -126,10 +124,9 @@ export default function Settings() {
 
           <GroupLabel>Account</GroupLabel>
           <GroupCard className="mb-6">
-            <Row icon={<User size={20} />} tone="accent" label="Edit profile" onClick={() => navigate('/edit-profile')} />
-            <Row icon={<Mail size={20} />} label="Email" sublabel={email} />
+            <Row label="Edit profile" onClick={() => navigate('/edit-profile')} />
+            <Row label="Email" sublabel={email} />
             <Row
-              icon={<Lock size={20} />}
               label="Change password"
               onClick={() => { setPwdForm({ newPwd: '', confirmPwd: '', error: '', success: false, loading: false }); setShowChangePwd(true) }}
             />
@@ -138,8 +135,6 @@ export default function Settings() {
           <GroupLabel>Appearance</GroupLabel>
           <GroupCard className="mb-6">
             <Row
-              icon={<Moon size={20} />}
-              tone="accent"
               label="Dark mode"
               trailing={<Switch on={isDark} onChange={toggleDark} label="Dark mode" />}
             />
@@ -147,62 +142,54 @@ export default function Settings() {
 
           <GroupLabel>Notifications</GroupLabel>
           <GroupCard className="mb-6">
-            <Row
-              icon={<Bell size={20} />}
-              tone="free"
-              label="Match reminders"
-              trailing={<Switch on={notifPrefs.match_reminders} onChange={() => toggleNotifPref('match_reminders')} label="Match reminders" tone="free" />}
-            />
-            <Row
-              icon={<Trophy size={20} />}
-              tone="free"
-              label="Tournament updates"
-              trailing={<Switch on={notifPrefs.tournament_updates} onChange={() => toggleNotifPref('tournament_updates')} label="Tournament updates" tone="free" />}
-            />
-            <Row
-              icon={<Star size={20} />}
-              tone="free"
-              label="League invites"
-              trailing={<Switch on={notifPrefs.league_invites} onChange={() => toggleNotifPref('league_invites')} label="League invites" tone="free" />}
-            />
+            {[
+              ['match_reminders', 'Match reminders'],
+              ['tournament_updates', 'Tournament updates'],
+              ['league_invites', 'League invites'],
+            ].map(([key, label]) => (
+              <Row
+                key={key}
+                label={label}
+                trailing={<Switch on={notifPrefs[key]} onChange={() => toggleNotifPref(key)} label={label} />}
+              />
+            ))}
           </GroupCard>
 
           {isSuperAdmin && (
             <>
               <DriveConnectionCard />
               <GroupLabel>Admin · Who can create leagues</GroupLabel>
-              <GroupCard className="mb-6">
+              <MarcadorList className="mb-6">
                 {loadingUsers ? (
-                  <div className="text-[15px] text-dim py-5 text-center">Loading users…</div>
+                  <div className="text-[15px] text-dim py-4">Loading users…</div>
                 ) : allUsers.length > 0 ? (
-                  allUsers.map(u => (
-                    <Row
-                      key={u.id}
-                      icon={<ShieldCheck size={20} />}
-                      tone={u.can_create_league ? 'accent' : 'dim'}
-                      label={u.full_name || 'Unknown'}
-                      sublabel={u.email || u.id.slice(0, 8)}
-                      trailing={
+                  <MarcadorExpandRow
+                    title={`${allUsers.filter(u => u.can_create_league).length} of ${allUsers.length} users can`}
+                    last
+                  >
+                    {allUsers.map(u => (
+                      <div key={u.id} className="flex items-center gap-3 py-2.5 border-t border-line">
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[16px] font-semibold text-text truncate">{u.full_name || 'Unknown'}</span>
+                          <span className="block text-[14px] text-dim truncate">{u.email || u.id.slice(0, 8)}</span>
+                        </span>
                         <Switch
-                          label={`Can create leagues: ${u.full_name || u.email || 'user'}`}
                           on={u.can_create_league}
                           onChange={() => toggleCreateLeague(u.id, u.can_create_league)}
                           label={`${u.full_name || 'User'} can create leagues`}
                         />
-                      }
-                    />
-                  ))
+                      </div>
+                    ))}
+                  </MarcadorExpandRow>
                 ) : (
-                  <div className="text-[15px] text-dim py-5 text-center">No users found</div>
+                  <div className="text-[15px] text-dim py-4">No users found</div>
                 )}
-              </GroupCard>
+              </MarcadorList>
             </>
           )}
 
           <GroupCard>
             <Row
-              icon={<LogOut size={20} />}
-              danger
               label="Log out"
               trailing={null}
               onClick={async () => {
@@ -211,7 +198,6 @@ export default function Settings() {
               }}
             />
             <Row
-              icon={<Trash2 size={20} />}
               danger
               label="Delete account"
               onClick={() => { setDeleteText(''); setShowDeleteConfirm(true) }}
@@ -223,8 +209,8 @@ export default function Settings() {
 
       <Sheet open={showDeleteConfirm} title="Delete account" tone="error" onClose={() => setShowDeleteConfirm(false)}>
         <p className="m-0 text-[15px] text-dim mb-4 leading-relaxed">
-          This permanently deletes your account and all your data, and it can&apos;t be undone.
-          Type <span className="font-bold text-error">DELETE</span> to confirm.
+          Your account and all your data are deleted for good. Type{' '}
+          <span className="font-bold text-error">DELETE</span> to confirm.
         </p>
         <div className="flex flex-col gap-3">
           <TextField
@@ -241,20 +227,19 @@ export default function Settings() {
       </Sheet>
 
       <Sheet open={showChangePwd} title="Change password" onClose={() => setShowChangePwd(false)}>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <TextField
             type="password"
             autoComplete="new-password"
-            placeholder="New password"
-            aria-label="New password"
+            label="New password"
+            placeholder="At least 6 characters"
             value={pwdForm.newPwd}
             onChange={e => setPwdForm(f => ({ ...f, newPwd: e.target.value, error: '' }))}
           />
           <TextField
             type="password"
             autoComplete="new-password"
-            placeholder="Confirm new password"
-            aria-label="Confirm new password"
+            label="Repeat new password"
             value={pwdForm.confirmPwd}
             onChange={e => setPwdForm(f => ({ ...f, confirmPwd: e.target.value, error: '' }))}
           />

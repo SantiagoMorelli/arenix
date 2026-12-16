@@ -1,6 +1,6 @@
-import { Check, Bell } from 'lucide-react'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import {
   createFreePlay,
   addFreePlayPlayer,
@@ -10,7 +10,12 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { getMyLeagues } from '../services/leagueService'
 import { getLeaguePlayers } from '../services/playerService'
-import { AppBadge, AppButton } from '../components/ui-new'
+import { ConfirmModal } from '../components/ui-new'
+import { MarcadorTitle, MarcadorPills } from '../components/Marcador'
+import { BigButton } from '../components/mixto/MixtoParts'
+import PlayerChip from '../components/freeplay/PlayerChip'
+import TeamCard from '../components/freeplay/TeamCard'
+import TeamModal from '../components/freeplay/TeamModal'
 import { Skeleton } from '../components/ScreenSkeleton'
 import { useToast } from '../contexts/ToastContext'
 import { DESK_NARROW } from '../lib/desktop'
@@ -20,105 +25,20 @@ import { DESK_NARROW } from '../lib/desktop'
 // footer add the same inner padding so all three line up.
 const WIZ_COL = `${DESK_NARROW} md:px-4 lg:px-0`
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
-const Svg = ({ children, size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    {children}
-  </svg>
-)
-const BackIcon   = () => <Svg size={16}><polyline points="15 18 9 12 15 6" /></Svg>
-const SearchIcon = () => <Svg size={16}><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></Svg>
-const PencilIcon = () => <Svg size={16}><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></Svg>
-const TrashIcon  = () => <Svg size={16}><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4h6v2" /></Svg>
+const FIELD = 'w-full h-12 bg-surface rounded-[14px] px-4 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors'
+
+// One question per step.
+const STEPS = [
+  { title: 'Name the session', hint: "A session holds today's players, teams and matches." },
+  { title: 'Use a league?',     hint: 'Pull in players from one of your leagues, or play with guests only.' },
+  { title: "Who's playing?",    hint: null },
+  { title: 'Make teams',        hint: 'Optional. You can also make them later inside the session.' },
+]
 
 // ─── Small helper: generate a temp local key ──────────────────────────────────
 let _keyCounter = 1
 function tempKey(prefix = 'k') {
   return `${prefix}_${Date.now().toString(36)}_${_keyCounter++}`
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// TEAM MODAL — staged in local wizard state (no DB)
-// ═════════════════════════════════════════════════════════════════════════════
-function TeamModal({ players, team, onSave, onClose }) {
-  const isEdit = !!team
-  const [name, setName]         = useState(team?.name || '')
-  const [selected, setSelected] = useState(new Set(team?.playerKeys || []))
-
-  const toggle = (pid) =>
-    setSelected(prev => {
-      const next = new Set(prev)
-      if (next.has(pid)) next.delete(pid); else next.add(pid)
-      return next
-    })
-
-  const handleSave = () => {
-    if (!name.trim()) return
-    onSave(name.trim(), [...selected])
-    onClose()
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl flex flex-col max-h-[85vh] md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)]">
-        <div className="px-6 pt-5 pb-4 shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-[16px] font-bold text-text">
-              {isEdit ? 'Edit Team' : 'New Team'}
-            </div>
-            <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-bold text-dim">Team name</label>
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. Team Sunset"
-              autoFocus
-              className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-2">
-          <div className="text-[13px] font-bold text-dim mb-3">
-            Players ({selected.size} selected)
-          </div>
-          {players.length === 0 ? (
-            <div className="text-[15px] text-dim py-4 text-center">Go back to step 2 and add players first</div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {players.map(p => {
-                const on = selected.has(p.key)
-                return (
-                  <button
-                    key={p.key}
-                    onClick={() => toggle(p.key)}
-                    className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl border-2 text-left transition-all cursor-pointer
-                      ${on ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-text hover:border-free/40'}`}
-                  >
-                    <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
-                      ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
-                      {on && <Check size={14} strokeWidth={3} className="text-white" />}
-                    </div>
-                    <span className="text-[14px] font-semibold flex-1">{p.name}</span>
-                    {p.isGuest && <AppBadge text="Guest" variant="dim" />}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="px-6 py-4 shrink-0 border-t border-line">
-          <AppButton variant="free" onClick={handleSave} disabled={!name.trim()}>
-            {isEdit ? 'Save Changes' : 'Create Team'}
-          </AppButton>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -128,7 +48,7 @@ export default function FreePlayWizard() {
   const navigate = useNavigate()
   const { showError } = useToast()
   const { session: authSession } = useAuth()
-  const totalSteps = 3
+  const totalSteps = 4
 
   // Global wizard state
   const [step, setStep]         = useState(0)
@@ -136,21 +56,21 @@ export default function FreePlayWizard() {
   const [saveError, setSaveErr] = useState('')
   const [showDiscard, setShowDiscard] = useState(false)
 
-  // Step 1 — session
+  // Steps 1–2 — session name, then the league
   const [name, setName]         = useState('')
   const [leagueId, setLeagueId] = useState('')
   const [leagues, setLeagues]   = useState([])
   const [leaguesLoading, setLeaguesLoading] = useState(true)
 
-  // Step 2 — players (staged locally; each has a temp key)
+  // Step 3 — players (staged locally; each has a temp key)
   // { key, name, leaguePlayerId|null, isGuest }
   const [players, setPlayers]   = useState([])
 
-  // Step 3 — teams (staged locally)
+  // Step 4 — teams (staged locally)
   // { key, name, playerKeys: [...] }
   const [teams, setTeams]       = useState([])
 
-  // Step 2 inner tab + data
+  // Step 3 inner tab + data
   // tab is derived: if no league, force 'guest'; else use user's selection (default 'league')
   const [userPlayerTab, setUserPlayerTab] = useState('league') // user's explicit choice
   const [leaguePlayers, setLPlayers] = useState([])
@@ -312,31 +232,39 @@ export default function FreePlayWizard() {
   }
 
   // ── Render ───────────────────────────────────────────────────────────────
+  const current = STEPS[step]
+  // The staged players and teams in the shape the session's pieces read.
+  const asPlayers = players.map(p => ({ ...p, id: p.key }))
+  const asTeam = t => ({ ...t, id: t.key, playerIds: t.playerKeys })
+
   return (
     <div className="screen bg-bg text-text">
 
-      {/* Header */}
+      {/* Header: back, step and progress, then the question */}
       <div className="screen__top">
-        <div className={`flex items-center gap-3 px-4 pt-1.5 ${DESK_NARROW}`}>
-          <button
-            onClick={goBack}
-            aria-label="Back"
-            className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text flex-shrink-0"
-          >
-            <BackIcon />
-          </button>
-        </div>
-        <div className={`px-4 pb-4 ${DESK_NARROW}`}>
-          <div className="text-[14px] text-dim mb-0.5">Step {step + 1} of {totalSteps}</div>
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight lg:text-[34px]">New session</h1>
-        </div>
-        <div className={`px-4 pb-3 ${DESK_NARROW}`}>
-          <div className="h-1 bg-alt rounded-full overflow-hidden">
+        <div className={`px-4 pt-1 ${DESK_NARROW}`}>
+          <div className="flex items-center h-11">
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Back"
+              className="w-10 h-10 -ml-2 flex items-center justify-center bg-transparent border-0 cursor-pointer text-text"
+            >
+              <ChevronLeft size={26} strokeWidth={2} />
+            </button>
+          </div>
+          <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1.5">
+            New session · Step {step + 1} of {totalSteps}
+          </div>
+          <div className="h-1 bg-alt rounded-full overflow-hidden mb-4">
             <div
-              className="h-full bg-free rounded-full transition-[width] duration-300 ease-in-out"
+              className="h-full bg-accent rounded-full transition-[width] duration-300 ease-in-out"
               style={{ width: `${((step + 1) / totalSteps) * 100}%` }}
             />
           </div>
+          <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">{current.title}</h1>
+          {current.hint && <p className="m-0 mt-2 text-[15px] text-dim">{current.hint}</p>}
+          <div className="h-5" />
         </div>
       </div>
 
@@ -344,251 +272,179 @@ export default function FreePlayWizard() {
       <main className="screen__body px-4 pb-6 lg:[scrollbar-gutter:stable_both-edges]">
         <div className={WIZ_COL}>
 
-        {/* ══ Step 0: Session ══════════════════════════════════════════════ */}
+        {/* ══ Step 1: name ═════════════════════════════════════════════════ */}
         {step === 0 && (
-          <div className="flex flex-col gap-5 pt-1">
-            <div>
-              <div className="text-[13px] font-bold text-free mb-2">Session name</div>
-              <div className="bg-surface rounded-[18px] px-4 py-3.5">
-                <input
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="e.g. Sunday at the beach"
-                  autoFocus
-                  className="w-full bg-transparent border-0 text-[16px] text-text placeholder:text-dim focus:outline-none"
-                />
+          <input
+            value={name}
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && canContinueStep0 && setStep(1)}
+            placeholder="e.g. Sunday at the beach"
+            aria-label="Session name"
+            autoFocus
+            className={FIELD}
+          />
+        )}
+
+        {/* ══ Step 2: league ═══════════════════════════════════════════════ */}
+        {step === 1 && (
+          <div className="flex flex-col gap-4">
+            {leaguesLoading ? (
+              <div className="flex flex-wrap gap-2" role="status" aria-label="Loading">
+                <Skeleton className="h-9 w-28" rounded="rounded-full" />
+                <Skeleton className="h-9 w-36" rounded="rounded-full" />
               </div>
-            </div>
-
-            <div>
-              <div className="text-[13px] font-bold text-free mb-2">
-                Link to league <span className="normal-case font-normal text-dim">(optional)</span>
+            ) : leagues.length === 0 ? (
+              <div className="bg-surface rounded-[18px] px-4 py-4 text-[15px] text-dim">
+                You have no leagues yet, so this session uses guest players. Tap Continue.
               </div>
-              {leaguesLoading ? (
-                <div className="bg-surface rounded-[18px] px-4 py-3.5 text-[15px] text-dim">
-                  Loading…
-                </div>
-              ) : leagues.length === 0 ? (
-                <div className="bg-surface rounded-[18px] px-4 py-3.5 text-[15px] text-dim">
-                  No leagues yet — you can still play a standalone session.
-                </div>
-              ) : (
-                <div className="bg-surface rounded-[18px] px-4 py-3.5">
-                  <select
-                    value={leagueId}
-                    onChange={e => setLeagueId(e.target.value)}
-                    className="w-full bg-transparent border-0 text-[15px] text-text focus:outline-none appearance-none"
-                  >
-                    <option value="">No league — standalone</option>
-                    {leagues.map(l => (
-                      <option key={l.id} value={l.id}>{l.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            <div className="text-[14px] text-dim leading-relaxed">
-              A session groups the players, teams and matches you play today.
-              Linking a league lets you pull in league players for this session.
-            </div>
-
+            ) : (
+              <MarcadorPills
+                items={[{ id: '', label: 'No league' }, ...leagues.map(l => ({ id: l.id, label: l.name }))]}
+                active={leagueId}
+                onChange={setLeagueId}
+                className="flex-wrap"
+              />
+            )}
             {leagueId && (
-              <div className="flex items-start gap-2.5 bg-free/10 rounded-xl px-3.5 py-3">
-                <Bell size={18} className="shrink-0 mt-0.5 text-free" />
-                <div className="text-[14px] text-free leading-relaxed">
-                  League players you add to this session will be notified when you finish.
-                </div>
-              </div>
+              <p className="m-0 text-[15px] text-dim">
+                League players you add get a notification when the session is created.
+              </p>
             )}
           </div>
         )}
 
-        {/* ══ Step 1: Players ══════════════════════════════════════════════ */}
-        {step === 1 && (
-          <div className="flex flex-col gap-4 pt-1">
-
-            {/* Current roster */}
-            <div>
-              <div className="text-[13px] font-bold text-free mb-2">
-                Players ({players.length})
-              </div>
+        {/* ══ Step 3: players ══════════════════════════════════════════════ */}
+        {step === 2 && (
+          <div className="flex flex-col gap-6">
+            <section>
+              <MarcadorTitle aside={players.length ? `${players.length} in` : null}>Players</MarcadorTitle>
               {players.length === 0 ? (
-                <div className="text-[15px] text-dim">No players yet. Add some below.</div>
+                <div className="text-[15px] text-dim">Nobody yet. Add players below.</div>
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  {players.map(p => (
-                    <div key={p.key} className="flex items-center gap-1.5 bg-surface rounded-full pl-3 pr-1.5 py-1.5 shrink-0">
-                      <span className="text-[15px] font-semibold text-text leading-none">{p.name}</span>
-                      {p.isGuest && <AppBadge text="Guest" variant="dim" />}
-                      <button
-                        onClick={() => removePlayer(p.key)}
-                        className="w-5 h-5 flex items-center justify-center rounded-full text-dim hover:text-error hover:bg-error/10 transition-colors text-[14px] leading-none bg-transparent border-0 cursor-pointer shrink-0"
-                        aria-label={`Remove ${p.name}`}
-                      >
-                        ×
-                      </button>
-                    </div>
+                <div className="bg-surface rounded-[18px] px-4">
+                  {asPlayers.map((p, i) => (
+                    <PlayerChip key={p.key} player={p} onRemove={removePlayer} last={i === asPlayers.length - 1} />
                   ))}
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* Picker tabs */}
-            {hasLeague && (
-              <div className="flex bg-alt rounded-xl p-1 gap-1">
-                {[
-                  { id: 'league', label: 'From League' },
-                  { id: 'guest',  label: 'Guest' },
-                ].map(t => (
-                  <button
-                    key={t.id}
-                    onClick={() => setPlayerTab(t.id)}
-                    className={`flex-1 py-2 rounded-lg text-[15px] font-bold transition-all border-0 cursor-pointer
-                      ${playerTab === t.id ? 'bg-free text-white' : 'bg-transparent text-dim hover:text-text'}`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <section className="flex flex-col gap-3">
+              <MarcadorTitle className="mb-0">Add</MarcadorTitle>
+              {hasLeague && (
+                <MarcadorPills
+                  items={[{ id: 'league', label: 'From league' }, { id: 'guest', label: 'Guest' }]}
+                  active={playerTab}
+                  onChange={setPlayerTab}
+                />
+              )}
 
-            {/* League tab */}
-            {hasLeague && playerTab === 'league' && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2 bg-surface rounded-[18px] px-3 py-2.5">
-                  <span className="text-dim shrink-0"><SearchIcon /></span>
+              {/* League players */}
+              {hasLeague && playerTab === 'league' && (
+                <>
                   <input
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    placeholder="Search players…"
-                    className="flex-1 bg-transparent border-0 text-[16px] text-text placeholder:text-dim focus:outline-none"
+                    placeholder="Search players"
+                    aria-label="Search players"
+                    className={FIELD}
                   />
-                </div>
-                {lpLoading ? (
-                  <div className="flex flex-col gap-2 py-1 md:grid md:grid-cols-2" role="status" aria-label="Loading">
-                    <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
-                    <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
-                    <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
-                  </div>
-                ) : filteredLeaguePlayers.length === 0 ? (
-                  <div className="text-center text-[15px] text-dim py-8">
-                    {search ? 'No players match your search' : 'All league players added'}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2 md:grid md:grid-cols-2">
-                    {filteredLeaguePlayers.map(p => (
-                      <button
-                        key={p.id}
-                        onClick={() => addLeaguePlayer(p)}
-                        className="flex items-center justify-between w-full bg-surface rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors cursor-pointer hover:bg-alt/60"
-                      >
-                        <div className="text-[14px] font-semibold text-text">{p.name}</div>
-                        <AppBadge text={p.level || 'beginner'} variant="dim" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                  {lpLoading ? (
+                    <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
+                      <Skeleton className="h-12 w-full" rounded="rounded-[12px]" />
+                      <Skeleton className="h-12 w-full" rounded="rounded-[12px]" />
+                      <Skeleton className="h-12 w-full" rounded="rounded-[12px]" />
+                    </div>
+                  ) : filteredLeaguePlayers.length === 0 ? (
+                    <div className="text-center text-[15px] text-dim py-6">
+                      {search ? 'No players match your search' : 'Every league player is in'}
+                    </div>
+                  ) : (
+                    <div className="bg-surface rounded-[18px] px-4">
+                      {filteredLeaguePlayers.map((p, i) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => addLeaguePlayer(p)}
+                          className={`w-full min-h-12 flex items-center gap-3 py-1.5 bg-transparent border-0 text-left cursor-pointer active:opacity-70 ${
+                            i < filteredLeaguePlayers.length - 1 ? 'border-b border-line' : ''
+                          }`}
+                        >
+                          <span className="flex-1 min-w-0 truncate text-[16px] font-semibold text-text">{p.name}</span>
+                          <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{p.level || 'beginner'}</span>
+                          <span className="shrink-0 text-[15px] font-semibold text-accent">Add</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
 
-            {/* Guest tab */}
-            {(playerTab === 'guest' || !hasLeague) && (
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-bold text-dim">Guest name</label>
-                  <input
-                    value={guestName}
-                    onChange={e => setGuestName(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && addGuest()}
-                    placeholder="e.g. Maria"
-                    className="w-full bg-surface border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
-                  />
-                </div>
-                <AppButton variant="free" onClick={addGuest} disabled={!guestName.trim()}>
-                  Add Guest
-                </AppButton>
-                {!hasLeague && (
-                  <div className="text-[14px] text-dim">
-                    No league linked — only guest players can be added.
+              {/* Guests */}
+              {(playerTab === 'guest' || !hasLeague) && (
+                <>
+                  <div className="flex gap-2">
+                    <input
+                      value={guestName}
+                      onChange={e => setGuestName(e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && addGuest()}
+                      placeholder="Guest name, e.g. Maria"
+                      aria-label="Guest name"
+                      className={`${FIELD} flex-1 min-w-0`}
+                    />
+                    <button
+                      type="button"
+                      onClick={addGuest}
+                      disabled={!guestName.trim()}
+                      className="h-12 px-5 rounded-[14px] bg-alt text-text text-[16px] font-bold border-0 cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      Add
+                    </button>
                   </div>
-                )}
-              </div>
-            )}
-
+                  {!hasLeague && (
+                    <div className="text-[14px] text-dim">No league linked, so players are added as guests.</div>
+                  )}
+                </>
+              )}
+            </section>
           </div>
         )}
 
-        {/* ══ Step 2: Teams (optional) ═════════════════════════════════════ */}
-        {step === 2 && (
-          <div className="flex flex-col gap-4 pt-1">
-            <div>
-              <div className="text-[13px] font-bold text-free mb-2">
-                Teams ({teams.length})
-              </div>
-              <div className="text-[14px] text-dim leading-relaxed mb-3">
-                Create teams now or skip and create them later inside the session.
-              </div>
-            </div>
-
+        {/* ══ Step 4: teams (optional) ═════════════════════════════════════ */}
+        {step === 3 && (
+          <div className="flex flex-col gap-3">
             {teams.length > 0 && (
-              <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
-                {teams.map(t => {
-                  const teamPlayers = t.playerKeys
-                    .map(k => players.find(p => p.key === k))
-                    .filter(Boolean)
-                  return (
-                    <div key={t.key} className="bg-surface rounded-[18px] p-3">
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div className="text-[14px] font-bold text-text flex-1 min-w-0 truncate">{t.name}</div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            onClick={() => { setEditingTeam(t); setShowTeamModal(true) }}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-free hover:bg-free/10 transition-colors bg-transparent border-0 cursor-pointer"
-                          >
-                            <PencilIcon />
-                          </button>
-                          <button
-                            onClick={() => deleteTeamLocal(t.key)}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-dim hover:text-error hover:bg-error/10 transition-colors bg-transparent border-0 cursor-pointer"
-                          >
-                            <TrashIcon />
-                          </button>
-                        </div>
-                      </div>
-                      {teamPlayers.length === 0 ? (
-                        <div className="text-[14px] text-dim">No players assigned</div>
-                      ) : (
-                        <div className="flex flex-wrap gap-1.5">
-                          {teamPlayers.map(p => (
-                            <span key={p.key} className="text-[13px] font-semibold bg-bg rounded-full px-2.5 py-1 text-dim">
-                              {p.name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
+              <>
+                <MarcadorTitle aside={`${teams.length} ${teams.length === 1 ? 'team' : 'teams'}`}>Teams</MarcadorTitle>
+                <div className="bg-surface rounded-[18px] px-4">
+                  {teams.map((t, i) => (
+                    <TeamCard
+                      key={t.key}
+                      team={asTeam(t)}
+                      players={asPlayers}
+                      confirmDelete={false}
+                      onEdit={() => { setEditingTeam(t); setShowTeamModal(true) }}
+                      onDelete={() => deleteTeamLocal(t.key)}
+                      last={i === teams.length - 1}
+                    />
+                  ))}
+                </div>
+              </>
             )}
 
-            <AppButton
-              variant="outline"
-              onClick={() => { setEditingTeam(null); setShowTeamModal(true) }}
-              className="border-free/40 text-free hover:bg-free/5"
-            >
-              + New Team
-            </AppButton>
+            <BigButton variant="soft" onClick={() => { setEditingTeam(null); setShowTeamModal(true) }}>
+              New team
+            </BigButton>
 
             {players.length === 0 && (
-              <div className="text-[14px] text-error/80">
-                You have no players in this session. You can still finish and add players later.
+              <div className="text-[14px] text-dim">
+                No players in this session yet. You can still create it and add players later.
               </div>
             )}
 
             {saveError && (
-              <div className="p-3 rounded-xl bg-error/10 text-error text-[14px]">
+              <div className="text-[14px] text-error">
+                <div className="text-[12px] font-semibold tracking-[0.08em] uppercase">Couldn&apos;t create</div>
                 {saveError}
               </div>
             )}
@@ -598,69 +454,39 @@ export default function FreePlayWizard() {
         </div>
       </main>
 
-      {/* Footer button */}
-      <div className="screen__bottom px-4 py-3.5 border-t border-line bg-surface">
+      {/* Footer: one big button */}
+      <div className="screen__bottom px-4 py-3 bg-bg">
         <div className={WIZ_COL}>
-        {step === 0 && (
-          <button
-            onClick={() => setStep(1)}
-            disabled={!canContinueStep0}
-            className="w-full min-h-[50px] rounded-xl text-[14px] font-bold bg-free text-white border-0 cursor-pointer disabled:opacity-50"
-          >
-            Continue
-          </button>
-        )}
-        {step === 1 && (
-          <button
-            onClick={() => setStep(2)}
-            className="w-full min-h-[50px] rounded-xl text-[14px] font-bold bg-free text-white border-0 cursor-pointer"
-          >
-            Continue
-          </button>
-        )}
-        {step === 2 && (
-          <button
-            onClick={handleFinish}
-            disabled={!canFinish}
-            className="w-full min-h-[50px] rounded-xl text-[14px] font-bold bg-free text-white border-0 cursor-pointer disabled:opacity-60"
-          >
-            {saving ? 'Creating…' : teams.length === 0 ? 'Skip & Finish' : 'Finish'}
-          </button>
-        )}
+          {step === 0 && (
+            <BigButton onClick={() => setStep(1)} disabled={!canContinueStep0}>Continue</BigButton>
+          )}
+          {(step === 1 || step === 2) && (
+            <BigButton onClick={() => setStep(step + 1)}>Continue</BigButton>
+          )}
+          {step === 3 && (
+            <BigButton onClick={handleFinish} disabled={!canFinish}>
+              {saving ? 'Creating…' : teams.length === 0 ? 'Skip teams and create' : 'Create session'}
+            </BigButton>
+          )}
         </div>
       </div>
 
       {/* Discard confirm */}
-      {showDiscard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-6">
-          <div className="w-full max-w-[360px] bg-surface rounded-2xl p-5 flex flex-col gap-4">
-            <div className="text-[15px] font-bold text-text">Discard session setup?</div>
-            <div className="text-[15px] text-dim">
-              You'll lose everything you've added in the wizard so far.
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowDiscard(false)}
-                className="flex-1 min-h-[48px] rounded-xl bg-alt text-text text-[15px] font-bold border-0 cursor-pointer"
-              >
-                Keep editing
-              </button>
-              <button
-                onClick={handleDiscard}
-                className="flex-1 min-h-[48px] rounded-xl bg-error text-white text-[15px] font-bold border-0 cursor-pointer"
-              >
-                Discard
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={showDiscard}
+        title="Discard setup?"
+        message="You lose everything you've added so far."
+        confirmLabel="Discard"
+        onConfirm={handleDiscard}
+        onCancel={() => setShowDiscard(false)}
+      />
 
-      {/* Team modal */}
+      {/* Team sheet (staged locally, nothing is saved until Create) */}
       {showTeamModal && (
         <TeamModal
-          players={players}
-          team={editingTeam}
+          session={{ players: asPlayers }}
+          team={editingTeam ? asTeam(editingTeam) : null}
+          emptyText="Go back a step and add players first."
           onSave={(teamName, playerKeys) => {
             if (editingTeam) updateTeamLocal(editingTeam.key, teamName, playerKeys)
             else createTeamLocal(teamName, playerKeys)

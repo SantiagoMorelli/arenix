@@ -84,12 +84,12 @@ export default function LiveTournamentCard({ tournament, players = [], myPlayerI
     <button
       type="button"
       onClick={onOpen}
-      className="w-full bg-surface rounded-[18px] border-2 border-error/60 px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+      className="w-full bg-surface rounded-[18px] border-2 border-success/60 px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.08em] uppercase">
-          <span className="flex items-center gap-1.5 text-error font-bold">
-            <span className="dot-pulse w-2 h-2 rounded-full bg-error" />
+          <span className="flex items-center gap-1.5 text-success font-bold">
+            <span className="dot-pulse w-2 h-2 rounded-full bg-success" />
             Live
           </span>
           <span className="text-dim truncate">

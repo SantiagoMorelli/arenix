@@ -1,11 +1,27 @@
 import { useMemo } from 'react'
-import { User } from 'lucide-react'
-import { AppSheet, SectionLabel } from '../ui-new'
+import { AppSheet } from '../ui-new'
+import { MarcadorFigure, MarcadorLabel } from '../Marcador'
 import { computePlayerTournamentBreakdown } from '../../lib/tournamentStats'
 import { POINT_TYPES, ERROR_SUBTYPES } from './pointTypes'
 
+function Line({ label, value, tone, last }) {
+  const color = tone === 'error' ? 'text-error' : tone === 'success' ? 'text-success' : 'text-text'
+  return (
+    <div className={`flex items-center gap-3 py-2.5 ${last ? '' : 'border-b border-line'}`}>
+      <span className="flex-1 min-w-0 text-[15px] font-semibold text-text truncate">{label}</span>
+      <span className={`font-display text-[24px] leading-none shrink-0 ${color}`}>{value}</span>
+    </div>
+  )
+}
+
+function Group({ children }) {
+  return <MarcadorLabel className="text-dim mt-5 mb-0.5">{children}</MarcadorLabel>
+}
+
 /**
- * PlayerTournamentDetailSheet — bottom sheet for one player's tournament stats.
+ * PlayerTournamentDetailSheet — one player's numbers in this tournament:
+ * points, errors and net as three big numbers, then (with detailed scoring)
+ * plain lists for points by shot, errors by action and serving.
  *
  * Props:
  *   open, onClose
@@ -27,126 +43,51 @@ export default function PlayerTournamentDetailSheet({
   }
 
   const hasDetailedBreakdown = scoringLevel >= 3
-
-  // Filter point types relevant to scoring breakdown
   const scoringTypes = POINT_TYPES.filter(pt => pt.id !== 'error')
-  const maxScored = hasDetailedBreakdown
-    ? Math.max(1, ...scoringTypes.map(pt => data.byType[pt.id] || 0))
-    : 1
-  const maxError = hasDetailedBreakdown
-    ? Math.max(1, ...ERROR_SUBTYPES.map(es => data.errorsByType[es.id] || 0))
-    : 1
+  const errorTypes = ERROR_SUBTYPES.filter(es => es.id !== 'untyped' || (data.errorsByType.untyped || 0) > 0)
 
   const net = data.points - data.errors
-  const netCls = net > 0 ? 'text-success' : net < 0 ? 'text-error' : 'text-dim'
+  const netTone = net > 0 ? 'success' : net < 0 ? 'error' : undefined
 
   return (
-    <AppSheet
-      open={open}
-      onClose={onClose}
-      title={playerName || 'Player'}
-      icon={
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-accent/15">
-          <User size={18} className="text-accent" />
-        </div>
-      }
-    >
+    <AppSheet open={open} onClose={onClose} title={playerName || 'Player'}>
       {/* Headline numbers */}
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        <div className="bg-bg rounded-[12px] p-3 text-center">
-          <div className="font-display text-[26px] text-accent leading-none">{data.points}</div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Points</div>
-        </div>
-        <div className="bg-bg rounded-[12px] p-3 text-center">
-          <div className="font-display text-[26px] text-error leading-none">{data.errors}</div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Errors</div>
-        </div>
-        <div className="bg-bg rounded-[12px] p-3 text-center">
-          <div className={`font-display text-[26px] leading-none ${netCls}`}>
-            {net > 0 ? `+${net}` : net}
-          </div>
-          <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Net</div>
-        </div>
+      <div className="flex gap-3">
+        <MarcadorFigure value={data.points} label="Points" />
+        <MarcadorFigure value={data.errors} label="Errors" tone={data.errors > 0 ? 'error' : undefined} />
+        <MarcadorFigure value={net > 0 ? `+${net}` : net} label="Net" tone={netTone} />
       </div>
 
       {hasDetailedBreakdown && (
         <>
-          <div className="grid grid-cols-2 gap-2 mb-4">
-            <div className="bg-bg rounded-[12px] p-3 text-center">
-              <div className="font-display text-[18px] text-text leading-none">{data.matchesPlayed}</div>
-              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Matches</div>
-            </div>
-            <div className="bg-bg rounded-[12px] p-3 text-center">
-              <div className="font-display text-[18px] text-text leading-none">{data.setsPlayed}</div>
-              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Sets</div>
-            </div>
+          <div className="text-[14px] text-dim mt-3">
+            {data.matchesPlayed} {data.matchesPlayed === 1 ? 'match' : 'matches'} · {data.setsPlayed} {data.setsPlayed === 1 ? 'set' : 'sets'}
           </div>
 
-          <SectionLabel>Points by type</SectionLabel>
-          <div className="flex flex-col gap-1.5 mb-4">
-            {scoringTypes.map(pt => {
-              const v = data.byType[pt.id] || 0
-              const Icon = pt.icon
-              const pct = (v / maxScored) * 100
-              return (
-                <div key={pt.id} className="bg-bg rounded-[12px] px-3 py-2">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Icon size={13} className="text-accent" />
-                    <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{pt.label}</span>
-                    <span className="font-display text-[14px] text-text">{v}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-alt overflow-hidden">
-                    <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <Group>Points by shot</Group>
+          {scoringTypes.map((pt, i) => (
+            <Line key={pt.id} label={pt.label} value={data.byType[pt.id] || 0} last={i === scoringTypes.length - 1} />
+          ))}
 
-          <SectionLabel>Errors by type</SectionLabel>
-          <div className="flex flex-col gap-1.5 mb-4">
-            {ERROR_SUBTYPES.map(es => {
-              const v = data.errorsByType[es.id] || 0
-              const Icon = es.icon
-              const pct = (v / maxError) * 100
-              return (
-                <div key={es.id} className="bg-bg rounded-[12px] px-3 py-2">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Icon size={13} className="text-error" />
-                    <span className="text-[12px] font-bold tracking-[0.5px] text-dim flex-1">{es.label}</span>
-                    <span className="font-display text-[14px] text-text">{v}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-alt overflow-hidden">
-                    <div className="h-full bg-error" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <Group>Errors by action</Group>
+          {errorTypes.map((es, i) => (
+            <Line
+              key={es.id}
+              label={es.label}
+              value={data.errorsByType[es.id] || 0}
+              tone={(data.errorsByType[es.id] || 0) > 0 ? 'error' : undefined}
+              last={i === errorTypes.length - 1}
+            />
+          ))}
           {data.errorsByType.untyped > 0 && (
-            <div className="text-[12px] text-dim text-center -mt-2 mb-3">
-              "Untyped" = errors logged before subtypes were captured.
-            </div>
+            <div className="text-[13px] text-dim mt-1">Untyped = errors logged before the action was recorded.</div>
           )}
 
-          <SectionLabel>Serving</SectionLabel>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="bg-bg rounded-[12px] p-3 text-center">
-              <div className="font-display text-[20px] text-text leading-none">{data.serves}</div>
-              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Serves</div>
-            </div>
-            <div className="bg-bg rounded-[12px] p-3 text-center">
-              <div className="font-display text-[20px] text-success leading-none">{data.serveWinPct}%</div>
-              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Win rate</div>
-            </div>
-            <div className="bg-bg rounded-[12px] p-3 text-center">
-              <div className="font-display text-[20px] text-accent leading-none">{data.serveAces}</div>
-              <div className="text-[12px] font-bold text-dim tracking-[0.5px] mt-1">Aces</div>
-            </div>
-          </div>
-          <div className="text-[12px] text-dim text-center mt-2">
-            Win rate = points your team won on this player's serves
-          </div>
+          <Group>Serving</Group>
+          <Line label="Serves" value={data.serves} />
+          <Line label="Points won on serve" value={`${data.serveWinPct}%`} />
+          <Line label="Aces" value={data.serveAces} last />
+          <div className="text-[13px] text-dim mt-1">Points won on serve = points the team won on this player's serves.</div>
         </>
       )}
     </AppSheet>

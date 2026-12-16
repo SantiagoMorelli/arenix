@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ListOrdered } from 'lucide-react'
-import { AppSheet, PillTabs } from '../../ui-new'
+import { AppSheet } from '../../ui-new'
+import { MarcadorFigure, MarcadorPills } from '../../Marcador'
 import { getMatchDuration, getLongestRally, formatDuration } from '../../../lib/utils'
 
 const POINT_LABEL = {
@@ -8,11 +8,11 @@ const POINT_LABEL = {
 }
 
 const POINT_COLOR = {
-  ace:   'text-accent  bg-accent/15',
-  spike: 'text-success bg-success/15',
-  block: 'text-free    bg-free/15',
-  tip:   'text-text    bg-alt',
-  error: 'text-error   bg-error/15',
+  ace:   'text-accent',
+  spike: 'text-success',
+  block: 'text-free',
+  tip:   'text-text',
+  error: 'text-error',
 }
 
 const FILTERS = [
@@ -29,6 +29,12 @@ function nameFor(pid, leaguePlayers) {
   return p.nickname || p.name?.split(' ')[0] || '?'
 }
 
+/**
+ * One match point by point: score, duration and longest rally as three big
+ * numbers (sets under them), filter pills, then one row per point, newest
+ * first — the running score, what happened and who did it. Points you took
+ * part in are highlighted like your own row elsewhere.
+ */
 export default function PointDrillSheet({
   open,
   onClose,
@@ -56,74 +62,59 @@ export default function PointDrillSheet({
 
   const opp = annotated ? rawTournament?.teams?.find(t => t.id === annotated.opposingTeamId) : null
   const oppName = annotated?.opponentName || opp?.name || 'Opponent'
+  const sets = (match?.sets || []).map(s => `${s.s1}-${s.s2}`).join(' / ')
 
   return (
-    <AppSheet
-      open={open}
-      onClose={onClose}
-      title={`vs ${oppName}`}
-      icon={<div className="w-7 h-7 rounded-lg bg-accent/15 flex items-center justify-center"><ListOrdered size={14} className="text-accent" /></div>}
-    >
+    <AppSheet open={open} onClose={onClose} title={`vs ${oppName}`}>
       {match ? (
         <>
-          {/* Match header */}
-          <div className="bg-bg rounded-xl p-3 mb-3 grid grid-cols-3 gap-2 text-center">
-            <Cell label="Score" value={`${match.score1} – ${match.score2}`} />
-            <Cell label="Sets" value={(match.sets || []).map(s => `${s.s1}-${s.s2}`).join(' / ') || '-'} />
-            <Cell label="Duration" value={duration || '-'} />
+          {/* Match summary */}
+          <div className="pb-4 mb-3 border-b border-line">
+            <div className="flex gap-3">
+              <MarcadorFigure value={`${match.score1}–${match.score2}`} label="Score" />
+              <MarcadorFigure value={duration || '-'} label="Duration" />
+              <MarcadorFigure value={rally || '-'} label="Longest rally" />
+            </div>
+            {sets && <div className="text-[14px] text-dim mt-2.5">Sets {sets}</div>}
           </div>
 
-          <div className="flex items-center gap-2 mb-3 text-[12px] text-dim">
-            <span className="">Longest rally</span>
-            <span className="font-bold text-text">{rally || '-'}</span>
-          </div>
-
-          {/* Filter pills */}
-          <PillTabs
-            items={FILTERS}
-            active={filter}
-            onChange={setFilter}
-            accent="accent"
-            className="mb-3"
-          />
+          <MarcadorPills items={FILTERS} active={filter} onChange={setFilter} className="mb-2" />
 
           {filtered.length === 0 ? (
-            <div className="text-center text-[12px] text-dim py-6">
-              No points match this filter.
-            </div>
+            <div className="text-center text-[15px] text-dim py-6">No points match this filter.</div>
           ) : (
-            <div className="flex flex-col gap-1">
-              {[...filtered].reverse().map((e, i) => {
+            <div>
+              {[...filtered].reverse().map((e, i, arr) => {
                 const playerActed = e.scoringPlayerId === playerId
                   || e.errorPlayerId === playerId
                   || e.serverPlayerId === playerId
-                const ptColor = POINT_COLOR[e.pointType] || POINT_COLOR.tip
-                const teamLabel = e.team === annotated.playerTeamNum ? 'My team' : 'Opp.'
+                const teamLabel = e.team === annotated.playerTeamNum ? 'My team' : 'Opponent'
                 const actorPid = e.pointType === 'error' ? e.errorPlayerId : e.scoringPlayerId
                 return (
                   <div
                     key={i}
-                    className={`
-                      flex items-center gap-2 px-2 py-1.5 rounded-lg
-                      ${playerActed ? 'border border-accent/50 bg-accent/5' : 'border border-line'}
-                    `}
+                    className={`flex items-center gap-3 min-h-12 px-2 ${playerActed ? 'bg-alt rounded-[12px]' : ''} ${i < arr.length - 1 ? 'border-b border-line' : ''}`}
                   >
-                    <span className="text-[12px] text-dim font-mono w-9 flex-shrink-0">
+                    <span className="w-14 shrink-0 font-display text-[22px] leading-none text-text">
                       {e.t1}-{e.t2}
                     </span>
-                    <span className={`text-[11px] font-bold px-1.5 py-[1px] rounded ${ptColor}`}>
-                      {POINT_LABEL[e.pointType] || e.pointType}
-                    </span>
-                    <span className="text-[12px] text-text flex-1 min-w-0 truncate">
-                      {nameFor(actorPid, leaguePlayers) || teamLabel}
+                    <span className="flex-1 min-w-0 py-2">
+                      <span className="block text-[15px] truncate">
+                        <span className={`font-semibold ${POINT_COLOR[e.pointType] || 'text-text'}`}>
+                          {POINT_LABEL[e.pointType] || e.pointType}
+                        </span>
+                        <span className={playerActed ? 'font-bold text-accent' : 'font-semibold text-text'}>
+                          {' · '}{nameFor(actorPid, leaguePlayers) || teamLabel}
+                        </span>
+                      </span>
                       {e.serverPlayerId && (
-                        <span className="text-dim ml-1.5 text-[11px]">
-                          serve · {nameFor(e.serverPlayerId, leaguePlayers)}
+                        <span className="block text-[13px] text-dim truncate">
+                          Serve: {nameFor(e.serverPlayerId, leaguePlayers)}
                         </span>
                       )}
                     </span>
-                    <span className="text-[11px] text-dim flex-shrink-0">
-                      S{e.setNum || 1}
+                    <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim shrink-0">
+                      Set {e.setNum || 1}
                     </span>
                   </div>
                 )
@@ -132,17 +123,8 @@ export default function PointDrillSheet({
           )}
         </>
       ) : (
-        <div className="text-center text-[12px] text-dim py-8">No match selected.</div>
+        <div className="text-center text-[15px] text-dim py-8">No match selected.</div>
       )}
     </AppSheet>
-  )
-}
-
-function Cell({ label, value }) {
-  return (
-    <div>
-      <div className="text-[11px] text-dim">{label}</div>
-      <div className="font-display text-[16px] text-text leading-none mt-1">{value}</div>
-    </div>
   )
 }

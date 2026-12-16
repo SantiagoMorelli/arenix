@@ -161,149 +161,133 @@ export default function EditMatchModal({
     }
   }
 
+  // One team line inside a set: name on the left, − score + on the right.
+  // Steppers are 44px so they are easy to hit; the score is a Bebas number.
+  const teamLine = (setIdx, team, name, value, won, last) => (
+    <div className={`flex items-center gap-3 min-h-[60px] ${last ? '' : 'border-b border-line'}`}>
+      <span className={`flex-1 min-w-0 truncate text-[16px] ${won ? 'font-bold text-text' : 'font-semibold text-dim'}`}>
+        {name}
+      </span>
+      <button
+        type="button"
+        onClick={() => adjust(setIdx, team, -1)}
+        aria-label={`One point less for ${name}`}
+        className="w-11 h-11 shrink-0 flex items-center justify-center bg-alt rounded-full text-[22px] font-bold text-text active:opacity-70 cursor-pointer border-0"
+      >
+        −
+      </button>
+      <span className={`w-12 shrink-0 text-center font-display text-[36px] leading-none ${won ? 'text-accent' : 'text-text'}`}>{value}</span>
+      <button
+        type="button"
+        onClick={() => adjust(setIdx, team, +1)}
+        aria-label={`One point more for ${name}`}
+        className="w-11 h-11 shrink-0 flex items-center justify-center bg-alt rounded-full text-[22px] font-bold text-accent active:opacity-70 cursor-pointer border-0"
+      >
+        +
+      </button>
+    </div>
+  )
+
+  const multi = hasSets && editSets.length > 1
+
   return (
-    <div className="absolute inset-0 z-[110] bg-bg/90 backdrop-blur-sm flex items-end justify-center p-4 pb-6">
+    <div className="absolute inset-0 z-[110] flex items-end justify-center md:items-center md:p-6">
+      <div className="absolute inset-0 bg-black/40" />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-match-title"
-        className="bg-surface rounded-[20px] w-full max-w-[380px] shadow-2xl overflow-hidden"
+        className="relative z-10 w-full max-w-[560px] max-h-[90dvh] overflow-y-auto bg-bg rounded-t-[24px] px-5 pt-3 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-alt">
-          <div>
-            <div id="edit-match-title" className="text-[18px] font-bold text-text">Edit Match Result</div>
-            <div className="text-[13px] text-dim mt-0.5">{t1Name} vs {t2Name}</div>
+        <div className="w-10 h-1 rounded-full bg-line mx-auto mb-3 md:hidden" />
+
+        {/* Header: Bebas title + round close */}
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="min-w-0">
+            <h2 id="edit-match-title" className="m-0 font-display font-normal text-[30px] leading-none text-text">Edit result</h2>
+            <div className="text-[14px] text-dim mt-1 truncate">{t1Name} vs {t2Name}</div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-9 h-9 flex items-center justify-center bg-bg rounded-full text-dim hover:text-text transition-colors cursor-pointer border-0"
+            className="w-9 h-9 shrink-0 rounded-full bg-surface flex items-center justify-center border-0 cursor-pointer text-dim"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="px-5 py-4 flex flex-col gap-4">
-          {/* Set rows */}
+        {/* One card per set: kicker (set, or Tied), then the two teams; the
+            team taking the set is bold with its score in orange */}
+        <div className="flex flex-col gap-3">
           {editSets.map((s, i) => {
             const setWinner = s.s1 > s.s2 ? 1 : s.s2 > s.s1 ? 2 : null
             return (
-              <div key={i}>
-                {hasSets && editSets.length > 1 && (
-                  <div className="text-[12px] font-bold text-dim mb-1.5">
-                    Set {i + 1}
-                    {setWinner && (
-                      <span className="ml-2 text-accent">
-                        → {setWinner === 1 ? t1Name : t2Name}
-                      </span>
-                    )}
-                    {!setWinner && (
-                      <span className="ml-2 text-error">Tied — adjust</span>
-                    )}
+              <div key={i} className="bg-surface rounded-[18px] px-4 pt-3 pb-1">
+                {multi && (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Set {i + 1}</span>
+                    {!setWinner && <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-error">Tied</span>}
                   </div>
                 )}
-                <div className="flex items-center gap-3">
-                  {/* Team 1 */}
-                  <div className="flex-1 text-center">
-                    <div className={`text-[13px] font-bold mb-1.5 truncate ${setWinner === 1 || (!hasSets && matchWinner === match.team1) ? 'text-accent' : 'text-dim'}`}>
-                      {t1Name}
-                    </div>
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => adjust(i, 1, -1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-dim active:bg-alt cursor-pointer"
-                      >
-                        −
-                      </button>
-                      <span className="w-8 text-center text-[22px] font-bold text-text">{s.s1}</span>
-                      <button
-                        onClick={() => adjust(i, 1, +1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-accent active:bg-accent/10 cursor-pointer"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="text-[14px] font-bold text-dim shrink-0">VS</div>
-
-                  {/* Team 2 */}
-                  <div className="flex-1 text-center">
-                    <div className={`text-[13px] font-bold mb-1.5 truncate ${setWinner === 2 || (!hasSets && matchWinner === match.team2) ? 'text-accent' : 'text-dim'}`}>
-                      {t2Name}
-                    </div>
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() => adjust(i, 2, -1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-dim active:bg-alt cursor-pointer"
-                      >
-                        −
-                      </button>
-                      <span className="w-8 text-center text-[22px] font-bold text-text">{s.s2}</span>
-                      <button
-                        onClick={() => adjust(i, 2, +1)}
-                        className="w-9 h-9 flex items-center justify-center bg-bg rounded-[18px] text-[18px] font-bold text-accent active:bg-accent/10 cursor-pointer"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                {teamLine(i, 1, t1Name, s.s1, setWinner === 1, false)}
+                {teamLine(i, 2, t2Name, s.s2, setWinner === 2, true)}
               </div>
             )
           })}
+        </div>
 
-          {/* Match winner summary */}
-          <div className="text-center text-[14px] font-semibold mt-1">
-            {matchWinner && !isTie ? (
-              <span className="text-success">
-                {matchWinner === match.team1 ? t1Name : t2Name} wins {newScore1}–{newScore2}
+        {/* The result this will save, in words */}
+        <div className="mt-4 px-1">
+          {matchWinner && !isTie ? (
+            <>
+              <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">New result</span>
+              <span className="block text-[16px] font-semibold text-text mt-0.5">
+                {matchWinner === match.team1 ? t1Name : t2Name} win {Math.max(newScore1, newScore2)}–{Math.min(newScore1, newScore2)}
               </span>
-            ) : (
-              <span className="text-error">Scores tied — adjust to determine winner</span>
-            )}
-          </div>
-
-          {error && (
-            <div className="text-[14px] text-error font-medium text-center">{error}</div>
+            </>
+          ) : (
+            <span className="block text-[15px] font-semibold text-error">Scores are tied. Change one to pick a winner.</span>
           )}
+        </div>
 
-          {/* Action buttons */}
-          <div className="flex flex-col gap-2.5 mt-1">
-            <button
-              ref={saveBtnRef}
-              onClick={handleSave}
-              disabled={!canSave}
-              className="w-full min-h-[48px] rounded-xl bg-accent text-white font-bold text-[14px] border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {saving ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  Saving…
-                </>
-              ) : 'Save Changes'}
-            </button>
+        {error && (
+          <div className="mt-3 px-1 text-[15px] text-error font-semibold">{error}</div>
+        )}
 
-            <button
-              onClick={handleReopen}
-              disabled={reopening}
-              className="w-full min-h-[48px] rounded-xl bg-alt text-text font-semibold text-[15px] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {reopening ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  Opening…
-                </>
-              ) : (
-                <>🏐 Reopen Live Scoreboard</>
-              )}
-            </button>
-          </div>
+        {/* Actions */}
+        <div className="flex flex-col gap-2 mt-5">
+          <button
+            ref={saveBtnRef}
+            type="button"
+            onClick={handleSave}
+            disabled={!canSave}
+            className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {saving ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Saving…
+              </>
+            ) : 'Save changes'}
+          </button>
 
-          <div className="text-[12px] text-dim text-center leading-relaxed -mt-1">
-            Reopen lets you continue scoring from the existing point history.
+          <button
+            type="button"
+            onClick={handleReopen}
+            disabled={reopening}
+            className="w-full h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] border-0 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            {reopening ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Opening…
+              </>
+            ) : 'Reopen live scoring'}
+          </button>
+          <div className="text-[13px] text-dim text-center leading-snug">
+            Reopen to carry on scoring from the saved points.
           </div>
         </div>
       </div>

@@ -1,149 +1,120 @@
 /**
- * Achievements grid with category filter chips, progress rings on locked
- * badges, and a pop animation on the recently-unlocked badge.
- *
- * Default filter: 'all'
- * Tap any badge → AchievementDetailSheet slides up with full info.
- * Audio icon removed.
+ * Achievements as one Marcador list. The preview shows the badges you are
+ * closest to unlocking (and the one you just unlocked, with a pop); the
+ * full list, filtered by category pills, is one tap away. Tap a row for
+ * its detail sheet (progress and how to unlock).
  */
 import { useState } from 'react'
-import {
-  Award, Crown, Flame, Globe, Hourglass, PlayCircle, Repeat, Rocket,
-  Shield, ShieldCheck, Sparkles, Swords, Target, TrendingUp, Trophy,
-  Users, Zap,
-} from 'lucide-react'
-import { InfoPanel } from '../stats/StatInfo'
-import SectionTitle from '../tournament/SectionTitle'
-import SegmentedTabs from '../tournament/SegmentedTabs'
+import { ChevronRight } from 'lucide-react'
+import { MarcadorPills, MarcadorEmpty } from '../Marcador'
 import { CATEGORIES, summarizeByCategory } from '../../lib/achievements'
 import { PROFILE_EXPLANATIONS } from './profileExplanations'
+import { SectionHead } from './ProfileParts'
 import AchievementDetailSheet from './AchievementDetailSheet'
 
-const ICONS = {
-  Award, Crown, Flame, Globe, Hourglass, PlayCircle, Repeat, Rocket,
-  Shield, ShieldCheck, Sparkles, Swords, Target, TrendingUp, Trophy,
-  Users, Zap,
+const PREVIEW = 3
+
+const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label]))
+
+/** "12/20" for a locked badge with a goal, "40%" without one. */
+function progressText(a) {
+  if (a.unlocked) return null
+  const p = Math.max(0, Math.min(1, a.progressValue || 0))
+  if (a.goal != null) return `${Math.min(a.goal, Math.round(p * a.goal))}/${a.goal}`
+  return `${Math.round(p * 100)}%`
 }
 
-const COLOR_CLASSES = {
-  accent:  { ring: 'border-accent/60',  bg: 'bg-accent/15',  text: 'text-accent'  },
-  free:    { ring: 'border-free/60',    bg: 'bg-free/15',    text: 'text-free'    },
-  success: { ring: 'border-success/60', bg: 'bg-success/15', text: 'text-success' },
-  error:   { ring: 'border-error/60',   bg: 'bg-error/15',   text: 'text-error'   },
-}
-
-const CONFETTI_VECTORS = [
-  { dx: 28,  dy: -34 },
-  { dx: -28, dy: -34 },
-  { dx: 36,  dy: -8  },
-  { dx: -36, dy: -8  },
-  { dx: 16,  dy: -42 },
-  { dx: -16, dy: -42 },
-]
-
-function ProgressRing({ value, color }) {
-  const r = 22
-  const c = 2 * Math.PI * r
-  const offset = c * (1 - Math.max(0, Math.min(1, value || 0)))
-  const colorClass = COLOR_CLASSES[color]?.text || 'text-accent'
-  return (
-    <svg
-      width="50" height="50" viewBox="0 0 50 50"
-      className="absolute inset-0 m-auto pointer-events-none"
-    >
-      <circle cx="25" cy="25" r={r} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="2" className="text-line" />
-      <circle
-        cx="25" cy="25" r={r} fill="none" strokeWidth="2"
-        stroke="currentColor" strokeLinecap="round"
-        className={colorClass}
-        strokeDasharray={c}
-        strokeDashoffset={offset}
-        transform="rotate(-90 25 25)"
-      />
-    </svg>
-  )
-}
-
-function Badge({ achievement, isPopping, onClick }) {
-  const Icon = ICONS[achievement.icon] || Award
-  const colorClass = COLOR_CLASSES[achievement.color] || COLOR_CLASSES.accent
-  const locked = !achievement.unlocked
-
+function AchievementRow({ achievement: a, popping, onClick, last }) {
+  const progress = progressText(a)
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`
-        relative bg-surface rounded-[18px] py-3.5 px-2 text-center w-full
-        cursor-pointer transition-all active:scale-95 hover:bg-alt/60
-        ${locked ? 'border-0 opacity-50 grayscale' : `border ${colorClass.ring}`}
-        ${isPopping ? 'animate-unlock-pop' : ''}
-      `}
+      className={`w-full flex items-center gap-3 py-3 bg-transparent border-0 text-left cursor-pointer active:opacity-70 ${last ? '' : 'border-b border-line'} ${popping ? 'animate-unlock-pop' : ''}`}
     >
-      <div className="relative w-[50px] h-[50px] mx-auto mb-1.5 flex items-center justify-center">
-        {locked && achievement.progressValue > 0 && (
-          <ProgressRing value={achievement.progressValue} color={achievement.color} />
-        )}
-        <div className={`w-9 h-9 rounded-full flex items-center justify-center ${locked ? 'bg-alt' : colorClass.bg}`}>
-          <Icon size={18} className={locked ? 'text-dim' : colorClass.text} />
-        </div>
-
-        {/* Confetti — rendered only while popping */}
-        {isPopping && CONFETTI_VECTORS.map((v, i) => (
-          <span
-            key={i}
-            className="confetti-dot pointer-events-none absolute top-1/2 left-1/2 w-1.5 h-1.5 rounded-full bg-accent"
-            style={{
-              ['--dx']: `${v.dx}px`,
-              ['--dy']: `${v.dy}px`,
-              animationDelay: `${i * 30}ms`,
-            }}
-          />
-        ))}
-      </div>
-      <div className="text-[13px] font-semibold text-text leading-tight px-0.5">{achievement.name}</div>
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+          {a.unlocked && <span className="text-success">Unlocked · </span>}
+          {CATEGORY_LABEL[a.category] || a.category}
+        </span>
+        <span className={`text-[16px] font-semibold truncate ${a.unlocked ? 'text-text' : 'text-text/80'}`}>{a.name}</span>
+        {a.description && <span className="text-[13px] text-dim truncate">{a.description}</span>}
+      </span>
+      {progress && <span className="font-display text-[24px] leading-none text-dim shrink-0">{progress}</span>}
+      <ChevronRight size={18} className="text-dim shrink-0 -mr-1" />
     </button>
   )
 }
 
-export default function AchievementsSection({ achievements, recentlyUnlockedId, helpMode = false }) {
+export default function AchievementsSection({ achievements, recentlyUnlockedId }) {
+  const [showAll, setShowAll] = useState(false)
   const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(null)
 
-  const summary = summarizeByCategory(achievements || [])
-  const filtered = (achievements || []).filter(
-    a => filter === 'all' || a.category === filter
-  )
+  const all = achievements || []
+  const summary = summarizeByCategory(all)
+  const totalUnlocked = all.filter(a => a.unlocked).length
+  const total = all.length
 
-  const totalUnlocked = (achievements || []).filter(a => a.unlocked).length
-  const total = (achievements || []).length
+  // Preview: the badge just unlocked, then the locked ones closest to done.
+  const justUnlocked = all.find(a => a.id === recentlyUnlockedId)
+  const closest = all
+    .filter(a => !a.unlocked && a.id !== recentlyUnlockedId)
+    .sort((a, b) => (b.progressValue || 0) - (a.progressValue || 0))
+  const preview = [justUnlocked, ...closest].filter(Boolean).slice(0, PREVIEW)
 
-  const tabs = [
+  // Full list: unlocked first, then locked by progress.
+  const fullList = all
+    .filter(a => filter === 'all' || a.category === filter)
+    .sort((a, b) => (b.unlocked - a.unlocked) || ((b.progressValue || 0) - (a.progressValue || 0)))
+
+  const pills = [
     { id: 'all', label: 'All' },
     ...CATEGORIES
       .filter(c => (summary.find(x => x.id === c.id)?.total || 0) > 0)
-      .map(c => ({ id: c.id, label: c.label })),
+      .map(c => {
+        const s = summary.find(x => x.id === c.id)
+        return { id: c.id, label: `${c.label} ${s.unlocked}/${s.total}` }
+      }),
   ]
+
+  const list = showAll ? fullList : preview
 
   return (
     <section className="mb-6">
-      <SectionTitle aside={`${totalUnlocked} of ${total} unlocked`}>Achievements</SectionTitle>
+      <SectionHead
+        title="Achievements"
+        aside={`${totalUnlocked} of ${total} unlocked`}
+        explain={PROFILE_EXPLANATIONS.achievements}
+      />
 
-      <InfoPanel open={helpMode}>
-        {PROFILE_EXPLANATIONS.achievements}
-      </InfoPanel>
+      {showAll && <MarcadorPills items={pills} active={filter} onChange={setFilter} className="mb-3" />}
 
-      <SegmentedTabs items={tabs} active={filter} onChange={setFilter} size="sub" className="mb-3 lg:max-w-[720px]" />
+      {list.length === 0 ? (
+        <MarcadorEmpty title="All unlocked" text="Every badge in this list is yours." />
+      ) : (
+        <div className="bg-surface rounded-[18px] px-4">
+          {list.map((a, i) => (
+            <AchievementRow
+              key={a.id}
+              achievement={a}
+              popping={recentlyUnlockedId === a.id}
+              onClick={() => setSelected(a)}
+              last={i === list.length - 1}
+            />
+          ))}
+        </div>
+      )}
 
-      <div className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3">
-        {filtered.map(a => (
-          <Badge
-            key={a.id}
-            achievement={a}
-            isPopping={recentlyUnlockedId === a.id}
-            onClick={() => setSelected(a)}
-          />
-        ))}
-      </div>
+      {total > PREVIEW && (
+        <button
+          type="button"
+          onClick={() => { setShowAll(v => !v); setFilter('all') }}
+          className="mt-2 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+        >
+          {showAll ? 'Show closest to unlock' : `All ${total} achievements`}
+        </button>
+      )}
 
       <AchievementDetailSheet
         achievement={selected}

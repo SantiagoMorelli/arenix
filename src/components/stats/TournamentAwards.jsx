@@ -36,6 +36,15 @@ const TOURNAMENT_AWARDS = [
     tagline: AWARD_TAGLINES['mvp-race'], minToShow: 1 },
 ]
 
+/** A list's empty state: one dim sentence in a surface card. */
+function EmptyLine({ children }) {
+  return (
+    <div className="px-4">
+      <div className="bg-surface rounded-[18px] px-4 py-4 text-[15px] text-dim">{children}</div>
+    </div>
+  )
+}
+
 export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward }) {
   const cards = TOURNAMENT_AWARDS.map(award => {
     const minLevel = TOURNAMENT_RANKING_MIN_LEVELS[award.statKey] ?? 3
@@ -53,11 +62,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
   }).filter(Boolean)
 
   if (!cards.length) {
-      return (
-        <div className="px-4 text-[13px] text-dim text-center py-4">
-          No point-by-point stats recorded yet
-        </div>
-      )
+    return <EmptyLine>No point-by-point stats recorded yet.</EmptyLine>
   }
 
   return (
@@ -81,7 +86,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
 }
 
 export function MatchRecords({ records, tournament, players = [], onSelectRecord }) {
-  if (!records) return <div className="px-4 text-[13px] text-dim text-center py-4">No matches played yet</div>
+  if (!records) return <EmptyLine>No matches played yet.</EmptyLine>
 
   const tName = id => teamText(tournament.teams, id, players)
 
@@ -120,7 +125,7 @@ export function MatchRecords({ records, tournament, players = [], onSelectRecord
     },
   ].filter(Boolean)
 
-  if (!rows.length) return <div className="px-4 text-[13px] text-dim text-center py-4">No matches played yet</div>
+  if (!rows.length) return <EmptyLine>No matches played yet.</EmptyLine>
 
   return (
     <div className="px-4">

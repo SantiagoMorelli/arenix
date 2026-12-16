@@ -1,189 +1,126 @@
-import { useMemo } from 'react'
-import { AppButton, SectionLabel } from '../ui-new'
+import { ChevronDown } from 'lucide-react'
+import { MarcadorTitle, MarcadorLabel, MarcadorEmpty } from '../Marcador'
+import { BigButton } from '../mixto/MixtoParts'
+import { FreePlayMatchList } from './RankingTables'
+import { describeTeam } from '../../lib/teamDisplay'
 
+const SETS_OPTIONS = [
+  { id: 1, label: '1 set' },
+  { id: 3, label: 'Best of 3' },
+]
+
+/** A team picker: kicker label and a 48px select on the card. */
+function TeamSelect({ label, value, onChange, teams, otherId, nameOf }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <MarcadorLabel className="text-dim">{label}</MarcadorLabel>
+      <span className="relative">
+        <select
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="w-full h-12 bg-alt rounded-[14px] pl-4 pr-10 text-[16px] font-semibold text-text border border-transparent outline-none focus:border-accent appearance-none cursor-pointer"
+        >
+          <option value="">Pick a team</option>
+          {teams.map(t => (
+            <option key={t.id} value={t.id} disabled={t.id === otherId}>{nameOf(t)}</option>
+          ))}
+        </select>
+        <ChevronDown size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dim pointer-events-none" />
+      </span>
+    </label>
+  )
+}
+
+/**
+ * Matches tab: what's on now comes first — the match in progress with
+ * "Resume", or the new-match card (two teams, length, Start) — then the
+ * results as two-line scoreboards, newest first. Tap a result for its stats.
+ */
 export default function MatchesTab({
-  session, isFinished, isAdmin, sessionId, pendingGame,
+  session, isFinished, isAdmin, pendingGame,
   team1Id, setTeam1Id, team2Id, setTeam2Id,
   setsPerMatch, setSetsPerMatch,
   startingMatch, startError, onStartMatch, onResumeMatch,
-  onMatchClick,
+  onMatchClick, myTeamId,
 }) {
-  const teamName = (tid) => session.teams.find(t => t.id === tid)?.name || '?'
-  const playerNames = (teamId) => {
-    const t = session.teams.find(x => x.id === teamId)
-    if (!t) return ''
-    return (t.playerIds || [])
-      .map(pid => session.players.find(p => p.id === pid)?.name)
-      .filter(Boolean)
-      .join(' · ')
-  }
-  const playedGames = session.games.filter(g => g.played)
-
-  const labeledPlayed = useMemo(() => {
-    return session.games
-      .filter(g => g.played)
-      .map((g, i) => {
-        const won1 = (g.sets || []).filter(s => s.winner === 1).length
-        const won2 = (g.sets || []).filter(s => s.winner === 2).length
-        const useSets = (g.setsPerMatch || 1) > 1
-        return {
-          game: g,
-          label: `Match ${i + 1}`,
-          match: {
-            id:     g.id,
-            team1:  g.team1Id,
-            team2:  g.team2Id,
-            score1: useSets ? won1 : (g.score1 ?? 0),
-            score2: useSets ? won2 : (g.score2 ?? 0),
-            winner: g.winnerId,
-            played: true,
-            log:    g.log  || [],
-            sets:   g.sets || [],
-            label:  `Match ${i + 1}`,
-          },
-        }
-      })
-      .reverse()
-  }, [session.games])
+  const asTeam = t => ({ ...t, players: t.playerIds || [] })
+  const info = tid => describeTeam(asTeam(session.teams.find(t => t.id === tid) || { id: tid, name: '?' }), session.players)
+  const nameOf = t => describeTeam(asTeam(t), session.players).text
+  const playedCount = session.games.filter(g => g.played).length
+  const canRun = isAdmin && !isFinished
 
   return (
     <div className="px-4 lg:px-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">
-      {/* Start Match at top */}
-      {isAdmin && !isFinished && (
-        <div className="mb-6">
-          <SectionLabel color="free">Start a match</SectionLabel>
+      {/* ── On now ── */}
+      {pendingGame && (
+        <section className="mb-6">
+          <div className="bg-surface rounded-[18px] px-4 pt-3.5 pb-4 flex flex-col gap-1">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-success">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              Live · Match in progress
+            </span>
+            <span className="text-[16px] font-semibold text-text truncate">{info(pendingGame.team1Id).title}</span>
+            <span className="text-[16px] font-semibold text-text truncate">{info(pendingGame.team2Id).title}</span>
+            {canRun && (
+              <BigButton className="mt-3" onClick={() => onResumeMatch(pendingGame)}>Resume match</BigButton>
+            )}
+          </div>
+        </section>
+      )}
 
-          {pendingGame ? (
-            <div className="bg-free/10 rounded-xl p-4 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[15px] font-bold text-free">Match in progress</div>
-                <div className="text-[13px] text-dim mt-0.5">
-                  {teamName(pendingGame.team1Id)} vs {teamName(pendingGame.team2Id)}
-                </div>
-              </div>
-              <button
-                onClick={() => onResumeMatch(pendingGame)}
-                className="shrink-0 px-4 py-2 rounded-xl bg-free text-white text-[15px] font-bold border-0 cursor-pointer active:scale-[0.97] transition-transform"
-              >
-                Resume
-              </button>
-            </div>
-          ) : session.teams.length < 2 ? (
-            <div className="text-[15px] text-dim">Create at least 2 teams to start a match.</div>
+      {canRun && !pendingGame && (
+        <section className="mb-6">
+          <MarcadorTitle>New match</MarcadorTitle>
+          {session.teams.length < 2 ? (
+            <MarcadorEmpty title="Two teams needed" text="Make at least 2 teams in the Teams tab to start a match." />
           ) : (
             <div className="bg-surface rounded-[18px] p-4 flex flex-col gap-4">
-              <div className="flex gap-3">
-                <div className="flex-1 flex flex-col gap-1">
-                  <label className="text-[12px] font-bold text-dim">Team A</label>
-                  <select
-                    value={team1Id}
-                    onChange={e => setTeam1Id(e.target.value)}
-                    className="w-full bg-bg rounded-[18px] px-3 py-2.5 text-[15px] text-text focus:outline-none focus:border-free appearance-none"
-                  >
-                    <option value="">Pick team…</option>
-                    {session.teams.map(t => (
-                      <option key={t.id} value={t.id} disabled={t.id === team2Id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex items-end pb-2.5 text-[15px] font-bold text-dim shrink-0">VS</div>
-                <div className="flex-1 flex flex-col gap-1">
-                  <label className="text-[12px] font-bold text-dim">Team B</label>
-                  <select
-                    value={team2Id}
-                    onChange={e => setTeam2Id(e.target.value)}
-                    className="w-full bg-bg rounded-[18px] px-3 py-2.5 text-[15px] text-text focus:outline-none focus:border-free appearance-none"
-                  >
-                    <option value="">Pick team…</option>
-                    {session.teams.map(t => (
-                      <option key={t.id} value={t.id} disabled={t.id === team1Id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-[12px] font-bold text-dim mb-2">Sets per match</div>
+              <TeamSelect label="Team A" value={team1Id} onChange={setTeam1Id} teams={session.teams} otherId={team2Id} nameOf={nameOf} />
+              <TeamSelect label="Team B" value={team2Id} onChange={setTeam2Id} teams={session.teams} otherId={team1Id} nameOf={nameOf} />
+              <div className="flex flex-col gap-1.5">
+                <MarcadorLabel className="text-dim">Length</MarcadorLabel>
                 <div className="flex gap-2">
-                  {[1, 3].map(n => (
+                  {SETS_OPTIONS.map(o => (
                     <button
-                      key={n}
-                      onClick={() => setSetsPerMatch(n)}
-                      className={`flex-1 py-2.5 rounded-xl border-2 text-[15px] font-bold transition-all cursor-pointer
-                        ${setsPerMatch === n ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-dim hover:text-text'}`}
+                      key={o.id}
+                      type="button"
+                      onClick={() => setSetsPerMatch(o.id)}
+                      className={`h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
+                        setsPerMatch === o.id ? 'bg-accent text-white' : 'bg-alt text-dim'
+                      }`}
                     >
-                      {n === 1 ? '1 Set' : 'Best of 3'}
+                      {o.label}
                     </button>
                   ))}
                 </div>
               </div>
-
-              <AppButton
-                variant="free"
+              <BigButton
                 onClick={onStartMatch}
                 disabled={!team1Id || !team2Id || team1Id === team2Id || startingMatch}
               >
                 {startingMatch ? 'Starting…' : 'Start match'}
-              </AppButton>
+              </BigButton>
               {startError && (
-                <div className="mt-2 p-3 rounded-xl bg-error/10 text-error text-[14px] font-mono break-all">
+                <div className="text-[14px] text-error break-words">
+                  <MarcadorLabel className="text-error">Couldn&apos;t start</MarcadorLabel>
                   {startError}
                 </div>
               )}
-              {/* sessionId available if needed for navigation context */}
-              <input type="hidden" value={sessionId} readOnly />
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Past Matches */}
-      <SectionLabel color="free">
-        Past Matches ({playedGames.length})
-      </SectionLabel>
-
-      {labeledPlayed.length === 0 ? (
-        <div className="text-[15px] text-dim">No matches played yet.</div>
-      ) : (
-        <div className="flex flex-col gap-2 md:grid md:grid-cols-2 lg:flex">
-          {labeledPlayed.map(({ game: g, match: m, label }) => {
-            const t1 = teamName(m.team1)
-            const t2 = teamName(m.team2)
-            const n1 = playerNames(m.team1)
-            const n2 = playerNames(m.team2)
-            return (
-              <div
-                key={g.id}
-                onClick={() => onMatchClick && onMatchClick(m)}
-                className="bg-surface rounded-xl px-3.5 py-3 cursor-pointer hover:bg-alt transition-colors"
-              >
-                <div className="text-[12px] font-bold text-dim mb-1.5">
-                  {label}
-                </div>
-                <div className="flex items-center">
-                  <div className="flex-1 min-w-0">
-                    <div className={`text-[15px] truncate ${m.winner === m.team1 ? 'font-bold text-free' : 'font-medium text-dim'}`}>
-                      {t1}
-                    </div>
-                    {n1 && <div className="text-[12px] text-dim mt-0.5 truncate">{n1}</div>}
-                  </div>
-                  <div className="flex items-center gap-1 px-3 shrink-0">
-                    <span className={`text-[16px] font-bold ${m.winner === m.team1 ? 'text-free' : 'text-text'}`}>{m.score1}</span>
-                    <span className="text-[12px] text-dim">–</span>
-                    <span className={`text-[16px] font-bold ${m.winner === m.team2 ? 'text-free' : 'text-text'}`}>{m.score2}</span>
-                  </div>
-                  <div className="flex-1 min-w-0 text-right">
-                    <div className={`text-[15px] truncate ${m.winner === m.team2 ? 'font-bold text-free' : 'font-medium text-dim'}`}>
-                      {t2}
-                    </div>
-                    {n2 && <div className="text-[12px] text-dim mt-0.5 truncate">{n2}</div>}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+      {/* ── Results ── */}
+      <section className="mb-6">
+        <MarcadorTitle aside={playedCount ? `${playedCount} played` : null}>Results</MarcadorTitle>
+        <FreePlayMatchList
+          session={session}
+          myTeamId={myTeamId}
+          onMatchClick={onMatchClick}
+          className="md:grid md:grid-cols-2 lg:flex"
+        />
+      </section>
     </div>
   )
 }

@@ -1,11 +1,11 @@
-import { ChevronRight } from 'lucide-react'
 import { describeTeamById } from '../../lib/teamDisplay'
 import { findMyNextMatch } from '../../lib/nextMatch'
+import { MarcadorLabel } from '../Marcador'
 
 /**
- * YourNextMatchCard — top of a running tournament (Mixto style): who you
- * play next and in which group or round. Tapping it opens that match in the
- * Matches tab.
+ * YourNextMatchCard — the orange card on top of a running tournament (laptop
+ * layout): who you play next, big, and in which group or round. Tapping it
+ * opens that part of the matches list.
  */
 export default function YourNextMatchCard({ tournament, players = [], myTeamId, onOpen }) {
   const next = findMyNextMatch(tournament, myTeamId)
@@ -20,19 +20,14 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
     <button
       type="button"
       onClick={() => onOpen?.(match)}
-      className="mx-4 mb-4 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-accent/15"
+      className="mx-4 mb-6 w-[calc(100%-2rem)] shrink-0 rounded-[18px] bg-accent text-[#0F1923] border-0 px-[18px] pt-4 pb-[18px] flex flex-col gap-1 text-left cursor-pointer active:opacity-90"
     >
-      <span className="flex-1 min-w-0">
-        <span className="block text-[13px] font-semibold text-accent truncate">Your next match · {label}</span>
-        <span className="flex items-center gap-1.5 min-w-0 text-[17px] font-semibold text-text leading-snug">
-          <span className="shrink-0">vs</span>
-          <span className="truncate">{opponent.title}</span>
-        </span>
-        {opponent.subtitle && (
-          <span className="block text-[13px] text-dim truncate">{opponent.subtitle}</span>
-        )}
+      <MarcadorLabel className="font-bold truncate">Your next match · {label}</MarcadorLabel>
+      <span className="flex items-baseline gap-2 min-w-0">
+        <span className="font-display text-[26px] leading-none opacity-70 shrink-0">vs</span>
+        <span className="font-display text-[40px] leading-none truncate">{opponent.title}</span>
       </span>
-      <ChevronRight size={18} className="text-accent shrink-0" />
+      {opponent.subtitle && <span className="text-[14px] font-semibold truncate">{opponent.subtitle}</span>}
     </button>
   )
 }

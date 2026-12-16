@@ -1,6 +1,12 @@
 import { useState } from 'react'
-import { AppButton } from '../ui-new'
+import { ChevronDown } from 'lucide-react'
+import { AppSheet } from '../ui-new'
+import { MarcadorLabel } from '../Marcador'
+import { BigButton } from '../mixto/MixtoParts'
 
+const FIELD = 'w-full h-12 bg-alt rounded-[14px] px-4 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors'
+
+/** Edit session sheet (Marcador style): the name and the linked league. */
 export default function EditSessionModal({ session, leagues, onSave, onClose }) {
   const [name, setName]         = useState(session.name || '')
   const [leagueId, setLeagueId] = useState(session.league_id || '')
@@ -15,45 +21,37 @@ export default function EditSessionModal({ session, leagues, onSave, onClose }) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6">
-      <div className="w-full max-w-[440px] bg-surface rounded-t-2xl p-6 pb-8 md:rounded-[24px] md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)] flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <div className="text-[20px] font-bold text-text">Edit session</div>
-          <button onClick={onClose} className="text-dim text-[22px] leading-none bg-transparent border-0 cursor-pointer">×</button>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-bold text-dim">Session name</label>
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            autoFocus
-            className="w-full bg-bg border border-transparent rounded-[14px] px-4 py-3 text-[16px] text-text placeholder:text-dim focus:outline-none focus:border-free"
-          />
-        </div>
+    <AppSheet open onClose={onClose} title="Edit session">
+      <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5">
+          <MarcadorLabel className="text-dim">Name</MarcadorLabel>
+          <input value={name} onChange={e => setName(e.target.value)} autoFocus className={FIELD} />
+        </label>
 
         {leagues.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-bold text-dim">
-              Link to league <span className="normal-case font-normal">(optional)</span>
-            </label>
-            <select
-              value={leagueId}
-              onChange={e => setLeagueId(e.target.value)}
-              className="w-full bg-bg rounded-[18px] px-4 py-3 text-[14px] text-text focus:outline-none focus:border-free appearance-none"
-            >
-              <option value="">No league — standalone</option>
-              {leagues.map(l => (
-                <option key={l.id} value={l.id}>{l.name}</option>
-              ))}
-            </select>
-          </div>
+          <label className="flex flex-col gap-1.5">
+            <MarcadorLabel className="text-dim">League</MarcadorLabel>
+            <span className="relative">
+              <select
+                value={leagueId}
+                onChange={e => setLeagueId(e.target.value)}
+                className={`${FIELD} pr-10 appearance-none cursor-pointer`}
+              >
+                <option value="">No league</option>
+                {leagues.map(l => (
+                  <option key={l.id} value={l.id}>{l.name}</option>
+                ))}
+              </select>
+              <ChevronDown size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dim pointer-events-none" />
+            </span>
+            <span className="text-[13px] text-dim">A league lets you add its players to this session.</span>
+          </label>
         )}
 
-        <AppButton variant="free" onClick={handleSave} disabled={!name.trim() || saving}>
-          {saving ? 'Saving…' : 'Save Changes'}
-        </AppButton>
+        <BigButton onClick={handleSave} disabled={!name.trim() || saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </BigButton>
       </div>
-    </div>
+    </AppSheet>
   )
 }

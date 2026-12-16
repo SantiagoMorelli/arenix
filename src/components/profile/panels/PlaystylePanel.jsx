@@ -1,65 +1,93 @@
 import { useState } from 'react'
-import {
-  Swords, Zap, Shield, Layers, Feather, AlertTriangle, Activity,
-  Target, TrendingUp, ShieldCheck, Dices, Flame, Timer,
-} from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { AppSheet } from '../../ui-new'
-import MeterTrack from '../../stats/MeterTrack'
+import { MarcadorLabel } from '../../Marcador'
+import { PanelLead, PanelGroup } from '../ProfileParts'
+import { sampleNote } from '../profileUtils'
 
 const PCT = (n) => `${Math.round((n || 0) * 100)}%`
 
 const STYLE_META = {
-  Aggressor:    { icon: Swords,   color: 'text-success', bar: 'bg-success', bg: 'bg-success/15', desc: 'High spike share — relies on power and finishing.' },
-  Server:       { icon: Zap,      color: 'text-accent',  bar: 'bg-accent',  bg: 'bg-accent/15',  desc: 'Strong serving — wins points off the line.' },
-  Defender:     { icon: Shield,   color: 'text-free',    bar: 'bg-free',    bg: 'bg-free/15',    desc: 'Wall-and-dig — converts defense into points.' },
-  Finesse:      { icon: Feather,  color: 'text-accent',  bar: 'bg-accent',  bg: 'bg-accent/15',  desc: 'Tip-dominant — wins with placement and touch.' },
-  'All-rounder':{ icon: Layers,   color: 'text-text',    bar: 'bg-text',    bg: 'bg-alt',        desc: 'Balanced contribution across shot types.' },
+  Aggressor:     { bar: 'bg-success', desc: 'High spike share — relies on power and finishing.' },
+  Server:        { bar: 'bg-accent',  desc: 'Strong serving — wins points off the line.' },
+  Defender:      { bar: 'bg-free',    desc: 'Wall-and-dig — converts defense into points.' },
+  Finesse:       { bar: 'bg-accent',  desc: 'Tip-dominant — wins with placement and touch.' },
+  'All-rounder': { bar: 'bg-text',    desc: 'Balanced contribution across shot types.' },
 }
 
 const TRAIT_META = {
   clutch: {
-    label: 'Clutch', icon: Target, color: 'text-success', bg: 'bg-success/15',
+    label: 'Clutch',
     desc: 'Ice in the veins. When the set is on the line, you win the big points.',
     how:  'Win 60%+ of the points you play in the final stretch of a set (20+ clutch points logged).',
   },
   comebackKid: {
-    label: 'Comeback Kid', icon: TrendingUp, color: 'text-accent', bg: 'bg-accent/15',
+    label: 'Comeback Kid',
     desc: 'Never out of it. You do your best scoring when your team is behind.',
     how:  'Average 1.5+ comeback points per match, scored while trailing (5+ matches).',
   },
   safeHands: {
-    label: 'Safe Hands', icon: ShieldCheck, color: 'text-success', bg: 'bg-success/15',
+    label: 'Safe Hands',
     desc: 'Mistakes? Barely. You almost never hand the other team free points.',
     how:  'Keep your error rate at 20% or below across 25+ shot attempts.',
   },
   gambler: {
-    label: 'Gambler', icon: Dices, color: 'text-error', bg: 'bg-error/15',
+    label: 'Gambler',
     desc: 'High risk, high reward. You go for the bold shot and live with the misses.',
     how:  'An error rate of 40%+ across 25+ attempts — bold shot selection.',
   },
   workhorse: {
-    label: 'Workhorse', icon: Flame, color: 'text-free', bg: 'bg-free/15',
+    label: 'Workhorse',
     desc: 'The engine of the team. A huge share of the scoring runs through you.',
     how:  'Score 55%+ of your team’s points on average (5+ matches).',
   },
   metronome: {
-    label: 'Metronome', icon: Timer, color: 'text-accent', bg: 'bg-accent/15',
+    label: 'Metronome',
     desc: 'Same player, every match. Your scoring output barely wavers.',
     how:  'Hold a consistency score of 0.85+ across 6+ matches.',
   },
 }
 
+/** One spectrum row: label and value, a track with a marker, the two poles. */
+function Gauge({ label, valueText, value, leftLabel, rightLabel, gradient, last }) {
+  const pct = Math.max(0, Math.min(1, value || 0)) * 100
+  return (
+    <div className={`py-3 ${last ? '' : 'border-b border-line'}`}>
+      <div className="flex items-baseline justify-between gap-3 mb-2.5">
+        <span className="text-[15px] font-semibold text-text">{label}</span>
+        <span className="font-display text-[26px] leading-none text-text">{valueText}</span>
+      </div>
+      <div className="relative h-[6px] rounded-full bg-alt">
+        {gradient && <div className="absolute inset-0 rounded-full opacity-80 bg-gradient-to-r from-success via-accent to-error" />}
+        <span
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 block w-3.5 h-3.5 rounded-full border-2 border-surface bg-text"
+          style={{ left: `${pct}%` }}
+        />
+      </div>
+      <div className="flex justify-between mt-1.5 text-[12px] text-dim">
+        <span>{leftLabel}</span>
+        <span>{rightLabel}</span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Playstyle: your style in big type with one line on what it means, your
+ * traits as rows (tap for how you earn each), the risk and consistency
+ * gauges, and your scoring share over the last matches.
+ * Renders rows for a Marcador list card (px-4 is on the card).
+ */
 export default function PlaystylePanel({ stats }) {
   const [openTrait, setOpenTrait] = useState(null)
   if (!stats || (stats.sampleSize || 0) < 3) return null
   const value = stats.value || {}
   const openMeta = openTrait ? TRAIT_META[openTrait] : null
-  const OpenIcon = openMeta?.icon
-
   const meta = STYLE_META[value.label] || STYLE_META['All-rounder']
-  const Icon = meta.icon
+  const traits = (value.traits || []).filter(id => TRAIT_META[id])
+  const sample = sampleNote(stats)
 
-  // Per-match consistency mini-chart
+  // Per-match scoring share mini-chart
   const matches = (value.consistencyByMatch || []).slice(-12) // last 12 matches
   const maxShare = Math.max(0.01, ...matches.map(m => m.share))
   const avgShare = matches.length
@@ -69,104 +97,75 @@ export default function PlaystylePanel({ stats }) {
 
   return (
     <div>
-      {/* Style label */}
-      <div className={`${meta.bg} rounded-xl p-3 mb-3 flex items-center gap-3`}>
-        <div className={`w-10 h-10 rounded-full bg-surface flex items-center justify-center`}>
-          <Icon size={18} className={meta.color} />
-        </div>
-        <div className="flex-1">
-          <div className="text-[14px] text-dim">Profile</div>
-          <div className={`text-[18px] font-bold ${meta.color}`}>{value.label}</div>
-          <div className="text-[14px] text-dim mt-0.5">{meta.desc}</div>
-        </div>
-      </div>
+      <PanelLead label={sample ? `Style · ${sample}` : 'Style'} value={value.label || 'All-rounder'}>
+        <p className="m-0 text-[14px] text-dim leading-snug">{meta.desc}</p>
+      </PanelLead>
 
-      {/* Trait chips */}
-      {(value.traits?.length || 0) > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {value.traits.map((id) => {
+      {traits.length > 0 && (
+        <>
+          <PanelGroup>Traits</PanelGroup>
+          {traits.map(id => {
             const t = TRAIT_META[id]
-            if (!t) return null
-            const TIcon = t.icon
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => setOpenTrait(id)}
-                className={`inline-flex items-center gap-1 ${t.bg} ${t.color} rounded-full px-2 py-1 text-[14px] font-semibold border-0 cursor-pointer active:scale-95 transition-transform`}
+                className="w-full flex items-center gap-3 py-3 bg-transparent border-0 border-b border-line text-left cursor-pointer active:opacity-70"
               >
-                <TIcon size={11} /> {t.label}
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[16px] font-semibold text-text">{t.label}</span>
+                  <span className="block text-[13px] text-dim truncate mt-0.5">{t.desc}</span>
+                </span>
+                <ChevronRight size={18} className="text-dim shrink-0 -mr-1" />
               </button>
             )
           })}
-        </div>
+        </>
       )}
 
       {/* Trait detail sheet */}
-      <AppSheet
-        open={!!openMeta}
-        onClose={() => setOpenTrait(null)}
-        title={openMeta?.label}
-      >
+      <AppSheet open={!!openMeta} onClose={() => setOpenTrait(null)} title={openMeta?.label}>
         {openMeta && (
           <div className="pb-1">
-            <div className={`w-12 h-12 rounded-full ${openMeta.bg} flex items-center justify-center mx-auto mb-3`}>
-              <OpenIcon size={22} className={openMeta.color} />
-            </div>
-            <div className="text-[15px] text-text text-center leading-snug mb-4">
-              {openMeta.desc}
-            </div>
-            <div className="border-t border-line pt-3">
-              <div className="text-[14px] text-dim mb-1">How you earn it</div>
-              <div className="text-[14px] text-dim leading-snug">{openMeta.how}</div>
+            <p className="m-0 text-[16px] text-text leading-snug mb-5">{openMeta.desc}</p>
+            <div className="border-t border-line pt-4">
+              <MarcadorLabel className="text-dim mb-1.5">How you earn it</MarcadorLabel>
+              <p className="m-0 text-[15px] text-text leading-relaxed">{openMeta.how}</p>
             </div>
           </div>
         )}
       </AppSheet>
 
-      {/* Risk + consistency gauges */}
-      <div className="space-y-2 mb-3">
-        <MeterTrack
-          title="Risk"
-          icon={<AlertTriangle size={11} className="text-error" />}
-          value={value.riskProfile}
-          valueText={PCT(value.riskProfile)}
-          leftLabel="Safe"
-          rightLabel="Gambler"
-          color="bg-text"
-          gradient
-        />
-        <MeterTrack
-          title="Consistency"
-          icon={<Activity size={11} className="text-success" />}
-          value={value.consistency}
-          valueText={(value.consistency || 0).toFixed(2)}
-          leftLabel="Streaky"
-          rightLabel="Metronome"
-          color="bg-success"
-        />
-      </div>
+      <Gauge
+        label="Risk"
+        value={value.riskProfile}
+        valueText={PCT(value.riskProfile)}
+        leftLabel="Safe"
+        rightLabel="Gambler"
+        gradient
+      />
+      <Gauge
+        label="Consistency"
+        value={value.consistency}
+        valueText={(value.consistency || 0).toFixed(2)}
+        leftLabel="Streaky"
+        rightLabel="Metronome"
+        last={matches.length === 0}
+      />
 
       {/* Mini bar chart of recent matches */}
       {matches.length > 0 && (
-        <div className="bg-bg rounded-xl p-3">
-          <div className="flex items-center justify-between mb-2">
-            <div className="text-[14px] text-dim">
-              Scoring share · last {matches.length}
-            </div>
-            <div className="text-[14px] text-dim">
-              avg <span className="text-text font-semibold">{PCT(avgShare)}</span>
-              {' · '}peak <span className="text-text font-semibold">{PCT(peakShare)}</span>
-            </div>
-          </div>
+        <div className="pb-4">
+          <PanelGroup aside={`avg ${PCT(avgShare)} · peak ${PCT(peakShare)}`}>
+            Scoring share · last {matches.length}
+          </PanelGroup>
           {/* Bars share one reference frame with the average line */}
-          <div className="relative flex items-end gap-1 h-[52px]">
+          <div className="relative flex items-end gap-1 h-[56px] mt-2">
             <div
               className="absolute left-0 right-0 border-t border-dashed border-line z-10"
               style={{ bottom: `${(avgShare / maxShare) * 100}%` }}
-            >
-              <span className="absolute -top-2.5 right-0 text-[13px] text-dim bg-bg px-1">avg</span>
-            </div>
+            />
             {matches.map((m, i) => (
               <div
                 key={i}
@@ -177,18 +176,13 @@ export default function PlaystylePanel({ stats }) {
             ))}
           </div>
           {/* Points-per-match labels, aligned under each bar */}
-          <div className="flex gap-1 mt-1">
+          <div className="flex gap-1 mt-1.5">
             {matches.map((m, i) => (
-              <span key={i} className="flex-1 text-center text-[13px] text-dim leading-none">
-                {m.points}
-              </span>
+              <span key={i} className="flex-1 text-center text-[12px] text-dim leading-none">{m.points}</span>
             ))}
           </div>
-          <div className="text-[14px] text-dim mt-1 text-center">points scored per match</div>
+          <div className="text-[13px] text-dim mt-2">Points you scored in each match; the dashed line is your average share.</div>
         </div>
-      )}
-      {stats.sampleSize < stats.totalMatches && (
-        <div className="text-[14px] text-dim mt-2">based on {stats.sampleSize} of {stats.totalMatches} matches</div>
       )}
     </div>
   )

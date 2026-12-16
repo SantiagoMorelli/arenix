@@ -1,21 +1,20 @@
-import { Check, Lightbulb } from 'lucide-react'
 import { FILM_GUIDES } from '../../lib/filmingGoals'
 
 /**
- * "What to film" counters of one clips sheet. Each tile shows have / goal;
- * tapping it opens its guide card (onOpen(counter)).
+ * "What to film" counters of one clips sheet. Each tile shows the label and
+ * have / goal as a big number; a finished one turns green and says Done.
+ * Tapping a tile opens its guide card (onOpen(counter)).
  *   counters: from filmCounters(), or null while loading
  */
 export default function FilmCounters({ counters, onOpen }) {
   return (
     <div>
-      <div className="flex items-center gap-1.5 mb-2">
-        <Lightbulb size={15} className="text-accent" />
-        <span className="text-[13px] font-bold text-text">What to film</span>
-        <span className="text-[13px] text-dim">· tap one to see how</span>
+      <div className="flex items-baseline justify-between gap-3 mb-2">
+        <span className="font-display text-[26px] leading-none text-text">What to film</span>
+        <span className="text-[12px] font-semibold text-dim">Tap one to see how</span>
       </div>
       {counters === null ? (
-        <div className="text-[14px] text-dim py-2 text-center">Loading…</div>
+        <div className="text-[15px] text-dim py-2">Loading…</div>
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {counters.map(c => {
@@ -25,14 +24,15 @@ export default function FilmCounters({ counters, onOpen }) {
                 key={c.id}
                 type="button"
                 onClick={() => onOpen(c)}
-                className={`min-h-[64px] rounded-[14px] px-3 py-2 text-left border-0 cursor-pointer transition-colors flex flex-col justify-between ${
+                className={`min-h-[76px] rounded-[14px] px-3 py-2.5 text-left border-0 cursor-pointer transition-colors flex flex-col justify-between gap-1.5 ${
                   done ? 'bg-success/15' : 'bg-alt hover:bg-line/40'
                 }`}
               >
                 <span className="text-[13px] font-semibold text-text leading-tight">{FILM_GUIDES[c.guide].label}</span>
-                <span className={`flex items-center gap-1 text-[18px] font-bold leading-none mt-1 ${done ? 'text-success' : 'text-text'}`}>
-                  {Math.min(c.have, c.goal)}<span className="text-dim text-[14px] font-semibold">/ {c.goal}</span>
-                  {done && <Check size={16} className="ml-auto" strokeWidth={3} />}
+                <span className="flex items-baseline gap-1">
+                  <span className={`font-display text-[30px] leading-none ${done ? 'text-success' : 'text-text'}`}>{Math.min(c.have, c.goal)}</span>
+                  <span className="font-display text-[20px] leading-none text-dim">/ {c.goal}</span>
+                  {done && <span className="ml-auto text-[12px] font-semibold tracking-[0.08em] uppercase text-success">Done</span>}
                 </span>
               </button>
             )

@@ -151,10 +151,14 @@ export default function LeagueDetail() {
 
   if (error || !league) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2">
-        <div className="text-[18px] font-bold">League not found</div>
-        <button onClick={() => navigate('/')} className="text-[13px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
-          ← Back to home
+      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
+        <h1 className="m-0 font-display font-normal text-[40px] leading-none">League not found</h1>
+        <p className="m-0 text-[15px] text-dim max-w-[300px]">It may have been deleted, or you don&apos;t have access to it.</p>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer"
+        >
+          Back to home
         </button>
       </div>
     )

@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings as SettingsIcon, Plus } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { AppToast } from '../components/ui-new'
-import { InfoPanel } from '../components/stats/StatInfo'
 import { PROFILE_EXPLANATIONS } from '../components/profile/profileExplanations'
 import { useAuth } from '../contexts/AuthContext'
 import { useIsDesktop } from '../hooks/useMediaQuery'
@@ -16,12 +15,13 @@ import { computePlayerLeagueRecord } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
 
 import {
-  ProfileNav, ProfileTop, PerformanceCard, RecentMatches, MatchList, EmptyCard,
+  ProfileNav, NavTextButton, ProfileTop, RankCard, ProfileFigures, SectionHead,
+  PerformanceCard, RecentMatches, MatchList, EmptyCard,
 } from '../components/profile/ProfileParts'
-import { headlineStats, profileDisplayName } from '../components/profile/profileUtils'
+import {
+  headlineStats, profileDisplayName, leagueStanding, rankByElo,
+} from '../components/profile/profileUtils'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
-import SectionTitle from '../components/tournament/SectionTitle'
-import { LeagueBadge } from '../components/home/HomeParts'
 import AchievementsSection from '../components/profile/AchievementsSection'
 import PlayerStatsSection from '../components/profile/PlayerStatsSection'
 import TournamentDrillSheet from '../components/profile/sheets/TournamentDrillSheet'
@@ -38,34 +38,33 @@ const PROFILE_TABS = [
 ]
 
 // ─── Leagues tab ──────────────────────────────────────────────────────────────
-function LeaguesTab({ leagues, navigate, profile, helpMode, grid = false }) {
+/**
+ * One row per league: record and tournaments as a small label, the league
+ * name, and your rank (same ELO order as the league ranking) as a big number.
+ */
+function LeaguesTab({ leagues, navigate, profile }) {
   return (
     <section>
-      <SectionTitle aside={leagues.length ? `${leagues.length} ${leagues.length === 1 ? 'league' : 'leagues'}` : null}>
-        My leagues
-      </SectionTitle>
-      <InfoPanel open={helpMode}>
-        {PROFILE_EXPLANATIONS.leagues}
-      </InfoPanel>
+      <SectionHead
+        title="My leagues"
+        aside={leagues.length ? `${leagues.length} ${leagues.length === 1 ? 'league' : 'leagues'}` : null}
+        explain={PROFILE_EXPLANATIONS.leagues}
+      />
 
       {leagues.length === 0 ? (
-        <EmptyCard>You are not in any leagues yet.</EmptyCard>
+        <EmptyCard title="No leagues yet">You are not in any leagues yet.</EmptyCard>
       ) : (
-        <div className={grid ? 'grid grid-cols-2 gap-2' : 'bg-surface rounded-[18px] overflow-hidden divide-y divide-line'}>
-          {leagues.map((lg) => {
+        <div className="bg-surface rounded-[18px] px-4">
+          {leagues.map((lg, i) => {
             const myPlayer = lg.players?.find(p => p.userId === profile?.id)
             const { wins, losses } = myPlayer
               ? computePlayerLeagueRecord(myPlayer.id, lg)
               : { wins: 0, losses: 0 }
-            const sorted = [...(lg.players || [])].map(p => {
-              const { score } = computePlayerLeagueRecord(p.id, lg)
-              return { ...p, _score: score }
-            }).sort((a, b) => b._score - a._score)
-            const myRank = myPlayer ? sorted.findIndex(p => p.id === myPlayer.id) + 1 : 0
+            const ranked = rankByElo(lg.players)
+            const myRank = myPlayer ? ranked.findIndex(p => p.id === myPlayer.id) + 1 : 0
             const isAdmin = lg.members?.find(m => m.userId === profile?.id)?.roles?.includes('admin')
             const tournaments = lg.tournaments?.length || 0
-            const sub = [
-              myRank > 0 ? `#${myRank} of ${lg.players?.length || 0}` : `${lg.players?.length || 0} players`,
+            const label = [
               `${wins}W ${losses}L`,
               `${tournaments} ${tournaments === 1 ? 'tournament' : 'tournaments'}`,
             ].join(' · ')
@@ -75,18 +74,24 @@ function LeaguesTab({ leagues, navigate, profile, helpMode, grid = false }) {
                 key={lg.id}
                 type="button"
                 onClick={() => navigate(`/league/${lg.id}`)}
-                className={`w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left border-0 cursor-pointer active:bg-alt/60 transition-colors ${grid ? 'bg-surface rounded-[18px] hover:bg-alt/60' : 'bg-transparent'}`}
+                className={`w-full flex items-center gap-3 py-3 text-left bg-transparent border-0 cursor-pointer active:opacity-70 ${i < leagues.length - 1 ? 'border-b border-line' : ''}`}
               >
-                <LeagueBadge league={lg} />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[16px] font-semibold text-text leading-snug truncate">{lg.name}</span>
-                  <span className="block text-[14px] text-dim leading-snug truncate mt-0.5">{sub}</span>
-                </span>
-                {isAdmin && (
-                  <span className="text-[13px] font-semibold text-accent bg-accent/15 px-2.5 py-1 rounded-full shrink-0">
-                    Admin
+                <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+                    {label}
+                    {isAdmin && <span className="text-accent"> · Admin</span>}
                   </span>
+                  <span className="font-display text-[26px] leading-none text-text truncate">{lg.name}</span>
+                </span>
+                {myRank > 0 ? (
+                  <span className="text-right shrink-0">
+                    <span className="block font-display text-[28px] leading-none text-accent">#{myRank}</span>
+                    <span className="block text-[13px] text-dim mt-1">{Math.round(myPlayer.elo ?? 1000)} ELO</span>
+                  </span>
+                ) : (
+                  <span className="text-[13px] text-dim shrink-0">{lg.players?.length || 0} players</span>
                 )}
+                <ChevronRight size={18} className="text-dim shrink-0 -mr-1" />
               </button>
             )
           })}
@@ -96,9 +101,8 @@ function LeaguesTab({ leagues, navigate, profile, helpMode, grid = false }) {
       <button
         type="button"
         onClick={() => navigate('/explore')}
-        className="w-full mt-2 flex items-center justify-center gap-2 bg-surface rounded-[18px] min-h-[52px] text-[15px] font-semibold text-accent border-0 cursor-pointer active:opacity-80 transition-opacity lg:w-auto lg:px-6 lg:hover:bg-alt/60"
+        className="w-full mt-3 h-12 bg-surface rounded-[14px] text-[16px] font-bold text-accent border-0 cursor-pointer active:opacity-80 transition-opacity lg:w-auto lg:px-6"
       >
-        <Plus size={18} />
         Join a league
       </button>
     </section>
@@ -113,9 +117,6 @@ export default function Profile() {
   const isDesktop = useIsDesktop()
   const [toast, setToast] = useState(null)
   const [recentlyUnlockedId, setRecentlyUnlockedId] = useState(null)
-
-  // One (?) for the whole screen
-  const [helpMode, setHelpMode] = useState(false)
 
   // Drill-down sheet stack
   const [drillTournament, setDrillTournament] = useState(null)
@@ -146,11 +147,23 @@ export default function Profile() {
     setTimeout(() => setRecentlyUnlockedId((cur) => (cur === achievement.id ? null : cur)), 800)
   })
 
-  // ── Hero subline ──
+  // ── Line under the name ──
   const nickname = profile?.nickname?.trim() || ''
   const handle = nickname ? `@${nickname.toLowerCase().replace(/\s+/g, '.')}` : null
-  const firstLeague = rawLeagues[0]?.name || null
-  const subLine = [handle, firstLeague].filter(Boolean).join(' · ') || null
+  const myLeagueCount = rawLeagues.filter(l => l.players?.some(p => p.userId === profile?.id)).length
+  const leaguesText = myLeagueCount > 1 ? `${myLeagueCount} leagues` : null
+  const subLine = [handle, leaguesText].filter(Boolean).join(' · ') || null
+
+  // ── Rank card: the league you played in last (or your first league) ──
+  const standing = useMemo(() => {
+    if (!profile?.id) return null
+    const mine = rawLeagues.filter(l => l.players?.some(p => p.userId === profile.id))
+    if (!mine.length) return null
+    const lastLeagueId = bundle?.recentMatches?.[0]?.leagueId
+    const lg = mine.find(l => l.id === lastLeagueId) || mine[0]
+    const me = lg.players.find(p => p.userId === profile.id)
+    return leagueStanding(lg, me.id)
+  }, [rawLeagues, bundle, profile])
 
   // ── Headline numbers ──
   const heroStats = useMemo(() => headlineStats(bundle), [bundle])
@@ -242,15 +255,8 @@ export default function Profile() {
   return (
     <div className="screen bg-bg text-text">
 
-      <ProfileNav onBack={() => navigate('/')} helpMode={helpMode} onHelpChange={setHelpMode}>
-        <button
-          type="button"
-          onClick={() => navigate('/settings')}
-          aria-label="Settings"
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-dim hover:bg-alt/60 hover:text-text"
-        >
-          <SettingsIcon size={20} />
-        </button>
+      <ProfileNav onBack={() => navigate('/')}>
+        <NavTextButton onClick={() => navigate('/settings')}>Settings</NavTextButton>
       </ProfileNav>
 
       {/* Toast (in-flow at the top) */}
@@ -263,8 +269,17 @@ export default function Profile() {
             profile={profile}
             name={profileDisplayName(profile)}
             subLine={subLine}
-            stats={heroStats}
           />
+
+          <div className="flex flex-col gap-3 mb-5 lg:grid lg:grid-cols-2 lg:items-stretch">
+            <RankCard
+              standing={standing}
+              mine
+              label="You"
+              onClick={standing ? () => navigate(`/league/${standing.leagueId}`) : undefined}
+            />
+            <ProfileFigures stats={heroStats} />
+          </div>
 
           <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg lg:-mx-8 lg:px-8 lg:pb-4">
             <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} className="lg:max-w-[520px]" />
@@ -277,14 +292,12 @@ export default function Profile() {
                 matches={recentMatches}
                 onSeeAll={() => setActiveTab('matches')}
                 onPress={handleMatchPress}
-                helpMode={helpMode}
               />
-              {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
+              {bundle && <PerformanceCard stats={bundle} />}
               </div>
               <AchievementsSection
                 achievements={evaluated}
                 recentlyUnlockedId={recentlyUnlockedId}
-                helpMode={helpMode}
               />
             </>
           )}
@@ -294,14 +307,12 @@ export default function Profile() {
               stats={bundle}
               onOpenDrill={openTournamentDrill}
               onExport={handleExport}
-              helpMode={helpMode}
             />
           )}
 
           {activeTab === 'matches' && (
             <section>
-              <SectionTitle aside={recentMatches.length > 30 ? 'Last 30' : null}>Matches</SectionTitle>
-              <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
+              <SectionHead title="Matches" aside={recentMatches.length > 30 ? 'Last 30' : null} />
               <MatchList matches={recentMatches} onPress={handleMatchPress} wide={isDesktop} />
             </section>
           )}
@@ -311,8 +322,6 @@ export default function Profile() {
               leagues={rawLeagues}
               navigate={navigate}
               profile={profile}
-              helpMode={helpMode}
-              grid={isDesktop}
             />
           )}
 

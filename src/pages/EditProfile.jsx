@@ -1,6 +1,5 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Camera, Loader2 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { uploadAvatar } from '../services/profileService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
@@ -19,7 +18,7 @@ function AvatarDisplay({ src, initial }) {
     return <img src={src} alt="" className="w-24 h-24 rounded-full object-cover" />
   }
   return (
-    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-accent to-free flex items-center justify-center text-[36px] font-bold text-white">
+    <div className="w-24 h-24 rounded-full bg-surface flex items-center justify-center font-display text-[48px] leading-none text-text">
       {initial}
     </div>
   )
@@ -112,15 +111,12 @@ function EditProfileForm({ profile }) {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change photo"
-              className="relative shrink-0 rounded-full bg-transparent border-0 p-0 cursor-pointer"
+              className="shrink-0 rounded-full bg-transparent border-0 p-0 cursor-pointer"
             >
               <AvatarDisplay src={currentPreview} initial={initial} />
-              <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center border-[3px] border-bg">
-                <Camera size={16} />
-              </span>
             </button>
             <div className="min-w-0">
-              <div className="text-[16px] font-semibold text-text">Profile photo</div>
+              <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Profile photo</div>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -156,7 +152,7 @@ function EditProfileForm({ profile }) {
               hint="Shown on your profile and in scores instead of your first name."
             />
             <div className="flex flex-col gap-1.5">
-              <span className="text-[14px] font-semibold text-text">Gender</span>
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Gender</span>
               <SegmentedTabs items={GENDERS} active={form.gender} onChange={val => setForm(f => ({ ...f, gender: val }))} />
             </div>
             <TextField
@@ -174,8 +170,7 @@ function EditProfileForm({ profile }) {
               </div>
             )}
 
-            <BigButton onClick={handleSave} disabled={saving} className="flex items-center justify-center gap-2 mt-1">
-              {saving && <Loader2 size={16} className="animate-spin" />}
+            <BigButton onClick={handleSave} disabled={saving} className="mt-1">
               {saving ? 'Saving…' : 'Save changes'}
             </BigButton>
           </div>

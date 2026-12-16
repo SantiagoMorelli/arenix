@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ChevronLeft, MoreHorizontal, Lock, FileText, Clapperboard, FolderPlus, Trash2, Scale } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
+import { MarcadorMenu } from '../Marcador'
 import StatusBadge from './StatusBadge'
 import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
 import { fetchTournamentDrive, fetchTournamentClips } from '../../services/driveService'
@@ -14,99 +14,56 @@ async function driveExtras(tournamentId) {
   }
 }
 
+/**
+ * The admin's ⋯ menu: text-only items in the Marcador style. Same actions as
+ * before: close (or finish) the tournament, tie-break rule, Elo audit, story
+ * export, Drive folders and delete.
+ */
 function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
-  const [open, setOpen] = useState(false)
   const fullyDone = isEloProcessed && isCompleted
   const needsRecovery = isEloProcessed && !isCompleted
   const closeLabel = closingTournament ? 'Closing…'
-    : fullyDone ? 'Elo Processed'
+    : fullyDone ? 'Closed · Elo done'
     : needsRecovery ? 'Complete tournament'
     : 'Close tournament'
-  return (
-    <div className="relative flex-shrink-0">
-      <button
-        onClick={() => setOpen(v => !v)}
-        aria-label="Tournament menu"
-        className="w-10 h-10 -mr-2 flex items-center justify-center rounded-xl text-text cursor-pointer bg-transparent border-0"
-      >
-        <MoreHorizontal size={22} />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-50 bg-surface rounded-xl shadow-lg overflow-hidden min-w-[220px]">
-            <button
-              onClick={() => { setOpen(false); onCloseTournament() }}
-              disabled={fullyDone || closingTournament}
-              className={`w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 ${
-                fullyDone ? 'text-dim opacity-50 cursor-not-allowed' : 'text-accent'
-              }`}
-            >
-              <Lock size={17} /> {closeLabel}
-            </button>
-            
-            {onOpenTieBreak && (
-              <button
-                onClick={() => { setOpen(false); onOpenTieBreak() }}
-                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
-              >
-                <Scale size={17} /> Tie-break rule
-              </button>
-            )}
 
-            {isEloProcessed && tournament?.elo_log && (
-              <button
-                onClick={() => {
-                  setOpen(false)
-                  const blob = new Blob([tournament.elo_log], { type: 'text/markdown' })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = `${tournament.name.replace(/\s+/g, '_')}_Elo_Audit.md`
-                  a.click()
-                  URL.revokeObjectURL(url)
-                }}
-                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
-              >
-                <FileText size={17} /> Download Elo Audit
-              </button>
-            )}
-            {isCompleted && league && (
-              <button
-                onClick={async () => {
-                  setOpen(false)
-                  try {
-                    downloadTournamentStoryExport(league, tournament.id, await driveExtras(tournament.id))
-                  } catch (err) {
-                    console.error('Story export failed:', err)
-                  }
-                }}
-                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
-              >
-                <Clapperboard size={17} /> Download Story Export
-              </button>
-            )}
-            {drive?.enabled && onCreateDriveFolders && (
-              <button
-                onClick={() => { setOpen(false); onCreateDriveFolders() }}
-                disabled={creatingFolders}
-                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
-              >
-                <FolderPlus size={17} /> {creatingFolders ? 'Creating folders…' : 'Create Drive folders'}
-              </button>
-            )}
-            <div className="h-px bg-line w-full" />
-            <button
-              onClick={() => { setOpen(false); onDelete() }}
-              disabled={deleting}
-              className="w-full px-4 py-3 text-left text-[15px] font-medium text-error hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3"
-            >
-              <Trash2 size={17} /> {deleting ? 'Deleting…' : 'Delete tournament'}
-            </button>
-          </div>
-        </>
-      )}
-    </div>
+  const downloadEloAudit = () => {
+    const blob = new Blob([tournament.elo_log], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${tournament.name.replace(/\s+/g, '_')}_Elo_Audit.md`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const downloadStory = async () => {
+    try {
+      downloadTournamentStoryExport(league, tournament.id, await driveExtras(tournament.id))
+    } catch (err) {
+      console.error('Story export failed:', err)
+    }
+  }
+
+  return (
+    <MarcadorMenu
+      ariaLabel="Tournament menu"
+      className="-mr-2"
+      items={[
+        { label: closeLabel, onClick: onCloseTournament, disabled: fullyDone || closingTournament },
+        { label: 'Tie-break rule', onClick: onOpenTieBreak, hidden: !onOpenTieBreak },
+        { label: 'Download Elo audit', onClick: downloadEloAudit, hidden: !(isEloProcessed && tournament?.elo_log) },
+        { label: 'Download story export', onClick: downloadStory, hidden: !(isCompleted && league) },
+        {
+          label: creatingFolders ? 'Creating Drive folders…' : 'Create Drive folders',
+          onClick: onCreateDriveFolders,
+          disabled: creatingFolders,
+          hidden: !(drive?.enabled && onCreateDriveFolders),
+        },
+        '-',
+        { label: deleting ? 'Deleting…' : 'Delete tournament', onClick: onDelete, danger: true, disabled: deleting },
+      ]}
+    />
   )
 }
 
@@ -152,7 +109,7 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
 
       {/* Marcador title: small league · date line, big scoreboard title */}
       {kicker && (
-        <div className="text-[12px] font-semibold tracking-[0.1em] uppercase text-dim truncate">{kicker}</div>
+        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{kicker}</div>
       )}
       <div className="flex items-center justify-between gap-3">
         <h1 className="m-0 font-display font-normal text-[44px] leading-none tracking-[0.01em] text-text break-words min-w-0 lg:text-[52px]">

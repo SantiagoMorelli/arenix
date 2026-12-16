@@ -1,45 +1,48 @@
 const LEVELS = [
-  { value: 1, title: '1 — Basic',        sub: 'Team points only' },
-  { value: 2, title: '2 — Intermediate', sub: '+ Scoring player' },
-  { value: 3, title: '3 — Detailed',     sub: '+ Point category, errors & server' },
+  { value: 1, kicker: 'Level 1', title: 'Basic',    sub: 'Team points only' },
+  { value: 2, kicker: 'Level 2', title: 'Players',  sub: 'Points and who scored them' },
+  { value: 3, kicker: 'Level 3', title: 'Detailed', sub: 'Who scored, how, errors and serves' },
 ]
 
 /**
+ * One list card with one row per scoring level (Marcador style). The picked
+ * row shows like the viewer's own row: alt background, name in orange and a
+ * "Selected" kicker.
+ *
  * Props:
  *   value        number | null  — selected level (null = inherit)
  *   onChange     fn(value)
- *   showInherit  boolean        — prepend an "Inherit from league" option
+ *   showInherit  boolean        — prepend a "League default" option
  */
 export default function ScoringLevelSelect({ value, onChange, showInherit = false }) {
   const options = showInherit
-    ? [{ value: null, title: 'Inherit from league', sub: 'Use the league default' }, ...LEVELS]
+    ? [{ value: null, kicker: 'Inherit', title: 'League default', sub: 'Use the league’s level' }, ...LEVELS]
     : LEVELS
 
   return (
-    <div className="flex flex-col gap-2">
-      {options.map(opt => {
+    <div role="radiogroup" className="bg-surface rounded-[18px] px-1.5 py-1.5 flex flex-col">
+      {options.map((opt, i) => {
         const active = value === opt.value
         return (
           <button
             key={String(opt.value)}
             type="button"
+            role="radio"
+            aria-checked={active}
             onClick={() => onChange(opt.value)}
-            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 cursor-pointer text-left transition-colors ${
-              active ? 'border-accent bg-accent/10' : 'border-line bg-surface hover:border-accent/40'
-            }`}
+            className={`w-full flex items-center gap-3 px-2.5 py-3 border-0 cursor-pointer text-left transition-colors ${
+              active ? 'bg-alt rounded-[12px]' : 'bg-transparent hover:bg-alt/40 rounded-[12px]'
+            } ${i < options.length - 1 && !active && options[i + 1]?.value !== value ? 'border-b border-line' : ''}`}
           >
-            <div className="flex-1">
-              <div className={`text-[14px] font-bold leading-tight ${active ? 'text-accent' : 'text-text'}`}>
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{opt.kicker}</span>
+              <span className={`text-[16px] leading-tight ${active ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
                 {opt.title}
-              </div>
-              <div className="text-[11px] text-dim mt-0.5">{opt.sub}</div>
-            </div>
+              </span>
+              <span className="text-[13px] text-dim leading-snug">{opt.sub}</span>
+            </span>
             {active && (
-              <div className="w-5 h-5 rounded-full bg-accent flex items-center justify-center flex-shrink-0">
-                <svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12"/>
-                </svg>
-              </div>
+              <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">Selected</span>
             )}
           </button>
         )

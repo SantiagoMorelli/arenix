@@ -3,22 +3,29 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   ResponsiveContainer, ReferenceLine,
 } from "recharts";
-import { Volleyball } from "lucide-react";
 import { POINT_TYPE_BY_ID, ERROR_SUBTYPE_BY_ID, normalizeErrorType } from "./pointTypes";
-import { HelpInlineButton, InfoPanel } from "./StatInfo";
+import { InfoPanel } from "./StatInfo";
 import { EXPLANATIONS } from "./explanations";
+import ExpandableStatCard from "./ExpandableStatCard";
 
-const PANEL_W  = 148;
-const PANEL_H  = 120;
+const PANEL_W  = 156;
+const PANEL_H  = 112;
 const GAP      = 10;
 
+/**
+ * Score chart (Marcador expand row). Collapsed it is one line, "Point by
+ * point · Score chart"; open, it draws both teams' scores point by point
+ * (orange / blue as everywhere in the match stats). Tapping the chart shows
+ * that point in words. When another part of the screen picks a point
+ * (a highlight or a player's points), the row opens by itself to show it.
+ */
 export default function MatchFlow({
   pointLog, getTeam, getPlayer, team1Id, team2Id, setsCount = 1,
   selectedId: selectedIdProp, setSelectedId: setSelectedIdProp,
   helpMode = false,
 }) {
   const [internalId, setInternalId] = useState(null);
-  const [helpOpen, setHelpOpen]     = useState(false);
+  const [openState, setOpenState]   = useState(false);
   const [panelPos, setPanelPos]     = useState(null);
   const containerRef = useRef(null);
   const wrapperRef   = useRef(null);
@@ -29,6 +36,7 @@ export default function MatchFlow({
 
   const selectedIdx = selectedId ? pointLog.findIndex(e => e.id === selectedId) : -1;
   const selected    = selectedIdx >= 0 ? pointLog[selectedIdx] : null;
+  const open        = openState || !!selected;
 
   // Close panel on tap/click outside the component
   useEffect(() => {
@@ -106,156 +114,136 @@ export default function MatchFlow({
 
   const tickInterval = Math.max(0, Math.ceil(chartData.length / 7) - 1);
 
+  const handleOpenChange = (next) => {
+    setOpenState(next);
+    if (!next) {
+      setSelectedId(null);
+      setPanelPos(null);
+    }
+  };
+
   return (
-    <div ref={wrapperRef} className="mt-3 pt-3 border-t border-line/50">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2 gap-2">
-        <span className="text-[13px] text-dim flex items-center gap-1.5">
-          Match flow
-          <HelpInlineButton helpMode={helpMode} open={helpOpen} onToggle={() => setHelpOpen(o => !o)} />
-        </span>
-        <div className="flex items-center gap-3">
+    <div ref={wrapperRef} className="border-t border-line">
+      <ExpandableStatCard
+        open={open}
+        onOpenChange={handleOpenChange}
+        ariaLabel={open ? "Hide score chart" : "Show score chart"}
+        header={
+          <span className="flex flex-col gap-0.5 py-3">
+            <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Point by point</span>
+            <span className="text-[16px] font-semibold text-text">Score chart</span>
+          </span>
+        }
+      >
+        <InfoPanel open={helpMode}>{EXPLANATIONS.matchFlow}</InfoPanel>
+
+        {/* Which line is which */}
+        <div className="flex items-center gap-4 mb-2 min-w-0">
           {[
             { key: "t1", name: tName(team1Id), color: "bg-accent" },
             { key: "t2", name: tName(team2Id), color: "bg-free"   },
           ].map(({ key, name, color }) => (
-            <span key={key} className="flex items-center gap-1.5 text-[13px] text-dim">
-              <span className={`w-3 h-0.5 rounded ${color}`} />
-              {name}
+            <span key={key} className="flex items-center gap-1.5 text-[13px] font-semibold text-text min-w-0">
+              <span className={`w-3 h-[3px] rounded-full shrink-0 ${color}`} />
+              <span className="truncate">{name}</span>
             </span>
           ))}
         </div>
-      </div>
 
-      <InfoPanel open={helpMode && helpOpen}>{EXPLANATIONS.matchFlow}</InfoPanel>
+        {open && (
+          <div ref={containerRef} className="relative" style={{ touchAction: "none" }}>
+            <ResponsiveContainer width="100%" height={164}>
+              <LineChart
+                data={chartData}
+                onClick={handleClick}
+                margin={{ top: 6, right: 4, bottom: 0, left: -20 }}
+                style={{ cursor: "pointer" }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" vertical={false} />
+                <XAxis
+                  dataKey="point"
+                  tick={{ fill: "var(--color-dim)", fontSize: 12 }}
+                  interval={tickInterval}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: "var(--color-dim)", fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Line
+                  type="stepAfter" dataKey="t1"
+                  stroke="var(--color-accent)" strokeWidth={2.5}
+                  dot={makeDot("var(--color-accent)")}
+                  activeDot={{ r: 5, fill: "var(--color-accent)", strokeWidth: 0 }}
+                />
+                <Line
+                  type="stepAfter" dataKey="t2"
+                  stroke="var(--color-free)" strokeWidth={2.5}
+                  dot={makeDot("var(--color-free)")}
+                  activeDot={{ r: 5, fill: "var(--color-free)", strokeWidth: 0 }}
+                />
+                {selected && (
+                  <ReferenceLine
+                    x={selected.pointNum ?? selectedIdx + 1}
+                    stroke="var(--color-text)"
+                    strokeDasharray="3 2"
+                    strokeOpacity={0.3}
+                    strokeWidth={1}
+                  />
+                )}
+              </LineChart>
+            </ResponsiveContainer>
 
-      {/* Chart */}
-      <div ref={containerRef} className="relative" style={{ touchAction: "none" }}>
-        <ResponsiveContainer width="100%" height={164}>
-          <LineChart
-            data={chartData}
-            onClick={handleClick}
-            margin={{ top: 6, right: 4, bottom: 0, left: -20 }}
-            style={{ cursor: "pointer" }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
-            <XAxis
-              dataKey="point"
-              tick={{ fill: "var(--color-dim)", fontSize: 12 }}
-              interval={tickInterval}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              allowDecimals={false}
-              tick={{ fill: "var(--color-dim)", fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Line
-              type="stepAfter" dataKey="t1"
-              stroke="var(--color-accent)" strokeWidth={2}
-              dot={makeDot("var(--color-accent)")}
-              activeDot={{ r: 5, fill: "var(--color-accent)", strokeWidth: 0 }}
-            />
-            <Line
-              type="stepAfter" dataKey="t2"
-              stroke="var(--color-free)" strokeWidth={2}
-              dot={makeDot("var(--color-free)")}
-              activeDot={{ r: 5, fill: "var(--color-free)", strokeWidth: 0 }}
-            />
-            {selected && (
-              <ReferenceLine
-                x={selected.pointNum ?? selectedIdx + 1}
-                stroke="var(--color-text)"
-                strokeDasharray="3 2"
-                strokeOpacity={0.3}
-                strokeWidth={1}
-              />
+            {/* Floating detail panel */}
+            {selected && panelPos && (
+              <div className="absolute z-20 pointer-events-none" style={getPanelStyle()}>
+                <PointDetailPanel
+                  point={selected}
+                  firstName={firstName}
+                  setsCount={setsCount}
+                />
+              </div>
             )}
-          </LineChart>
-        </ResponsiveContainer>
-
-        {/* Floating detail panel */}
-        {selected && panelPos && (
-          <div className="absolute z-20 pointer-events-none" style={getPanelStyle()}>
-            <PointDetailPanel
-              point={selected}
-              getTeam={getTeam}
-              firstName={firstName}
-              team1Id={team1Id}
-              team2Id={team2Id}
-              setsCount={setsCount}
-            />
           </div>
         )}
-      </div>
 
-      <p className="text-[13px] text-dim/50 text-center mt-1.5">Tap a point to see details</p>
+        <p className="m-0 text-[12px] text-dim text-center mt-1.5">Tap the chart to see a point</p>
+      </ExpandableStatCard>
     </div>
   );
 }
 
+/** One point in words: score, which point, what happened, who served. */
 function PointDetailPanel({ point, firstName, setsCount }) {
   const isTeam1  = point.team === 1;
-  const accentCls = isTeam1 ? "bg-accent" : "bg-free";
-  const textCls   = isTeam1 ? "text-accent" : "text-free";
-  const bgCls     = isTeam1 ? "bg-accent/10" : "bg-free/10";
-  const borderCls = isTeam1 ? "border-accent/25" : "border-free/25";
-
-  const ptType    = POINT_TYPE_BY_ID[point.pointType];
-  const PtIcon    = ptType?.icon || Volleyball;
-  const isError   = point.pointType === "error";
-  const player    = isError ? point.errorPlayerId : point.scoringPlayerId;
-  const errSubtype = isError ? ERROR_SUBTYPE_BY_ID[normalizeErrorType(point.errorType)] : null;
-  const ErrIcon    = errSubtype?.id !== "untyped" ? errSubtype?.icon : null;
-  const srvTeam1 = point.serverTeam === 1;
+  const textCls  = isTeam1 ? "text-accent" : "text-free";
+  const isError  = point.pointType === "error";
+  const player   = isError ? point.errorPlayerId : point.scoringPlayerId;
+  const errSub   = isError ? ERROR_SUBTYPE_BY_ID[normalizeErrorType(point.errorType)] : null;
+  const what     = isError
+    ? (errSub && !["other", "untyped"].includes(errSub.id) ? `${errSub.label} error` : "Error")
+    : (POINT_TYPE_BY_ID[point.pointType]?.label || "Point");
 
   return (
-    <div className={`bg-surface border ${borderCls} rounded-[14px] shadow-xl overflow-hidden flex`}>
-      {/* Left accent strip */}
-      <div className={`w-[3px] flex-shrink-0 ${accentCls}`} />
-
-      <div className="flex-1 px-2.5 py-2 min-w-0">
-        {/* Row 1: score + point label */}
-        <div className="flex items-baseline justify-between gap-1 mb-2">
-          <span className="font-display text-[26px] leading-none">
-            <span className="text-accent">{point.t1}</span>
-            <span className="text-dim text-[15px] mx-0.5">–</span>
-            <span className="text-free">{point.t2}</span>
-          </span>
-          <span className="text-[12px] text-dim">
-            Pt {point.pointNum ?? ""}
-            {setsCount > 1 && point.setNum != null ? ` · S${point.setNum + 1}` : ""}
-          </span>
-        </div>
-
-        {/* Row 2: type pill + player */}
-        <div className="flex items-center gap-1.5 mb-1.5">
-          <div className={`inline-flex items-center gap-0.5 ${bgCls} rounded-full px-1.5 py-0.5 flex-shrink-0`}>
-            <PtIcon size={11} className={isError ? "text-error" : textCls} />
-            {ErrIcon && <ErrIcon size={11} className="text-error" />}
-            <span className={`text-[13px] font-bold ${isError ? "text-error" : textCls}`}>
-              {isError ? (ErrIcon ? errSubtype.label : "Error") : (ptType?.label || "Point")}
-            </span>
-          </div>
-          {player && (
-            <span className="flex items-center gap-1 text-[14px] text-text truncate min-w-0">
-              <span className={`w-[5px] h-[5px] rounded-full flex-shrink-0 ${isTeam1 ? "bg-accent" : "bg-free"}`} />
-              {firstName(player)}
-            </span>
-          )}
-        </div>
-
-        {/* Row 3: server */}
-        {point.serverPlayerId && (
-          <div className="flex items-center gap-1.5 text-[14px]">
-            <span className={`w-[5px] h-[5px] rounded-full flex-shrink-0 ${srvTeam1 ? "bg-accent" : "bg-free"}`} />
-            <span className="text-dim/70">srv</span>
-            <span className="text-text truncate">{firstName(point.serverPlayerId)}</span>
-          </div>
-        )}
-      </div>
+    <div className="bg-surface rounded-[14px] shadow-[0_8px_32px_rgba(0,0,0,0.3)] px-3 py-2.5">
+      <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
+        Point {point.pointNum ?? ""}
+        {setsCount > 1 && point.setNum != null ? ` · Set ${point.setNum + 1}` : ""}
+      </span>
+      <span className="block font-display text-[28px] leading-none mt-0.5">
+        <span className="text-accent">{point.t1}</span>
+        <span className="text-dim">–</span>
+        <span className="text-free">{point.t2}</span>
+      </span>
+      <span className={`block text-[14px] font-semibold truncate mt-1 ${isError ? "text-error" : textCls}`}>
+        {what}{player ? ` · ${firstName(player)}` : ""}
+      </span>
+      {point.serverPlayerId && (
+        <span className="block text-[13px] text-dim truncate">Serve: {firstName(point.serverPlayerId)}</span>
+      )}
     </div>
   );
 }

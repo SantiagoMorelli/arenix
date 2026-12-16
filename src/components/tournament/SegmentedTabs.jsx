@@ -1,22 +1,21 @@
 /**
- * Segmented control used on the tournament screen, for the main tabs
- * (Standings / Matches / Stats) and the sub-tabs (groups / knockout).
- * `size="sub"` only makes it a little smaller. When there are more tabs
- * than fit, it scrolls sideways.
+ * Tabs in the Marcador style: rounded pills, the selected one in orange.
+ * Used for main tabs and sub-tabs (`size="sub"` is a little smaller).
+ * When there are more tabs than fit, it scrolls sideways.
  */
 export default function SegmentedTabs({ items, active, onChange, size = 'main', className = '' }) {
   const sub = size === 'sub'
   return (
-    <div className={`overflow-x-auto [scrollbar-width:none] ${className}`}>
-      <div className="flex min-w-full w-max bg-alt rounded-[10px] p-0.5">
+    <div className={`overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}>
+      <div className="flex w-max gap-2">
         {items.map(item => (
           <button
             key={item.id}
             type="button"
             onClick={() => onChange(item.id)}
-            className={`flex-1 shrink-0 whitespace-nowrap px-3 rounded-lg border-0 font-semibold cursor-pointer transition-colors ${
-              sub ? 'h-8 text-[13px]' : 'h-9 text-[14px]'
-            } ${active === item.id ? 'bg-surface text-text shadow-sm' : 'bg-transparent text-dim'}`}
+            className={`shrink-0 whitespace-nowrap rounded-full border-0 font-semibold cursor-pointer transition-colors ${
+              sub ? 'h-8 px-3.5 text-[13px]' : 'h-9 px-4 text-[14px]'
+            } ${active === item.id ? 'bg-accent text-white' : 'bg-surface text-dim'}`}
           >
             {item.label}
           </button>

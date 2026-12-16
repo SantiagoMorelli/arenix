@@ -1,34 +1,46 @@
 import { useState } from 'react'
-import { Pencil, Check } from 'lucide-react'
+import { AppSheet, AppButton } from '../ui-new'
 import { describeTeam } from '../../lib/teamDisplay'
-import TeamName from '../TeamName'
-
-const fmtPd = pd => (pd > 0 ? `+${pd}` : `${pd}`)
+import { isDefaultTeamName } from '../../lib/tournament'
+import { MarcadorTable } from './MarcadorParts'
 
 /**
- * Group / round-robin standings ("Mixto" style).
- * view="short" → P, W, +/-, Pts · view="full" adds L, PF, PA.
- * The first `qualify` ranks (top 2 go through) get an orange rank number.
+ * Group / round-robin standings in the Marcador look (MarcadorTable): big
+ * numbers, the places that go through in orange, the viewer's team on an
+ * orange row. Short shows W and L, Full every column.
+ *
+ * Renaming: an admin taps any team to rename it; a player gets "Rename your
+ * team" under the table. Both open a small sheet with the name field.
  */
 export default function StandingsTable({ rows, teams, leaguePlayers, currentUserId, isAdmin, onRenameTeam, view = 'short', qualify = 2 }) {
-  const full = view === 'full'
-  const num = full ? 'w-7 text-center text-[13px]' : 'w-8 text-center text-[15px]'
-  const head = full ? 'w-7 text-center' : 'w-8 text-center'
-  const [editingTeamId, setEditingTeamId] = useState(null)
-  const [editName, setEditName]           = useState('')
-  const [saving, setSaving]               = useState(false)
-  const [saveError, setSaveError]         = useState(null)
+  const [editing, setEditing] = useState(null) // team being renamed
+  const [editName, setEditName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState(null)
 
   const canEditAny = typeof onRenameTeam === 'function'
+  const isMember = team => !!currentUserId && (team?.players || []).some(pid =>
+    leaguePlayers?.find(pl => pl.id === pid)?.userId === currentUserId)
+  const myTeam = currentUserId
+    ? rows.map(r => teams?.find(t => t.id === r.id)).find(t => t && isMember(t)) || null
+    : null
 
-  async function handleSave(teamId) {
+  const startEdit = team => {
+    setEditing(team)
+    // Start empty for an app-made name ("Team 7"): team numbers aren't shown.
+    setEditName(isDefaultTeamName(team.name) ? '' : (team.name || ''))
+    setSaveError(null)
+  }
+  const stopEdit = () => { setEditing(null); setSaveError(null) }
+
+  async function handleSave() {
     const trimmed = editName.trim()
-    if (!trimmed) return
+    if (!trimmed || !editing) return
     setSaving(true)
     setSaveError(null)
     try {
-      await onRenameTeam(teamId, trimmed)
-      setEditingTeamId(null)
+      await onRenameTeam(editing.id, trimmed)
+      setEditing(null)
     } catch (err) {
       setSaveError(err?.message || 'Failed to save. Check your permissions.')
     } finally {
@@ -36,94 +48,58 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
     }
   }
 
+  if (!rows.length) {
+    return <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim">No results yet</div>
+  }
+
+  const adminRename = canEditAny && isAdmin
   return (
-    <div className="bg-surface rounded-[18px] px-4 py-1">
-      {/* Column headers */}
-      <div className="flex items-center h-9 text-[12px] font-semibold text-dim">
-        <span className="w-6">#</span>
-        <span className="flex-1">Team</span>
-        <span className={head}>P</span>
-        <span className={head}>W</span>
-        {full && <span className={head}>L</span>}
-        {full && <span className={head}>PF</span>}
-        {full && <span className={head}>PA</span>}
-        <span className={full ? 'w-9 text-center' : 'w-10 text-center'}>+/-</span>
-        <span className="w-10 text-right">Pts</span>
-      </div>
+    <>
+      <MarcadorTable
+        rows={rows}
+        teams={teams || []}
+        players={leaguePlayers || []}
+        myTeamId={myTeam?.id || null}
+        cutAfter={qualify}
+        view={view}
+        onRowClick={adminRename ? (_, team) => team && startEdit(team) : undefined}
+      />
+      {adminRename && <div className="mt-2 text-[13px] text-dim">Tap a team to rename it.</div>}
+      {canEditAny && !isAdmin && myTeam && (
+        <button
+          type="button"
+          onClick={() => startEdit(myTeam)}
+          className="mt-1 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+        >
+          Rename your team
+        </button>
+      )}
 
-      {rows.length === 0 ? (
-        <div className="text-center text-[15px] text-dim py-4 border-t border-line">No data yet</div>
-      ) : rows.map((row, i) => {
-        const team = teams?.find(t => t.id === row.id)
-        const isMember = canEditAny && team && currentUserId && (team.players || []).some(pid => {
-          const p = leaguePlayers?.find(pl => pl.id === pid)
-          return p?.userId === currentUserId
-        })
-        const canEdit   = canEditAny && team && (isAdmin || isMember)
-        const isEditing = editingTeamId === row.id
-
-        return (
-          <div key={row.id} className="flex items-center min-h-14 border-t border-line">
-            <span className={`w-6 text-[15px] font-semibold ${i < qualify ? 'text-accent' : 'text-dim'}`}>
-              {i + 1}
-            </span>
-            <div className="flex-1 min-w-0 py-2 pr-2">
-              {isEditing ? (
-                <div className="flex flex-col gap-1.5 mb-1">
-                  <div className="flex items-center gap-1">
-                    <input
-                      autoFocus
-                      value={editName}
-                      onChange={e => { setEditName(e.target.value); setSaveError(null) }}
-                      onKeyDown={e => { if (e.key === 'Enter') handleSave(row.id); if (e.key === 'Escape') { setEditingTeamId(null); setSaveError(null) } }}
-                      className="w-full min-w-0 bg-bg border border-accent rounded px-1.5 py-1 text-[13px] font-bold text-text outline-none"
-                    />
-                    <button
-                      onClick={() => handleSave(row.id)}
-                      disabled={saving || !editName.trim()}
-                      className="text-[12px] font-bold text-white bg-accent px-2 py-1 rounded border-0 cursor-pointer disabled:opacity-50"
-                    >
-                      {saving ? '…' : <Check size={14} strokeWidth={3} />}
-                    </button>
-                    <button
-                      onClick={() => { setEditingTeamId(null); setSaveError(null) }}
-                      className="text-[12px] font-semibold text-dim bg-transparent border-0 cursor-pointer px-1"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  {saveError && (
-                    <div className="text-[12px] text-error font-medium px-0.5">{saveError}</div>
-                  )}
-                </div>
-              ) : (
-                <TeamName
-                  info={team
-                    ? describeTeam(team, leaguePlayers || [])
-                    : { badge: null, title: row.name, subtitle: row.playerNames || null }}
-                  titleClassName="text-[16px] font-semibold text-text"
-                  after={canEdit && (
-                    <button
-                      onClick={() => { setEditingTeamId(row.id); setEditName(team.name); setSaveError(null) }}
-                      className="text-dim hover:text-accent transition-colors bg-transparent border-0 cursor-pointer p-1 -m-1 flex-shrink-0"
-                      title="Rename team"
-                    >
-                      <Pencil size={13} strokeWidth={2} />
-                    </button>
-                  )}
-                />
-              )}
+      <AppSheet open={!!editing} onClose={stopEdit} title="Rename team">
+        {editing && (
+          <div className="flex flex-col gap-3">
+            <span className="text-[15px] text-dim">{describeTeam(editing, leaguePlayers || []).title}</span>
+            <label className="flex flex-col">
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1.5">Team name</span>
+              <input
+                autoFocus
+                value={editName}
+                placeholder="A name for the team"
+                onChange={e => { setEditName(e.target.value); setSaveError(null) }}
+                onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') stopEdit() }}
+                className="h-12 bg-alt rounded-[14px] px-4 text-[16px] text-text border-2 border-transparent focus:border-accent focus:outline-none"
+              />
+            </label>
+            {saveError && <div className="text-[13px] text-error">{saveError}</div>}
+            <div className="flex gap-2">
+              <AppButton variant="outline" onClick={stopEdit}>Cancel</AppButton>
+              <AppButton onClick={handleSave} disabled={saving || !editName.trim()}>
+                {saving ? 'Saving…' : 'Save'}
+              </AppButton>
             </div>
-            <span className={`${num} text-dim`}>{row.wins + row.losses}</span>
-            <span className={`${num} text-text`}>{row.wins}</span>
-            {full && <span className={`${num} text-text`}>{row.losses}</span>}
-            {full && <span className={`${num} text-text`}>{row.pf}</span>}
-            {full && <span className={`${num} text-text`}>{row.pa}</span>}
-            <span className={`${full ? 'w-9 text-center text-[13px]' : 'w-10 text-center text-[15px]'} text-dim`}>{fmtPd(row.pd)}</span>
-            <span className="w-10 text-right font-display text-[26px] leading-none text-accent">{row.pts}</span>
           </div>
-        )
-      })}
-    </div>
+        )}
+      </AppSheet>
+    </>
   )
 }

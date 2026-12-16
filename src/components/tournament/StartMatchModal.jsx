@@ -1,10 +1,14 @@
-import { Play, PencilLine, Loader2 } from 'lucide-react'
-import { Sheet } from '../mixto/MixtoParts'
+import { Sheet, BigButton } from '../mixto/MixtoParts'
 import { describeTeamById } from '../../lib/teamDisplay'
 import TeamName from '../TeamName'
 import MatchClipsButton from './MatchClipsButton'
 import { playersOfMatch } from '../../lib/clipPlayers'
 
+/**
+ * Sheet a scorer opens on an unplayed match: the two teams as a scoreboard,
+ * then Play live (main), Enter score, and Clips for admins and camera
+ * operators. "Enter score" turns the sheet into the final-score form.
+ */
 export default function StartMatchModal({
   match,
   tournament,
@@ -24,30 +28,26 @@ export default function StartMatchModal({
 }) {
   const d1 = describeTeamById(tournament.teams, match.team1, leaguePlayers)
   const d2 = describeTeamById(tournament.teams, match.team2, leaguePlayers)
+  const tie = manualScore1 !== '' && manualScore1 === manualScore2
+  const cantSave = savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)
 
   return (
     <Sheet open title={showScoreForm ? 'Final score' : 'Start match'} onClose={onClose}>
       {!showScoreForm ? (
         <div className="flex flex-col gap-2">
-          <div className="bg-surface rounded-[18px] px-4 py-3 mb-2">
-            <TeamName info={d1} titleClassName="text-[17px] font-bold text-accent" subtitleClassName="text-[14px] text-dim" />
-            <div className="text-[13px] font-semibold text-dim my-1.5">vs</div>
-            <TeamName info={d2} titleClassName="text-[17px] font-bold text-free" subtitleClassName="text-[14px] text-dim" />
+          <div className="bg-surface rounded-[18px] px-4 py-1 mb-2">
+            {match.label && (
+              <span className="block pt-2.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{match.label}</span>
+            )}
+            <TeamName info={d1} className="py-2.5 border-b border-line" titleClassName="text-[17px] font-semibold text-text" subtitleClassName="text-[14px] text-dim" />
+            <TeamName info={d2} className="py-2.5" titleClassName="text-[17px] font-semibold text-text" subtitleClassName="text-[14px] text-dim" />
           </div>
-          <button
-            onClick={onPlayLive}
-            disabled={checkingScorer}
-            className="w-full h-14 rounded-[16px] bg-accent text-white font-bold text-[17px] flex items-center justify-center gap-2 border-0 cursor-pointer active:opacity-90 transition-opacity disabled:opacity-60"
-          >
-            {checkingScorer ? <Loader2 size={18} className="animate-spin" /> : <Play size={20} fill="currentColor" />}
+          <BigButton onClick={onPlayLive} disabled={checkingScorer}>
             {checkingScorer ? 'Checking…' : 'Play live'}
-          </button>
-          <button
-            onClick={onShowScoreForm}
-            className="w-full h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] flex items-center justify-center gap-2 border-0 cursor-pointer active:bg-alt transition-colors"
-          >
-            <PencilLine size={18} /> Enter score
-          </button>
+          </BigButton>
+          <BigButton variant="soft" onClick={() => onShowScoreForm(true)}>
+            Enter score
+          </BigButton>
           <MatchClipsButton
             match={match}
             drive={drive}
@@ -60,34 +60,22 @@ export default function StartMatchModal({
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex gap-3 items-end">
-            <ScoreInput info={d1} tone="text-accent" value={manualScore1} onChange={onScore1Change} />
+            <ScoreInput info={d1} value={manualScore1} onChange={onScore1Change} />
             <div className="font-display text-[32px] text-dim pb-3 flex-shrink-0">–</div>
-            <ScoreInput info={d2} tone="text-free" value={manualScore2} onChange={onScore2Change} />
+            <ScoreInput info={d2} value={manualScore2} onChange={onScore2Change} />
           </div>
           <div className="text-[14px] text-center">
-            {(manualScore1 !== '' && manualScore1 === manualScore2)
-              ? <span className="text-error font-semibold">Matches cannot end in a tie.</span>
+            {tie
+              ? <span className="text-error font-semibold">A match can't end in a tie.</span>
               : <span className="text-dim">Enter the final score.</span>}
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={() => onShowScoreForm(false)}
-              className="flex-1 h-12 rounded-[14px] bg-surface text-text font-semibold text-[16px] border-0 cursor-pointer"
-            >
+            <BigButton variant="soft" className="flex-1" onClick={() => onShowScoreForm(false)}>
               Back
-            </button>
-            <button
-              onClick={onSaveScore}
-              disabled={savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)}
-              className="flex-1 h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {savingScore ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  Saving…
-                </>
-              ) : 'Save result'}
-            </button>
+            </BigButton>
+            <BigButton className="flex-1" onClick={onSaveScore} disabled={cantSave}>
+              {savingScore ? 'Saving…' : 'Save result'}
+            </BigButton>
           </div>
         </div>
       )}
@@ -95,14 +83,15 @@ export default function StartMatchModal({
   )
 }
 
-function ScoreInput({ info, tone, value, onChange }) {
+function ScoreInput({ info, value, onChange }) {
   return (
     <label className="flex-1 min-w-0 flex flex-col">
       <TeamName
         info={info}
         align="center"
         className="mb-1.5"
-        titleClassName={`text-[15px] font-bold ${tone}`}
+        titleClassName="text-[15px] font-semibold text-text"
+        showSubtitle={false}
       />
       <input
         type="tel"
@@ -111,7 +100,7 @@ function ScoreInput({ info, tone, value, onChange }) {
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder="0"
-        className="w-full h-16 text-center font-display text-[40px] leading-none text-text bg-surface rounded-[16px] border border-transparent focus:border-accent focus:outline-none"
+        className="w-full h-20 text-center font-display text-[52px] leading-none text-text bg-surface rounded-[16px] border-2 border-transparent focus:border-accent focus:outline-none"
       />
     </label>
   )

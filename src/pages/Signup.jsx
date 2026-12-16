@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { signUp } from '../services/authService'
-import { Mail, Lock, User, MailCheck } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import {
   AuthScreen, AuthError, AuthField, AuthPrimaryButton, AuthLink,
@@ -35,13 +34,10 @@ export default function Signup() {
   if (done) {
     return (
       <AuthScreen title="Check your inbox" onBack={() => navigate('/')}>
-        <div className="bg-surface rounded-[18px] p-5 flex gap-4 items-start">
-          <span className="w-11 h-11 rounded-full bg-accent/15 text-accent flex items-center justify-center shrink-0">
-            <MailCheck size={22} />
-          </span>
-          <p className="m-0 text-[15px] text-dim leading-relaxed">
-            We sent a confirmation link to <span className="font-semibold text-text">{email}</span>. Open it to activate your account.
-          </p>
+        <div className="bg-surface rounded-[18px] px-4 py-3.5 flex flex-col gap-1">
+          <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Link sent to</span>
+          <span className="text-[16px] font-semibold text-text break-all">{email}</span>
+          <span className="text-[14px] text-dim">Open it to activate your account.</span>
         </div>
         <div className="mt-6">
           <AuthPrimaryButton type="button" onClick={() => navigate('/login')}>Back to log in</AuthPrimaryButton>
@@ -61,19 +57,19 @@ export default function Signup() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <AuthField
-          label="Full name" icon={<User size={20} />}
+          label="Full name"
           type="text" required autoComplete="name"
           value={name} onChange={e => setName(e.target.value)}
           placeholder="Your name"
         />
         <AuthField
-          label="Email" icon={<Mail size={20} />}
+          label="Email"
           type="email" required autoComplete="email"
           value={email} onChange={e => setEmail(e.target.value)}
           placeholder="you@example.com"
         />
         <AuthField
-          label="Password" icon={<Lock size={20} />}
+          label="Password"
           type="password" required autoComplete="new-password" minLength={8}
           value={password} onChange={e => setPassword(e.target.value)}
           placeholder="Your password"

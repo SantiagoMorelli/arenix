@@ -6,114 +6,32 @@
  *   /free-play/:id/join    — legacy UUID-based URL (backwards compat)
  *
  * Any visitor (authenticated or not) can view; no interactive controls.
+ * Marcador style: results as two-line scoreboards, standings with big
+ * numbers, the viewer's own team and row highlighted.
  */
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import { getFreePlayByInviteCode, getFreePlay } from '../services/freePlayService'
 import { calcOverallStandings, calcPlayerStandings } from '../lib/standings'
 import { useAuth } from '../contexts/AuthContext'
-import { AppBadge } from '../components/ui-new'
 import ScreenSkeleton from '../components/ScreenSkeleton'
+import SegmentedTabs from '../components/tournament/SegmentedTabs'
+import { MarcadorTitle } from '../components/Marcador'
+import { TeamsRankingTable, PlayersRankingTable, FreePlayMatchList, SessionStatus } from '../components/freeplay/RankingTables'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 
 // Large screens. The header has its own px-4, so its inner block only needs the
 // column width (DESK minus that padding). Rows that sit directly in the .screen
-// flex column (notice, tab bar) take explicit widths so they line up with it.
+// flex column (tab bar) take explicit widths so they line up with it.
 const DESK_INNER = 'md:mx-auto md:max-w-[728px] lg:max-w-[1168px] lg:px-4'
 const DESK_ROW   = 'md:mx-auto md:w-full md:max-w-[728px] lg:w-[calc(100%-4rem)] lg:max-w-[1136px]'
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
-const Svg = ({ children, size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    {children}
-  </svg>
-)
-const BackIcon   = () => <Svg><polyline points="15 18 9 12 15 6" /></Svg>
-const LockIcon   = () => <Svg size={14}><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></Svg>
-const EyeIcon    = () => <Svg size={14}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></Svg>
-
-// ─── Standings tables (reused from FreePlaySession, local copy) ───────────────
-function TeamsRankingTable({ rows }) {
-  return (
-    <div className="bg-surface rounded-[18px] overflow-hidden">
-      <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
-        <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
-        <span className="flex-1 text-[12px] font-bold text-dim">TEAM</span>
-        <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
-        <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
-        <span className="w-7 text-center text-[12px] font-bold text-dim">PTS</span>
-      </div>
-      {rows.length === 0 ? (
-        <div className="text-center text-[15px] text-dim py-4">No results yet</div>
-      ) : rows.map((row, i) => (
-        <div
-          key={row.id}
-          className={`flex items-center px-3.5 py-2.5 ${i < rows.length - 1 ? 'border-b border-line' : ''} ${i === 0 ? 'bg-free/15' : ''}`}
-        >
-          <span className={`w-[20px] text-[15px] font-bold ${i === 0 ? 'text-free' : 'text-dim'}`}>{i + 1}</span>
-          <div className="flex-1 overflow-hidden pr-2">
-            <div className="text-[15px] font-semibold text-text truncate">{row.name}</div>
-            {row.playerNames && <div className="text-[12px] text-dim truncate">{row.playerNames}</div>}
-          </div>
-          <span className="w-6 text-center text-[15px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-          <span className="w-6 text-center text-[15px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-          <span className="w-7 text-center text-[15px] font-bold text-free flex-shrink-0">{row.pts}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function PlayersRankingTable({ rows }) {
-  return (
-    <div className="bg-surface rounded-[18px] overflow-hidden">
-      <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt">
-        <span className="w-[30px] text-[12px] font-bold text-dim text-center">#</span>
-        <span className="flex-1 text-[12px] font-bold text-dim">PLAYER</span>
-        <span className="w-10 text-center text-[12px] font-bold text-dim">W</span>
-        <span className="w-10 text-center text-[12px] font-bold text-dim">L</span>
-        <span className="w-12 text-center text-[12px] font-bold text-dim">PTS</span>
-      </div>
-      {rows.length === 0 ? (
-        <div className="text-center text-[15px] text-dim py-4">No results yet</div>
-      ) : rows.map((row, i) => (
-        <div
-          key={row.id}
-          className={`flex items-center px-3.5 py-2.5 ${i < rows.length - 1 ? 'border-b border-line' : ''} ${i === 0 ? 'bg-free/15' : ''}`}
-        >
-          <span className={`w-[30px] text-[15px] font-bold text-center ${i === 0 ? 'text-free' : 'text-dim'}`}>{i + 1}</span>
-          <div className="flex-1 overflow-hidden pr-2">
-            <div className="text-[15px] font-semibold text-text truncate">{row.name}</div>
-          </div>
-          <span className="w-10 text-center text-[15px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-          <span className="w-10 text-center text-[15px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-          <span className="w-12 text-center text-[15px] font-bold text-free flex-shrink-0">{row.pts}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// ─── Tab bar ──────────────────────────────────────────────────────────────────
-const TABS = ['matches', 'players', 'teams']
-
-function TabBar({ active, onChange }) {
-  return (
-    <div className="flex gap-1 px-4 mb-4 md:mx-auto md:w-full md:max-w-[760px] lg:hidden">
-      {TABS.map(t => (
-        <button
-          key={t}
-          onClick={() => onChange(t)}
-          className={`flex-1 py-2 rounded-xl text-[14px] font-bold capitalize transition-all border-0 cursor-pointer
-            ${active === t ? 'bg-free text-white' : 'bg-surface text-dim hover:text-text'}`}
-        >
-          {t}
-        </button>
-      ))}
-    </div>
-  )
-}
+const TABS = [
+  { id: 'matches', label: 'Matches' },
+  { id: 'players', label: 'Players' },
+  { id: 'teams',   label: 'Teams' },
+]
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function FreePlayJoin() {
@@ -194,205 +112,128 @@ export default function FreePlayJoin() {
 
   if (error || !fpSession) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3 px-6">
-        <div className="text-[22px] font-bold text-center">Session not found</div>
-        <div className="text-[15px] text-dim text-center">This invite link may have expired or the session doesn&apos;t exist.</div>
+      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
+        <div className="font-display text-[34px] leading-none">Session not found</div>
+        <div className="text-[15px] text-dim max-w-[300px]">This invite link may have expired or the session doesn&apos;t exist.</div>
         {authSession && (
-          <button onClick={() => navigate('/free-play')} className="text-[15px] text-free font-semibold bg-transparent border-0 cursor-pointer">
-            ← Back to free play
+          <button onClick={() => navigate('/free-play')} className="mt-2 h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
+            Back to free play
           </button>
         )}
       </div>
     )
   }
 
-  const isFinished   = fpSession.status === 'finished'
-  const playedGames  = fpSession.games.filter(g => g.played)
-  const teamName     = (tid) => fpSession.teams.find(t => t.id === tid)?.name || '?'
+  const isFinished = fpSession.status === 'finished'
+  const liveNow    = fpSession.games.some(g => !g.played)
+
+  // The viewer's own player and team, when their account is linked to one.
+  const myPlayerId = viewerId ? fpSession.players.find(p => p.userId && p.userId === viewerId)?.id ?? null : null
+  const myTeamId   = myPlayerId ? fpSession.teams.find(t => (t.playerIds || []).includes(myPlayerId))?.id ?? null : null
+  const onTeam     = new Set(fpSession.teams.flatMap(t => t.playerIds || []))
+  const noTeam     = fpSession.players.filter(p => !onTeam.has(p.id))
+  const playedCount = matches.length
 
   return (
     <div className="screen bg-bg text-text">
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div className="screen__top px-4 pt-1.5 pb-3">
+      <div className="screen__top px-4 pt-1 pb-3">
         <div className={DESK_INNER}>
-        {authSession ? (
-          <button
-            onClick={() => navigate(-1)}
-            aria-label="Back"
-            className="w-10 h-10 -ml-2 flex items-center justify-center bg-transparent border-0 rounded-full text-text cursor-pointer"
-          >
-            <BackIcon />
-          </button>
-        ) : (
-          <div className="h-10" />
-        )}
+          <div className="flex items-center justify-between h-11">
+            {authSession ? (
+              <button
+                onClick={() => navigate(-1)}
+                aria-label="Back"
+                className="w-10 h-10 -ml-2 flex items-center justify-center bg-transparent border-0 text-text cursor-pointer"
+              >
+                <ChevronLeft size={26} strokeWidth={2} />
+              </button>
+            ) : <span />}
 
-        <div className="flex items-end justify-between gap-3 mt-1">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-[14px] text-dim mb-0.5">
-              <span className={`w-2 h-2 rounded-full ${isFinished ? 'bg-dim' : 'bg-free'}`} />
-              Free play · {isFinished ? 'Finished' : 'Live'} · <EyeIcon /> View only
-            </div>
-            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight truncate lg:text-[34px]">
-              {fpSession.name || 'Free play'}
-            </h1>
+            {/* Admin: link to full session */}
+            {isAdmin && (
+              <button
+                onClick={() => navigate(`/free-play/${fpSession.id}`)}
+                className="shrink-0 h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer"
+              >
+                Manage
+              </button>
+            )}
           </div>
 
-          {/* Admin: link to full session */}
-          {isAdmin && (
-            <button
-              onClick={() => navigate(`/free-play/${fpSession.id}`)}
-              className="shrink-0 h-9 px-4 rounded-full bg-free text-white text-[14px] font-semibold border-0 cursor-pointer"
-            >
-              Manage
-            </button>
-          )}
-        </div>
-        </div>
-      </div>
-
-      {/* ── View-only notice bar ────────────────────────────────────────── */}
-      <div className={`mx-4 mb-3 flex items-center gap-2 bg-alt rounded-[18px] px-3.5 py-2.5 ${DESK_ROW}`}>
-        <span className="text-dim shrink-0"><LockIcon /></span>
-        <span className="text-[14px] text-dim">
-          You&apos;re viewing a shared session — read only.
+          <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">Free play · View only</div>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="m-0 font-display font-normal text-[44px] leading-none text-text break-words min-w-0 lg:text-[52px]">
+              {fpSession.name || 'Free play'}
+            </h1>
+            <SessionStatus finished={isFinished} className="shrink-0" />
+          </div>
           {!authSession && (
-            <> <Link to={`/login?next=${encodeURIComponent(location.pathname)}`} className="text-free font-semibold">Log in</Link> to see your sessions.</>
+            <p className="m-0 mt-2 text-[14px] text-dim">
+              <Link to={`/login?next=${encodeURIComponent(location.pathname)}`} className="text-accent font-semibold">Log in</Link> to see your own sessions.
+            </p>
           )}
-        </span>
+        </div>
       </div>
 
       {/* ── Tab bar ─────────────────────────────────────────────────────── */}
-      <TabBar active={activeTab} onChange={setActiveTab} />
+      <SegmentedTabs
+        items={TABS}
+        active={activeTab}
+        onChange={setActiveTab}
+        className={`mx-4 mb-4 shrink-0 lg:hidden ${DESK_ROW}`}
+      />
 
       {/* ── Body ────────────────────────────────────────────────────────── */}
       <div className="screen__body pb-10 px-4">
         <div className={`${DESK_INNER} lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-6 xl:gap-x-8 lg:gap-y-8 lg:items-start lg:pt-1`}>
 
-        {/* ── MATCHES tab ─────────────────────────────────────────────── */}
+        {/* ── MATCHES ─────────────────────────────────────────────────── */}
         {(isDesktop || activeTab === 'matches') && (
-          <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
-            <div className="text-[13px] font-bold text-dim mb-2">
-              Past Matches ({playedGames.length})
-            </div>
-            {playedGames.length === 0 ? (
-              <div className="text-[15px] text-dim">No matches played yet.</div>
-            ) : (
-              fpSession.games
-                .filter(g => g.played)
-                .map((g, i) => {
-                  const t1 = teamName(g.team1Id)
-                  const t2 = teamName(g.team2Id)
-                  const useSets = (g.setsPerMatch || 1) > 1
-                  const s1 = useSets ? (g.sets || []).filter(s => s.winner === 1).length : (g.score1 ?? 0)
-                  const s2 = useSets ? (g.sets || []).filter(s => s.winner === 2).length : (g.score2 ?? 0)
-                  return (
-                    <div key={g.id} className="bg-surface rounded-xl px-3.5 py-3">
-                      <div className="text-[12px] font-bold text-dim mb-1.5">
-                        Match {i + 1}
-                      </div>
-                      <div className="flex items-center">
-                        <div className="flex-1 min-w-0">
-                          <div className={`text-[15px] truncate ${g.winnerId === g.team1Id ? 'font-bold text-free' : 'font-medium text-dim'}`}>
-                            {t1}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 px-3 shrink-0">
-                          <span className={`text-[16px] font-bold ${g.winnerId === g.team1Id ? 'text-free' : 'text-text'}`}>{s1}</span>
-                          <span className="text-[12px] text-dim">–</span>
-                          <span className={`text-[16px] font-bold ${g.winnerId === g.team2Id ? 'text-free' : 'text-text'}`}>{s2}</span>
-                        </div>
-                        <div className="flex-1 min-w-0 text-right">
-                          <div className={`text-[15px] truncate ${g.winnerId === g.team2Id ? 'font-bold text-free' : 'font-medium text-dim'}`}>
-                            {t2}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })
-            )}
-
-            {/* In-progress match notice */}
-            {fpSession.games.some(g => !g.played) && (
-              <div className="mt-2 flex items-center gap-2 bg-free/10 rounded-xl px-3.5 py-3">
-                <span className="text-[18px]">🏐</span>
-                <div>
-                  <div className="text-[15px] font-bold text-free">Match in progress</div>
-                  <div className="text-[13px] text-dim">A match is currently being played.</div>
-                </div>
+          <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
+            {liveNow && (
+              <div className="mb-6 bg-surface rounded-[18px] px-4 py-3.5 flex flex-col gap-0.5">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-success">
+                  <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+                  Live
+                </span>
+                <span className="text-[16px] font-semibold text-text">A match is being played now</span>
               </div>
             )}
+            <section className="mb-6">
+              <MarcadorTitle aside={playedCount ? `${playedCount} played` : null}>Results</MarcadorTitle>
+              <FreePlayMatchList session={fpSession} myTeamId={myTeamId} className="md:grid md:grid-cols-2 lg:flex" />
+            </section>
           </div>
         )}
 
-        {/* ── PLAYERS tab ─────────────────────────────────────────────── */}
+        {/* ── PLAYERS ─────────────────────────────────────────────────── */}
         {(isDesktop || activeTab === 'players') && (
-          <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
-            <div className="text-[13px] font-bold text-dim">
-              Player Standings
-            </div>
-            {fpSession.players.length === 0 ? (
-              <div className="text-[15px] text-dim">No players in this session.</div>
-            ) : (
-              <PlayersRankingTable rows={playerRanking} />
-            )}
-
-            <div className="text-[13px] font-bold text-dim mt-4">
-              Roster ({fpSession.players.length})
-            </div>
-            {fpSession.players.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {fpSession.players.map(p => (
-                  <div key={p.id} className="flex items-center gap-1.5 bg-surface rounded-full pl-3 pr-3 py-1.5 shrink-0">
-                    <span className="text-[15px] font-semibold text-text leading-none">{p.name}</span>
-                    {p.isGuest && <AppBadge text="Guest" variant="dim" />}
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="lg:col-start-2 lg:row-start-1">
+            <section className="mb-6">
+              <MarcadorTitle aside={`${fpSession.players.length} ${fpSession.players.length === 1 ? 'player' : 'players'}`}>Player standings</MarcadorTitle>
+              {fpSession.players.length === 0 ? (
+                <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim text-center">No players in this session</div>
+              ) : (
+                <PlayersRankingTable rows={playerRanking} myPlayerId={myPlayerId} />
+              )}
+              {noTeam.length > 0 && (
+                <p className="m-0 mt-2 text-[14px] text-dim">
+                  Not on a team yet: <span className="font-semibold text-text">{noTeam.map(p => p.name).join(', ')}</span>
+                </p>
+              )}
+            </section>
           </div>
         )}
 
-        {/* ── TEAMS tab ─────────────────────────────────────────────── */}
+        {/* ── TEAMS ───────────────────────────────────────────────────── */}
         {(isDesktop || activeTab === 'teams') && (
-          <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-2">
-            <div className="text-[13px] font-bold text-dim">
-              Team Standings
-            </div>
-            {fpSession.teams.length === 0 ? (
-              <div className="text-[15px] text-dim">No teams yet.</div>
-            ) : (
-              <TeamsRankingTable rows={teamRanking} />
-            )}
-
-            <div className="text-[13px] font-bold text-dim mt-4">
-              Teams Roster ({fpSession.teams.length})
-            </div>
-            {fpSession.teams.length > 0 && (
-              <div className="flex flex-col gap-2 md:grid md:grid-cols-2 lg:flex xl:grid">
-                {fpSession.teams.map(t => {
-                  const tPlayers = t.playerIds.map(pid => fpSession.players.find(p => p.id === pid)).filter(Boolean)
-                  return (
-                    <div key={t.id} className="bg-surface rounded-[18px] p-3">
-                      <div className="text-[15px] font-bold text-text mb-1.5">{t.name}</div>
-                      <div className="flex flex-wrap gap-1">
-                        {tPlayers.length === 0 ? (
-                          <span className="text-[13px] text-dim">No players</span>
-                        ) : (
-                          tPlayers.map(p => (
-                            <span key={p.id} className="text-[12px] font-semibold bg-bg rounded-full px-2 py-0.5 text-dim">
-                              {p.name}
-                            </span>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+          <div className="lg:col-start-2 lg:row-start-2">
+            <section className="mb-6">
+              <MarcadorTitle aside={`${fpSession.teams.length} ${fpSession.teams.length === 1 ? 'team' : 'teams'}`}>Team standings</MarcadorTitle>
+              <TeamsRankingTable rows={teamRanking} session={fpSession} myTeamId={myTeamId} />
+            </section>
           </div>
         )}
 

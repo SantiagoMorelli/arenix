@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Video, Upload, Mic, Tag, ChevronDown, Loader2, UserX } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { AppSheet, AppButton } from '../ui-new'
 import { fetchMatchClips, fetchTournamentMoments, fetchTournamentClips, tagClip } from '../../services/driveService'
 import { addFiles, clearDone, registerOpenSheet, targetKeyOf } from '../../lib/clipUploadQueue'
@@ -50,33 +50,61 @@ function SavedClipRow({ clip, last, scope, players, playerName, canTag, onSaved 
 
   const tappable = canTag && clip.kind !== 'interview'
   return (
-    <div className={`px-3 py-2 ${last ? '' : 'border-b border-line'}`}>
+    <div className={`py-3 ${last ? '' : 'border-b border-line'}`}>
       <button
         type="button"
         onClick={() => tappable && setEditing(v => !v)}
-        className={`w-full flex items-center gap-2 text-[14px] text-left bg-transparent border-0 p-0 ${tappable ? 'cursor-pointer' : 'cursor-default'}`}
+        className={`w-full flex items-center gap-3 text-left bg-transparent border-0 p-0 ${tappable ? 'cursor-pointer' : 'cursor-default'}`}
       >
-        <span className="flex-1 min-w-0">
-          <span className="block truncate text-text">{clip.original_name || clip.file_name}</span>
+        <span className="flex-1 min-w-0 flex flex-col">
+          <span className="truncate text-[15px] font-semibold text-text">{clip.original_name || clip.file_name}</span>
           {summary
-            ? <span className="block truncate text-[13px] text-accent">{summary}</span>
-            : tappable && <span className="block text-[13px] text-dim">Tap to tag</span>}
+            ? <span className="truncate text-[13px] font-semibold text-accent">{summary}</span>
+            : tappable && <span className="text-[13px] text-dim">Tap to tag</span>}
         </span>
         {clip.kind === 'interview' && <InterviewBadge />}
-        <span className="text-dim flex-shrink-0">{clip.status === 'uploading' ? 'Uploading' : sizeLabel(clip.size_bytes)}</span>
+        <span className="text-[13px] text-dim flex-shrink-0">{clip.status === 'uploading' ? 'Uploading' : sizeLabel(clip.size_bytes)}</span>
       </button>
       {editing && (
-        <div className="mt-2.5 flex flex-col gap-2.5">
+        <div className="mt-3 flex flex-col gap-3">
           <ClipTagPicker scope={scope} players={players} value={tags} onChange={setTags} />
           {error && <div className="text-[13px] text-error">{error}</div>}
           <div className="flex gap-2">
-            <AppButton variant="outline" onClick={() => setEditing(false)}>Cancel</AppButton>
+            <AppButton variant="outline" className="!bg-surface" onClick={() => setEditing(false)}>Cancel</AppButton>
             <AppButton onClick={save} disabled={saving}>
-              {saving ? <Loader2 size={16} className="animate-spin" /> : 'Save tags'}
+              {saving ? 'Saving…' : 'Save tags'}
             </AppButton>
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Small uppercase heading inside the sheet, with an optional note on the right. */
+function Kicker({ children, aside }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 mt-2 -mb-1">
+      <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{children}</span>
+      {aside && <span className="text-[12px] font-semibold text-dim">{aside}</span>}
+    </div>
+  )
+}
+
+/** Expandable line inside the sheet: words on the left, chevron on the right. */
+function ExpandLine({ open, onToggle, children, content }) {
+  return (
+    <div className="bg-alt rounded-[18px] px-4">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="w-full min-h-12 flex items-center gap-3 bg-transparent border-0 p-0 cursor-pointer text-left"
+      >
+        <span className="flex-1 min-w-0 text-[15px] font-semibold text-text truncate">{children}</span>
+        <ChevronDown size={18} className={`text-dim flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <div className="pb-4">{content}</div>}
     </div>
   )
 }
@@ -89,8 +117,10 @@ function SavedClipRow({ clip, last, scope, players, playerName, canTag, onSaved 
  *   leaguePlayers: names for the counters
  *   match:         the match object when target is a match
  *   players:       [{ id, name }] offered as tags (the match's or the tournament's)
+ *   label:         names the target in the app-wide uploads list (default: title)
  */
-export default function ClipsSheet({ open, onClose, title, target, tournament = null, leaguePlayers = [], match = null, players = [], canUpload }) {
+export default function ClipsSheet({ open, onClose, title, label, target, tournament = null, leaguePlayers = [], match = null, players = [], canUpload }) {
+  const uploadLabel = label || title
   const scope = target.match ? 'match' : 'tournament'
   const targetKey = targetKeyOf(target)
   const [clips, setClips] = useState(null) // null = not loaded yet
@@ -129,7 +159,7 @@ export default function ClipsSheet({ open, onClose, title, target, tournament = 
     const kind = kindRef.current
     // tags go with this batch only; interviews carry players but no type
     const batchTags = kind === 'interview' ? { clipType: null, players: tags.players } : tags
-    addFiles(target, fileList, kind, title, batchTags)
+    addFiles(target, fileList, kind, uploadLabel, batchTags)
     setTags(NO_TAGS)
     setShowTags(false)
   }
@@ -151,33 +181,29 @@ export default function ClipsSheet({ open, onClose, title, target, tournament = 
     : []
 
   return (
-    <AppSheet open={open} onClose={close} title={title} icon={<Video size={18} className="text-accent" />}>
+    <AppSheet open={open} onClose={close} title={title}>
       <div className="flex flex-col gap-3">
+        {/* What to film first: the counters, each opens its guide */}
         {tournament && canUpload && (
           <FilmCounters counters={counters} onOpen={(c) => setGuide(c.id)} />
         )}
 
         {missing.length > 0 && (
-          <div className="bg-alt rounded-[18px] px-3 py-2.5 -mt-1">
-            <button
-              type="button"
-              onClick={() => setShowMissing(v => !v)}
-              className="w-full flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer text-left"
-            >
-              <UserX size={15} className="text-accent flex-shrink-0" />
-              <span className="flex-1 min-w-0 text-[14px] font-semibold text-text">
-                {missing.length} player{missing.length === 1 ? ' has' : 's have'} no clip yet
-              </span>
-              <ChevronDown size={16} className={`text-dim flex-shrink-0 transition-transform ${showMissing ? 'rotate-180' : ''}`} />
-            </button>
-            {showMissing && (
-              <div className="text-[14px] text-dim mt-2">
+          <ExpandLine
+            open={showMissing}
+            onToggle={() => setShowMissing(v => !v)}
+            content={
+              <div className="text-[14px] text-dim">
                 {missing.map(p => p.name).join(', ')}. Film a reaction of them in their next match.
               </div>
-            )}
-          </div>
+            }
+          >
+            {missing.length} player{missing.length === 1 ? ' has' : 's have'} no clip yet
+          </ExpandLine>
         )}
 
+        {/* Uploads from this phone */}
+        {uploads.length > 0 && <Kicker>Uploading</Kicker>}
         <ClipUploadRows uploads={uploads} />
 
         {canUpload && (
@@ -191,51 +217,41 @@ export default function ClipsSheet({ open, onClose, title, target, tournament = 
               onChange={(e) => { onFiles(e.target.files); e.target.value = '' }}
             />
 
-            {tournament && <div className="text-[13px] font-bold text-dim mt-1">Or add any clip</div>}
-            <div className="bg-alt rounded-[18px] px-3 py-2.5">
-              <button
-                type="button"
-                onClick={() => setShowTags(v => !v)}
-                className="w-full flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer text-left"
-              >
-                <Tag size={15} className="text-accent flex-shrink-0" />
-                <span className="flex-1 min-w-0 text-[14px] font-semibold text-text truncate">
-                  {pending ? `Next upload: ${pending}` : 'Tag the next upload (optional)'}
-                </span>
-                <ChevronDown size={16} className={`text-dim flex-shrink-0 transition-transform ${showTags ? 'rotate-180' : ''}`} />
-              </button>
-              {showTags && (
-                <div className="mt-2.5">
-                  <ClipTagPicker scope={scope} players={players} value={tags} onChange={setTags} />
-                </div>
-              )}
-            </div>
+            <Kicker>{tournament ? 'Or add any file' : 'Add files'}</Kicker>
+            <ExpandLine
+              open={showTags}
+              onToggle={() => setShowTags(v => !v)}
+              content={<ClipTagPicker scope={scope} players={players} value={tags} onChange={setTags} />}
+            >
+              {pending
+                ? <>Tag next upload: <span className="text-accent">{pending}</span></>
+                : <>Tag next upload <span className="text-dim font-medium">· optional</span></>}
+            </ExpandLine>
 
             <div className="flex gap-2">
               <AppButton onClick={() => pick('clip')}>
-                <Upload size={16} className="mr-2" /> {scope === 'match' ? 'Add clips' : 'Add moments'}
+                {scope === 'match' ? 'Add clips' : 'Add moments'}
               </AppButton>
               <AppButton variant="outline" onClick={() => pick('interview')}>
-                <Mic size={16} className="mr-2" /> Add interview
+                Add interview
               </AppButton>
             </div>
-            <div className="text-[13px] text-dim text-center -mt-1">
-              Pick several at once if you like. Uploads keep going if you close this, as long as Arenix stays open.
+            <div className="text-[13px] text-dim">
+              Pick several at once. Uploads keep going if you close this, while Arenix stays open.
             </div>
           </>
         )}
 
-        <div className="text-[13px] font-bold text-dim mt-1">
-          {saved?.length ? `${saved.length} file${saved.length === 1 ? '' : 's'}` : 'Files'}
-        </div>
+        {/* What is already saved */}
+        <Kicker aside={saved?.length ? `${saved.length} file${saved.length === 1 ? '' : 's'}` : null}>Saved</Kicker>
         {saved === null ? (
-          <div className="text-[15px] text-dim py-2 text-center">Loading…</div>
+          <div className="text-[15px] text-dim py-2">Loading…</div>
         ) : saved.length === 0 ? (
-          <div className="text-[15px] text-dim py-2 text-center">
+          <div className="bg-alt rounded-[18px] px-4 py-4 text-[15px] text-dim">
             {scope === 'match' ? 'No clips or interviews for this match yet.' : 'No tournament moments yet.'}
           </div>
         ) : (
-          <div className="bg-alt rounded-[18px] overflow-hidden">
+          <div className="bg-alt rounded-[18px] px-4">
             {saved.map((c, i) => (
               <SavedClipRow
                 key={`${c.id}:${c.clip_type}:${(c.players || []).join()}`}
@@ -255,7 +271,7 @@ export default function ClipsSheet({ open, onClose, title, target, tournament = 
         open={!!openCounter}
         counter={openCounter}
         target={target}
-        label={title}
+        label={uploadLabel}
         onClose={() => setGuide(null)}
         onStarted={() => setGuide(null)}
       />

@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight, ChevronDown, MoreHorizontal } from 'lucide-react'
 
 /**
  * Marcador style building blocks, shared by the tournament and league
@@ -114,6 +115,121 @@ export function MarcadorPills({ items, active, onChange, className = '' }) {
           {it.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** Empty state: a Bebas line and one dim sentence, optional action under it. */
+export function MarcadorEmpty({ title, text, action, className = '' }) {
+  return (
+    <div className={`bg-surface rounded-[18px] px-5 py-7 flex flex-col items-center text-center gap-1.5 ${className}`}>
+      <span className="font-display text-[26px] leading-none text-text">{title}</span>
+      {text && <span className="text-[14px] text-dim max-w-[280px]">{text}</span>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  )
+}
+
+/**
+ * ⋯ menu in the Marcador style: a trigger button and a card of text-only
+ * items. items: [{ label, onClick, danger?, disabled?, hidden? }] or the
+ * string '-' for a divider. `heading` is an optional small label on top.
+ */
+export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, align = 'right', className = '' }) {
+  const [open, setOpen] = useState(false)
+  const shown = (items || []).filter(it => it && !it.hidden)
+  return (
+    <div className={`relative flex-shrink-0 ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        aria-label={ariaLabel}
+        className="w-10 h-10 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70"
+      >
+        {trigger || <MoreHorizontal size={22} />}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <MarcadorMenuCard className={`absolute top-11 z-50 ${align === 'left' ? 'left-0' : 'right-0'}`} heading={heading}>
+            {shown.map((it, i) => it === '-'
+              ? <div key={`d${i}`} className="h-px bg-line" />
+              : (
+                <MarcadorMenuItem
+                  key={it.label}
+                  danger={it.danger}
+                  disabled={it.disabled}
+                  onClick={() => { setOpen(false); it.onClick?.() }}
+                >
+                  {it.label}
+                </MarcadorMenuItem>
+              ))}
+          </MarcadorMenuCard>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The card a ⋯ menu or dropdown opens. */
+export function MarcadorMenuCard({ children, heading, className = '' }) {
+  return (
+    <div className={`bg-surface rounded-[14px] shadow-[0_8px_32px_rgba(0,0,0,0.3)] overflow-hidden min-w-[220px] py-1 ${className}`}>
+      {heading && <div className="px-4 pt-2 pb-1 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{heading}</div>}
+      {children}
+    </div>
+  )
+}
+
+/** One text-only menu item. */
+export function MarcadorMenuItem({ children, onClick, danger, disabled }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`w-full min-h-12 px-4 text-left text-[15px] font-semibold bg-transparent border-0 cursor-pointer hover:bg-alt disabled:cursor-not-allowed disabled:opacity-50 ${
+        danger ? 'text-error' : disabled ? 'text-dim' : 'text-text'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/**
+ * A row that opens in place: label (small kicker), title and an optional
+ * big number; the content shows under it inside the same card.
+ */
+export function MarcadorExpandRow({ label, title, value, children, defaultOpen = false, last }) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <div className={last ? '' : 'border-b border-line'}>
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        className="w-full flex items-center gap-3 py-3 bg-transparent border-0 text-left cursor-pointer active:opacity-70"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          {label && <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{label}</span>}
+          <span className="text-[16px] font-semibold text-text truncate">{title}</span>
+        </span>
+        {value != null && <span className="font-display text-[26px] leading-none text-text">{value}</span>}
+        <ChevronDown size={18} className={`text-dim shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <div className="pb-3">{children}</div>}
+    </div>
+  )
+}
+
+/** Big number with a small label under it, for a row of 2–4 key figures. */
+export function MarcadorFigure({ value, label, tone }) {
+  const color = tone === 'accent' ? 'text-accent' : tone === 'success' ? 'text-success' : tone === 'error' ? 'text-error' : 'text-text'
+  return (
+    <div className="flex-1 min-w-0 flex flex-col gap-1">
+      <span className={`font-display text-[34px] leading-none ${color}`}>{value}</span>
+      <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{label}</span>
     </div>
   )
 }

@@ -1,11 +1,27 @@
 import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import TeamName from '../TeamName'
 
-export default function TieBreakerControls({ teams = [], players = [], value, onChange, accent = 'accent', defaultOpen = false }) {
+const MODES = [
+  { id: 'id',   label: 'Default' },
+  { id: 'seed', label: 'Seed' },
+  { id: 'draw', label: 'Draw' },
+]
+
+/**
+ * Last rule for an exact tie (after Pts, head to head, +/-, PF and wins):
+ * Default, Seed or Draw, and with Seed or Draw a number per team.
+ *   accent:      'accent' | 'free' (colour of the picked pill)
+ *   defaultOpen: start expanded
+ *   bare:        only the content, no card or expand row (inside a sheet
+ *                that already says "Tie-break rule")
+ */
+export default function TieBreakerControls({ teams = [], players = [], value, onChange, accent = 'accent', defaultOpen = false, bare = false }) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const { tieBreakerMode = 'id' } = value
 
-  const bgClass = accent === 'free' ? 'bg-free' : 'bg-accent'
+  const onClass = accent === 'free' ? 'bg-free text-white' : 'bg-accent text-white'
+  const modeLabel = MODES.find(m => m.id === tieBreakerMode)?.label || 'Default'
 
   const handleModeChange = (mode) => {
     onChange({ ...value, tieBreakerMode: mode })
@@ -22,88 +38,78 @@ export default function TieBreakerControls({ teams = [], players = [], value, on
     onChange({ ...value, [mapName]: newMap })
   }
 
-  return (
-    <div className="mb-4 bg-surface rounded-[18px] overflow-hidden">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-transparent border-0 cursor-pointer hover:bg-alt/50 transition-colors"
-      >
-        <div className="flex items-center gap-2">
-          <span className="text-[15px] font-bold text-text">Tie-Breaker Final Rule</span>
-          {tieBreakerMode !== 'id' && (
-            <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full ${bgClass} text-white`}>
-              {tieBreakerMode}
-            </span>
-          )}
-        </div>
-        <svg
-          width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-          className={`text-dim transition-transform ${isOpen ? 'rotate-180' : ''}`}
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
-      </button>
+  const content = (
+    <div className="flex flex-col gap-3">
+      <div className="text-[14px] text-dim">
+        Settles an exact tie after Pts, head to head, +/-, PF and wins are all equal.
+      </div>
 
-      {isOpen && (
-        <div className="px-4 pb-4 pt-1 border-t border-line">
-          <div className="text-[13px] text-dim mb-3">
-            Determines the winner of an exact tie after PTS, H2H, PD, PF, and Wins are all equal.
-          </div>
-          
-          <div className="flex flex-wrap gap-2 mb-4">
-            {['id', 'seed', 'draw'].map((mode) => {
-              const label = mode === 'id' ? 'Default' : mode === 'seed' ? 'Seed' : 'Draw'
-              const active = tieBreakerMode === mode
-              return (
-                <button
-                  key={mode}
-                  onClick={() => handleModeChange(mode)}
-                  className={`
-                    px-3 py-1.5 rounded-lg text-[14px] font-semibold border transition-colors cursor-pointer
-                    ${active 
-                      ? `${bgClass} text-white border-transparent` 
-                      : 'bg-alt text-dim border-line hover:text-text'
-                    }
-                  `}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+      <div className="flex gap-2">
+        {MODES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => handleModeChange(id)}
+            aria-pressed={tieBreakerMode === id}
+            className={`h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
+              tieBreakerMode === id ? onClass : 'bg-alt text-dim'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-          {(tieBreakerMode === 'seed' || tieBreakerMode === 'draw') && (
-            <div className="flex flex-col gap-2 mt-2">
-              <div className="text-[13px] font-bold text-dim">
-                Assign {tieBreakerMode} numbers (lower is better)
+      {(tieBreakerMode === 'seed' || tieBreakerMode === 'draw') && (
+        <div>
+          <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1">
+            {tieBreakerMode === 'seed' ? 'Seed' : 'Draw'} number per team · lower wins
+          </span>
+          {teams.map((team, i) => {
+            const mapName = tieBreakerMode === 'seed' ? 'seedMap' : 'drawMap'
+            const currentVal = value[mapName]?.[team.id] ?? ''
+            return (
+              <div key={team.id} className={`flex items-center justify-between gap-3 min-h-14 ${i < teams.length - 1 ? 'border-b border-line' : ''}`}>
+                <TeamName
+                  team={team}
+                  players={players}
+                  className="flex-1"
+                  titleClassName="text-[16px] font-semibold text-text"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  value={currentVal}
+                  onChange={(e) => handleMapChange(team.id, e.target.value, mapName)}
+                  placeholder="–"
+                  aria-label={`${tieBreakerMode} number`}
+                  className="w-16 h-11 bg-alt border-2 border-transparent rounded-[12px] px-2 font-display text-[24px] leading-none text-center text-text focus:outline-none focus:border-accent"
+                />
               </div>
-              {teams.map(team => {
-                const mapName = tieBreakerMode === 'seed' ? 'seedMap' : 'drawMap'
-                const currentVal = value[mapName]?.[team.id] ?? ''
-                return (
-                  <div key={team.id} className="flex items-center justify-between gap-3">
-                    <TeamName
-                      team={team}
-                      players={players}
-                      className="flex-1"
-                      titleClassName="text-[15px] font-semibold text-text"
-                    />
-                    <input
-                      type="number"
-                      min="1"
-                      value={currentVal}
-                      onChange={(e) => handleMapChange(team.id, e.target.value, mapName)}
-                      placeholder="-"
-                      className="w-16 bg-bg border border-transparent rounded-lg px-2 py-1.5 text-[15px] text-center text-text focus:outline-none focus:border-accent"
-                    />
-                  </div>
-                )
-              })}
-            </div>
-          )}
+            )
+          })}
         </div>
       )}
+    </div>
+  )
+
+  if (bare) return content
+
+  return (
+    <div className="mb-4 bg-surface rounded-[18px] px-4">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        className="w-full flex items-center gap-3 py-3 bg-transparent border-0 text-left cursor-pointer active:opacity-70"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Tie-break rule</span>
+          <span className="text-[16px] font-semibold text-text">{modeLabel}</span>
+        </span>
+        <ChevronDown size={18} className={`text-dim shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+      {isOpen && <div className="pb-4">{content}</div>}
     </div>
   )
 }

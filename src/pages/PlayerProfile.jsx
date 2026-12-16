@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
-  ProfileNav, ProfileTop, PerformanceCard, RecentMatches, MatchList,
+  ProfileNav, ProfileTop, RankCard, ProfileFigures, SectionHead,
+  PerformanceCard, RecentMatches, MatchList,
 } from '../components/profile/ProfileParts'
-import { headlineStats, profileDisplayName } from '../components/profile/profileUtils'
-import { PROFILE_EXPLANATIONS } from '../components/profile/profileExplanations'
-import { InfoPanel } from '../components/stats/StatInfo'
+import { headlineStats, profileDisplayName, leagueStanding } from '../components/profile/profileUtils'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
-import SectionTitle from '../components/tournament/SectionTitle'
 import AchievementsSection from '../components/profile/AchievementsSection'
 import PlayerStatsSection from '../components/profile/PlayerStatsSection'
 import EloHistorySection from '../components/profile/EloHistorySection'
@@ -43,10 +41,9 @@ const PROFILE_TABS = [
   { id: 'matches',  label: 'Matches'  },
 ]
 
-function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false, eloHistory = [] }) {
+function FullProfileView({ profile, bundle, player, navigate, isMe = false, eloHistory = [], standing = null }) {
   const [activeTab, setActiveTab] = useState('overview')
   const isDesktop = useIsDesktop()
-  const [helpMode, setHelpMode] = useState(false)
   const { addToast } = useToast()
 
   const achievements = useMemo(
@@ -57,11 +54,9 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
   const heroStats = useMemo(() => headlineStats(bundle), [bundle])
 
   const subLine = useMemo(() => {
-    const nick   = profile?.nickname?.trim()
-    const handle = nick ? `@${nick.toLowerCase().replace(/\s+/g, '.')}` : null
-    const parts  = [rank ? `#${rank} in this league` : null, handle].filter(Boolean)
-    return parts.join(' · ') || null
-  }, [profile, rank])
+    const nick = profile?.nickname?.trim()
+    return nick ? `@${nick.toLowerCase().replace(/\s+/g, '.')}` : null
+  }, [profile])
 
   const displayName = profileDisplayName(profile, player.displayName || player.name)
   const recentMatches = bundle?.recentMatches || []
@@ -84,12 +79,17 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
 
   return (
     <div className="screen bg-bg text-text">
-      <ProfileNav onBack={() => navigate(-1)} helpMode={helpMode} onHelpChange={setHelpMode} />
+      <ProfileNav onBack={() => navigate(-1)} />
 
       <main className="screen__body">
         <div className={`px-4 pb-8 ${DESK_MID} lg:pb-10`}>
 
-          <ProfileTop profile={profile} name={displayName} subLine={subLine} stats={heroStats} />
+          <ProfileTop profile={profile} name={displayName} subLine={subLine} />
+
+          <div className="flex flex-col gap-3 mb-5 lg:grid lg:grid-cols-2 lg:items-stretch">
+            <RankCard standing={standing} mine={isMe} label={isMe ? 'You' : 'Rank'} />
+            <ProfileFigures stats={heroStats} />
+          </div>
 
           <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg lg:-mx-8 lg:px-8 lg:pb-4">
             <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} className="lg:max-w-[520px]" />
@@ -98,15 +98,14 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
           {activeTab === 'overview' && (
             <>
               <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
-              <RecentMatches
-                matches={recentMatches}
-                onSeeAll={() => setActiveTab('matches')}
-                helpMode={helpMode}
-              />
-              {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
+                <RecentMatches
+                  matches={recentMatches}
+                  onSeeAll={() => setActiveTab('matches')}
+                />
+                {bundle && <PerformanceCard stats={bundle} />}
               </div>
-              <EloHistorySection rows={eloHistory} helpMode={helpMode} />
-              <AchievementsSection achievements={achievements} recentlyUnlockedId={null} helpMode={helpMode} />
+              <EloHistorySection rows={eloHistory} />
+              <AchievementsSection achievements={achievements} recentlyUnlockedId={null} />
             </>
           )}
 
@@ -115,14 +114,12 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
               stats={bundle}
               onOpenDrill={null}
               onExport={isMe ? handleExport : null}
-              helpMode={helpMode}
             />
           )}
 
           {activeTab === 'matches' && (
             <section>
-              <SectionTitle>Matches</SectionTitle>
-              <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
+              <SectionHead title="Matches" />
               <MatchList matches={recentMatches} wide={isDesktop} />
             </section>
           )}
@@ -277,22 +274,27 @@ export default function PlayerProfile() {
     }
   }, [player, showAllLeagues])
 
-  // Same order as the league ranking (ELO), so "#N in this league" matches it
-  const rank = useMemo(() => {
-    if (!league?.players) return 0
-    const sorted = [...league.players].sort((a, b) => (b.elo ?? 1000) - (a.elo ?? 1000))
-    return sorted.findIndex(p => p.id === pid) + 1
-  }, [league, pid])
+  // ELO timelines of this league: per-tournament changes and the rank card
+  const timelines = useMemo(() => {
+    if (!league) return null
+    try {
+      return computeEloTimelines(league)
+    } catch {
+      return null
+    }
+  }, [league])
 
   // Per-tournament ELO changes (matches + attendance adjustment) in this league
-  const eloHistory = useMemo(() => {
-    if (!league || !pid) return []
-    try {
-      return computeEloTimelines(league).history.get(pid) || []
-    } catch {
-      return []
-    }
-  }, [league, pid])
+  const eloHistory = useMemo(
+    () => (timelines && pid ? timelines.history.get(pid) || [] : []),
+    [timelines, pid]
+  )
+
+  // Rank (same ELO order as the league ranking), ELO, move and curve
+  const standing = useMemo(
+    () => (league && pid ? leagueStanding(league, pid, timelines) : null),
+    [league, pid, timelines]
+  )
 
   const loading  = leagueLoading || roleLoading || (showAllLeagues && statsLoading)
 
@@ -303,10 +305,10 @@ export default function PlayerProfile() {
   if (!player) {
     return (
       <div className="min-h-screen bg-bg flex flex-col items-center justify-center gap-3 p-6">
-        <div className="text-[20px] font-bold text-text">Player not found</div>
+        <div className="font-display text-[34px] leading-none text-text">Player not found</div>
         <button
           onClick={() => navigate(-1)}
-          className="text-[15px] text-accent font-semibold border-0 bg-transparent cursor-pointer"
+          className="h-10 text-[15px] text-accent font-semibold border-0 bg-transparent cursor-pointer"
         >
           Go back
         </button>
@@ -318,11 +320,11 @@ export default function PlayerProfile() {
     <FullProfileView
       profile={showAllLeagues ? targetProfile : leagueProfile}
       bundle={showAllLeagues ? linkedBundle : leagueBundle}
-      rank={rank}
       player={player}
       navigate={navigate}
       isMe={!!player.userId && player.userId === myProfile?.id}
       eloHistory={eloHistory}
+      standing={standing}
     />
   )
 }

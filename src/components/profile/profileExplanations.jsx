@@ -1,13 +1,17 @@
 /**
- * Explanation text for each section / stat in the Profile page.
- * Used by HelpToggle + InfoPanel (same pattern as stats/explanations.jsx).
+ * Explanation text for each section of the profile screens. Each section
+ * shows it one tap away ("What's this?" next to its title).
  *
  * One plain sentence per section.
  */
 
 export const PROFILE_EXPLANATIONS = {
+  rank: (
+    <>Your place in the league ranking, ordered by ELO. The line under it shows how you moved after the last closed tournament.</>
+  ),
+
   achievements: (
-    <>Badges for milestones like matches played, streaks and serving. The ring fills as you get closer.</>
+    <>Badges for milestones like matches played, streaks and serving. Tap one to see how close you are.</>
   ),
 
   playerStats: (
@@ -23,11 +27,11 @@ export const PROFILE_EXPLANATIONS = {
   ),
 
   strengths: (
-    <>Your points by shot type and where your errors come from. Your top shot is the one you use most.</>
+    <>Your points by shot type and where your errors come from. Your top shot is the one you score with most.</>
   ),
 
   playstyle: (
-    <>Your style comes from the shot you use more than a typical player. Badges appear once you have enough matches.</>
+    <>Your style comes from the shot you use more than a typical player. Traits appear once you have enough matches.</>
   ),
 
   performance: (
@@ -35,7 +39,7 @@ export const PROFILE_EXPLANATIONS = {
   ),
 
   leagues: (
-    <>The leagues you're in, with your rank in each. Tap one to open it.</>
+    <>The leagues you're in, with your rank and ELO in each. Tap one to open it.</>
   ),
 
   eloHistory: (

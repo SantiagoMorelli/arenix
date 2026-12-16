@@ -39,12 +39,11 @@ import TournamentMomentsCard from '../components/tournament/TournamentMomentsCar
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
-import SectionTitle from '../components/tournament/SectionTitle'
 import MarcadorGroups from '../components/tournament/MarcadorGroups'
 import MarcadorMatches from '../components/tournament/MarcadorMatches'
 import MarcadorPodium from '../components/tournament/MarcadorPodium'
 import TieBreakerControls from '../components/standings/TieBreakerControls'
-import { MarcadorSubHeader, MarcadorRow } from '../components/Marcador'
+import { MarcadorSubHeader, MarcadorRow, MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 
 // Page column on laptops. The tab components carry their own px-4, so the
@@ -175,12 +174,12 @@ export default function TournamentDetail() {
   if (!tournament) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2">
-        <div className="text-[18px] font-bold">Tournament not found</div>
+        <div className="font-display text-[34px] leading-none">Tournament not found</div>
         <button
           onClick={() => navigate(`/league/${id}`)}
-          className="text-[13px] text-accent font-semibold bg-transparent border-0 cursor-pointer"
+          className="h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer"
         >
-          ← Back to league
+          Back to league
         </button>
       </div>
     )
@@ -443,22 +442,17 @@ export default function TournamentDetail() {
           value={tbOptions}
           onChange={setTbOptions}
           defaultOpen
+          bare
         />
       </AppSheet>
 
       {isDesktop ? (
-        /* ── Laptop / desktop (1024px+): cards on top, then standings and
-              matches side by side; Stats is the second view. Same state and
-              handlers as the phone layout. ── */
+        /* ── Laptop / desktop (1024px+), same Marcador pieces as the phone:
+              admin cards, one orange card on top (champions, or your next
+              match), then standings and matches side by side; Stats is the
+              second view. Same state and handlers as the phone layout. ── */
         <main ref={bodyRef} className="screen__body pb-10 relative">
           <div className={DESK_COLUMN}>
-            {tournament.status === 'completed' && (
-              <ChampionCard
-                tournament={tournament}
-                players={leaguePlayers}
-                onOpenResults={() => setShowTournamentStats(true)}
-              />
-            )}
             {(canScore || isAdmin) && !isGuest && (
               <UnsavedPointsCard
                 tournament={tournament}
@@ -473,6 +467,13 @@ export default function TournamentDetail() {
                 closing={closingTournament}
               />
             )}
+            {tournament.status === 'completed' && (
+              <ChampionCard
+                tournament={tournament}
+                players={leaguePlayers}
+                onOpenResults={() => setShowTournamentStats(true)}
+              />
+            )}
             {tournament.status !== 'completed' && tournament.phase !== 'setup' && (
               <YourNextMatchCard
                 tournament={tournament}
@@ -485,14 +486,10 @@ export default function TournamentDetail() {
               />
             )}
 
-            {!isGuest && tournament.phase !== 'setup' && (
-              <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
-            )}
-
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
-                className="mx-4 mb-5 w-[300px]"
+                className="mx-4 mb-6 w-[300px]"
                 items={[
                   { id: 'overview', label: 'Standings & matches' },
                   { id: 'stats',    label: 'Stats' },
@@ -508,10 +505,14 @@ export default function TournamentDetail() {
                 players={leaguePlayers}
                 scoringLevel={scoringLevel}
               />
+            ) : tournament.phase === 'setup' && !tournament.groups?.length && !tournament.matches?.length ? (
+              <div className="px-4 mb-6">
+                <MarcadorEmpty title="Not started yet" text="Standings and matches show up here once the tournament starts." />
+              </div>
             ) : (
               <div className="grid grid-cols-2 items-start">
                 <section className="min-w-0">
-                  <SectionTitle className="px-4">Standings</SectionTitle>
+                  <MarcadorLabel className="text-dim px-4 mb-3">Standings</MarcadorLabel>
                   <StandingsTab
                     tournament={tournament}
                     onGenerateKnockout={handleGenerateKnockout}
@@ -526,7 +527,7 @@ export default function TournamentDetail() {
                   />
                 </section>
                 <section className="min-w-0">
-                  <SectionTitle className="px-4">Matches</SectionTitle>
+                  <MarcadorLabel className="text-dim px-4 mb-3">Matches</MarcadorLabel>
                   <MatchesTab
                     key={matchesSubTab || 'default'}
                     tournament={tournament}
@@ -538,6 +539,13 @@ export default function TournamentDetail() {
                     myTeamId={myTeamId}
                   />
                 </section>
+              </div>
+            )}
+
+            {/* ── Uploads that don't belong to a match (Drive folders on) ── */}
+            {!isGuest && tournament.phase !== 'setup' && (
+              <div className="lg:max-w-[50%]">
+                <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
               </div>
             )}
           </div>
@@ -655,7 +663,7 @@ export default function TournamentDetail() {
           checkingScorer={checkingScorer}
           savingScore={savingScore}
           onPlayLive={handlePlayLive}
-          onShowScoreForm={() => setShowScoreForm(true)}
+          onShowScoreForm={(show = true) => setShowScoreForm(show)}
           onScore1Change={setManualScore1}
           onScore2Change={setManualScore2}
           onSaveScore={handleSaveManualScore}

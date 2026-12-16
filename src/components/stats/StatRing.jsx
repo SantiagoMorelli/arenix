@@ -1,11 +1,11 @@
 /**
- * Circular progress ring with a value in the center. Pure inline SVG + Tailwind,
- * tokens-only — same pattern as the achievement ProgressRing.
+ * Circular progress ring with a Bebas number in the centre (Marcador style).
+ * Pure inline SVG + Tailwind, tokens only.
  *
  * Props:
  *   value      number   — fraction in [0, 1] that fills the ring
- *   centerText string   — big text in the middle (e.g. "62%")
- *   label      string   — small caption under the center text
+ *   centerText string   — big number in the middle (e.g. "62%")
+ *   label      string   — small caption under the number
  *   color      string   — token name: accent | free | success | error | text (default accent)
  *   size       number   — px diameter (default 96)
  */
@@ -25,7 +25,7 @@ export default function StatRing({
   color = 'accent',
   size = 96,
 }) {
-  const stroke = 6
+  const stroke = 5
   const r = (50 - stroke) / 2
   const c = 2 * Math.PI * r
   const clamped = Math.max(0, Math.min(1, value || 0))
@@ -37,7 +37,7 @@ export default function StatRing({
       <svg width={size} height={size} viewBox="0 0 50 50" className="block">
         <circle
           cx="25" cy="25" r={r} fill="none" strokeWidth={stroke}
-          stroke="currentColor" className="text-line" strokeOpacity="0.3"
+          stroke="currentColor" className="text-alt"
         />
         <circle
           cx="25" cy="25" r={r} fill="none" strokeWidth={stroke}
@@ -48,14 +48,14 @@ export default function StatRing({
           transform="rotate(-90 25 25)"
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-1">
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
         {centerText != null && (
-          <div className={`font-display leading-none ${colorClass}`} style={{ fontSize: size * 0.26 }}>
+          <div className="font-display leading-none text-text" style={{ fontSize: size * 0.3 }}>
             {centerText}
           </div>
         )}
         {label && (
-          <div className="text-[11px] text-dim mt-1 leading-tight">
+          <div className="text-[12px] font-semibold text-dim mt-0.5 leading-tight">
             {label}
           </div>
         )}

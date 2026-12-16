@@ -1,17 +1,22 @@
-import { Trophy, Check, Undo2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { AppButton } from "./ui-new";
 import { buildResultFraming } from "../lib/matchInsights";
 import { useAuth } from "../contexts/AuthContext";
-import { TONES, ICONS } from "./stats/storyTheme";
 import { describeTeamById } from "../lib/teamDisplay";
+import { MarcadorList, MarcadorStatRow } from "./Marcador";
 
 /**
  * Lightweight "match finished" screen shown the moment the final point lands
  * (LiveScoreboard's winner branch). Deliberately minimal — no charts, no
- * tabs, no stat tables — so the save moment renders instantly on court:
- * winner + score, the Match Story one-liner, undo (mis-tapped match point),
- * and Save result. Full stats live on the match card after saving
+ * tabs, no stat tables — so the save moment renders instantly on court.
+ * Marcador order: who won and the final score first and big, then the Match
+ * Story line and the set-by-set scores (shown, as before), and Save
+ * result at the bottom. Undo (mis-tapped match point) is a small text action
+ * at the top. Full stats live on the match card after saving
  * (MatchStatsOverlay → GameStats).
+ *
+ * `tone` = 'accent' (league) | 'free' (free play) colours the winner's score
+ * and the Save button.
  */
 const MatchFinishedScreen = ({
   winner,
@@ -27,6 +32,7 @@ const MatchFinishedScreen = ({
   pendingUndo,
   onConfirmUndo,
   onCancelUndo,
+  tone = "accent",
 }) => {
   const getPlayer = id => {
     if (id && id.startsWith("free_")) return { id, name: id.slice(5) };
@@ -45,8 +51,8 @@ const MatchFinishedScreen = ({
 
   const pointLog = log.filter(e => e.team);
   const derivedWinnerTeam = t1Sets > t2Sets ? 1 : t2Sets > t1Sets ? 2 : (winner === 1 ? 1 : 2);
-  const winnerIsTeam1 = derivedWinnerTeam === 1;
-  const winnerColor = winnerIsTeam1 ? "text-accent" : "text-free";
+  const toneText = tone === "free" ? "text-free" : "text-accent";
+  const toneBg = tone === "free" ? "bg-free" : "bg-accent";
 
   const t1Ids = teamPlayerIds(team1Id);
   const t2Ids = teamPlayerIds(team2Id);
@@ -66,38 +72,38 @@ const MatchFinishedScreen = ({
     viewerPlayerId,
   });
   const framing = result?.framing;
-  const framingTone = framing ? (TONES[framing.tone] ?? TONES.dim) : null;
-  const FramingIcon = framing ? (ICONS[framing.icon] ?? Trophy) : null;
 
   const winnerName = teamInfo(derivedWinnerTeam === 1 ? team1Id : team2Id).title;
   const scoreOf = (teamNum) => sets.length === 1
     ? (teamNum === 1 ? sets[0].s1 : sets[0].s2)
     : (teamNum === 1 ? t1Sets : t2Sets);
 
-  const teamColumn = (teamNum) => {
-    const isWinner = derivedWinnerTeam === teamNum;
-    const tone = teamNum === 1 ? "text-accent" : "text-free";
-    const pill = teamNum === 1 ? "bg-accent" : "bg-free";
-    const teamId = teamNum === 1 ? team1Id : team2Id;
+  const multiSet = sets.length > 1;
+  const nameOf = (teamNum) => teamInfo(teamNum === 1 ? team1Id : team2Id).title;
+  const loserTeam = derivedWinnerTeam === 1 ? 2 : 1;
+
+  // One scoreboard line: team name (players under a chosen team name) and
+  // the big Bebas score. Winner first, bold, with the score in colour.
+  const scoreLine = (teamNum, isWinner, last) => {
+    const info = teamInfo(teamNum === 1 ? team1Id : team2Id);
     return (
-      <div className="flex-1 min-w-0 text-center">
-        <div className="flex items-center justify-center gap-1.5 min-h-[24px]">
-          <span className={`text-[16px] font-bold truncate md:text-[19px] ${tone}`}>{teamInfo(teamId).title}</span>
-          {isWinner && (
-            <span className={`text-[12px] font-bold ${pill} text-white px-2 py-0.5 rounded-full leading-none shrink-0`}>Win</span>
+      <div className={`flex items-center gap-3 py-3 ${last ? "" : "border-b border-line"}`}>
+        <div className="flex-1 min-w-0">
+          <div className={`text-[17px] truncate md:text-[20px] ${isWinner ? "font-bold text-text" : "font-semibold text-dim"}`}>
+            {info.title}
+          </div>
+          {info.subtitle && (
+            <div className="text-[14px] text-dim truncate">{info.subtitle}</div>
           )}
         </div>
-        <div className={`font-display text-[80px] leading-none mt-1 md:text-[120px] md:mt-2 ${isWinner ? tone : "text-dim"}`}>
+        <span className={`font-display leading-none text-[64px] md:text-[88px] ${isWinner ? toneText : "text-dim"}`}>
           {scoreOf(teamNum)}
-        </div>
-        {teamInfo(teamId).subtitle && (
-          <div className="text-[14px] text-dim mt-1 truncate md:text-[16px] md:mt-2">
-            {teamInfo(teamId).subtitle}
-          </div>
-        )}
+        </span>
       </div>
     );
   };
+
+  const canSave = onSaveResult && activeTourMatchId;
 
   return (
     <div className="max-w-[440px] w-full mx-auto md:max-w-[640px] md:my-auto">
@@ -105,77 +111,72 @@ const MatchFinishedScreen = ({
       {pendingUndo && (
         <div className="bg-error text-white rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 mb-4">
           <span className="flex-1 text-[16px] font-bold">Undo last point?</span>
-          <button onClick={onCancelUndo} className="h-10 px-4 rounded-full bg-transparent border-0 text-white/80 text-[15px] font-semibold cursor-pointer hover:text-white">Cancel</button>
-          <button onClick={onConfirmUndo} className="h-10 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer hover:opacity-90">Yes</button>
+          <button onClick={onCancelUndo} className="h-11 px-4 rounded-full bg-transparent border-0 text-white/85 text-[15px] font-semibold cursor-pointer hover:text-white">Cancel</button>
+          <button onClick={onConfirmUndo} className="h-11 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer hover:opacity-90">Yes, undo</button>
         </div>
       )}
 
-      {hasHistory && !pendingUndo && (
-        <button
-          onClick={onRequestUndo}
-          className="h-11 px-4 rounded-full bg-surface text-text text-[15px] font-semibold border-0 cursor-pointer inline-flex items-center gap-1.5 mb-4 hover:bg-alt"
-        >
-          <Undo2 size={18} />
-          <span>Undo last point</span>
-        </button>
-      )}
-
-      {/* Title */}
-      <div className="pb-5">
-        <div className="text-[14px] text-dim mb-0.5">Match finished</div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight flex items-center gap-2 md:text-[34px]">
-          <Trophy size={26} className={`shrink-0 ${winnerColor}`} />
-          <span className="truncate">{winnerName} win</span>
-        </h1>
-      </div>
-
-      {/* Score card */}
-      <div className="bg-surface rounded-[18px] px-3 py-4 mb-3 md:px-6 md:py-7">
-        <div className="flex items-start gap-1 md:gap-4">
-          {teamColumn(1)}
-          <div className="font-display text-[32px] text-dim/50 flex-shrink-0 pt-12 md:text-[44px] md:pt-[66px]">–</div>
-          {teamColumn(2)}
-        </div>
-
-        {/* Multi-set breakdown */}
-        {sets.length > 1 && (
-          <div className="flex justify-center gap-2 mt-4 md:gap-3 md:mt-6">
-            {sets.map((s, i) => (
-              <div key={i} className="bg-alt/60 rounded-[12px] px-3 py-1.5 text-center md:px-5 md:py-2">
-                <div className="text-[12px] text-dim">Set {i + 1}</div>
-                <div className="flex gap-1 items-center justify-center font-display text-[22px] leading-tight">
-                  <span className={s.winner === 1 ? "text-accent" : "text-dim"}>{s.s1}</span>
-                  <span className="text-dim">-</span>
-                  <span className={s.winner === 2 ? "text-free" : "text-dim"}>{s.s2}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Kicker + the one quiet action (undo a mis-tapped match point) */}
+      <div className="flex items-center justify-between gap-3 min-h-11">
+        <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Match finished</span>
+        {hasHistory && !pendingUndo && (
+          <button
+            onClick={onRequestUndo}
+            className={`h-11 px-1 bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${toneText} active:opacity-70`}
+          >
+            Undo last point
+          </button>
         )}
       </div>
 
-      {/* Match Story one-liner */}
-      {framing && (
-        <div className="bg-surface rounded-[18px] px-4 py-3.5 mb-3">
-          <div className="flex items-center gap-3">
-            <div className={`w-11 h-11 rounded-[12px] flex items-center justify-center flex-shrink-0 ${framingTone.chip}`}>
-              <FramingIcon size={20} />
+      {/* Who won, first and big */}
+      <h1 className="m-0 font-display font-normal text-[44px] leading-none text-text break-words md:text-[52px]">
+        {winnerName} win
+      </h1>
+
+      {/* Final score: winner on top */}
+      <div className="bg-surface rounded-[18px] px-4 pt-3 pb-1 mt-4">
+        <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
+          {multiSet ? "Sets won" : "Final score"}
+        </span>
+        {scoreLine(derivedWinnerTeam, true, false)}
+        {scoreLine(loserTeam, false, true)}
+      </div>
+
+      {/* Match story and set-by-set scores */}
+      {(framing || multiSet) && (
+        <MarcadorList className="mt-3">
+          {framing && (
+            <div className={`py-3 ${multiSet ? 'border-b border-line' : ''}`}>
+              <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Match story</span>
+              <span className="block text-[16px] font-semibold text-text">{framing.headline}</span>
+              <p className="m-0 mt-0.5 text-[15px] text-dim leading-snug">{framing.detail}</p>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-[17px] font-bold text-text leading-snug">{framing.headline}</div>
-              <div className="text-[14px] text-dim leading-snug mt-0.5">{framing.detail}</div>
-            </div>
-          </div>
-        </div>
+          )}
+          {multiSet && sets.map((s, i) => {
+            const w = s.winner === 1 ? 1 : 2;
+            const hi = Math.max(s.s1, s.s2);
+            const lo = Math.min(s.s1, s.s2);
+            return (
+              <MarcadorStatRow
+                key={i}
+                label={`Set ${i + 1}`}
+                name={nameOf(w)}
+                value={`${hi}–${lo}`}
+                last={i === sets.length - 1}
+              />
+            );
+          })}
+        </MarcadorList>
       )}
 
       <div className="text-[14px] text-dim text-center my-4">
-        {onSaveResult && activeTourMatchId
-          ? "Full stats will be on the match card after saving."
-          : "Full stats will be on the match card."}
+        {canSave
+          ? "Full stats show on the match card after saving."
+          : "Full stats show on the match card."}
       </div>
 
-      {onSaveResult && activeTourMatchId && (() => {
+      {canSave && (() => {
         const winnerTeamId = winner === 1 ? team1Id : team2Id;
         const finalS1 = sets.reduce((acc, s) => acc + (s.winner === 1 ? 1 : 0), 0);
         const finalS2 = sets.reduce((acc, s) => acc + (s.winner === 2 ? 1 : 0), 0);
@@ -184,7 +185,7 @@ const MatchFinishedScreen = ({
             type="button"
             disabled={isSaving}
             onClick={() => !isSaving && onSaveResult(activeTourMatchId, finalS1, finalS2, winnerTeamId, log, sets)}
-            className="w-full h-14 rounded-[16px] bg-success text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:opacity-90"
+            className={`w-full h-14 rounded-[16px] ${toneBg} text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:opacity-90`}
           >
             {isSaving ? (
               <>
@@ -192,9 +193,7 @@ const MatchFinishedScreen = ({
                 Saving…
               </>
             ) : (
-              <>
-                <Check size={20} strokeWidth={2.5} /> Save result
-              </>
+              "Save result"
             )}
           </button>
         );

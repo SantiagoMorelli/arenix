@@ -13,7 +13,6 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { getLeagueIdByInviteCode } from '../services/inviteService'
 import { useAuth } from '../contexts/AuthContext'
-import { Link2Off } from 'lucide-react'
 import SplashScreen from '../components/SplashScreen'
 import { BigButton } from '../components/mixto/MixtoParts'
 
@@ -61,15 +60,15 @@ export default function LeaguePublicView() {
   // Error state
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-bg text-text gap-4 px-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-accent/15 text-accent flex items-center justify-center">
-          <Link2Off size={28} />
+      <div className="min-h-screen bg-bg text-text flex flex-col justify-center px-6">
+        <div className="w-full max-w-[420px] mx-auto">
+          <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-error mb-1">League link</div>
+          <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Link not found</h1>
+          <p className="m-0 mt-2 text-[15px] text-dim leading-relaxed">{error}</p>
+          <BigButton className="mt-8" onClick={() => navigate('/')}>
+            Go to home
+          </BigButton>
         </div>
-        <div className="text-[22px] font-bold">Link not found</div>
-        <div className="text-[15px] text-dim max-w-[300px]">{error}</div>
-        <BigButton className="mt-2 max-w-[280px]" onClick={() => navigate('/')}>
-          Go to home
-        </BigButton>
       </div>
     )
   }

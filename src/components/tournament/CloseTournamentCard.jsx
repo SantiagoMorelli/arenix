@@ -1,5 +1,5 @@
-import { Lock } from 'lucide-react'
 import { BigButton } from '../mixto/MixtoParts'
+import { MarcadorLabel } from '../Marcador'
 import { readyToClose } from '../../lib/tournament'
 
 /**
@@ -12,17 +12,16 @@ export default function CloseTournamentCard({ tournament, onClose, closing = fal
   if (!ready) return null
 
   return (
-    <div className="mx-4 mb-4 bg-surface rounded-[18px] px-4 py-4">
-      <div className="text-[17px] font-semibold text-text leading-snug">The final is done</div>
-      <div className="text-[13px] text-dim mt-0.5 mb-3">
+    <div className="mx-4 mb-6 bg-surface rounded-[18px] px-4 pt-3.5 pb-4 flex flex-col gap-1">
+      <MarcadorLabel className="text-accent">Final played</MarcadorLabel>
+      <span className="font-display text-[28px] leading-none text-text">Close the tournament</span>
+      <span className="text-[14px] text-dim mb-2">
         {thirdPending
-          ? "The 3rd-place match hasn't been played. Close now, or play it first."
-          : 'Close the tournament to crown the champion and update everyone’s Elo.'}
-      </div>
+          ? "The 3rd-place match isn't played yet. Close now, or play it first."
+          : 'Crowns the champion and updates everyone’s Elo.'}
+      </span>
       <BigButton onClick={onClose} disabled={closing}>
-        <span className="flex items-center justify-center gap-2">
-          <Lock size={18} /> {closing ? 'Closing…' : 'Close tournament'}
-        </span>
+        {closing ? 'Closing…' : 'Close tournament'}
       </BigButton>
     </div>
   )

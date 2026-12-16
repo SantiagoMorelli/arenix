@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Loader2, Zap } from 'lucide-react'
 import { calcGroupStandings, calcOverallStandings } from '../../lib/tournament'
 import { MarcadorTitle } from '../Marcador'
 import { MarcadorTable } from './MarcadorParts'
@@ -49,9 +48,8 @@ export default function MarcadorGroups({
             type="button"
             onClick={onAdvance}
             disabled={advancing}
-            className="w-full h-12 rounded-xl bg-accent text-white text-[15px] font-semibold border-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+            className="w-full h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
           >
-            {advancing ? <Loader2 size={18} className="animate-spin" /> : <Zap size={18} />}
             {advancing ? 'Generating…' : groups.length ? 'Generate knockout' : 'Generate final (1st vs 2nd)'}
           </button>
         </div>

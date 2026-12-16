@@ -10,6 +10,8 @@ import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import SectionTitle from '../components/tournament/SectionTitle'
 import AchievementsSection from '../components/profile/AchievementsSection'
 import PlayerStatsSection from '../components/profile/PlayerStatsSection'
+import EloHistorySection from '../components/profile/EloHistorySection'
+import { computeEloTimelines } from '../lib/leagueInsights'
 import { evaluateAchievements } from '../lib/achievements'
 import { computeAllPlayerStats } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
@@ -40,7 +42,7 @@ const PROFILE_TABS = [
   { id: 'matches',  label: 'Matches'  },
 ]
 
-function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false }) {
+function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false, eloHistory = [] }) {
   const [activeTab, setActiveTab] = useState('overview')
   const isDesktop = useIsDesktop()
   const [helpMode, setHelpMode] = useState(false)
@@ -102,6 +104,7 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
               />
               {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
               </div>
+              <EloHistorySection rows={eloHistory} helpMode={helpMode} />
               <AchievementsSection achievements={achievements} recentlyUnlockedId={null} helpMode={helpMode} />
             </>
           )}
@@ -283,6 +286,16 @@ export default function PlayerProfile() {
     return sorted.findIndex(p => p.id === pid) + 1
   }, [league, pid])
 
+  // Per-tournament ELO changes (matches + attendance adjustment) in this league
+  const eloHistory = useMemo(() => {
+    if (!league || !pid) return []
+    try {
+      return computeEloTimelines(league).history.get(pid) || []
+    } catch {
+      return []
+    }
+  }, [league, pid])
+
   const loading  = leagueLoading || roleLoading || (showAllLeagues && statsLoading)
 
   if (loading) {
@@ -311,6 +324,7 @@ export default function PlayerProfile() {
       player={player}
       navigate={navigate}
       isMe={!!player.userId && player.userId === myProfile?.id}
+      eloHistory={eloHistory}
     />
   )
 }

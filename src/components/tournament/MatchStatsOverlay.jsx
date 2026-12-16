@@ -44,7 +44,8 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
               match={match}
               drive={drive}
               variant="icon"
-              tournamentId={tournament.id}
+              tournament={tournament}
+              leaguePlayers={leaguePlayers}
               players={playersOfMatch(tournament, leaguePlayers, match)}
               title={`${teamText(tournament.teams, match.team1, leaguePlayers)} vs ${teamText(tournament.teams, match.team2, leaguePlayers)}`}
             />

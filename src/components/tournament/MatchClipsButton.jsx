@@ -11,9 +11,9 @@ import ClipsSheet from './ClipsSheet'
  *   drive: league part of useDriveSettings ({ enabled, canUpload })
  *   variant: 'icon' (header) | 'button' (full width)
  *   players: [{ id, name }] of the match, offered as tags
- *   tournamentId: for the "What to film" counters
+ *   tournament, leaguePlayers: for the "What to film" counters
  */
-export default function MatchClipsButton({ match, drive, variant = 'button', title = 'Clips & interviews', players = [], tournamentId = null }) {
+export default function MatchClipsButton({ match, drive, variant = 'button', title = 'Clips & interviews', players = [], tournament = null, leaguePlayers = [] }) {
   const [open, setOpen] = useState(false)
   if (!match?.id || !drive?.enabled || !drive.canUpload) return null
   return (
@@ -39,7 +39,9 @@ export default function MatchClipsButton({ match, drive, variant = 'button', tit
         onClose={() => setOpen(false)}
         title={title}
         target={{ match: match.id }}
-        tournamentId={tournamentId}
+        tournament={tournament}
+        leaguePlayers={leaguePlayers}
+        match={match}
         players={players}
         canUpload={drive.canUpload}
       />

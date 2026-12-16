@@ -21,7 +21,7 @@
  *   /join/:code                    → JoinLeague
  */
 import { lazy, Suspense, Component } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 
 import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout     from './layouts/MainLayout'
@@ -51,10 +51,6 @@ const FreePlayJoin         = lazy(() => import('./pages/FreePlayJoin'))
 const LeaguePublicView     = lazy(() => import('./pages/LeaguePublicView'))
 const PlayerProfile        = lazy(() => import('./pages/PlayerProfile'))
 const Explore              = lazy(() => import('./pages/Explore'))
-const LocalTournamentList   = lazy(() => import('./pages/LocalTournamentList'))
-const LocalTournamentWizard = lazy(() => import('./pages/LocalTournamentWizard'))
-const LocalTournamentDetail = lazy(() => import('./pages/LocalTournamentDetail'))
-const LocalLiveMatch        = lazy(() => import('./pages/LocalLiveMatch'))
 
 // ── Suspense fallback ──────────────────────────────────────────────────────────
 function RouteFallback() {
@@ -138,13 +134,8 @@ export default function AppRouter() {
               component will handle fetching by id fallback. */}
           <Route path="/free-play/:id/join"   element={<FreePlayJoin />} />
 
-          {/* ── Public: device-only tournaments ──
-               Outside ProtectedRoute and outside /league/* by design: a local
-               tournament needs no account, no signal, and belongs to no league. ── */}
-          <Route path="/local"                 element={<LocalTournamentList />}   />
-          <Route path="/local/new"             element={<LocalTournamentWizard />} />
-          <Route path="/local/:tid"            element={<LocalTournamentDetail />} />
-          <Route path="/local/:tid/match/:mid" element={<LocalLiveMatch />}        />
+          {/* The offline (device-only) tournament was removed; old links go home. */}
+          <Route path="/local/*" element={<Navigate to="/" replace />} />
 
           {/* ── Protected: join league via invite code ── */}
           <Route path="/join/:code" element={<ProtectedRoute><JoinLeague /></ProtectedRoute>} />

@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Home, Compass, Zap, WifiOff, Settings, LogIn } from 'lucide-react'
+import { Home, Compass, Zap, Settings, LogIn } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 import { getMyLeagues } from '../../services/leagueService'
@@ -20,7 +20,7 @@ function isFullScreenRoute(pathname) {
   return (
     pathname === '/login' ||
     pathname === '/signup' ||
-    /\/match(\/|$)/.test(pathname)          // live scoring: tournament, free play, local
+    /\/match(\/|$)/.test(pathname)          // live scoring: tournament, free play
   )
 }
 
@@ -98,7 +98,6 @@ export default function DesktopSidebar() {
         {isLoggedIn && (
           <NavItem icon={<Zap size={19} />}   label="Free play"    active={pathname.startsWith('/free-play')}    onClick={() => navigate('/free-play')} tone="free" />
         )}
-        <NavItem icon={<WifiOff size={19} />} label="Offline tournament" active={pathname.startsWith('/local')} onClick={() => navigate('/local')} />
 
         {myLeagues.length > 0 && (
           <>

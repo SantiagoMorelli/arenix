@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Video, Upload, Mic, Tag, Lightbulb, ChevronDown, Loader2 } from 'lucide-react'
+import { Video, Upload, Mic, Tag, ChevronDown, Loader2, UserX } from 'lucide-react'
 import { AppSheet, AppButton } from '../ui-new'
-import { fetchMatchClips, fetchTournamentMoments, tagClip } from '../../services/driveService'
+import { fetchMatchClips, fetchTournamentMoments, fetchTournamentClips, tagClip } from '../../services/driveService'
 import { addFiles, clearDone, registerOpenSheet, targetKeyOf } from '../../lib/clipUploadQueue'
 import { clipType } from '../../lib/clipTypes'
 import { useClipUploads } from '../../hooks/useClipUploads'
 import ClipUploadRows, { InterviewBadge } from './ClipUploadRows'
 import ClipTagPicker from './ClipTagPicker'
-import ClipGuideSheet from './ClipGuideSheet'
+import FilmCounters from './FilmCounters'
+import FilmGuideSheet from './FilmGuideSheet'
+import { filmCounters, playersWithoutClips } from '../../lib/filmingGoals'
 
 const NO_TAGS = { clipType: null, players: [] }
 
@@ -82,17 +84,21 @@ function SavedClipRow({ clip, last, scope, players, playerName, canTag, onSaved 
 /**
  * Clips sheet, for one match or for the whole tournament ("Tournament
  * moments": arrival, venue, crowd, drone, podium, interviews of the day).
- *   target:       { match } or { tournament }
- *   tournamentId: for the "What to film" counters
- *   players:      [{ id, name }] offered as tags (the match's or the tournament's)
+ *   target:        { match } or { tournament }
+ *   tournament:    for the "What to film" counters (goals grow with it)
+ *   leaguePlayers: names for the counters
+ *   match:         the match object when target is a match
+ *   players:       [{ id, name }] offered as tags (the match's or the tournament's)
  */
-export default function ClipsSheet({ open, onClose, title, target, tournamentId, players = [], canUpload }) {
+export default function ClipsSheet({ open, onClose, title, target, tournament = null, leaguePlayers = [], match = null, players = [], canUpload }) {
   const scope = target.match ? 'match' : 'tournament'
   const targetKey = targetKeyOf(target)
   const [clips, setClips] = useState(null) // null = not loaded yet
   const [tags, setTags] = useState(NO_TAGS)
   const [showTags, setShowTags] = useState(false)
-  const [guideOpen, setGuideOpen] = useState(false)
+  const [allClips, setAllClips] = useState(null) // every ready clip of the tournament, for the counters
+  const [guide, setGuide] = useState(null) // counter whose guide card is open
+  const [showMissing, setShowMissing] = useState(false)
   const uploads = useClipUploads().filter(u => u.targetKey === targetKey)
   const inputRef = useRef(null)
   const kindRef = useRef('clip') // which button opened the file picker
@@ -100,10 +106,14 @@ export default function ClipsSheet({ open, onClose, title, target, tournamentId,
   const names = new Map(players.map(p => [p.id, p.name]))
   const playerName = (id) => names.get(id) || 'Player'
 
+  const tournamentId = tournament?.id
   const load = useCallback(() => {
     const read = target.match ? fetchMatchClips(target.match) : fetchTournamentMoments(target.tournament)
-    return read.then(setClips).catch(() => setClips([]))
-  }, [target.match, target.tournament])
+    const all = tournamentId
+      ? fetchTournamentClips(tournamentId).then(setAllClips).catch(() => setAllClips([]))
+      : null
+    return Promise.all([read.then(setClips).catch(() => setClips([])), all])
+  }, [target.match, target.tournament, tournamentId])
 
   useEffect(() => { if (open) load() }, [open, load])
   // refresh the saved list each time an upload here finishes
@@ -131,10 +141,45 @@ export default function ClipsSheet({ open, onClose, title, target, tournamentId,
   const queued = new Set(uploads.map(u => u.clipId).filter(Boolean))
   const saved = clips?.filter(c => !(c.status === 'uploading' && queued.has(c.id))) ?? null
   const pending = tagSummary(tags, playerName)
+  const counters = tournament && allClips
+    ? filmCounters({ tournament, leaguePlayers, clips: allClips, match: scope === 'match' ? match : null })
+    : null
+  // a guide card shows the counter as it is now, so it moves after uploads
+  const openCounter = guide && counters ? counters.find(c => c.id === guide) : null
+  const missing = scope === 'tournament' && tournament && allClips
+    ? playersWithoutClips({ tournament, leaguePlayers, clips: allClips })
+    : []
 
   return (
     <AppSheet open={open} onClose={close} title={title} icon={<Video size={18} className="text-accent" />}>
       <div className="flex flex-col gap-3">
+        {tournament && canUpload && (
+          <FilmCounters counters={counters} onOpen={(c) => setGuide(c.id)} />
+        )}
+
+        {missing.length > 0 && (
+          <div className="bg-alt rounded-[18px] px-3 py-2.5 -mt-1">
+            <button
+              type="button"
+              onClick={() => setShowMissing(v => !v)}
+              className="w-full flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer text-left"
+            >
+              <UserX size={15} className="text-accent flex-shrink-0" />
+              <span className="flex-1 min-w-0 text-[14px] font-semibold text-text">
+                {missing.length} player{missing.length === 1 ? ' has' : 's have'} no clip yet
+              </span>
+              <ChevronDown size={16} className={`text-dim flex-shrink-0 transition-transform ${showMissing ? 'rotate-180' : ''}`} />
+            </button>
+            {showMissing && (
+              <div className="text-[14px] text-dim mt-2">
+                {missing.map(p => p.name).join(', ')}. Film a reaction of them in their next match.
+              </div>
+            )}
+          </div>
+        )}
+
+        <ClipUploadRows uploads={uploads} />
+
         {canUpload && (
           <>
             <input
@@ -146,6 +191,7 @@ export default function ClipsSheet({ open, onClose, title, target, tournamentId,
               onChange={(e) => { onFiles(e.target.files); e.target.value = '' }}
             />
 
+            {tournament && <div className="text-[13px] font-bold text-dim mt-1">Or add any clip</div>}
             <div className="bg-alt rounded-[18px] px-3 py-2.5">
               <button
                 type="button"
@@ -179,18 +225,6 @@ export default function ClipsSheet({ open, onClose, title, target, tournamentId,
           </>
         )}
 
-        {tournamentId && (
-          <button
-            type="button"
-            onClick={() => setGuideOpen(true)}
-            className="self-center h-9 px-4 rounded-full bg-alt text-text text-[14px] font-semibold flex items-center gap-1.5 border-0 cursor-pointer"
-          >
-            <Lightbulb size={15} className="text-accent" /> What to film
-          </button>
-        )}
-
-        <ClipUploadRows uploads={uploads} />
-
         <div className="text-[13px] font-bold text-dim mt-1">
           {saved?.length ? `${saved.length} file${saved.length === 1 ? '' : 's'}` : 'Files'}
         </div>
@@ -217,7 +251,14 @@ export default function ClipsSheet({ open, onClose, title, target, tournamentId,
           </div>
         )}
       </div>
-      <ClipGuideSheet open={guideOpen} onClose={() => setGuideOpen(false)} tournamentId={tournamentId} />
+      <FilmGuideSheet
+        open={!!openCounter}
+        counter={openCounter}
+        target={target}
+        label={title}
+        onClose={() => setGuide(null)}
+        onStarted={() => setGuide(null)}
+      />
     </AppSheet>
   )
 }

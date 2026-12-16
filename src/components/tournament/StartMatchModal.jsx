@@ -52,7 +52,8 @@ export default function StartMatchModal({
             match={match}
             drive={drive}
             title={`${d1.text} vs ${d2.text}`}
-            tournamentId={tournament.id}
+            tournament={tournament}
+            leaguePlayers={leaguePlayers}
             players={playersOfMatch(tournament, leaguePlayers, match)}
           />
         </div>

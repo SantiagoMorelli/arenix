@@ -12,8 +12,8 @@
  */
 import { useState } from 'react'
 import {
-  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair,
-  RotateRow, BatteryTip, StartButton, QuietButton,
+  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
+  RotateRow, BatteryTip, StartButton, QuietButton, QrIcon,
 } from './live/LiveSetupParts'
 import { teamText } from '../lib/teamDisplay'
 
@@ -86,7 +86,7 @@ export default function LiveMatchSetup({
         <>
           <StartButton onClick={startMatch} disabled={!canStart} />
           {enableQR && (
-            <QuietButton onClick={onScanQR}>Resume from a QR</QuietButton>
+            <QuietButton onClick={onScanQR}><QrIcon /> Resume from a QR</QuietButton>
           )}
         </>
       )}
@@ -117,8 +117,8 @@ export default function LiveMatchSetup({
           selected={live.firstServingTeam}
           onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
           options={[
-            { key: 1, label: t1Name },
-            { key: 2, label: t2Name },
+            { key: 1, label: t1Name, icon: <ServeIcon /> },
+            { key: 2, label: t2Name, icon: <ServeIcon /> },
           ]}
         />
       </SetupSection>

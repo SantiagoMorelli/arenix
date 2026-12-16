@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { QrCode } from 'lucide-react'
 import useFocusTrap from '../hooks/useFocusTrap'
 
 /**
@@ -45,6 +46,7 @@ export default function QRExportModal({ payload, onOpen, onClose, onDone }) {
         aria-labelledby="qr-export-title"
         className="bg-surface rounded-[22px] p-5 max-w-[360px] w-full shadow-[0_8px_40px_rgba(0,0,0,0.5)]"
       >
+        <QrCode size={28} className="text-accent mb-3" />
         <h2 id="qr-export-title" className="m-0 font-display font-normal text-[30px] leading-none text-text mb-2">Hand off this match</h2>
         <p className="m-0 text-[15px] text-dim mb-5 leading-relaxed">
           Scan this code with the other phone to carry on from the current score.

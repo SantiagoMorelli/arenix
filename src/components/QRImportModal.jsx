@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, AlertCircle } from 'lucide-react'
 import useFocusTrap from '../hooks/useFocusTrap'
 
 export default function QRImportModal({ onImport, onClose }) {
@@ -67,7 +67,9 @@ export default function QRImportModal({ onImport, onClose }) {
         <div id="qr-import-reader" className="w-full max-w-[320px] rounded-[18px] overflow-hidden bg-surface md:max-w-[420px]" />
         {error && (
           <div role="alert" className="mt-5 w-full max-w-[320px] md:max-w-[420px] bg-surface rounded-[18px] px-4 py-3 flex flex-col gap-0.5">
-            <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-error">Can&apos;t scan</span>
+            <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-error flex items-center gap-1.5">
+              <AlertCircle size={16} className="shrink-0" /> Can&apos;t scan
+            </span>
             <p className="m-0 text-[15px] text-text leading-snug">{error}</p>
           </div>
         )}

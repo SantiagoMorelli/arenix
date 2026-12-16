@@ -16,6 +16,12 @@ import AddPlayerSheet from '../components/AddPlayerSheet'
 import SplashScreen from '../components/SplashScreen'
 import ScoringLevelSelect from '../components/ScoringLevelSelect'
 import { ensureTournamentFoldersInBackground } from '../services/driveService'
+import { DESK_NARROW } from '../lib/desktop'
+
+// From md up the wizard is a centred reading column. Header rows already carry
+// px-4, so they take DESK_NARROW as is; blocks inside the padded body and
+// footer add the same inner padding so all three line up.
+const WIZ_COL = `${DESK_NARROW} md:px-4 lg:px-0`
 
 const FORMAT_OPTIONS = [
   { id: 'group',    label: 'Group + Knockout' },
@@ -214,7 +220,7 @@ export default function TournamentSetupWizard() {
   return (
     <div className="screen bg-bg text-text">
       <div className="screen__top">
-        <div className="flex items-center px-4 pt-1.5">
+        <div className={`flex items-center px-4 pt-1.5 ${DESK_NARROW}`}>
           <button
             onClick={() => step > 0 ? setStep(step - 1) : navigate('/')}
             aria-label="Back"
@@ -225,11 +231,11 @@ export default function TournamentSetupWizard() {
             </svg>
           </button>
         </div>
-        <div className="px-4 pb-4">
+        <div className={`px-4 pb-4 ${DESK_NARROW}`}>
           <div className="text-[14px] text-dim mb-0.5">Step {step + 1} of {totalSteps}</div>
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight">New tournament</h1>
+          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight lg:text-[34px]">New tournament</h1>
         </div>
-        <div className="px-4 pb-3">
+        <div className={`px-4 pb-3 ${DESK_NARROW}`}>
           <div className="h-1 bg-alt rounded-full overflow-hidden">
             <div
               className="h-full bg-accent rounded-full transition-[width] duration-300 ease-in-out"
@@ -239,7 +245,8 @@ export default function TournamentSetupWizard() {
         </div>
       </div>
 
-      <main className="screen__body px-4 pb-6">
+      <main className="screen__body px-4 pb-6 lg:[scrollbar-gutter:stable_both-edges]">
+        <div className={WIZ_COL}>
         {/* ══ Step 0: Settings ═════════════════════════════════════════════════ */}
         {step === 0 && (
           <div className="flex flex-col gap-5 pt-1">
@@ -290,7 +297,7 @@ export default function TournamentSetupWizard() {
                     className={`rounded-xl border-2 py-3.5 text-center cursor-pointer transition-colors ${
                       teamSize === o.v
                         ? 'border-accent bg-surface'
-                        : 'border-line bg-surface'
+                        : 'border-line bg-surface hover:border-accent/40'
                     }`}
                   >
                     <div className={`text-[18px] font-extrabold leading-tight ${teamSize === o.v ? 'text-accent' : 'text-text'}`}>{o.title}</div>
@@ -314,7 +321,7 @@ export default function TournamentSetupWizard() {
                     className={`rounded-xl border-2 py-3.5 text-center cursor-pointer transition-colors ${
                       setsPerMatch === o.v
                         ? 'border-accent bg-surface'
-                        : 'border-line bg-surface'
+                        : 'border-line bg-surface hover:border-accent/40'
                     }`}
                   >
                     <div className={`text-[18px] font-extrabold leading-tight ${setsPerMatch === o.v ? 'text-accent' : 'text-text'}`}>{o.title}</div>
@@ -351,7 +358,7 @@ export default function TournamentSetupWizard() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setShowAddPlayer(true)}
-                      className="w-[34px] h-[34px] rounded-[10px] bg-surface flex items-center justify-center text-dim cursor-pointer flex-shrink-0"
+                      className="w-[34px] h-[34px] rounded-[10px] bg-surface flex items-center justify-center text-dim cursor-pointer flex-shrink-0 hover:text-text hover:bg-alt"
                     >
                       <Plus size={16} />
                     </button>
@@ -365,7 +372,7 @@ export default function TournamentSetupWizard() {
                 </div>
               )
             })()}
-            <div className="flex flex-col gap-1.5 mb-4">
+            <div className="flex flex-col gap-1.5 mb-4 md:grid md:grid-cols-2 md:gap-2">
               {(league.players || [])
                 .slice()
                 .sort((a, b) => (a.displayName || a.name || '').localeCompare(b.displayName || b.name || ''))
@@ -376,7 +383,7 @@ export default function TournamentSetupWizard() {
                       key={player.id}
                       onClick={() => togglePickedPlayer(player.id)}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border-[1.5px] bg-surface cursor-pointer text-left transition-colors ${
-                        on ? 'border-accent' : 'border-line'
+                        on ? 'border-accent' : 'border-line hover:border-accent/40'
                       }`}
                     >
                       <div
@@ -515,7 +522,7 @@ export default function TournamentSetupWizard() {
                       <div className="text-[13px] font-bold text-accent">
                         Preview · {displayTeams.length} teams
                       </div>
-                      <div className="flex flex-col gap-2">
+                      <div className="flex flex-col gap-2 md:grid md:grid-cols-2">
                         {displayTeams.map(tm => (
                           <div key={tm.id} className="bg-accent/10 rounded-xl px-3.5 py-3 flex items-center gap-3">
                             <div className="text-[15px] font-bold text-accent leading-snug w-16 flex-shrink-0">
@@ -564,11 +571,11 @@ export default function TournamentSetupWizard() {
 
             {/* ── MANUAL SECTION ── */}
             {teamMode === 'manual' && (
-              <div className="flex flex-col gap-3 mb-4">
+              <div className="flex flex-col gap-3 mb-4 md:grid md:grid-cols-2 md:items-start">
 
                 {/* Empty state */}
                 {teams.length === 0 && (
-                  <div className="border border-dashed border-line rounded-xl p-6 text-center text-[15px] text-dim">
+                  <div className="border border-dashed border-line rounded-xl p-6 text-center text-[15px] text-dim md:col-span-2">
                     No teams yet. Tap <strong className="text-text font-bold">Add team</strong> to start building.
                   </div>
                 )}
@@ -631,7 +638,7 @@ export default function TournamentSetupWizard() {
                         <div className="px-4 pb-4">
                           <button
                             onClick={() => setPickingForTeamId(tm.id)}
-                            className="w-full border border-dashed border-line rounded-xl py-3 text-[15px] text-dim font-medium flex items-center justify-center gap-1.5 cursor-pointer bg-transparent"
+                            className="w-full border border-dashed border-line rounded-xl py-3 text-[15px] text-dim font-medium flex items-center justify-center gap-1.5 cursor-pointer bg-transparent hover:text-text hover:border-dim"
                           >
                             <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -657,7 +664,7 @@ export default function TournamentSetupWizard() {
                               <button
                                 key={p.id}
                                 onClick={() => assignPlayer(tm.id, p.id)}
-                                className="w-full flex items-center gap-3 py-2.5 cursor-pointer bg-transparent border-0 text-left"
+                                className="w-full flex items-center gap-3 py-2.5 cursor-pointer bg-transparent border-0 text-left hover:opacity-80"
                               >
                                 <div
                                   className="w-8 h-8 rounded-[10px] flex items-center justify-center text-[14px] font-bold text-white flex-shrink-0"
@@ -689,7 +696,7 @@ export default function TournamentSetupWizard() {
                 {/* Add team button */}
                 <button
                   onClick={addManualTeam}
-                  className="w-full min-h-[50px] bg-surface rounded-[18px] text-[15px] flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[50px] bg-surface rounded-[18px] text-[15px] flex items-center justify-center gap-2 cursor-pointer md:col-span-2 hover:bg-alt/60"
                 >
                   <span className="text-text font-medium">+</span>
                   <span className="text-accent font-semibold">Add team</span>
@@ -798,9 +805,11 @@ export default function TournamentSetupWizard() {
 
           </div>
         )}
+        </div>
       </main>
 
       <div className="screen__bottom px-4 py-3.5 border-t border-line bg-surface">
+        <div className={WIZ_COL}>
         {step === 0 && (
           <button
             onClick={() => setStep(1)}
@@ -837,6 +846,7 @@ export default function TournamentSetupWizard() {
             {saving ? 'Creating…' : 'Start Tournament'}
           </button>
         )}
+        </div>
       </div>
     </div>
   )

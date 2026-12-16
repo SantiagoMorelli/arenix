@@ -31,6 +31,11 @@ import TournamentStatsScreen from '../components/TournamentStatsScreen'
 import StatusBadge from '../components/tournament/StatusBadge'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import { useToast } from '../contexts/ToastContext'
+import { DESK } from '../lib/desktop'
+
+// The tab bar is a block in the header: from md up it follows the DESK column
+// (DESK minus its padding), so it lines up with the title and the tab content.
+const DESK_ROW = 'md:mx-auto md:w-full md:max-w-[728px] lg:w-[calc(100%-4rem)] lg:max-w-[1136px]'
 
 export default function LocalTournamentDetail() {
   const navigate = useNavigate()
@@ -169,7 +174,7 @@ export default function LocalTournamentDetail() {
     <div className="screen bg-bg text-text">
       {/* ── Header ── */}
       <div className="screen__top">
-        <div className="px-4 pt-1 pb-3">
+        <div className={`px-4 pt-1 pb-3 ${DESK}`}>
           <div className="flex items-center justify-between h-11">
             <button
               onClick={() => navigate('/local')}
@@ -181,7 +186,7 @@ export default function LocalTournamentDetail() {
             <button
               onClick={handleExport}
               aria-label="Export backup"
-              className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full cursor-pointer bg-transparent border-0 text-text"
+              className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full cursor-pointer bg-transparent border-0 text-text hover:bg-alt/60"
             >
               <Download size={21} />
             </button>
@@ -190,7 +195,7 @@ export default function LocalTournamentDetail() {
             <WifiOff size={14} /> Local · this phone only
           </div>
           <div className="flex items-center justify-between gap-3">
-            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0">
+            <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0 lg:text-[34px]">
               {tournament.name}
             </h1>
             <StatusBadge tournament={tournament} />
@@ -198,7 +203,7 @@ export default function LocalTournamentDetail() {
         </div>
 
         <SegmentedTabs
-          className="mx-4 mb-4"
+          className={`mx-4 mb-4 ${DESK_ROW}`}
           items={[
             { id: 'standings', label: 'Standings' },
             { id: 'matches',   label: 'Matches'   },
@@ -210,6 +215,8 @@ export default function LocalTournamentDetail() {
       </div>
 
       <main className="screen__body">
+        {/* Wide column for the tab content; the tab components lay themselves out inside it. */}
+        <div className={DESK}>
         {activeTab === 'standings' && (
           <StandingsTab
             tournament={tournament}
@@ -256,6 +263,7 @@ export default function LocalTournamentDetail() {
           <div className="text-[13px] text-dim text-center leading-snug px-2">
             Stored in this browser only. Export a backup if you want to keep it.
           </div>
+        </div>
         </div>
       </main>
 

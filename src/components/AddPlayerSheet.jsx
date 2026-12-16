@@ -43,7 +43,7 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
         <div className="text-[16px] font-bold text-text">Add Player</div>
         <button
           onClick={() => { reset(); onClose() }}
-          className="w-8 h-8 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0"
+          className="w-8 h-8 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 hover:text-text"
         >
           <X size={14} />
         </button>
@@ -67,7 +67,7 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
               <button
                 key={g.k}
                 onClick={() => setGender(gender === g.k ? '' : g.k)}
-                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text'}`}
+                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${gender === g.k ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-surface text-text hover:border-accent/40'}`}
               >
                 {g.l}
               </button>
@@ -81,7 +81,7 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
               <button
                 key={lv}
                 onClick={() => setLevel(lv.toLowerCase())}
-                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text'}`}
+                className={`flex-1 py-2.5 rounded-lg text-[14px] font-semibold border cursor-pointer transition-colors ${level === lv.toLowerCase() ? 'border-accent bg-accent text-white' : 'border-line bg-surface text-text hover:border-accent/40'}`}
               >
                 {lv}
               </button>

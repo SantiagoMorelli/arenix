@@ -38,6 +38,10 @@ export const PROFILE_EXPLANATIONS = {
     <>The leagues you're in, with your rank in each. Tap one to open it.</>
   ),
 
+  eloHistory: (
+    <>How your ELO moved in each closed tournament. Missing one costs 10 points, and those points are shared among the players who came.</>
+  ),
+
   matches: (
     <>Your last 30 tournament matches, newest first. Tap one for its stats.</>
   ),

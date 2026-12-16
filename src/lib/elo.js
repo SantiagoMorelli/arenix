@@ -29,6 +29,9 @@ export function simulateTournamentElo(matches, teamPlayers, players) {
   }
 
   const auditLog = [];
+  // Per-match ELO context (team averages before the match, winner's chance)
+  // so the league page can find upsets without replaying the math again.
+  const matchLog = [];
   auditLog.push(`# Elo Processing Audit Log`);
   auditLog.push(`Generated sequentially based on chronological match order.\n`);
 
@@ -90,6 +93,17 @@ export function simulateTournamentElo(matches, teamPlayers, players) {
     const t1Result = updateTeamElos(match.team1_id, t1Avg, t2Avg, t1Score, kFactor);
     const t2Result = updateTeamElos(match.team2_id, t2Avg, t1Avg, t2Score, kFactor);
 
+    matchLog.push({
+      matchId:  match.id,
+      team1Id:  match.team1_id,
+      team2Id:  match.team2_id,
+      winnerId: match.winner_id,
+      team1Avg: t1Avg,
+      team2Avg: t2Avg,
+      team1Expected: t1Result.expected,
+      team2Expected: t2Result.expected,
+    });
+
     auditLog.push(`## Match ${matchNumber}: ${match.source_type.toUpperCase()} (K = ${kFactor})`);
     auditLog.push(`**Team 1**: ${t1Names}`);
     auditLog.push(`  - Starting Avg Elo: ${Math.round(t1Avg)}`);
@@ -120,7 +134,8 @@ export function simulateTournamentElo(matches, teamPlayers, players) {
 
   return {
     finalRatings: runningElos,
-    auditLog: auditLog.join('\n')
+    auditLog: auditLog.join('\n'),
+    matchLog
   };
 }
 

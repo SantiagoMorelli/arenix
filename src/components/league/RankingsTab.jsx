@@ -10,6 +10,10 @@ import EloSparkline from './EloSparkline'
 import PlayerStatsSheet from './PlayerStatsSheet'
 import LeagueLeaders from './LeagueLeaders'
 import LeagueRecords from './LeagueRecords'
+import NextTournamentCard from './NextTournamentCard'
+import HallOfFame from './HallOfFame'
+import Rivalries from './Rivalries'
+import RankMove from './RankMove'
 
 // Podium medal disc tints by rank (1-indexed)
 const MEDAL_BG = { 1: 'bg-accent', 2: 'bg-dim', 3: 'bg-[#b87333]' }
@@ -71,6 +75,13 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
 
   const { champions, highlights } = insights
 
+  // playerId → places moved since the last tournament, for the leaderboard arrows
+  const moveOf = (pid) => computeRankMovement(insights.timelines, pid)
+  const openPlayer = (pid) => {
+    const p = rankedPlayers.find(pl => pl.id === pid)
+    if (p) setSheetPlayer(p)
+  }
+
   // playerId → tournaments won, for the trophy badges on the leaderboard
   const titlesByPlayer = useMemo(
     () => new Map((champions.titles || []).map(t => [t.playerId, t.titles])),
@@ -80,6 +91,9 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
 
   return (
     <>
+      {/* ════ Next tournament ════ */}
+      {view === 'ranking' && <NextTournamentCard league={league} />}
+
       {/* ════ Your position hero ════ */}
       {view === 'ranking' && myRank && (
         <div className="bg-surface rounded-[18px] mb-6 p-4">
@@ -181,6 +195,7 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                       {label}
                     </span>
                     {streak?.current >= 3 && <Flame size={11} className="text-accent flex-shrink-0" />}
+                    <RankMove move={moveOf(player.id)} />
                   </div>
                   <span className={`font-display leading-none text-accent ${first ? 'text-[26px]' : 'text-[21px]'} mt-0.5`}>
                     {player.elo ?? 1000}
@@ -212,8 +227,9 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
                     onClick={() => setSheetPlayer(player)}
                     className={`w-full flex items-center px-4 py-3 cursor-pointer bg-transparent border-0 text-left active:opacity-80 transition-opacity ${i < arr.length - 1 ? 'border-b border-line' : ''} ${isMe ? 'bg-accent/10' : ''}`}
                   >
-                    <span className="font-display w-7 text-[20px] leading-none flex-shrink-0 text-dim">
-                      {i + 4}
+                    <span className="w-7 flex flex-col items-start flex-shrink-0">
+                      <span className="font-display text-[20px] leading-none text-dim">{i + 4}</span>
+                      <RankMove move={moveOf(player.id)} className="mt-0.5" />
                     </span>
                     <PlayerAvatar player={player} label={label} className="w-9 h-9 rounded-full text-[14px]" />
                     <div className="flex-1 min-w-0 ml-2.5">
@@ -255,6 +271,17 @@ export default function RankingsTab({ league, isGuest, currentUserId, view = 'ra
       ) : (
         <div className="text-[15px] text-dim text-center py-8 mb-4">No players yet</div>
       )}
+
+      {/* ════ Champions ════ */}
+      <HallOfFame
+        league={league}
+        champions={champions}
+        upsets={insights.upsets}
+        onSelectPlayer={openPlayer}
+      />
+
+      {/* ════ Rivalries ════ */}
+      <Rivalries rivalries={insights.rivalries} myPlayerId={myPlayer?.id} onSelectPlayer={openPlayer} />
       </>}
 
       {view === 'stats' && <>

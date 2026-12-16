@@ -171,6 +171,7 @@ export function computeEloTimelines(league) {
   const snapshots = []
   const byPlayer  = new Map(players.map(p => [p.id, [{ tournamentId: null, elo: BASE_ELO }]]))
   const history   = new Map(players.map(p => [p.id, []]))
+  const matchLog  = []
 
   for (const tournament of processed) {
     // Attendance adjustment stored at close, applied before the matches
@@ -184,7 +185,10 @@ export function computeEloTimelines(league) {
 
     const { matches, teamPlayers, players: simPlayers } =
       adaptTournamentForElo(tournament, running, names)
-    const { finalRatings } = simulateTournamentElo(matches, teamPlayers, simPlayers)
+    const { finalRatings, matchLog: tMatchLog } = simulateTournamentElo(matches, teamPlayers, simPlayers)
+    for (const row of tMatchLog || []) {
+      matchLog.push({ ...row, tournamentId: tournament.id, tournamentName: tournament.name })
+    }
     for (const [pid, elo] of Object.entries(finalRatings)) {
       if (pid in running) running[pid] = elo
     }
@@ -227,7 +231,7 @@ export function computeEloTimelines(league) {
     return new Map(sorted.map((p, rank) => [p.id, rank + 1]))
   })
 
-  return { snapshots, byPlayer, ranks, history }
+  return { snapshots, byPlayer, ranks, history, matchLog }
 }
 
 /**
@@ -772,6 +776,111 @@ export function buildActivityFeed(league, limit = 12) {
   return items.slice(0, limit)
 }
 
+// ─── Upsets ───────────────────────────────────────────────────────────────────
+
+/**
+ * Matches the team with the lower ELO won, biggest surprise first (lowest
+ * chance the winner had before the match, from the ELO replay).
+ *
+ * @returns {Array<{ tournamentId, tournamentName, matchId, winnerLabel,
+ *           loserLabel, winnerChance, winnerAvg, loserAvg }>}
+ */
+export function computeUpsets(league, timelines, limit = 3) {
+  const players = league.players || []
+  const byId = new Map((league.tournaments || []).map(t => [t.id, t]))
+  const out = []
+  for (const row of timelines.matchLog || []) {
+    if (!row.winnerId || (row.winnerId !== row.team1Id && row.winnerId !== row.team2Id)) continue
+    const winnerIs1 = row.winnerId === row.team1Id
+    const winnerChance = winnerIs1 ? row.team1Expected : row.team2Expected
+    if (winnerChance >= 0.45) continue
+    const teams = byId.get(row.tournamentId)?.teams || []
+    const team = (id) => teams.find(t => t.id === id)
+    out.push({
+      tournamentId:   row.tournamentId,
+      tournamentName: row.tournamentName,
+      matchId:        row.matchId,
+      winnerLabel:    describeTeam(team(row.winnerId), players).text,
+      loserLabel:     describeTeam(team(winnerIs1 ? row.team2Id : row.team1Id), players).text,
+      winnerChance,
+      winnerAvg:      Math.round(winnerIs1 ? row.team1Avg : row.team2Avg),
+      loserAvg:       Math.round(winnerIs1 ? row.team2Avg : row.team1Avg),
+    })
+  }
+  out.sort((a, b) => a.winnerChance - b.winnerChance)
+  return out.slice(0, limit)
+}
+
+// ─── Head to head ─────────────────────────────────────────────────────────────
+
+/**
+ * Player-vs-player rivalries: every pair of league players who met on
+ * opposite sides of the net, with how often and who leads. Teams change every
+ * tournament, so rivalries are between players, not teams. Most-played first,
+ * then the closest record.
+ *
+ * @returns {Array<{ aId, bId, aName, bName, played, aWins, bWins,
+ *           tournaments: number }>}
+ */
+export function computeRivalries(league, matchIndex, { minPlayed = 2, limit = Infinity } = {}) {
+  const players = league.players || []
+  const nameOf = (pid) => playerLabel(players.find(p => p.id === pid))
+  const teamsByMatch = new Map() // matchId → { [teamId]: playerIds[] , winner }
+  for (const [pid, entries] of matchIndex) {
+    for (const e of entries) {
+      let rec = teamsByMatch.get(e.match.id)
+      if (!rec) {
+        rec = { sides: new Map(), winner: e.match.winner, tournamentId: e.tournamentId }
+        teamsByMatch.set(e.match.id, rec)
+      }
+      if (!rec.sides.has(e.teamId)) rec.sides.set(e.teamId, [])
+      rec.sides.get(e.teamId).push(pid)
+    }
+  }
+
+  const pairs = new Map()
+  for (const rec of teamsByMatch.values()) {
+    const sides = [...rec.sides.entries()]
+    if (sides.length !== 2) continue
+    const [[t1, p1s], [t2, p2s]] = sides
+    for (const a of p1s) {
+      for (const b of p2s) {
+        const [x, y, xTeam] = a < b ? [a, b, t1] : [b, a, t2]
+        const key = `${x}|${y}`
+        const pr = pairs.get(key) || { aId: x, bId: y, played: 0, aWins: 0, bWins: 0, tSet: new Set() }
+        pr.played++
+        if (rec.winner === xTeam) pr.aWins++
+        else pr.bWins++
+        pr.tSet.add(rec.tournamentId)
+        pairs.set(key, pr)
+      }
+    }
+  }
+
+  return [...pairs.values()]
+    .filter(p => p.played >= minPlayed)
+    .map(({ tSet, ...p }) => {
+      // Leader first, so the line reads "Ana leads Luis 3–0"
+      const flip = p.bWins > p.aWins
+      return {
+        aId:   flip ? p.bId : p.aId,
+        bId:   flip ? p.aId : p.bId,
+        aName: nameOf(flip ? p.bId : p.aId),
+        bName: nameOf(flip ? p.aId : p.bId),
+        played: p.played,
+        aWins: flip ? p.bWins : p.aWins,
+        bWins: flip ? p.aWins : p.bWins,
+        tournaments: tSet.size,
+      }
+    })
+    .sort((a, b) =>
+      b.played - a.played ||
+      b.tournaments - a.tournaments ||
+      Math.abs(a.aWins - a.bWins) - Math.abs(b.aWins - b.bWins)
+    )
+    .slice(0, limit)
+}
+
 // ─── One-shot aggregate ───────────────────────────────────────────────────────
 
 /**
@@ -787,6 +896,8 @@ export function computeLeagueInsights(league) {
   const highlights  = computeStatHighlights(league, { timelines, streaks, champions, pointDiffs })
   const leaderStats = computeLeagueLeaderStats(league)
   const records     = computeLeagueRecords(league, streaks)
+  const upsets      = computeUpsets(league, timelines)
+  const rivalries   = computeRivalries(league, matchIndex)
 
   return {
     matchIndex,
@@ -796,6 +907,8 @@ export function computeLeagueInsights(league) {
     highlights,
     leaderStats,
     records,
+    upsets,
+    rivalries,
     feed: buildActivityFeed(league),
   }
 }

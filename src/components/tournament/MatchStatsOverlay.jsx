@@ -28,7 +28,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
 
   return (
     <div className="absolute inset-0 z-[100] bg-bg flex flex-col overflow-hidden">
-      <div className="flex-shrink-0 px-4 pt-1 pb-3 bg-bg">
+      <div className="flex-shrink-0 px-4 pt-1 pb-3 bg-bg md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))] lg:pt-4">
         <div className="flex items-center justify-between h-11">
           <button
             onClick={() => { onClose(); setShowMenu(false) }}
@@ -71,10 +71,10 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
           </div>
         </div>
         <div className="text-[14px] font-medium text-dim truncate">{match.label || 'Result'}</div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">Match details</h1>
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text lg:text-[34px]">Match details</h1>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))]">
         {match.log && match.log.length > 0 ? (
           <GameStats
             winner={match.winner}

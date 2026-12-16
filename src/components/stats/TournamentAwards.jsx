@@ -104,7 +104,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
 
   return (
     <div className="px-4">
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-4">
         {cards.map(({ award, winner, ranked }) => (
           <AwardCard
             key={award.id}
@@ -146,7 +146,7 @@ export function MatchRecords({ records, tournament, onSelectRecord }) {
   const { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally } = records
 
   return (
-    <div className="px-4 grid grid-cols-2 gap-2.5">
+    <div className="px-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-4">
       <RecordCard
         Icon={Dumbbell}
         title="Most Dominant"

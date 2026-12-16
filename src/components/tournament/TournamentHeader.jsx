@@ -103,7 +103,7 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
 
 export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders }) {
   return (
-    <div className="screen__top px-4 pt-1 pb-3">
+    <div className="screen__top px-4 pt-1 pb-3 w-full md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-8 lg:pt-4">
       {/* Nav row: back on the left, menu on the right */}
       <div className="flex items-center justify-between h-11">
         <button
@@ -133,7 +133,7 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
       {/* Large title */}
       {league?.name && <div className="text-[14px] font-medium text-dim truncate">{league.name}</div>}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0">
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0 lg:text-[34px]">
           {tournament.name}
         </h1>
         <StatusBadge tournament={tournament} />

@@ -114,7 +114,7 @@ export function Sheet({ open, title, onClose, children, tone }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div role="dialog" aria-label={title} className="relative z-10 w-full max-w-[560px] bg-bg rounded-t-[24px] px-5 pt-3 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
+      <div role="dialog" aria-label={title} className="relative z-10 w-full max-w-[560px] max-h-[90dvh] overflow-y-auto bg-bg rounded-t-[24px] px-5 pt-3 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
         <div className="w-10 h-1 rounded-full bg-line mx-auto mb-3" />
         <div className="flex items-center justify-between mb-4">
           <h2 className={`m-0 text-[22px] font-bold ${tone === 'error' ? 'text-error' : 'text-text'}`}>{title}</h2>

@@ -407,6 +407,11 @@ function ScoreboardView({
     // receiving team's next server.
     const markId = isServing ? currentSrv.playerId : live.getNextServer(teamNum)
     const order = teamServeOrder(live.serveRotation, teamNum)
+    // Teams of 4 get slightly smaller lines so all four names and the score
+    // still fit on a short phone.
+    const dense = order.length >= 4
+    const nameSize = dense ? 'text-[16px]' : 'text-[18px]'
+    const rowH = dense ? 'h-8' : 'h-9'
     return (
       <button
         type="button"
@@ -416,32 +421,32 @@ function ScoreboardView({
         <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate ${c.text}`}>{name}</div>
         {/* One player per line in fixed serving order, big enough to read from
             the referee's stand; a long name is cut with … rather than wrapping. */}
-        <div className="w-full flex flex-col items-center mt-1.5 gap-1">
+        <div className={`w-full flex flex-col items-center mt-1.5 ${dense ? 'gap-0.5' : 'gap-1'}`}>
           {order.length > 0 ? order.map((pid) => {
             const pname = live.playerName(pid)
             if (pid === markId && isServing) {
               return (
-                <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white text-[18px] font-bold px-3 h-9 rounded-full`}>
-                  <Volleyball size={17} className="shrink-0" />
+                <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white ${nameSize} font-bold px-3 ${rowH} rounded-full`}>
+                  <Volleyball size={dense ? 15 : 17} className="shrink-0" />
                   <span className="truncate">{pname}</span>
                 </span>
               )
             }
             if (pid === markId) {
               return (
-                <span key={pid} className="max-w-full inline-flex items-center gap-1.5 h-9">
-                  <span className="truncate text-[18px] font-bold text-text leading-tight">{pname}</span>
+                <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${rowH}`}>
+                  <span className={`truncate ${nameSize} font-bold text-text leading-tight`}>{pname}</span>
                   <span className={`shrink-0 text-[11px] font-bold uppercase tracking-wide ${c.text} ${c.bg10} px-1.5 h-5 rounded-full inline-flex items-center`}>Next</span>
                 </span>
               )
             }
             return (
-              <div key={pid} className="text-[18px] font-semibold text-text text-center max-w-full leading-tight truncate">
+              <div key={pid} className={`${nameSize} font-semibold text-text text-center max-w-full leading-tight truncate`}>
                 {pname}
               </div>
             )
           }) : (getTeamPlayerNames(teamId) || []).map((pname, i) => (
-            <div key={i} className="text-[18px] font-semibold text-text text-center max-w-full leading-tight truncate">
+            <div key={i} className={`${nameSize} font-semibold text-text text-center max-w-full leading-tight truncate`}>
               {pname}
             </div>
           ))}

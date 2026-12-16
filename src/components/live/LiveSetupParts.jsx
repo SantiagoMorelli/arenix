@@ -126,7 +126,7 @@ export function ChoicePair({ options, selected, onSelect }) {
 
 export const ServeIcon = () => <Volleyball size={18} className="shrink-0" />
 
-/** 3v3 only: rotate before the first serve. */
+/** Teams of 3 or more: rotate before the first serve. */
 export function RotateRow({ on, onChange }) {
   return (
     <div className="bg-surface rounded-[18px] px-4 py-3 flex items-center gap-4">

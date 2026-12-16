@@ -47,14 +47,46 @@ export function findServerSlot(rotation, team, playerId) {
  * stats, ELO and exports that read point entries never count it as a point
  * or a serve. Points already played are not touched.
  */
-export function buildServeCorrectionEntry({ id, team, fromPlayerId, toPlayerId, toName }) {
+export function buildServeCorrectionEntry({ id, team, fromTeam, fromPlayerId, toPlayerId, toName }) {
   return {
     id,
     at: Date.now(),
     msg: `Serve changed to ${toName || "?"}`,
     sideChange: false,
-    serveCorrection: { team, fromPlayerId: fromPlayerId ?? null, toPlayerId },
+    serveCorrection: {
+      team,
+      fromTeam: fromTeam ?? team,
+      fromPlayerId: fromPlayerId ?? null,
+      toPlayerId,
+    },
   };
+}
+
+/**
+ * True while no point has been played in the current set (0–0). Only then
+ * may the referee hand the serve to the other team, to fix which team starts
+ * the set. After the first point the serve can only move inside the team
+ * that is serving.
+ */
+export function isSetUnplayed(score1, score2) {
+  return (score1 || 0) === 0 && (score2 || 0) === 0;
+}
+
+/**
+ * Players the referee can pick in "Change server": the serving team's players,
+ * or, before the first point of the set, the players of both teams.
+ * `teamOrder` says which team's players come first (e.g. left side first).
+ * Placeholder slots without a player are left out.
+ *
+ * @param {{ team: 1|2, playerId: string|null }[]} rotation
+ * @param {1|2} servingTeam
+ * @param {boolean} setUnplayed
+ * @param {(1|2)[]} [teamOrder]
+ * @returns {{ team: 1|2, playerId: string }[]}
+ */
+export function changeServerRoster(rotation, servingTeam, setUnplayed, teamOrder = [1, 2]) {
+  const teams = setUnplayed ? teamOrder : [servingTeam];
+  return teams.flatMap(t => (rotation || []).filter(r => r.team === t && r.playerId));
 }
 
 /**

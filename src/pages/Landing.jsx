@@ -208,6 +208,16 @@ function MoreSection({ publicCount, navigate }) {
   )
 }
 
+/** Placeholder while the public leagues load (same shape as Explore's). */
+function PublicLeaguesSkeleton() {
+  return (
+    <>
+      <Skeleton className="h-11 w-full mb-3 lg:max-w-[480px] lg:mb-4" rounded="rounded-[12px]" />
+      <Skeleton className="h-[260px] w-full lg:h-[150px]" rounded="rounded-[18px]" />
+    </>
+  )
+}
+
 /**
  * Laptop top bar: the greeting as the page title with the bell and avatar on
  * the right. The logo (and guests' Log in / Sign up) are in the side navigation.
@@ -244,6 +254,7 @@ export default function Landing() {
   const isDesktop = useIsDesktop()
 
   const [publicLeagues,    setPublicLeagues]    = useState([])
+  const [publicLoaded,     setPublicLoaded]     = useState(false)
   const [freePlays,        setFreePlays]        = useState([])
   const [myLeagues,        setMyLeagues]        = useState([])
   const [myLeaguesLoaded,  setMyLeaguesLoaded]  = useState(false)
@@ -252,7 +263,10 @@ export default function Landing() {
   const [joining,          setJoining]          = useState(false)
 
   useEffect(() => {
-    getPublicLeagues().then(setPublicLeagues).catch(console.error)
+    getPublicLeagues()
+      .then(setPublicLeagues)
+      .catch(console.error)
+      .finally(() => setPublicLoaded(true))
   }, [])
 
   useEffect(() => {
@@ -374,10 +388,14 @@ export default function Landing() {
             </div>
           ) : (
             <>
-              <PublicLeagueList
-                leagues={publicLeagues}
-                onOpen={l => navigate(`/league/${l.id}`)}
-              />
+              {publicLoaded ? (
+                <PublicLeagueList
+                  leagues={publicLeagues}
+                  onOpen={l => navigate(`/league/${l.id}`)}
+                />
+              ) : (
+                <PublicLeaguesSkeleton />
+              )}
               <ListCard className="mt-6 max-w-[420px]">
                 <OfflineRow navigate={navigate} />
               </ListCard>
@@ -402,10 +420,14 @@ export default function Landing() {
             </>
           ) : (
             <>
-              <PublicLeagueList
-                leagues={publicLeagues}
-                onOpen={l => navigate(`/league/${l.id}`)}
-              />
+              {publicLoaded ? (
+                <PublicLeagueList
+                  leagues={publicLeagues}
+                  onOpen={l => navigate(`/league/${l.id}`)}
+                />
+              ) : (
+                <PublicLeaguesSkeleton />
+              )}
               <ListCard className="mt-6">
                 <OfflineRow navigate={navigate} />
               </ListCard>

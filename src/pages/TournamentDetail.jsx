@@ -41,7 +41,7 @@ import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SectionTitle from '../components/tournament/SectionTitle'
 import MarcadorGroups from '../components/tournament/MarcadorGroups'
-import MarcadorKnockout from '../components/tournament/MarcadorKnockout'
+import MarcadorMatches from '../components/tournament/MarcadorMatches'
 import MarcadorPodium from '../components/tournament/MarcadorPodium'
 import TieBreakerControls from '../components/standings/TieBreakerControls'
 import { MarcadorSubHeader, MarcadorRow } from '../components/Marcador'
@@ -55,14 +55,14 @@ export default function TournamentDetail() {
   const navigate    = useNavigate()
   const { id, tid } = useParams()
   const location    = useLocation()
-  // Phone: two tabs, 'groups' and 'knockout', plus 'stats' behind a row.
-  // null = pick by phase. Coming back from a match reopens its tab.
+  // Phone: two tabs, 'groups' and 'matches', plus 'stats' behind a row.
+  // Coming back from a match reopens Matches.
   const [activeTab, setActiveTab] = useState(() => {
     const st = location.state
     if (st?.tab === 'stats') return 'stats'
-    if (st?.tab === 'matches') return st.subTab === 'knockout' ? 'knockout' : 'groups'
+    if (st?.tab === 'matches') return 'matches'
     if (st?.tab === 'standings' || st?.tab === 'positions') return 'groups'
-    return null
+    return 'groups'
   })
   const [showTieBreak, setShowTieBreak] = useState(false)
   const [matchesSubTab, setMatchesSubTab] = useState(location.state?.subTab)
@@ -334,10 +334,7 @@ export default function TournamentDetail() {
     else handleGenerateKnockout(calcOverallStandings(tournament.teams, tournament.matches, leaguePlayers, tbOptions))
   }
 
-  // Phone tab: knockout once it exists, groups before that.
-  const hasKnockout = (tournament.knockout?.rounds || []).some(r => (r.matches || []).length)
-  const phoneTab = activeTab ||
-    (hasKnockout && (tournament.phase === 'knockout' || tournament.status === 'completed') ? 'knockout' : 'groups')
+  const phoneTab = activeTab === 'stats' || activeTab === 'matches' ? activeTab : 'groups'
 
   const handleDeleteTournament = () => {
     setConfirmModal({
@@ -571,7 +568,7 @@ export default function TournamentDetail() {
 
         {phoneTab === 'stats' ? (
           <>
-            <MarcadorSubHeader backLabel="Back" title="Stats" onBack={() => setActiveTab(null)} />
+            <MarcadorSubHeader backLabel="Back" title="Stats" onBack={() => setActiveTab('groups')} />
             <StatsTab
               tournament={tournament}
               players={leaguePlayers}
@@ -595,8 +592,8 @@ export default function TournamentDetail() {
               <SegmentedTabs
                 className="mx-4"
                 items={[
-                  { id: 'groups',   label: tournament.groups?.length ? 'Groups' : 'Standings' },
-                  { id: 'knockout', label: tournament.groups?.length ? 'Knockout' : 'Final' },
+                  { id: 'groups',  label: tournament.groups?.length ? 'Groups' : 'Standings' },
+                  { id: 'matches', label: 'Matches' },
                 ]}
                 active={phoneTab}
                 onChange={setActiveTab}
@@ -609,16 +606,13 @@ export default function TournamentDetail() {
                 players={leaguePlayers}
                 tbOptions={tbOptions}
                 myTeamId={myTeamId}
-                canScore={canScore && !isLocked && !isGuest}
                 canManage={canManage && !isGuest}
-                onStartMatch={handleStartMatchClick}
-                onMatchClick={m => setSelectedStatsMatch(m)}
                 onAdvance={handleAdvanceClick}
                 advancing={isGeneratingKnockout}
               />
             )}
-            {phoneTab === 'knockout' && (
-              <MarcadorKnockout
+            {phoneTab === 'matches' && (
+              <MarcadorMatches
                 tournament={tournament}
                 players={leaguePlayers}
                 myTeamId={myTeamId}

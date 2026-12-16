@@ -6,21 +6,39 @@ import TeamName from '../TeamName'
  * matches show in orange.
  */
 
-/** #, team, W–L and point difference. A line marks who goes through. */
-export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0 }) {
+/**
+ * Group table with big numbers. view="short": W and L only. view="full":
+ * P, W, L, PF, PA, +/- and Pts. A line marks who goes through.
+ */
+export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, view = 'short' }) {
+  const full = view === 'full'
+  const cols = full
+    ? [
+        ['P',   r => r.wins + r.losses],
+        ['W',   r => r.wins],
+        ['L',   r => r.losses],
+        ['PF',  r => r.pf ?? 0],
+        ['PA',  r => r.pa ?? 0],
+        ['+/-', r => { const pd = r.pd ?? (r.pf ?? 0) - (r.pa ?? 0); return pd > 0 ? `+${pd}` : pd }],
+        ['Pts', r => r.pts ?? r.wins],
+      ]
+    : [
+        ['W', r => r.wins],
+        ['L', r => r.losses],
+      ]
+  const colW = full ? 'w-7' : 'w-10'
+  const numSize = full ? 'text-[18px]' : 'text-[26px]'
   return (
     <div className="bg-surface rounded-[18px] px-1.5 py-1">
       <div className="flex items-center h-[30px] px-2 text-[11px] font-semibold tracking-[0.08em] uppercase text-dim">
-        <span className="w-8">#</span>
+        <span className={full ? 'w-6' : 'w-8'}>#</span>
         <span className="flex-1">Team</span>
-        <span className="w-14 text-right">W–L</span>
-        <span className="w-11 text-right">+/–</span>
+        {cols.map(([h]) => <span key={h} className={`${colW} text-center`}>{h}</span>)}
       </div>
       {rows.map((row, i) => {
         const me = row.id === myTeamId
         const team = teams.find(t => t.id === row.id)
         const cut = cutAfter > 0 && i === cutAfter - 1 && i < rows.length - 1
-        const pd = row.pd ?? (row.pf ?? 0) - (row.pa ?? 0)
         return (
           <div
             key={row.id}
@@ -28,19 +46,24 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0 }) 
               cut ? 'border-b-2 border-accent' : i < rows.length - 1 ? 'border-b border-line' : ''
             }`}
           >
-            <span className={`w-8 font-display text-[24px] leading-none ${me ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
+            <span className={`${full ? 'w-6 text-[20px]' : 'w-8 text-[24px]'} font-display leading-none ${me ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
             <TeamName
               team={team}
               players={players}
-              className="flex-1 py-1.5"
-              titleClassName={`text-[16px] ${me ? 'font-bold text-accent' : 'font-semibold text-text'}`}
+              className="flex-1 py-1.5 pr-1"
+              titleClassName={`${full ? 'text-[14px]' : 'text-[16px]'} ${me ? 'font-bold text-accent' : 'font-semibold text-text'}`}
+              subtitleClassName={`${full ? 'text-[12px]' : 'text-[13px]'} text-dim`}
             />
-            <span className={`w-14 text-right font-display text-[24px] leading-none ${me ? 'text-accent' : 'text-text'}`}>
-              {row.wins}–{row.losses}
-            </span>
-            <span className={`w-11 text-right font-display text-[20px] leading-none ${me ? 'text-accent' : 'text-dim'}`}>
-              {pd > 0 ? `+${pd}` : pd}
-            </span>
+            {cols.map(([h, get]) => (
+              <span
+                key={h}
+                className={`${colW} text-center font-display ${numSize} leading-none ${
+                  me ? 'text-accent' : h === 'L' || h === 'PA' || h === '+/-' ? 'text-dim' : 'text-text'
+                }`}
+              >
+                {get(row)}
+              </span>
+            ))}
           </div>
         )
       })}

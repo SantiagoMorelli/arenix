@@ -8,6 +8,7 @@ import { Sheet } from './mixto/MixtoParts'
 import MatchFinishedScreen from './MatchFinishedScreen'
 import { ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
+import { describeTeamById } from '../lib/teamDisplay'
 const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
@@ -189,9 +190,13 @@ function ScoreboardView({
   const [showSwitchSides, setShowSwitchSides] = useState(false)
   const isBatteryLow = enableBattery && battery.supported && !battery.charging && battery.level < 0.20
 
-  const teamName = (id) => teams.find(t => t.id === id)?.name || '?'
-  const t1Name = teamName(live.team1Id)
-  const t2Name = teamName(live.team2Id)
+  // Teams go by their players' names (lib/teamDisplay). The panels already
+  // list the players, so their heading only shows a name the admin chose.
+  const t1Info = describeTeamById(teams, live.team1Id, players)
+  const t2Info = describeTeamById(teams, live.team2Id, players)
+  const t1Name = t1Info.text
+  const t2Name = t2Info.text
+  const showPanelHeads = !!(t1Info.subtitle || t2Info.subtitle)
 
   const getTeamPlayerNames = (teamId) => {
     const team = teams.find(tm => tm.id === teamId)
@@ -398,7 +403,7 @@ function ScoreboardView({
   const renderPanel = (teamNum, onTap) => {
     const c = teamNum === 1 ? T1 : T2
     const teamId = teamNum === 1 ? live.team1Id : live.team2Id
-    const name = teamNum === 1 ? t1Name : t2Name
+    const head = (teamNum === 1 ? t1Info : t2Info).subtitle
     const score = teamNum === 1 ? live.score1 : live.score2
     const isServing = currentSrv.team === teamNum
     const isLast = live.lastScoringTeam === teamNum
@@ -421,7 +426,9 @@ function ScoreboardView({
         onClick={onTap}
         className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-4 pb-4 relative active:scale-[0.98] transition-[transform,background-color] md:cursor-pointer lg:rounded-[32px] lg:px-4 lg:pt-5 lg:pb-5 ${isLast ? c.bg10 : 'bg-surface hover:bg-alt/60'}`}
       >
-        <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate lg:text-[20px] ${c.text}`}>{name}</div>
+        {showPanelHeads && (
+          <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate lg:text-[20px] ${c.text}`}>{head || '\u00a0'}</div>
+        )}
         {/* One player per line in fixed serving order, big enough to read from
             the referee's stand; a long name is cut with … rather than wrapping. */}
         <div className={`w-full flex flex-col items-center mt-1.5 lg:mt-2.5 ${dense ? 'gap-0.5' : 'gap-1'}`}>

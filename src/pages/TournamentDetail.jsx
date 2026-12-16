@@ -18,10 +18,10 @@ import {
   processTournamentElo
 } from '../services/tournamentService'
 import { createNotification, createNotificationsForLeagueMembers } from '../services/notificationService'
-import { buildKnockout, buildFinalOnly } from '../lib/tournament'
+import { buildKnockout, buildFinalOnly, calcOverallStandings, findUnresolvedTies } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
 import TournamentStatsScreen from '../components/TournamentStatsScreen'
-import { ConfirmModal } from '../components/ui-new'
+import { ConfirmModal, AppSheet } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
 import TournamentHeader from '../components/tournament/TournamentHeader'
@@ -40,6 +40,11 @@ import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SectionTitle from '../components/tournament/SectionTitle'
+import MarcadorGroups from '../components/tournament/MarcadorGroups'
+import MarcadorMatches from '../components/tournament/MarcadorMatches'
+import MarcadorPodium from '../components/tournament/MarcadorPodium'
+import TieBreakerControls from '../components/standings/TieBreakerControls'
+import { MarcadorSubHeader, MarcadorRow } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 
 // Page column on laptops. The tab components carry their own px-4, so the
@@ -50,11 +55,18 @@ export default function TournamentDetail() {
   const navigate    = useNavigate()
   const { id, tid } = useParams()
   const location    = useLocation()
-  const [activeTab, setActiveTab] = useState(
-    location.state?.tab === 'positions' ? 'standings' : (location.state?.tab || 'standings')
-  )
+  // Phone: two tabs, 'groups' and 'matches', plus 'stats' behind a row.
+  // Coming back from a match reopens Matches.
+  const [activeTab, setActiveTab] = useState(() => {
+    const st = location.state
+    if (st?.tab === 'stats') return 'stats'
+    if (st?.tab === 'matches') return 'matches'
+    if (st?.tab === 'standings' || st?.tab === 'positions') return 'groups'
+    return 'groups'
+  })
+  const [showTieBreak, setShowTieBreak] = useState(false)
   const [matchesSubTab, setMatchesSubTab] = useState(location.state?.subTab)
-  const { showError, showSuccess } = useToast()
+  const { showError, showSuccess, showToast } = useToast()
   const isDesktop = useIsDesktop()
 
   const { league, loading, refetch } = useLeague(id)
@@ -150,7 +162,9 @@ export default function TournamentDetail() {
   useEffect(() => {
     const body = bodyRef.current
     const anchor = tabsAnchorRef.current
-    if (!body || !anchor) return
+    if (!body) return
+    // Phone views have no tab bar: each one opens at the top.
+    if (!anchor) { body.scrollTop = 0; return }
     if (body.scrollTop > anchor.offsetTop) body.scrollTop = anchor.offsetTop
   }, [activeTab])
 
@@ -303,6 +317,25 @@ export default function TournamentDetail() {
     }
   }
 
+  // Overview's "Generate knockout / final" button: stop on an exact tie the
+  // admin still has to settle in the ⋯ menu's tie-break rule.
+  const handleAdvanceClick = () => {
+    const hasGroups = (tournament.groups || []).length > 0
+    const { hasTie, groupNames } = findUnresolvedTies(tournament, leaguePlayers, tbOptions)
+    if (hasTie) {
+      showToast({
+        variant: 'info',
+        title: hasGroups ? `Tie in: ${groupNames.join(', ')}` : 'Exact tie detected',
+        body: 'Set the tie-break rule in the ⋯ menu (Seed or Draw) and give values to the tied teams first.',
+      })
+      return
+    }
+    if (hasGroups) handleGenerateKnockout()
+    else handleGenerateKnockout(calcOverallStandings(tournament.teams, tournament.matches, leaguePlayers, tbOptions))
+  }
+
+  const phoneTab = activeTab === 'stats' || activeTab === 'matches' ? activeTab : 'groups'
+
   const handleDeleteTournament = () => {
     setConfirmModal({
       open: true,
@@ -395,7 +428,23 @@ export default function TournamentDetail() {
         drive={drive}
         onCreateDriveFolders={handleCreateDriveFolders}
         creatingFolders={creatingFolders}
+        onOpenTieBreak={
+          isAdmin && !isGuest && tournament.status !== 'completed' && tournament.phase !== 'setup'
+            ? () => setShowTieBreak(true)
+            : undefined
+        }
       />
+
+      {/* ── Tie-break rule (opened from the ⋯ menu) ── */}
+      <AppSheet open={showTieBreak} onClose={() => setShowTieBreak(false)} title="Tie-break rule">
+        <TieBreakerControls
+          teams={tournament.teams}
+          players={leaguePlayers}
+          value={tbOptions}
+          onChange={setTbOptions}
+          defaultOpen
+        />
+      </AppSheet>
 
       {isDesktop ? (
         /* ── Laptop / desktop (1024px+): cards on top, then standings and
@@ -470,7 +519,6 @@ export default function TournamentDetail() {
                     canManage={canManage}
                     players={leaguePlayers}
                     tbOptions={tbOptions}
-                    onTbOptionsChange={setTbOptions}
                     currentUserId={isGuest ? null : profile?.id}
                     isAdmin={isGuest ? false : isAdmin}
                     onRenameTeam={handleRenameTeam}
@@ -500,15 +548,6 @@ export default function TournamentDetail() {
               tab content) so a finished tournament's podium doesn't eat half
               the phone screen. ── */}
         <main ref={bodyRef} className="screen__body pb-6 relative">
-        {/* ── Champion + podium (finished tournament) ── */}
-        {tournament.status === 'completed' && (
-          <ChampionCard
-            tournament={tournament}
-            players={leaguePlayers}
-            onOpenResults={() => setShowTournamentStats(true)}
-          />
-        )}
-
         {/* ── This phone kept points of a finished match (QR hand-off) ── */}
         {(canScore || isAdmin) && !isGuest && (
           <UnsavedPointsCard
@@ -527,74 +566,79 @@ export default function TournamentDetail() {
           />
         )}
 
-        {/* ── Your next match (running tournament) ── */}
-        {tournament.status !== 'completed' && tournament.phase !== 'setup' && (
-          <YourNextMatchCard
-            tournament={tournament}
-            players={leaguePlayers}
-            myTeamId={myTeamId}
-            onOpen={m => {
-              setMatchesSubTab(subTabForMatch(m) || (tournament.groups?.length ? undefined : 'all'))
-              setActiveTab('matches')
-            }}
-          />
-        )}
-
-        {/* ── Uploads that don't belong to a match (Drive folders on) ── */}
-        {!isGuest && tournament.phase !== 'setup' && (
-          <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
-        )}
-
-        {/* ── Tabs: stay pinned at the top while the page scrolls ── */}
-        <div ref={tabsAnchorRef} />
-        <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
-        <SegmentedTabs
-          className="mx-4"
-          items={[
-            { id: 'standings', label: 'Standings' },
-            { id: 'matches',   label: 'Matches'   },
-            ...(tournament.phase !== 'setup' ? [{ id: 'stats', label: 'Stats' }] : []),
-          ]}
-          active={activeTab}
-          onChange={setActiveTab}
-        />
-        </div>
-
-        {/* ── Tab content ── */}
-          {activeTab === 'standings' && (
-            <StandingsTab
-              tournament={tournament}
-              onGenerateKnockout={handleGenerateKnockout}
-              onMatchClick={m => setSelectedStatsMatch(m)}
-              canManage={canManage}
-              players={leaguePlayers}
-              tbOptions={tbOptions}
-              onTbOptionsChange={setTbOptions}
-              currentUserId={isGuest ? null : profile?.id}
-              isAdmin={isGuest ? false : isAdmin}
-              onRenameTeam={handleRenameTeam}
-              isGeneratingKnockout={isGeneratingKnockout}
-            />
-          )}
-          {activeTab === 'matches' && (
-            <MatchesTab
-              key={matchesSubTab || 'default'}
-              tournament={tournament}
-              onStartMatch={handleStartMatchClick}
-              onMatchClick={m => setSelectedStatsMatch(m)}
-              canScore={canScore && !isLocked}
-              players={leaguePlayers}
-              initialSubTab={matchesSubTab}
-              myTeamId={myTeamId}
-            />
-          )}
-          {activeTab === 'stats' && tournament.phase !== 'setup' && (
+        {phoneTab === 'stats' ? (
+          <>
+            <MarcadorSubHeader backLabel="Back" title="Stats" onBack={() => setActiveTab('groups')} />
             <StatsTab
               tournament={tournament}
               players={leaguePlayers}
               scoringLevel={scoringLevel}
             />
-          )}
+          </>
+        ) : (
+          <>
+            {/* ── Champions + podium (finished tournament) ── */}
+            {tournament.status === 'completed' && (
+              <MarcadorPodium
+                tournament={tournament}
+                players={leaguePlayers}
+                onOpenResults={() => setShowTournamentStats(true)}
+              />
+            )}
+
+            {/* ── Groups / Knockout: stay pinned while the page scrolls ── */}
+            <div ref={tabsAnchorRef} />
+            <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
+              <SegmentedTabs
+                className="mx-4"
+                items={[
+                  { id: 'groups',  label: tournament.groups?.length ? 'Groups' : 'Standings' },
+                  { id: 'matches', label: 'Matches' },
+                ]}
+                active={phoneTab}
+                onChange={setActiveTab}
+              />
+            </div>
+
+            {phoneTab === 'groups' && (
+              <MarcadorGroups
+                tournament={tournament}
+                players={leaguePlayers}
+                tbOptions={tbOptions}
+                myTeamId={myTeamId}
+                canManage={canManage && !isGuest}
+                onAdvance={handleAdvanceClick}
+                advancing={isGeneratingKnockout}
+              />
+            )}
+            {phoneTab === 'matches' && (
+              <MarcadorMatches
+                tournament={tournament}
+                players={leaguePlayers}
+                myTeamId={myTeamId}
+                canScore={canScore && !isLocked && !isGuest}
+                onStartMatch={handleStartMatchClick}
+                onMatchClick={m => setSelectedStatsMatch(m)}
+              />
+            )}
+
+            {tournament.phase !== 'setup' && (
+              <div className="px-4 mt-2 flex flex-col border-b border-line">
+                <MarcadorRow label="Stats" onClick={() => setActiveTab('stats')} />
+                {tournament.status === 'completed' && (
+                  <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
+                )}
+              </div>
+            )}
+
+            {/* ── Uploads that don't belong to a match (Drive folders on) ── */}
+            {!isGuest && tournament.phase !== 'setup' && (
+              <div className="mt-6">
+                <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
+              </div>
+            )}
+          </>
+        )}
         </main>
         </>
       )}

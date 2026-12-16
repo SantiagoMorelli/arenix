@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { calcGroupStandings, calcOverallStandings } from '../../lib/tournament'
+import { calcGroupStandings, calcOverallStandings, findUnresolvedTies } from '../../lib/tournament'
 import StandingsTable from './StandingsTable'
 import KnockoutResults from './KnockoutResults'
 import StandingsViewBar from './StandingsViewBar'
 import SectionTitle from './SectionTitle'
 import { Zap, Loader2, Clock } from 'lucide-react'
-import TieBreakerControls from '../standings/TieBreakerControls'
 import { useToast } from '../../contexts/ToastContext'
 
 /** Admin button that moves the tournament to its next stage. */
@@ -33,7 +32,6 @@ export default function StandingsTab({
   canManage,
   players,
   tbOptions,
-  onTbOptionsChange,
   currentUserId,
   isAdmin,
   onRenameTeam,
@@ -57,43 +55,17 @@ export default function StandingsTab({
   }
 
   const handleGenerateClick = () => {
-    let hasTie = false;
-    let tieDetails = [];
-
-    if (hasGroups) {
-      groups.forEach(g => {
-        const st = calcGroupStandings(g, teams, players, tbOptions);
-        const top3 = st.slice(0, 3);
-        const hasUnresolved = top3.some(t => t._unresolvedTie && !t._resolvedExplicitly);
-        if (hasUnresolved) {
-          hasTie = true;
-          tieDetails.push(g.name);
-        }
-      });
-    } else {
-      const rows = calcOverallStandings(teams, matches, players, tbOptions);
-      const top3 = rows.slice(0, 3);
-      const hasUnresolved = top3.some(t => t._unresolvedTie && !t._resolvedExplicitly);
-      if (hasUnresolved) {
-        hasTie = true;
-      }
-    }
-
+    const { hasTie, groupNames } = findUnresolvedTies(tournament, players, tbOptions)
     if (hasTie) {
-      const title = hasGroups
-        ? `Tie in: ${tieDetails.join(', ')}`
-        : 'Exact tie detected'
-      const body = 'Set a Tie-Breaker rule (Seed or Draw) and assign values to tied teams before generating.'
-      showToast({ variant: 'info', title, body })
-      return;
+      showToast({
+        variant: 'info',
+        title: hasGroups ? `Tie in: ${groupNames.join(', ')}` : 'Exact tie detected',
+        body: 'Set the tie-break rule in the ⋯ menu (Seed or Draw) and give values to the tied teams first.',
+      })
+      return
     }
-
-    if (hasGroups) {
-      onGenerateKnockout();
-    } else {
-      const rows = calcOverallStandings(teams, matches, players, tbOptions);
-      onGenerateKnockout(rows);
-    }
+    if (hasGroups) onGenerateKnockout()
+    else onGenerateKnockout(calcOverallStandings(teams, matches, players, tbOptions))
   }
 
   // Free-play / round-robin (no groups)
@@ -103,9 +75,6 @@ export default function StandingsTab({
     
     return (
       <div className="px-4">
-        {isAdmin && (
-          <TieBreakerControls teams={teams} players={players} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
-        )}
         <StandingsViewBar view={view} onChange={setView} />
         <StandingsTable
           rows={rows}
@@ -142,9 +111,6 @@ export default function StandingsTab({
   // Group stage → show each group, then knockout below
   return (
     <div className="px-4">
-      {isAdmin && (
-        <TieBreakerControls teams={teams} players={players} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
-      )}
       <StandingsViewBar view={view} onChange={setView} />
 
       {groups.map(group => {

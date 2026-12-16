@@ -1,11 +1,9 @@
-import {
-  Trophy, Target, Zap, Shield, Hand, Send, Medal,
-  Dumbbell, Flame, RotateCcw, Clock, Volleyball, ChevronRight,
-} from 'lucide-react'
+import { Trophy, Target, Zap, Shield, Hand, Send, Medal } from 'lucide-react'
 import { formatDuration } from '../../lib/utils'
 import { rankPlayersByStat, TOURNAMENT_RANKING_MIN_LEVELS } from '../../lib/tournamentStats'
 import { AWARD_TAGLINES } from './awardCopy'
 import { teamText } from '../../lib/teamDisplay'
+import { MarcadorList, MarcadorStatRow } from '../Marcador'
 
 /**
  * Tournament award + match-record sections, shared by TournamentStatsScreen
@@ -38,47 +36,6 @@ const TOURNAMENT_AWARDS = [
     tagline: AWARD_TAGLINES['mvp-race'], minToShow: 1 },
 ]
 
-/** Card shell shared by awards and records: borderless, 18px radius. */
-function StatCard({ onClick, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick}
-      className="w-full text-left bg-surface rounded-[18px] border-0 p-4 flex flex-col gap-1 cursor-pointer hover:bg-alt disabled:cursor-default transition-colors"
-    >
-      {children}
-    </button>
-  )
-}
-
-function CardTop(props) {
-  const { Icon, tone } = props
-  return (
-    <div className="flex items-center justify-between mb-1.5">
-      <span className={`w-9 h-9 rounded-full flex items-center justify-center ${tone === 'error' ? 'bg-error/15 text-error' : 'bg-accent/15 text-accent'}`}>
-        <Icon size={18} />
-      </span>
-      <ChevronRight size={16} className="text-dim" />
-    </div>
-  )
-}
-
-function AwardCard(props) {
-  const { Icon, title, playerName, value, valueLabel, funny = false, onClick } = props
-  return (
-    <StatCard onClick={onClick}>
-      <CardTop Icon={Icon} tone={funny ? 'error' : 'accent'} />
-      <div className="text-[13px] font-medium text-dim leading-tight">{title}</div>
-      <div className="text-[16px] font-semibold text-text leading-tight truncate">{playerName}</div>
-      <div className="flex items-baseline gap-1.5 mt-0.5">
-        <span className={`font-display text-[26px] leading-none ${funny ? 'text-error' : 'text-accent'}`}>{value}</span>
-        <span className="text-[13px] text-dim">{valueLabel}</span>
-      </div>
-    </StatCard>
-  )
-}
-
 export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward }) {
   const cards = TOURNAMENT_AWARDS.map(award => {
     const minLevel = TOURNAMENT_RANKING_MIN_LEVELS[award.statKey] ?? 3
@@ -98,44 +55,28 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
   if (!cards.length) {
       return (
         <div className="px-4 text-[13px] text-dim text-center py-4">
-          No live match stats recorded
+          No point-by-point stats recorded yet
         </div>
       )
   }
 
   return (
     <div className="px-4">
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-4">
-        {cards.map(({ award, winner, ranked }) => (
-          <AwardCard
+      <MarcadorList>
+        {cards.map(({ award, winner, ranked }, i) => (
+          <MarcadorStatRow
             key={award.id}
-            Icon={award.Icon}
-            title={award.title}
-            playerName={winner.name}
+            label={award.title}
+            name={winner.name}
             value={winner.value}
-            valueLabel={award.valueLabel}
-            funny={!!award.funny}
+            unit={award.valueLabel}
+            tone={award.funny ? 'error' : undefined}
+            last={i === cards.length - 1}
             onClick={() => onSelectAward({ award, ranked })}
           />
         ))}
-      </div>
-      <div className="text-[13px] text-dim text-center mt-3">
-        Tap an award to see the full ranking
-      </div>
+      </MarcadorList>
     </div>
-  )
-}
-
-function RecordCard(props) {
-  const { Icon, title, line1, line2, onClick } = props
-  if (!line1) return null
-  return (
-    <StatCard onClick={onClick}>
-      <CardTop Icon={Icon} tone="accent" />
-      <div className="text-[13px] font-medium text-dim leading-tight">{title}</div>
-      <div className="text-[15px] font-semibold text-text leading-snug">{line1}</div>
-      {line2 && <div className="text-[13px] text-dim leading-snug">{line2}</div>}
-    </StatCard>
   )
 }
 
@@ -146,58 +87,54 @@ export function MatchRecords({ records, tournament, players = [], onSelectRecord
 
   const { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally } = records
 
+  const rows = [
+    mostDominant && {
+      key: 'dominant', label: 'Most dominant', match: mostDominant,
+      name: `${tName(mostDominant.winner)} won`,
+      note: `${mostDominant.score1}–${mostDominant.score2} · ${dominance} point gap`,
+    },
+    highestScoring && {
+      key: 'high', label: 'Highest scoring', match: highestScoring,
+      name: `${tName(highestScoring.team1)} vs ${tName(highestScoring.team2)}`,
+      note: `${highestScoring.score1}–${highestScoring.score2} · ${highScore} points`,
+    },
+    longestStreak && {
+      key: 'streak', label: 'Longest streak', match: longestStreak.match,
+      name: tName(longestStreak.team === 1 ? longestStreak.match.team1 : longestStreak.match.team2),
+      note: longestStreak.match.label, value: longestStreak.streak, unit: 'in a row',
+    },
+    biggestComeback && {
+      key: 'comeback', label: 'Best comeback', match: biggestComeback.match,
+      name: tName(biggestComeback.team),
+      note: `Came back from ${biggestComeback.deficit} down · ${biggestComeback.match.label}`,
+    },
+    longestGame && {
+      key: 'game', label: 'Longest game', match: longestGame.match,
+      name: `${tName(longestGame.match.team1)} vs ${tName(longestGame.match.team2)}`,
+      note: longestGame.match.label, value: formatDuration(longestGame.duration),
+    },
+    longestRally && {
+      key: 'rally', label: 'Longest rally', match: longestRally.match,
+      name: `${tName(longestRally.match.team1)} vs ${tName(longestRally.match.team2)}`,
+      note: longestRally.match.label, value: formatDuration(longestRally.duration),
+    },
+  ].filter(Boolean)
+
+  if (!rows.length) return <div className="px-4 text-[13px] text-dim text-center py-4">No matches played yet</div>
+
   return (
-    <div className="px-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-4">
-      <RecordCard
-        Icon={Dumbbell}
-        title="Most Dominant"
-        line1={mostDominant ? `${tName(mostDominant.winner)} wins` : null}
-        line2={mostDominant ? `${mostDominant.score1}–${mostDominant.score2} (${dominance} pt gap)` : null}
-        onClick={mostDominant ? () => onSelectRecord({ match: mostDominant, title: 'Most Dominant' }) : undefined}
-      />
-      <RecordCard
-        Icon={Flame}
-        title="Highest Scoring"
-        line1={highestScoring ? `${tName(highestScoring.team1)} vs ${tName(highestScoring.team2)}` : null}
-        line2={highestScoring ? `${highestScoring.score1}–${highestScoring.score2} (${highScore} total pts)` : null}
-        onClick={highestScoring ? () => onSelectRecord({ match: highestScoring, title: 'Highest Scoring' }) : undefined}
-      />
-      {longestStreak && (
-        <RecordCard
-          Icon={Zap}
-          title="Longest Streak"
-          line1={`${longestStreak.streak} in a row`}
-          line2={`${tName(longestStreak.team === 1 ? longestStreak.match.team1 : longestStreak.match.team2)} · ${longestStreak.match.label}`}
-          onClick={() => onSelectRecord({ match: longestStreak.match, title: 'Longest Streak' })}
-        />
-      )}
-      {biggestComeback && (
-        <RecordCard
-          Icon={RotateCcw}
-          title="Best Comeback"
-          line1={`${tName(biggestComeback.team)} came back`}
-          line2={`Down ${biggestComeback.deficit} pts · ${biggestComeback.match.label}`}
-          onClick={() => onSelectRecord({ match: biggestComeback.match, title: 'Best Comeback' })}
-        />
-      )}
-      {longestGame && (
-        <RecordCard
-          Icon={Clock}
-          title="Longest Game"
-          line1={`${tName(longestGame.match.team1)} vs ${tName(longestGame.match.team2)}`}
-          line2={`${formatDuration(longestGame.duration)} · ${longestGame.match.label}`}
-          onClick={() => onSelectRecord({ match: longestGame.match, title: 'Longest Game' })}
-        />
-      )}
-      {longestRally && (
-        <RecordCard
-          Icon={Volleyball}
-          title="Longest Rally"
-          line1={formatDuration(longestRally.duration)}
-          line2={`${tName(longestRally.match.team1)} vs ${tName(longestRally.match.team2)} · ${longestRally.match.label}`}
-          onClick={() => onSelectRecord({ match: longestRally.match, title: 'Longest Rally' })}
-        />
-      )}
+    <div className="px-4">
+      <MarcadorList>
+        {rows.map(({ key, match, label, ...r }, i) => (
+          <MarcadorStatRow
+            key={key}
+            label={label}
+            {...r}
+            last={i === rows.length - 1}
+            onClick={() => onSelectRecord({ match, title: label })}
+          />
+        ))}
+      </MarcadorList>
     </div>
   )
 }

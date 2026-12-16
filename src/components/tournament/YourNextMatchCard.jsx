@@ -1,6 +1,5 @@
 import { ChevronRight } from 'lucide-react'
 import { describeTeamById } from '../../lib/teamDisplay'
-import { TeamBadge } from '../TeamName'
 import { findMyNextMatch } from '../../lib/nextMatch'
 
 /**
@@ -27,7 +26,6 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
         <span className="block text-[13px] font-semibold text-accent truncate">Your next match · {label}</span>
         <span className="flex items-center gap-1.5 min-w-0 text-[17px] font-semibold text-text leading-snug">
           <span className="shrink-0">vs</span>
-          <TeamBadge number={opponent.badge} />
           <span className="truncate">{opponent.title}</span>
         </span>
         {opponent.subtitle && (

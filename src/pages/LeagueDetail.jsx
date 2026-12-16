@@ -9,8 +9,10 @@ import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import LeagueHeader from '../components/league/LeagueHeader'
 import LiveTournamentCard from '../components/league/LiveTournamentCard'
 import LeaguePlayersTab from '../components/LeaguePlayersTab'
-import RankingsTab from '../components/league/RankingsTab'
+import LeagueStats from '../components/league/LeagueStats'
 import TournamentsTab from '../components/league/TournamentsTab'
+import LeagueOverview from '../components/league/LeagueOverview'
+import { MarcadorSubHeader } from '../components/Marcador'
 import SettingsTab from '../components/league/SettingsTab'
 import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
 import AccountButtons from '../components/AccountButtons'
@@ -32,17 +34,19 @@ const ADMIN_NAV_ITEMS = [
 ]
 
 // Laptops show the tournaments list in a side column, so the main column
-// only switches between Ranking and Stats.
+// only switches between the overview and Stats.
 const DESKTOP_LEAGUE_TABS = [
-  { id: 'ranking', label: 'Ranking' },
-  { id: 'stats',   label: 'Stats'   },
+  { id: 'overview', label: 'Overview' },
+  { id: 'stats',    label: 'Stats'    },
 ]
 
-const LEAGUE_TABS = [
-  { id: 'ranking',     label: 'Ranking'     },
-  { id: 'tournaments', label: 'Tournaments' },
-  { id: 'stats',       label: 'Stats'       },
-]
+// Phone: the overview is the league's main screen; stats and the tournament
+// list open from its rows.
+const LEAGUE_VIEWS = {
+  overview:    null,
+  stats:       'Records & stats',
+  tournaments: 'Tournaments',
+}
 
 function isLive(t) {
   return t.status !== 'completed' && ['group', 'knockout', 'freeplay'].includes(t.phase)
@@ -57,7 +61,7 @@ export default function LeagueDetail() {
   // 'tournaments' (one of the league tabs, e.g. after deleting a tournament).
   const stateTab = location.state?.tab
   const [activeTab, setActiveTab] = useState(['players', 'settings'].includes(stateTab) ? stateTab : 'home')
-  const [leagueTab, setLeagueTab] = useState(LEAGUE_TABS.some(t => t.id === stateTab) ? stateTab : 'ranking')
+  const [leagueTab, setLeagueTab] = useState(stateTab in LEAGUE_VIEWS ? stateTab : 'overview')
   const { showError }        = useToast()
   const isDesktop            = useIsDesktop()
 
@@ -157,7 +161,9 @@ export default function LeagueDetail() {
   }
 
   const showAdminNav = !roleLoading && isAdmin && !isGuest
+  const openTournament = tid => navigate(`/league/${league.id}/tournament/${tid}`)
   const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
+  const myPlayerId = !isGuest && profile?.id ? (league.players || []).find(p => p.userId === profile.id)?.id ?? null : null
 
   let headerActions = null
   if (isGuest) {
@@ -188,7 +194,7 @@ export default function LeagueDetail() {
   // and the league view shows Ranking / Stats next to the live and past
   // tournaments instead of three tabs.
   if (isDesktop) {
-    const mainTab = leagueTab === 'tournaments' ? 'ranking' : leagueTab
+    const mainTab = leagueTab === 'stats' ? 'stats' : 'overview'
     return (
       <div className="screen bg-bg text-text">
         <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
@@ -216,13 +222,18 @@ export default function LeagueDetail() {
                     active={mainTab}
                     onChange={setLeagueTab}
                   />
-                  <RankingsTab
-                    key={mainTab}
-                    view={mainTab}
-                    league={league}
-                    isGuest={isGuest}
-                    currentUserId={profile?.id}
-                  />
+                  {mainTab === 'stats' ? (
+                    <LeagueStats league={league} isGuest={isGuest} />
+                  ) : (
+                    <LeagueOverview
+                      league={league}
+                      isGuest={isGuest}
+                      currentUserId={profile?.id}
+                      onOpenTournament={openTournament}
+                      onOpenView={setLeagueTab}
+                      showTournamentsRow={false}
+                    />
+                  )}
                 </section>
 
                 <aside className="min-w-0 mt-8 lg:mt-0">
@@ -232,12 +243,14 @@ export default function LeagueDetail() {
                         <LiveTournamentCard
                           key={t.id}
                           tournament={t}
-                          onOpen={() => navigate(`/league/${league.id}/tournament/${t.id}`)}
+                          players={league.players || []}
+                          myPlayerId={myPlayerId}
+                          onOpen={() => openTournament(t.id)}
                         />
                       ))}
                     </div>
                   )}
-                  <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} hideLive />
+                  <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} hideLive />
                 </aside>
               </div>
             )}
@@ -271,45 +284,45 @@ export default function LeagueDetail() {
       {/* ── Fixed top header ── */}
       <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
 
-      {/* ── League view: live tournament + Ranking / Tournaments / Stats ── */}
-      {effectiveTab === 'home' && (
-        <>
-          {liveTournaments.length > 0 && (
-            <div className="mx-4 mb-3 flex flex-col gap-2 shrink-0">
-              {liveTournaments.map(t => (
-                <LiveTournamentCard
-                  key={t.id}
-                  tournament={t}
-                  onOpen={() => navigate(`/league/${league.id}/tournament/${t.id}`)}
-                />
-              ))}
-            </div>
-          )}
-          <SegmentedTabs
-            className="mx-4 mb-4 shrink-0"
-            items={LEAGUE_TABS}
-            active={leagueTab}
-            onChange={setLeagueTab}
-          />
-        </>
-      )}
-
       {/* ── Scrollable content ── */}
       <main className="screen__body">
         <div className="px-4 pb-6">
 
-          {effectiveTab === 'home' && leagueTab !== 'tournaments' && (
-            <RankingsTab
-              key={leagueTab}
-              view={leagueTab}
-              league={league}
-              isGuest={isGuest}
-              currentUserId={profile?.id}
-            />
+          {effectiveTab === 'home' && leagueTab === 'overview' && (
+            <>
+              {liveTournaments.length > 0 && (
+                <div className="mb-5 flex flex-col gap-2">
+                  {liveTournaments.map(t => (
+                    <LiveTournamentCard key={t.id} tournament={t} players={league.players || []} myPlayerId={myPlayerId} onOpen={() => openTournament(t.id)} />
+                  ))}
+                </div>
+              )}
+              <LeagueOverview
+                league={league}
+                isGuest={isGuest}
+                currentUserId={profile?.id}
+                onOpenTournament={openTournament}
+                onOpenView={setLeagueTab}
+              />
+            </>
+          )}
+
+          {effectiveTab === 'home' && leagueTab !== 'overview' && (
+            <div className="-mx-4">
+              <MarcadorSubHeader
+                backLabel="Overview"
+                title={LEAGUE_VIEWS[leagueTab]}
+                onBack={() => setLeagueTab('overview')}
+              />
+            </div>
+          )}
+
+          {effectiveTab === 'home' && leagueTab === 'stats' && (
+            <LeagueStats league={league} isGuest={isGuest} />
           )}
 
           {effectiveTab === 'home' && leagueTab === 'tournaments' && (
-            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} hideLive />
+            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} hideLive />
           )}
 
           {effectiveTab === 'players' && !isGuest && isAdmin && (

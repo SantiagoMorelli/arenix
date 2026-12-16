@@ -15,7 +15,7 @@ import {
   SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
   RotateRow, BatteryTip, StartButton, QuietButton, QrIcon,
 } from './live/LiveSetupParts'
-import { teamName } from '../lib/tournament'
+import { teamText } from '../lib/teamDisplay'
 
 const REMINDER_KEY = 'bv_battery_reminder_seen'
 
@@ -35,8 +35,10 @@ export default function LiveMatchSetup({
     localStorage.setItem(REMINDER_KEY, '1')
     setReminderSeen(true)
   }
-  const t1Name = teamName(tournament.teams, live.team1Id)
-  const t2Name = teamName(tournament.teams, live.team2Id)
+  // Teams go by their players' names (lib/teamDisplay), never "Team 7".
+  const nameOf = (pid) => live.playerName(pid)
+  const t1Name = teamText(tournament.teams, live.team1Id, [], { nameOf })
+  const t2Name = teamText(tournament.teams, live.team2Id, [], { nameOf })
 
   const handleMoveUp1 = (idx) => live.setT1ServeOrder(o => {
     const n = [...o]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n

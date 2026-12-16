@@ -30,7 +30,7 @@ export const EXPLANATIONS = {
   ),
 
   topPerformers: (
-    <>Each player's points, with net points (points minus errors) in the pill. Tap a player to see their key moments.</>
+    <>Each player's points, with net points (points minus errors) next to the name. Tap a player to see their key moments.</>
   ),
 
   serveBreakdown: (

@@ -233,3 +233,21 @@ export function readyToClose(tournament) {
   ]
   return { ready: all.length > 0 && all.every(m => m.played), thirdPending: false }
 }
+
+// ─── Ties that block the next stage ───────────────────────────────────────────
+/**
+ * Whether the top 3 of any group (or of the round robin) still has a tie that
+ * no rule settles. Returns { hasTie, groupNames } — groupNames lists the
+ * groups with a tie (empty for a round robin).
+ */
+export function findUnresolvedTies(tournament, players = [], options = {}) {
+  const { groups = [], teams = [], matches = [] } = tournament || {}
+  const unresolved = rows => rows.slice(0, 3).some(t => t._unresolvedTie && !t._resolvedExplicitly)
+  if (groups.length) {
+    const groupNames = groups
+      .filter(g => unresolved(calcGroupStandings(g, teams, players, options)))
+      .map(g => g.name)
+    return { hasTie: groupNames.length > 0, groupNames }
+  }
+  return { hasTie: unresolved(calcOverallStandings(teams, matches, players, options)), groupNames: [] }
+}

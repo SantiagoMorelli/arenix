@@ -4,7 +4,7 @@ import { computePlayerStats, computeMatchRecords } from '../../lib/tournamentSta
 import { Awards, MatchRecords } from '../stats/TournamentAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import MatchBreakdownSheet from '../stats/MatchBreakdownSheet'
-import SectionTitle from './SectionTitle'
+import { MarcadorTitle } from '../Marcador'
 
 /**
  * StatsTab — live player-award leaders and match records for one tournament.
@@ -35,13 +35,7 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
       {/* Player Awards */}
       <div className="mb-6">
         <div className="px-4">
-          <SectionTitle className={isLive ? 'mb-1' : ''}>Player awards</SectionTitle>
-          {isLive && (
-            <div className="flex items-center gap-1.5 mb-3">
-              <span className="dot-pulse w-1.5 h-1.5 rounded-full bg-success" />
-              <span className="text-[13px] text-dim">Updates live as matches are played</span>
-            </div>
-          )}
+          <MarcadorTitle aside={isLive ? 'Updates as matches finish' : null}>Player awards</MarcadorTitle>
         </div>
         {scoringLevel >= 2 ? (
           <Awards
@@ -60,7 +54,7 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
       {/* Match Records */}
       <div className="mb-4">
         <div className="px-4">
-          <SectionTitle>Match records</SectionTitle>
+          <MarcadorTitle>Match records</MarcadorTitle>
         </div>
         <MatchRecords
           records={records}

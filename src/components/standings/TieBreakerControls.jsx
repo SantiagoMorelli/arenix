@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import TeamName from '../TeamName'
 
-export default function TieBreakerControls({ teams = [], players = [], value, onChange, accent = 'accent' }) {
-  const [isOpen, setIsOpen] = useState(false)
+export default function TieBreakerControls({ teams = [], players = [], value, onChange, accent = 'accent', defaultOpen = false }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen)
   const { tieBreakerMode = 'id' } = value
 
   const bgClass = accent === 'free' ? 'bg-free' : 'bg-accent'

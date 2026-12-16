@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 
 /**
- * League screen header in the Mixto style (same as the tournament screen):
+ * League screen header in the Marcador style (same as the tournament screen):
  * back button and actions on a nav row, then a small season line and the
  * league name as a large title.
  */
@@ -18,11 +18,11 @@ export default function LeagueHeader({ league, onBack, actions }) {
         </button>
         {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
       </div>
-      <div className="text-[14px] font-medium text-dim truncate">
+      <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
         Season {new Date().getFullYear()}
         {league.location && <> · {league.location}</>}
       </div>
-      <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words lg:text-[34px]">
+      <h1 className="m-0 font-display font-normal text-[44px] leading-none text-text break-words lg:text-[52px]">
         {league.name}
       </h1>
     </div>

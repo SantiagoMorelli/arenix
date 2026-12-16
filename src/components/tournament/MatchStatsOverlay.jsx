@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { ChevronLeft, Clipboard, MoreHorizontal, Pencil } from 'lucide-react'
+import { ChevronLeft, MoreHorizontal, Pencil } from 'lucide-react'
 import { teamText, describeTeamById } from '../../lib/teamDisplay'
 import TeamName from '../TeamName'
 import GameStats from '../GameStats'
-import { BigButton } from '../mixto/MixtoParts'
 import MatchClipsButton from './MatchClipsButton'
 import { playersOfMatch } from '../../lib/clipPlayers'
 import EditMatchModal from '../EditMatchModal'
@@ -75,8 +74,10 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
             )}
           </div>
         </div>
-        <div className="text-[14px] font-medium text-dim truncate">{match.label || 'Result'}</div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text lg:text-[34px]">Match details</h1>
+        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+          {[tournament?.name, match.label].filter(Boolean).join(' · ') || 'Result'}
+        </div>
+        <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Match details</h1>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))]">
@@ -95,40 +96,29 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
             t={k => STATS_T[k] || k}
           />
         ) : (
-          <div className="flex flex-col items-center justify-center py-12 px-4 text-center h-full gap-6">
-            <div className="w-16 h-16 rounded-full bg-accent/15 text-accent flex items-center justify-center">
-              <Clipboard size={28} />
-            </div>
-            <div>
-              <div className="text-[22px] font-bold text-text mb-1">Manual result</div>
-              <div className="text-[15px] text-dim">No detailed stats were recorded for this match.</div>
-            </div>
-
-            <div className="bg-surface rounded-[18px] p-5 w-full max-w-[320px] text-left">
+          <div className="flex flex-col gap-4 pt-2">
+            <div className="bg-surface rounded-[18px] px-4 py-2">
               {[
                 { teamId: match.team1, score: match.score1 },
                 { teamId: match.team2, score: match.score2 },
               ].map(({ teamId, score }, idx) => {
                 const isWinner = match.winner === teamId
                 return (
-                  <div key={teamId} className={`flex justify-between items-start ${idx === 0 ? 'mb-4' : ''}`}>
+                  <div key={teamId} className={`flex items-center gap-3 py-2.5 ${idx === 0 ? 'border-b border-line' : ''}`}>
                     <TeamName
                       info={describeTeamById(tournament.teams, teamId, leaguePlayers)}
-                      className="flex-1 pr-3"
-                      titleClassName={`text-[16px] ${isWinner ? 'font-bold text-accent' : 'font-medium text-text'}`}
-                      subtitleClassName="text-[13px] text-dim mt-0.5"
+                      className="flex-1 min-w-0"
+                      titleClassName={`text-[17px] ${isWinner ? 'font-bold text-accent' : 'font-semibold text-text'}`}
+                      subtitleClassName="text-[13px] text-dim"
                     />
-                    <span className={`font-display text-[40px] leading-none flex-shrink-0 ${isWinner ? 'text-accent' : 'text-dim'}`}>
+                    <span className={`font-display text-[44px] leading-none shrink-0 ${isWinner ? 'text-accent' : 'text-dim'}`}>
                       {score}
                     </span>
                   </div>
                 )
               })}
             </div>
-
-            <BigButton variant="soft" className="max-w-[320px]" onClick={onClose}>
-              Close
-            </BigButton>
+            <div className="text-[15px] text-dim text-center">Only the score was entered for this match, so there are no point-by-point stats.</div>
           </div>
         )}
       </div>

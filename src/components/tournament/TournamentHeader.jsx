@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, MoreHorizontal, Lock, FileText, Clapperboard, FolderPlus, Trash2 } from 'lucide-react'
+import { ChevronLeft, MoreHorizontal, Lock, FileText, Clapperboard, FolderPlus, Trash2, Scale } from 'lucide-react'
 import StatusBadge from './StatusBadge'
 import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
 import { fetchTournamentDrive, fetchTournamentClips } from '../../services/driveService'
@@ -14,7 +14,7 @@ async function driveExtras(tournamentId) {
   }
 }
 
-function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders }) {
+function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const [open, setOpen] = useState(false)
   const fullyDone = isEloProcessed && isCompleted
   const needsRecovery = isEloProcessed && !isCompleted
@@ -45,6 +45,15 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
               <Lock size={17} /> {closeLabel}
             </button>
             
+            {onOpenTieBreak && (
+              <button
+                onClick={() => { setOpen(false); onOpenTieBreak() }}
+                className="w-full px-4 py-3 text-left text-[15px] font-medium hover:bg-alt cursor-pointer border-0 bg-transparent flex items-center gap-3 text-text"
+              >
+                <Scale size={17} /> Tie-break rule
+              </button>
+            )}
+
             {isEloProcessed && tournament?.elo_log && (
               <button
                 onClick={() => {
@@ -101,7 +110,17 @@ function TournamentMenu({ tournament, league, onDelete, deleting, onCloseTournam
   )
 }
 
-export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders }) {
+/** "Sat 21 Nov" from a yyyy-mm-dd date, read as a local day. */
+function shortDate(val) {
+  if (!val) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(val))
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(val)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+export default function TournamentHeader({ tournament, league, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+  const kicker = [league?.name, shortDate(tournament.date)].filter(Boolean).join(' · ')
   return (
     <div className="screen__top px-4 pt-1 pb-3 w-full md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-8 lg:pt-4">
       {/* Nav row: back on the left, menu on the right */}
@@ -126,14 +145,17 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
             drive={drive}
             onCreateDriveFolders={onCreateDriveFolders}
             creatingFolders={creatingFolders}
+            onOpenTieBreak={onOpenTieBreak}
           />
         )}
       </div>
 
-      {/* Large title */}
-      {league?.name && <div className="text-[14px] font-medium text-dim truncate">{league.name}</div>}
+      {/* Marcador title: small league · date line, big scoreboard title */}
+      {kicker && (
+        <div className="text-[12px] font-semibold tracking-[0.1em] uppercase text-dim truncate">{kicker}</div>
+      )}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text break-words min-w-0 lg:text-[34px]">
+        <h1 className="m-0 font-display font-normal text-[44px] leading-none tracking-[0.01em] text-text break-words min-w-0 lg:text-[52px]">
           {tournament.name}
         </h1>
         <StatusBadge tournament={tournament} />

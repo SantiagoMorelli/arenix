@@ -93,7 +93,7 @@ export default function LiveMatchSetup({
       {!reminderSeen && <BatteryTip onDismiss={dismissReminder} />}
 
       <SetupSection title="Serving order" hint="Number 1 serves first for each team.">
-        <div className="flex gap-2">
+        <div className="flex gap-2 md:gap-3">
           <ServeOrderCard
             teamNum={1}
             teamName={t1Name}

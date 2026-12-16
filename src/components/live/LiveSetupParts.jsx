@@ -17,13 +17,13 @@ export function SetupShell({ onBack, title, subtitle, children, bottom }) {
     <div className="screen bg-bg text-text">
       <PageNav onBack={onBack} />
       <main className="screen__body px-4">
-        <div className="max-w-[440px] w-full mx-auto pb-6">
+        <div className="max-w-[440px] w-full mx-auto pb-6 md:max-w-[680px] md:pt-4">
           <PageTitle title={title} subtitle={subtitle} />
           <div className="flex flex-col gap-6">{children}</div>
         </div>
       </main>
       <div className="screen__bottom px-4 pt-3 pb-4 bg-bg">
-        <div className="max-w-[440px] w-full mx-auto flex flex-col gap-1">{bottom}</div>
+        <div className="max-w-[440px] w-full mx-auto flex flex-col gap-1 md:max-w-[680px]">{bottom}</div>
       </div>
     </div>
   )
@@ -58,8 +58,8 @@ export function SetupSection({ title, hint, children }) {
 export function ServeOrderCard({ teamNum, teamName, order, playerName, onMoveUp, onSwap }) {
   const c = TEAM[teamNum]
   return (
-    <div className="flex-1 min-w-0 bg-surface rounded-[18px] p-3">
-      <div className={`text-[14px] font-bold truncate mb-2 px-1 ${c.text}`}>{teamName}</div>
+    <div className="flex-1 min-w-0 bg-surface rounded-[18px] p-3 md:p-4">
+      <div className={`text-[14px] font-bold truncate mb-2 px-1 md:text-[16px] md:mb-3 ${c.text}`}>{teamName}</div>
       <div className="flex flex-col gap-1.5">
         {order.map((pid, idx) => (
           <div
@@ -69,7 +69,7 @@ export function ServeOrderCard({ teamNum, teamName, order, playerName, onMoveUp,
             <span className={`w-6 h-6 rounded-full text-[13px] font-bold flex items-center justify-center shrink-0 ${idx === 0 ? `${c.bg} text-white` : 'bg-surface text-dim'}`}>
               {idx + 1}
             </span>
-            <span className={`text-[15px] font-semibold truncate flex-1 ${idx === 0 ? c.text : 'text-text'}`}>
+            <span className={`text-[15px] font-semibold truncate flex-1 md:text-[16px] ${idx === 0 ? c.text : 'text-text'}`}>
               {playerName(pid)}
             </span>
             {idx > 0 && (
@@ -77,7 +77,7 @@ export function ServeOrderCard({ teamNum, teamName, order, playerName, onMoveUp,
                 type="button"
                 onClick={() => onMoveUp(idx)}
                 aria-label="Move up"
-                className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-dim active:bg-surface shrink-0"
+                className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-dim active:bg-surface shrink-0 hover:bg-surface hover:text-text"
               >
                 <ArrowUp size={18} />
               </button>
@@ -88,7 +88,7 @@ export function ServeOrderCard({ teamNum, teamName, order, playerName, onMoveUp,
           <button
             type="button"
             onClick={onSwap}
-            className="mt-1 h-10 rounded-[12px] bg-alt/60 text-dim text-[14px] font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer active:bg-alt"
+            className="mt-1 h-10 rounded-[12px] bg-alt/60 text-dim text-[14px] font-semibold flex items-center justify-center gap-1.5 border-0 cursor-pointer active:bg-alt hover:bg-alt hover:text-text"
           >
             <ArrowLeftRight size={15} /> Swap order
           </button>
@@ -113,7 +113,7 @@ export function ChoicePair({ options, selected, onSelect }) {
             key={o.key}
             type="button"
             onClick={() => onSelect(o.key)}
-            className={`flex-1 min-w-0 h-14 px-3 rounded-[16px] text-[16px] font-bold flex items-center justify-center gap-2 border-0 cursor-pointer transition-colors ${on ? `${c.bg} text-white` : 'bg-surface text-text active:bg-alt'}`}
+            className={`flex-1 min-w-0 h-14 px-3 rounded-[16px] text-[16px] font-bold flex items-center justify-center gap-2 border-0 cursor-pointer transition-colors md:h-16 md:text-[17px] ${on ? `${c.bg} text-white` : 'bg-surface text-text active:bg-alt hover:bg-alt'}`}
           >
             {o.icon}
             <span className="truncate">{o.label}</span>
@@ -154,7 +154,7 @@ export function BatteryTip({ onDismiss }) {
         <button
           type="button"
           onClick={onDismiss}
-          className="mt-2 text-[15px] font-bold text-accent bg-transparent border-0 cursor-pointer p-0"
+          className="mt-2 text-[15px] font-bold text-accent bg-transparent border-0 cursor-pointer p-0 hover:underline"
         >
           Got it
         </button>
@@ -170,7 +170,7 @@ export function StartButton({ onClick, disabled, tone = 'accent' }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`w-full h-14 rounded-[16px] text-white text-[17px] font-bold border-0 cursor-pointer active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed ${tone === 'free' ? 'bg-free' : 'bg-accent'}`}
+      className={`w-full h-14 rounded-[16px] text-white text-[17px] font-bold border-0 cursor-pointer active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:opacity-90 ${tone === 'free' ? 'bg-free' : 'bg-accent'}`}
     >
       Start match
     </button>
@@ -183,7 +183,7 @@ export function QuietButton({ onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full h-11 text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer flex items-center justify-center gap-2 active:text-text"
+      className="w-full h-11 text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer flex items-center justify-center gap-2 active:text-text hover:text-text"
     >
       {children}
     </button>
@@ -210,7 +210,7 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
             <button
               type="button"
               onClick={onResume}
-              className={`w-full h-14 rounded-[16px] text-white text-[17px] font-bold border-0 cursor-pointer ${tone === 'free' ? 'bg-free' : 'bg-accent'}`}
+              className={`w-full h-14 rounded-[16px] text-white text-[17px] font-bold border-0 cursor-pointer hover:opacity-90 ${tone === 'free' ? 'bg-free' : 'bg-accent'}`}
             >
               Resume match
             </button>
@@ -218,7 +218,7 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
               <button
                 type="button"
                 onClick={onScanQR}
-                className="w-full h-12 rounded-[14px] bg-surface text-text text-[16px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full h-12 rounded-[14px] bg-surface text-text text-[16px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-2 hover:bg-alt"
               >
                 <QrCode size={18} /> Scan QR instead
               </button>
@@ -226,7 +226,7 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
             <button
               type="button"
               onClick={onDiscard}
-              className="w-full h-12 rounded-[14px] bg-transparent text-error text-[16px] font-semibold border-0 cursor-pointer mt-2"
+              className="w-full h-12 rounded-[14px] bg-transparent text-error text-[16px] font-semibold border-0 cursor-pointer mt-2 hover:bg-error/10"
             >
               Discard and start new
             </button>

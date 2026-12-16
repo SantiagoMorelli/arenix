@@ -489,10 +489,10 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
         </div>
       )}
 
-      {/* Player list */}
-      <div className="bg-surface rounded-[18px] overflow-hidden">
+      {/* Player list (two columns on laptops) */}
+      <div className="bg-surface rounded-[18px] overflow-hidden lg:grid lg:grid-cols-2">
         {sorted.length === 0 ? (
-          <div className="text-center text-[15px] text-dim py-6">
+          <div className="text-center text-[15px] text-dim py-6 lg:col-span-2">
             {search.trim() ? 'No players found' : 'No players yet'}
           </div>
         ) : (
@@ -500,7 +500,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
             <div
               key={p.id}
               onClick={() => isAdmin && setSelectedId(p.id)}
-              className={`flex items-center gap-3 px-3.5 py-2.5 transition-colors ${isAdmin ? 'cursor-pointer active:bg-alt/50' : ''} ${i < arr.length - 1 ? 'border-b border-line' : ''}`}
+              className={`flex items-center gap-3 px-3.5 py-2.5 transition-colors ${isAdmin ? 'cursor-pointer active:bg-alt/50 hover:bg-alt/40' : ''} ${i < arr.length - 1 ? 'border-b border-line' : ''} lg:border-line lg:border-b lg:odd:border-r lg:[&:nth-last-child(-n+2)]:border-b-0 lg:px-4 lg:py-3`}
             >
               <Avatar player={p} size={34} dotBorder="#1A2734" showDot={isAdmin} />
               <div className="flex-1 min-w-0">

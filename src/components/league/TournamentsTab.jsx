@@ -54,7 +54,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
     if (kind === 'done') {
       const podium = getPodiumTeams(t)
       const champTeam = (t.teams || []).find(tm => tm.id === podium?.firstTeamId)
-      if (champTeam) champs = describeTeam(champTeam, players).names.join(' & ') || describeTeam(champTeam, players).title
+      if (champTeam) champs = describeTeam(champTeam, players).title
       if (myPlayerId && podium) {
         const ids = [podium.firstTeamId, podium.secondTeamId, podium.thirdTeamId]
         const idx = ids.findIndex(id => (t.teams || []).find(tm => tm.id === id)?.players?.includes(myPlayerId))

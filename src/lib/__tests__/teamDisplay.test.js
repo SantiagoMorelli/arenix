@@ -17,30 +17,39 @@ describe('teamNumber', () => {
 })
 
 describe('describeTeam', () => {
-  it('pairs lead with the names and carry the number badge', () => {
+  it('pairs show only the names, never the draw number', () => {
     const d = describeTeam({ name: 'Team 7', players: ['a', 'b'] }, players)
-    expect(d.badge).toBe(7)
+    expect(d.badge).toBe(null)
+    expect(d.number).toBe(7)
     expect(d.title).toBe('Ade & Jackito')
     expect(d.subtitle).toBe(null)
-    expect(d.text).toBe('7 · Ade & Jackito')
+    expect(d.text).toBe('Ade & Jackito')
   })
 
-  it('a chosen name goes under a pair, with no number', () => {
+  it('a chosen name goes under a pair', () => {
     const d = describeTeam({ name: 'Los Pibes', players: ['a', 'b'] }, players)
-    expect(d.badge).toBe(null)
     expect(d.title).toBe('Ade & Jackito')
     expect(d.subtitle).toBe('Los Pibes')
     expect(d.text).toBe('Ade & Jackito · Los Pibes')
   })
 
-  it('teams of 3 or 4 show "Team N" with the players underneath', () => {
+  it('teams of 3 or 4 show first names on one line', () => {
     const d = describeTeam({ name: 'Team 3', players: ['a', 'b', 'c', 'd'] }, players)
     expect(d.large).toBe(true)
-    expect(d.badge).toBe(null)
-    expect(d.title).toBe('Team 3')
-    expect(d.subtitle).toBe('Ade, Jackito, Mati, Lu')
-    expect(d.text).toBe('Team 3')
-    expect(d.full).toBe('Team 3 · Ade, Jackito, Mati, Lu')
+    expect(d.title).toBe('Ade, Jackito, Mati, Lu')
+    expect(d.subtitle).toBe(null)
+    expect(d.text).toBe('Ade, Jackito, Mati, Lu')
+    expect(d.full).toBe('Ade, Jackito, Mati, Lu')
+  })
+
+  it('cuts a long team of 3 or 4 to two names and a count', () => {
+    const long = [
+      { id: 'w', name: 'Laura Pérez' }, { id: 'x', name: 'Santiago Morelli' },
+      { id: 'y', name: 'Guadalupe Ruiz' }, { id: 'z', name: 'Maximiliano Sosa' },
+    ]
+    const d = describeTeam({ name: 'Team 4', players: ['w', 'x', 'y', 'z'] }, long)
+    expect(d.title).toBe('Laura, Santiago +2')
+    expect(d.full).toBe('Laura Pérez, Santiago Morelli, Guadalupe Ruiz, Maximiliano Sosa')
   })
 
   it('falls back to the team name when players are not loaded', () => {
@@ -53,7 +62,7 @@ describe('describeTeam', () => {
     const d = describeTeam({ name: 'Team 1', players: ['a', 'free_Juan'] }, [], {
       nameOf: pid => (pid.startsWith('free_') ? pid.slice(5) : 'Ade'),
     })
-    expect(d.text).toBe('1 · Ade & Juan')
+    expect(d.text).toBe('Ade & Juan')
   })
 
   it('handles a missing team', () => {

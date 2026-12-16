@@ -4,7 +4,6 @@ import { buildResultFraming } from "../lib/matchInsights";
 import { useAuth } from "../contexts/AuthContext";
 import { TONES, ICONS } from "./stats/storyTheme";
 import { describeTeamById } from "../lib/teamDisplay";
-import { TeamBadge } from "./TeamName";
 
 /**
  * Lightweight "match finished" screen shown the moment the final point lands
@@ -83,7 +82,6 @@ const MatchFinishedScreen = ({
     return (
       <div className="flex-1 min-w-0 text-center">
         <div className="flex items-center justify-center gap-1.5 min-h-[24px]">
-          <TeamBadge number={teamInfo(teamId).badge} />
           <span className={`text-[16px] font-bold truncate md:text-[19px] ${tone}`}>{teamInfo(teamId).title}</span>
           {isWinner && (
             <span className={`text-[12px] font-bold ${pill} text-white px-2 py-0.5 rounded-full leading-none shrink-0`}>Win</span>

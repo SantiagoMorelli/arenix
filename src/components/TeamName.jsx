@@ -1,22 +1,8 @@
 import { describeTeam } from '../lib/teamDisplay'
 
-/** The team's draw number as a small badge ("7"). */
-export function TeamBadge({ number, className = '' }) {
-  if (number == null) return null
-  return (
-    <span
-      className={`shrink-0 inline-flex items-center justify-center min-w-[22px] h-[20px] px-1.5 rounded-md bg-alt text-dim text-[12px] font-bold leading-none tabular-nums ${className}`}
-      aria-label={`Team ${number}`}
-    >
-      {number}
-    </span>
-  )
-}
-
 /**
  * TeamName — a team shown the same way everywhere (see lib/teamDisplay):
- * pairs lead with the players' names and a number badge; teams of 3 or 4 show
- * "Team 7" with the players underneath, smaller and cut if they don't fit.
+ * the players' names, with a name the admin chose underneath.
  *
  * Props:
  *   team / players   the team and the league players, or
@@ -43,7 +29,6 @@ export default function TeamName({
   return (
     <div className={`min-w-0 ${center ? 'text-center' : ''} ${className}`}>
       <div className={`flex items-center gap-1.5 min-w-0 ${center ? 'justify-center' : ''}`}>
-        <TeamBadge number={d.badge} />
         <span className={`truncate leading-snug ${titleClassName}`}>{d.title}</span>
         {after}
       </div>

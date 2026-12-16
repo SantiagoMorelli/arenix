@@ -57,7 +57,7 @@ function myLine(t, players, myPlayerId) {
   if (next) {
     const rival = teams.find(tm => tm.id === (next.team1 === mine.id ? next.team2 : next.team1))
     const d = rival ? describeTeam(rival, players) : null
-    const name = d ? (d.names?.length ? d.names.join(' & ') : d.title) : 'to be decided'
+    const name = d ? d.title : 'to be decided'
     return `Your next match: vs ${name}`
   }
   const group = (t.groups || []).find(g => (g.teamIds || []).includes(mine.id))

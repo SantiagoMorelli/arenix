@@ -1,19 +1,16 @@
 import { isDefaultTeamName } from './tournament.js'
 
 /**
- * One rule for showing a team anywhere in the app.
+ * One rule for showing a team anywhere in the app: by its players' names,
+ * never by its draw number ("Team 7"), because in a league of friends people
+ * know each other by name.
  *
- * At the start of a tournament there's a draw and each player picks a
- * number: that number is their team ("Team 7"). So the number always shows,
- * as a small badge, to find yourself on the day; names are how people are
- * recognised afterwards.
+ *   Teams of 2  →  Ade & Jackito
+ *   Teams of 3+ →  Ade, Jackito, Mati          (first names)
+ *                  Ade, Jackito +2             (when they don't fit one line)
  *
- *   Teams of 2  →  [7] Ade & Jackito         (names first)
- *   Teams of 3+ →  Team 7                    (too many names for one line)
- *                  Ade, Jackito, Mati        (players underneath, smaller)
- *
- * A name the admin chose ("Los Pibes") replaces the number: it goes under
- * the names of a pair, and on top of a bigger team.
+ * A name the admin chose ("Los Pibes") goes under the players' names.
+ * Only when the players aren't loaded does the team's own name show.
  */
 
 export function playerDisplayName(p) {
@@ -31,18 +28,36 @@ function teamPlayerIds(team) {
   return [team?.player1, team?.player2].filter(Boolean)
 }
 
+/** First word of a name ("Laura Pérez" → "Laura"). */
+function firstName(name) {
+  return (name || '').trim().split(/\s+/)[0] || name
+}
+
+// About what fits one line of a list on a phone.
+const LINE_CHARS = 22
+
+/**
+ * The players of a team of 3 or more on one line: all first names when they
+ * fit, else the first two and how many more ("Laura, Santi +2").
+ */
+export function shortNames(names) {
+  const first = names.map(firstName)
+  const all = first.join(', ')
+  if (first.length <= 2 || all.length <= LINE_CHARS) return all
+  return `${first.slice(0, 2).join(', ')} +${first.length - 2}`
+}
+
 /**
  * describeTeam(team, players) → {
- *   number    draw number or null
- *   badge     what the small badge shows (the number), null when none
- *   title     the main line
- *   subtitle  the smaller line under it, or null
+ *   number    draw number or null (kept for sorting, never shown)
+ *   badge     always null: the number is no longer shown
+ *   title     the main line: the players' names
+ *   subtitle  the admin's chosen name under it, or null
  *   names     the players' display names
  *   large     3 or more players
- *   text      one line for places with no room for two ("7 · Ade & Jackito",
- *             "Team 7")
- *   full      one line that also names a big team's players
- *             ("Team 7 · Ade, Jackito, Mati"), for history lists
+ *   text      one line for places with no room for two
+ *             ("Ade & Jackito", "Ade & Jackito · Los Pibes")
+ *   full      one line with every player's full name, for history lists
  * }
  *
  * options.nameOf(playerId) → name, to use other names than the league's
@@ -65,34 +80,21 @@ export function describeTeam(team, players = [], options = {}) {
   const large = names.length >= 3
   const label = custom || team.name || (number != null ? `Team ${number}` : 'Team')
 
-  if (large) {
-    return {
-      number,
-      // "Team 7" already says the number.
-      badge: null,
-      title: label,
-      subtitle: names.join(', '),
-      names,
-      large,
-      text: label,
-      full: `${label} · ${names.join(', ')}`,
-    }
-  }
-
-  const pair = names.join(' & ')
-  if (!pair) {
+  if (!names.length) {
     return { number, badge: null, title: label, subtitle: null, names, large, text: label, full: label }
   }
-  const text = custom ? `${pair} · ${custom}` : number != null ? `${number} · ${pair}` : pair
+
+  const title = large ? shortNames(names) : names.join(' & ')
+  const allNames = large ? names.join(', ') : title
   return {
     number,
-    badge: number,
-    title: pair,
+    badge: null,
+    title,
     subtitle: custom,
     names,
     large,
-    text,
-    full: text,
+    text: custom ? `${title} · ${custom}` : title,
+    full: custom ? `${allNames} · ${custom}` : allNames,
   }
 }
 

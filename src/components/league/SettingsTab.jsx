@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Video } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../contexts/ToastContext'
@@ -128,6 +128,22 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await revokeMemberPermission(league.id, member.userId, 'score_match')
       } else {
         await grantMemberPermission(league.id, member.userId, 'score_match')
+      }
+      await refetch()
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  // Camera operators upload and tag clips (match clips and tournament moments).
+  // Picked per league, the same way as scorers.
+  async function handleToggleFilm(member) {
+    setSaving(member.userId)
+    try {
+      if (member.permissions.has('film_clips')) {
+        await revokeMemberPermission(league.id, member.userId, 'film_clips')
+      } else {
+        await grantMemberPermission(league.id, member.userId, 'film_clips')
       }
       await refetch()
     } finally {
@@ -406,6 +422,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
           const canEdit   = (isAdmin || isSuperAdmin) && !isSelf
           const memberIsAdmin = m.roles.includes('admin')
           const canScore  = m.permissions?.has('score_match') ?? false
+          const canFilm   = m.permissions?.has('film_clips') ?? false
 
           return (
             <div key={m.userId} className={`px-3.5 py-2.5 ${i < arr.length - 1 ? 'border-b border-line' : ''}`}>
@@ -445,6 +462,21 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
                     }`}
                   >
                     {isLoading ? '…' : canScore ? <span className="inline-flex items-center gap-1">Can score <Check size={14} strokeWidth={3} /></span> : 'Can score'}
+                  </button>
+                  <button
+                    onClick={() => handleToggleFilm(m)}
+                    disabled={isLoading}
+                    className={`text-[12px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer disabled:opacity-50 transition-colors ${
+                      canFilm
+                        ? 'border-success/40 text-success bg-success/10 hover:bg-success/20'
+                        : 'border-line text-dim bg-alt hover:bg-surface'
+                    }`}
+                  >
+                    {isLoading ? '…' : (
+                      <span className="inline-flex items-center gap-1">
+                        <Video size={13} strokeWidth={2.5} /> Camera{canFilm && <Check size={14} strokeWidth={3} />}
+                      </span>
+                    )}
                   </button>
                 </div>
               )}

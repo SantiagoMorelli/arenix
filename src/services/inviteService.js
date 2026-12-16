@@ -254,6 +254,21 @@ export async function grantMemberPermission(leagueId, userId, permission) {
       { leagueId },
     )
   }
+
+  if (permission === 'film_clips') {
+    const { data: leagueRow } = await supabase
+      .from('leagues')
+      .select('name')
+      .eq('id', leagueId)
+      .single()
+    await createNotification(
+      userId,
+      'camera_assigned',
+      "You're a camera operator",
+      `You can now upload clips in ${leagueRow?.name || 'the league'}`,
+      { leagueId },
+    )
+  }
 }
 
 /**

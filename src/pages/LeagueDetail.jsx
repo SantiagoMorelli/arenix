@@ -9,7 +9,7 @@ import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import LeagueHeader from '../components/league/LeagueHeader'
 import LiveTournamentCard from '../components/league/LiveTournamentCard'
 import LeaguePlayersTab from '../components/LeaguePlayersTab'
-import RankingsTab from '../components/league/RankingsTab'
+import LeagueStats from '../components/league/LeagueStats'
 import TournamentsTab from '../components/league/TournamentsTab'
 import LeagueOverview from '../components/league/LeagueOverview'
 import { MarcadorSubHeader } from '../components/Marcador'
@@ -222,12 +222,7 @@ export default function LeagueDetail() {
                     onChange={setLeagueTab}
                   />
                   {mainTab === 'stats' ? (
-                    <RankingsTab
-                      view="stats"
-                      league={league}
-                      isGuest={isGuest}
-                      currentUserId={profile?.id}
-                    />
+                    <LeagueStats league={league} isGuest={isGuest} />
                   ) : (
                     <LeagueOverview
                       league={league}
@@ -252,7 +247,7 @@ export default function LeagueDetail() {
                       ))}
                     </div>
                   )}
-                  <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} hideLive />
+                  <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} hideLive />
                 </aside>
               </div>
             )}
@@ -320,16 +315,11 @@ export default function LeagueDetail() {
           )}
 
           {effectiveTab === 'home' && leagueTab === 'stats' && (
-            <RankingsTab
-              view="stats"
-              league={league}
-              isGuest={isGuest}
-              currentUserId={profile?.id}
-            />
+            <LeagueStats league={league} isGuest={isGuest} />
           )}
 
           {effectiveTab === 'home' && leagueTab === 'tournaments' && (
-            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} hideLive />
+            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} hideLive />
           )}
 
           {effectiveTab === 'players' && !isGuest && isAdmin && (

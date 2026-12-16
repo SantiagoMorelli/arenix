@@ -3,7 +3,8 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, savePartialMatchLog, fetchMatchLog } from '../services/tournamentService'
+import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder } from '../services/tournamentService'
+import { useMatchLogBackup } from '../hooks/useMatchLogBackup'
 import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import LiveScoreboard from '../components/LiveScoreboard'
 import SplashScreen from '../components/SplashScreen'
@@ -59,13 +60,10 @@ export default function LiveMatch() {
 
   const [showQRImport, setShowQRImport] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  // Stores a Promise<log[]> that starts fetching the exporter's partial log
-  // in the background the moment the QR is scanned. By the time the importer
-  // finishes the match and taps Save it is almost always already resolved,
-  // so the save flow incurs zero extra latency. In the rare edge case where
-  // Save is tapped before the fetch completes we simply await the same
-  // in-flight Promise — no second network request is made.
-  const importedLogPromise = useRef(null)
+
+  // Keeps the point log backed up on the server while scoring, and joins the
+  // earlier part of the match when this phone took over by QR.
+  const logBackup = useMatchLogBackup({ matchId: mid, log: live.log, active: live.gameStarted })
 
   // ── Abort detection: End Match pressed with no points scored ──────────────
   // When pendingEnd transitions true → false while the game is still running
@@ -86,6 +84,7 @@ export default function LiveMatch() {
     ) {
       // Full reset: clears gameStarted, scores, and the localStorage snapshot.
       live.reset()
+      logBackup.clear()
       // Release the scorer claim so another user can pick up the match.
       releaseMatchScorer(mid).catch(() => {/* fire-and-forget */})
       showSuccess('Match cancelled')
@@ -122,29 +121,24 @@ export default function LiveMatch() {
     }
   }
 
-  // Called when the exporter taps "Done" on the QR modal.
-  // Saves the current point log to Supabase (without marking the match as
-  // played) so it can be retrieved and merged by the importer on save.
+  // The hand-off QR just opened: upload the point log now, before the other
+  // phone scans, so it is on the server even if this phone dies right after.
+  const handleQRExportOpen = () => { logBackup.flush() }
+
+  // Called when the exporter taps "Done" on the QR modal: one more upload in
+  // case anything changed since the QR opened.
   const handleQRExportDone = (onClose) => {
-    savePartialMatchLog(mid, live.log).catch((err) => {
-      console.error('Failed to save partial match log:', err)
-      showError(err, 'Could not save point log. Stats may be incomplete.')
-    })
+    logBackup.flush()
     onClose()
   }
 
   const handleQRImport = (parsedState) => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(parsedState))
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...parsedState, matchId: mid }))
       live.restoreGame()
-      // Kick off the exporter log fetch immediately in the background.
-      // The match will play for at least a few minutes, so by Save time
-      // this Promise will almost certainly already be resolved.
-      if (parsedState.matchId) {
-        importedLogPromise.current = fetchMatchLog(parsedState.matchId)
-          .then(log => (Array.isArray(log) ? log : []))
-          .catch(() => [])
-      }
+      // From here this phone's log only has its own points; the earlier part
+      // is read from the server when backing up and when saving the result.
+      logBackup.startImport()
     // eslint-disable-next-line no-empty
     } catch {}
     setShowQRImport(false)
@@ -168,19 +162,13 @@ export default function LiveMatch() {
     const finalScore1 = isOneSet ? (live.sets[0]?.s1 ?? live.score1) : s1_sets
     const finalScore2 = isOneSet ? (live.sets[0]?.s2 ?? live.score2) : s2_sets
 
-    // If this device took over via QR import, await the exporter's partial log
-    // (already fetched in the background at scan time — normally resolves in
-    // milliseconds here) and prepend it to produce the full match log.
+    // If this phone took over by QR, put the earlier part of the match (read
+    // fresh from the server, or the last good copy when offline) in front.
     let mergedLog = log
-    if (importedLogPromise.current) {
-      try {
-        const exporterLog = await importedLogPromise.current
-        if (exporterLog.length > 0) {
-          mergedLog = [...exporterLog, ...(log || [])]
-        }
-      } catch {
-        // Non-fatal: save with the importer's log only.
-      }
+    try {
+      mergedLog = await logBackup.finalLog(log || [])
+    } catch {
+      // Non-fatal: save with this phone's log only.
     }
 
     try {
@@ -219,6 +207,7 @@ export default function LiveMatch() {
     }
 
     try { localStorage.removeItem(SAVE_KEY) } catch { /* ignored */ }
+    logBackup.clear()
     navigate(`/league/${id}/tournament/${tid}`, {
       state: { tab: 'matches', subTab: getReturnSubTab() },
     })
@@ -271,7 +260,7 @@ export default function LiveMatch() {
         message="You have an unfinished live match saved."
         onResume={live.restoreGame}
         onScanQR={() => setShowQRImport(true)}
-        onDiscard={live.discardSaved}
+        onDiscard={() => { live.discardSaved(); logBackup.clear() }}
       />
     )
   }
@@ -302,6 +291,7 @@ export default function LiveMatch() {
       enableQR
       enableBattery
       getQRPayload={getQRPayload}
+      onQRExportOpen={handleQRExportOpen}
       onQRExportDone={handleQRExportDone}
       onLeave={() => navigate(`/league/${id}/tournament/${tid}`, {
         replace: true,

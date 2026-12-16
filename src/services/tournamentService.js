@@ -129,18 +129,37 @@ export async function saveMatchResult(matchId, score1, score2, winnerId, log = n
 }
 
 /**
- * Save the current point log to a match row without marking it as played.
- * Used when the exporter taps "Done" on the QR export modal so the partial
- * log is safely persisted in Supabase before the phone is handed over.
+ * Back up the point log of a match in progress, without marking it played.
+ * The scoring phone calls this every few points, when the QR hand-off opens
+ * and when the app goes to the background, so a phone that dies loses at most
+ * the last few seconds. Never touches a match that is already played, so a
+ * late backup from the old phone can't overwrite the finished log.
  *
  * @param {string} matchId - Supabase match UUID
- * @param {object[]} log   - point log array (first half of the match)
+ * @param {object[]} log   - point log array so far
  */
 export async function savePartialMatchLog(matchId, log) {
   const { error } = await supabase
     .from('matches')
     .update({ log: log || null })
     .eq('id', matchId)
+    .eq('played', false)
+  if (error) throw error
+}
+
+/**
+ * Replace the point log of a finished match. Used when a phone adds the
+ * points it kept from before a QR hand-off. Only touches a played match.
+ *
+ * @param {string} matchId - Supabase match UUID
+ * @param {object[]} log   - the full merged point log
+ */
+export async function recoverMatchLog(matchId, log) {
+  const { error } = await supabase
+    .from('matches')
+    .update({ log })
+    .eq('id', matchId)
+    .eq('played', true)
   if (error) throw error
 }
 

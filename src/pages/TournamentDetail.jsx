@@ -34,6 +34,7 @@ import ChampionCard from '../components/tournament/ChampionCard'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import YourNextMatchCard from '../components/tournament/YourNextMatchCard'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
+import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
 import { useDriveSettings } from '../hooks/useDriveSettings'
 import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
@@ -383,6 +384,15 @@ export default function TournamentDetail() {
           tournament={tournament}
           players={leaguePlayers}
           onOpenResults={() => setShowTournamentStats(true)}
+        />
+      )}
+
+      {/* ── This phone kept points of a finished match (QR hand-off) ── */}
+      {(canScore || isAdmin) && !isGuest && (
+        <UnsavedPointsCard
+          tournament={tournament}
+          players={leaguePlayers}
+          onRecovered={refetch}
         />
       )}
 

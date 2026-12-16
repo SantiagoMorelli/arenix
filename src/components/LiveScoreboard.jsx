@@ -7,7 +7,7 @@ import {
 import { Sheet } from './mixto/MixtoParts'
 import MatchFinishedScreen from './MatchFinishedScreen'
 import { ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
-import { teamServeOrder } from '../hooks/liveGame/serveRotation'
+import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
 const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
@@ -375,15 +375,20 @@ function ScoreboardView({
 
   // ── In-game scoreboard ───────────────────────────────────────────────────
   const currentSrv = live.currentServer
-  // Players of the team serving now, in rotation order. The referee can only
-  // move the serve inside this team.
-  const servingRoster = live.serveRotation.filter(r => r.team === currentSrv.team && r.playerId)
-  const canChangeServer = !!currentSrv.playerId && servingRoster.length > 1
 
   // Each panel stands for whichever team is on that side right now.
   // Team 1 = always orange (accent), Team 2 = always teal (free).
   const leftTeamNum  = live.side.t1 === 'left' ? 1 : 2
   const rightTeamNum = live.side.t2 === 'right' ? 2 : 1
+
+  // Who the referee can hand the serve to: the serving team's players, or,
+  // before the first point of the set, both teams (left side first), to fix
+  // which team starts the set.
+  const setUnplayed = isSetUnplayed(live.score1, live.score2)
+  const changeRoster = changeServerRoster(
+    live.serveRotation, currentSrv.team, setUnplayed, [leftTeamNum, rightTeamNum],
+  )
+  const canChangeServer = !!currentSrv.playerId && changeRoster.length > 1
 
   const lastEntry = live.log?.length ? live.log[live.log.length - 1] : null
   const pointCount = (live.log || []).filter(e => e.team).length
@@ -515,9 +520,10 @@ function ScoreboardView({
         onClose={() => setShowChangeServer(false)}
         onConfirm={(pid) => { live.changeServer(pid); setShowChangeServer(false) }}
         live={live}
-        teamName={currentSrv.team === 1 ? t1Name : t2Name}
-        teamC={currentSrv.team === 1 ? T1 : T2}
-        roster={servingRoster}
+        roster={changeRoster}
+        bothTeams={setUnplayed}
+        servingTeam={currentSrv.team}
+        teams={{ 1: { name: t1Name, c: T1 }, 2: { name: t2Name, c: T2 } }}
       />
 
       <SwitchSidesSheet
@@ -792,16 +798,20 @@ function PickRow({ icon, iconClass, label, desc, onClick }) {
 }
 
 /**
- * "Who's serving now?" — referee correction when the wrong teammate has been
- * serving. Lists the serving team's players; the referee picks one and
- * confirms. Points already played are not changed.
+ * "Who's serving now?" — referee correction when the wrong player is serving.
+ * Lists the serving team's players or, before the first point of the set,
+ * the players of both teams grouped by team, so the referee can fix which
+ * team starts the set. The referee picks one and confirms. Points already
+ * played are not changed.
  */
-function ChangeServerSheet({ open, onClose, onConfirm, live, teamName, teamC, roster }) {
+function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, servingTeam, teams }) {
   const current = live.currentServer.playerId
   const others = roster.filter(r => r.playerId !== current)
-  // With two players there is only one other choice, so it starts selected.
+  // With only one other choice, it starts selected.
   const [picked, setPicked] = useState(null)
   const selected = picked ?? (others.length === 1 ? others[0].playerId : null)
+  const selectedTeam = roster.find(r => r.playerId === selected)?.team ?? servingTeam
+  const btnC = teams[selectedTeam].c
 
   const close = () => { setPicked(null); onClose() }
   const confirm = () => {
@@ -810,44 +820,67 @@ function ChangeServerSheet({ open, onClose, onConfirm, live, teamName, teamC, ro
     onConfirm(selected)
   }
 
+  // Group the players by team, in the order the roster comes in.
+  const groups = []
+  for (const r of roster) {
+    const g = groups[groups.length - 1]
+    if (g && g.team === r.team) g.players.push(r)
+    else groups.push({ team: r.team, players: [r] })
+  }
+
+  const renderPlayer = (r) => {
+    const c = teams[r.team].c
+    const isCurrent = r.playerId === current
+    const isSel = r.playerId === selected
+    return (
+      <button
+        key={r.playerId}
+        type="button"
+        disabled={isCurrent}
+        onClick={() => setPicked(r.playerId)}
+        className={`w-full min-h-[64px] px-4 rounded-[18px] border-2 cursor-pointer flex items-center gap-3 text-left transition-colors disabled:cursor-default ${
+          isSel ? `${c.border} ${c.bg10}` : 'border-transparent bg-surface'
+        }`}
+      >
+        <User size={20} className={`shrink-0 ${isSel ? c.text : 'text-dim'}`} />
+        <span className={`flex-1 min-w-0 truncate text-[18px] font-bold ${isCurrent ? 'text-dim' : 'text-text'}`}>
+          {live.playerName(r.playerId)}
+        </span>
+        {isCurrent ? (
+          <span className="shrink-0 text-[13px] font-semibold text-dim">Serving now</span>
+        ) : isSel ? (
+          <Check size={20} strokeWidth={2.75} className={`shrink-0 ${c.text}`} />
+        ) : null}
+      </button>
+    )
+  }
+
+  const servingT = teams[servingTeam]
   return (
     <Sheet open={open} title="Who's serving now?" onClose={close}>
       <p className="m-0 -mt-2 mb-4 text-[16px] text-dim leading-snug">
-        Use this if the wrong player of <span className={`font-semibold ${teamC.text}`}>{teamName}</span> has been serving.
-        Points already played stay as they are.
+        {bothTeams ? (
+          <>No points yet in this set, so you can give the serve to either team.</>
+        ) : (
+          <>
+            Use this if the wrong player of <span className={`font-semibold ${servingT.c.text}`}>{servingT.name}</span> has been serving.
+            Points already played stay as they are.
+          </>
+        )}
       </p>
-      <div className="flex flex-col gap-2.5 mb-5">
-        {roster.map(r => {
-          const isCurrent = r.playerId === current
-          const isSel = r.playerId === selected
-          return (
-            <button
-              key={r.playerId}
-              type="button"
-              disabled={isCurrent}
-              onClick={() => setPicked(r.playerId)}
-              className={`w-full min-h-[64px] px-4 rounded-[18px] border-2 cursor-pointer flex items-center gap-3 text-left transition-colors disabled:cursor-default ${
-                isSel ? `${teamC.border} ${teamC.bg10}` : 'border-transparent bg-surface'
-              }`}
-            >
-              <User size={20} className={`shrink-0 ${isSel ? teamC.text : 'text-dim'}`} />
-              <span className={`flex-1 min-w-0 truncate text-[18px] font-bold ${isCurrent ? 'text-dim' : 'text-text'}`}>
-                {live.playerName(r.playerId)}
-              </span>
-              {isCurrent ? (
-                <span className="shrink-0 text-[13px] font-semibold text-dim">Serving now</span>
-              ) : isSel ? (
-                <Check size={20} strokeWidth={2.75} className={`shrink-0 ${teamC.text}`} />
-              ) : null}
-            </button>
-          )
-        })}
+      <div className={`flex flex-col mb-5 ${bothTeams ? 'gap-4' : 'gap-2.5'}`}>
+        {bothTeams ? groups.map(g => (
+          <div key={g.team} className="flex flex-col gap-2.5">
+            <div className={`text-[14px] font-bold truncate ${teams[g.team].c.text}`}>{teams[g.team].name}</div>
+            {g.players.map(renderPlayer)}
+          </div>
+        )) : roster.map(renderPlayer)}
       </div>
       <button
         type="button"
         onClick={confirm}
         disabled={!selected}
-        className={`w-full h-14 rounded-[16px] ${teamC.bg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
+        className={`w-full h-14 rounded-[16px] ${btnC.bg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
       >
         {selected ? `${live.playerName(selected)} serves now` : 'Pick a player'}
       </button>

@@ -3,7 +3,7 @@ import { uid } from "../../lib/utils";
 import { POINT_TYPES } from "./pointTypes";
 import {
   buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
-  swapSides, buildSideSwitchEntry,
+  swapSides, buildSideSwitchEntry, isSetUnplayed, changeServerRoster,
 } from "./serveRotation";
 
 /**
@@ -361,18 +361,24 @@ export function useLiveGameScoring({
   };
 
   // ── changeServer ───────────────────────────────────────────────────────────
-  // Referee correction: the wrong teammate has been serving. Switch the serve
-  // to another player of the team that is serving now; the rotation carries
-  // on from that player. Points already played keep who actually served them.
+  // Referee correction: the wrong player is serving. Move the serve to another
+  // player of the team that is serving now; the rotation carries on from that
+  // player. Before the first point of a set (0–0) the referee can also hand
+  // the serve to the other team, to fix which team starts the set: the team
+  // that now receives gets its first serve of the set the usual way when it
+  // wins a point. Points already played keep who actually served them.
   // Undo steps back over it like over a point.
   const changeServer = (playerId, toName) => {
-    const team = currentServer.team;
-    const idx = findServerSlot(serveRotation, team, playerId);
+    const allowed = changeServerRoster(serveRotation, currentServer.team, isSetUnplayed(score1, score2));
+    const pick = allowed.find(r => r.playerId === playerId);
+    if (!pick) return;
+    const idx = findServerSlot(serveRotation, pick.team, playerId);
     if (idx < 0 || idx === serveIndex % serveRotation.length) return;
     if (onBeforeApply) onBeforeApply(snapshot());
     setServeIndex(idx);
     setLog(prev => [...prev, buildServeCorrectionEntry({
-      id: uid(), team, fromPlayerId: currentServer.playerId, toPlayerId: playerId, toName,
+      id: uid(), team: pick.team, fromTeam: currentServer.team,
+      fromPlayerId: currentServer.playerId, toPlayerId: playerId, toName,
     })]);
   };
 

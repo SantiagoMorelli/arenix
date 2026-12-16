@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
   swapSides, buildSideSwitchEntry, isRefereeCorrection, teamServeOrder,
+  isSetUnplayed, changeServerRoster,
 } from "../../hooks/liveGame/serveRotation";
 
 describe("findServerSlot", () => {
@@ -24,7 +25,7 @@ describe("buildServeCorrectionEntry", () => {
     expect(e.timestamp).toBeUndefined();
   });
   it("records who was corrected", () => {
-    expect(e.serveCorrection).toEqual({ team: 1, fromPlayerId: "a1", toPlayerId: "a2" });
+    expect(e.serveCorrection).toEqual({ team: 1, fromTeam: 1, fromPlayerId: "a1", toPlayerId: "a2" });
     expect(e.msg).toBe("Serve changed to Ana");
   });
 });
@@ -85,5 +86,42 @@ describe("teamServeOrder", () => {
   });
   it("leaves out placeholder slots", () => {
     expect(teamServeOrder(buildServeRotation([], []), 1)).toEqual([]);
+  });
+});
+
+describe("isSetUnplayed", () => {
+  it("is true only at 0–0", () => {
+    expect(isSetUnplayed(0, 0)).toBe(true);
+    expect(isSetUnplayed(1, 0)).toBe(false);
+    expect(isSetUnplayed(0, 1)).toBe(false);
+  });
+});
+
+describe("changeServerRoster", () => {
+  const rot = buildServeRotation(["a1", "a2"], ["b1", "b2"]);
+  it("lists only the serving team once a point is played", () => {
+    expect(changeServerRoster(rot, 2, false).map(r => r.playerId)).toEqual(["b1", "b2"]);
+  });
+  it("lists both teams before the first point of the set", () => {
+    expect(changeServerRoster(rot, 1, true).map(r => r.playerId)).toEqual(["a1", "a2", "b1", "b2"]);
+  });
+  it("puts the teams in the order asked (e.g. left side first)", () => {
+    expect(changeServerRoster(rot, 1, true, [2, 1]).map(r => r.playerId)).toEqual(["b1", "b2", "a1", "a2"]);
+  });
+  it("leaves out placeholder slots", () => {
+    const empty = buildServeRotation([], []);
+    expect(changeServerRoster(empty, 1, true)).toEqual([]);
+  });
+});
+
+describe("buildServeCorrectionEntry across teams", () => {
+  it("records the team the serve came from", () => {
+    const e = buildServeCorrectionEntry({ id: "y", team: 2, fromTeam: 1, fromPlayerId: "a1", toPlayerId: "b1", toName: "Bea" });
+    expect(e.serveCorrection).toEqual({ team: 2, fromTeam: 1, fromPlayerId: "a1", toPlayerId: "b1" });
+    expect(e.team).toBeUndefined();
+  });
+  it("defaults the from team to the same team", () => {
+    const e = buildServeCorrectionEntry({ id: "z", team: 1, toPlayerId: "a2" });
+    expect(e.serveCorrection.fromTeam).toBe(1);
   });
 });

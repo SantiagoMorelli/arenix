@@ -74,23 +74,16 @@ describe("buildSideSwitchEntry", () => {
 });
 
 describe("teamServeOrder", () => {
-  const rot = buildServeRotation(["a", "b", "c"], ["d", "e", "f"]);
-  it("puts the player serving now on top", () => {
-    expect(teamServeOrder(rot, 1, "a")).toEqual(["a", "b", "c"]);
+  it("lists each team's players in its fixed serving order", () => {
+    const rot = buildServeRotation(["a", "b", "c"], ["d", "e", "f"]);
+    expect(teamServeOrder(rot, 1)).toEqual(["a", "b", "c"]);
+    expect(teamServeOrder(rot, 2)).toEqual(["d", "e", "f"]);
   });
-  it("rotates the list so the next server is on top", () => {
-    expect(teamServeOrder(rot, 1, "b")).toEqual(["b", "c", "a"]);
-    expect(teamServeOrder(rot, 2, "f")).toEqual(["f", "d", "e"]);
-  });
-  it("works with 2-player teams", () => {
-    const r2 = buildServeRotation(["a", "b"], ["d", "e"]);
-    expect(teamServeOrder(r2, 2, "e")).toEqual(["e", "d"]);
-  });
-  it("keeps rotation order when the top player is unknown", () => {
-    expect(teamServeOrder(rot, 2, null)).toEqual(["d", "e", "f"]);
-    expect(teamServeOrder(rot, 2, "zz")).toEqual(["d", "e", "f"]);
+  it("works with teams of different sizes", () => {
+    const rot = buildServeRotation(["a", "b", "c"], ["d", "e"]);
+    expect(teamServeOrder(rot, 2)).toEqual(["d", "e"]);
   });
   it("leaves out placeholder slots", () => {
-    expect(teamServeOrder(buildServeRotation([], []), 1, null)).toEqual([]);
+    expect(teamServeOrder(buildServeRotation([], []), 1)).toEqual([]);
   });
 });

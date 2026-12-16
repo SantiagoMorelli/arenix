@@ -395,10 +395,11 @@ function ScoreboardView({
     const score = teamNum === 1 ? live.score1 : live.score2
     const isServing = currentSrv.team === teamNum
     const isLast = live.lastScoringTeam === teamNum
-    // Players in serving order: the one serving now (serving team) or the
-    // team's next server (receiving team) on top, the rest in rotation order.
-    const topId = isServing ? currentSrv.playerId : live.getNextServer(teamNum)
-    const order = teamServeOrder(live.serveRotation, teamNum, topId)
+    // Players in their fixed serving order. The list never reorders; only the
+    // markers move: the ball on the player serving now, "Next" on the
+    // receiving team's next server.
+    const markId = isServing ? currentSrv.playerId : live.getNextServer(teamNum)
+    const order = teamServeOrder(live.serveRotation, teamNum)
     return (
       <button
         type="button"
@@ -406,12 +407,12 @@ function ScoreboardView({
         className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-4 pb-4 relative active:scale-[0.98] transition-[transform,background-color] ${isLast ? c.bg10 : 'bg-surface'}`}
       >
         <div className={`text-[15px] font-bold leading-tight text-center max-w-full truncate ${c.text}`}>{name}</div>
-        {/* One player per line in serving order, big enough to read from the
-            referee's stand; a long name is cut with … rather than wrapping. */}
+        {/* One player per line in fixed serving order, big enough to read from
+            the referee's stand; a long name is cut with … rather than wrapping. */}
         <div className="w-full flex flex-col items-center mt-1.5 gap-1">
-          {order.length > 0 ? order.map((pid, i) => {
+          {order.length > 0 ? order.map((pid) => {
             const pname = live.playerName(pid)
-            if (i === 0 && isServing) {
+            if (pid === markId && isServing) {
               return (
                 <span key={pid} className={`max-w-full inline-flex items-center gap-1.5 ${c.bg} text-white text-[18px] font-bold px-3 h-9 rounded-full`}>
                   <Volleyball size={17} className="shrink-0" />
@@ -419,7 +420,7 @@ function ScoreboardView({
                 </span>
               )
             }
-            if (i === 0) {
+            if (pid === markId) {
               return (
                 <span key={pid} className="max-w-full inline-flex items-center gap-1.5 h-9">
                   <span className="truncate text-[18px] font-bold text-text leading-tight">{pname}</span>

@@ -18,12 +18,10 @@
       content="black-translucent"
     />
     <title>Arenix</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts are served from Arenix itself (public/fonts, @font-face in
+         src/index.css): no Google round trip, and they work offline. -->
+    <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       /* Splash (also used by src/components/SplashScreen.jsx). Kept here so it
          paints before any JS or CSS bundle loads. Colours mirror index.css. */

@@ -33,7 +33,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
   } else {
     const groupId = activeSubTab.replace('g_', '')
     const group = groups.find(g => g.id === groupId)
-    matchesToDisplay = group ? group.matches : []
+    matchesToDisplay = group ? group.matches.map((m, i) => ({ ...m, label: m.label || `Match ${i + 1}` })) : []
   }
 
   // Once the tournament is closed, a match nobody played (often the 3rd-place
@@ -48,12 +48,12 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
         <SegmentedTabs size="sub" className="mb-4" items={allTabs} active={activeSubTab} onChange={setActiveSubTab} />
       )}
 
-      {/* Up next */}
+      {/* To play — the first one is marked "Up next" */}
       {pending.length > 0 && (
         <div className="mb-6">
-          <SectionTitle aside={pending.length}>{closed ? 'Not played' : 'Up next'}</SectionTitle>
+          <SectionTitle aside={pending.length}>{closed ? 'Not played' : 'To play'}</SectionTitle>
           <div className="flex flex-col gap-2.5">
-            {pending.map(m => (
+            {pending.map((m, i) => (
               <MatchCard
                 key={m.id}
                 match={m}
@@ -62,6 +62,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
                 players={players}
                 myTeamId={myTeamId}
                 closed={closed}
+                upNext={i === 0}
                 onStart={canScore && !closed ? onStartMatch : undefined}
               />
             ))}

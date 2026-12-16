@@ -24,15 +24,18 @@ function hueFromString(str) {
   return h % 360
 }
 
-/** Back button on the left, the screen's own actions (?, settings) on the right. */
+/**
+ * Back button on the left, the screen's own actions (?, settings) on the right.
+ * On tablets and laptops it lines up with the page column (DESK_MID).
+ */
 export function ProfileNav({ onBack, helpMode, onHelpChange, children }) {
   return (
-    <div className="screen__top flex items-center gap-1 px-2 py-1.5 bg-bg text-text">
+    <div className="screen__top flex items-center gap-1 px-2 py-1.5 bg-bg text-text md:mx-auto md:w-full md:max-w-[760px] lg:max-w-[1040px] lg:px-6 lg:pt-3">
       <button
         type="button"
         onClick={onBack}
         aria-label="Back"
-        className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
+        className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text hover:bg-alt/60"
       >
         <ChevronLeft size={24} />
       </button>
@@ -64,21 +67,24 @@ function Avatar({ profile, name, size = 72 }) {
   )
 }
 
-/** Avatar, big name, a short line under it and the 3 big numbers. */
+/**
+ * Avatar, big name, a short line under it and the 3 big numbers.
+ * Laptops: one row, the name on the left and the numbers on the right.
+ */
 export function ProfileTop({ profile, name, subLine, stats }) {
   const flag = FLAG[(profile?.country || '').toLowerCase()] || ''
   return (
-    <div className="pt-1 pb-5">
-      <div className="flex items-center gap-4">
+    <div className="pt-1 pb-5 lg:pt-2 lg:pb-6 lg:flex lg:items-center lg:justify-between lg:gap-8">
+      <div className="flex items-center gap-4 lg:min-w-0">
         <Avatar profile={profile} name={name} />
         <div className="min-w-0">
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text truncate">
+          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text truncate lg:text-[34px]">
             {name}{flag && <span className="ml-2 text-[24px]">{flag}</span>}
           </h1>
           {subLine && <div className="text-[14px] text-dim mt-0.5 truncate">{subLine}</div>}
         </div>
       </div>
-      <div className="grid grid-cols-3 gap-2 mt-5">
+      <div className="grid grid-cols-3 gap-2 mt-5 lg:mt-0 lg:shrink-0 lg:w-[360px] xl:w-[420px] lg:gap-3">
         {stats.map(s => (
           <div key={s.label} className="bg-surface rounded-[18px] py-3 px-2 text-center">
             <div className={`font-display text-[32px] leading-none ${s.colorClass}`}>{s.value}</div>
@@ -133,7 +139,7 @@ function MatchRow({ m, onPress }) {
   return (
     <Tag
       {...(onPress ? { type: 'button', onClick: () => onPress(m) } : {})}
-      className={`w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 ${onPress ? 'cursor-pointer active:bg-alt/60 transition-colors' : ''}`}
+      className={`w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 ${onPress ? 'cursor-pointer active:bg-alt/60 hover:bg-alt/60 transition-colors' : ''}`}
     >
       <span
         className={`w-9 h-9 rounded-full flex items-center justify-center text-[14px] font-bold shrink-0 ${
@@ -158,9 +164,23 @@ function MatchRow({ m, onPress }) {
   )
 }
 
-/** Match results as one Mixto list card. */
-export function MatchList({ matches, limit = 30, onPress }) {
+/**
+ * Match results as one Mixto list card. `wide` (laptops, full-width lists):
+ * two columns of separate match cards instead.
+ */
+export function MatchList({ matches, limit = 30, onPress, wide = false }) {
   if (!matches.length) return <EmptyCard>No matches played yet.</EmptyCard>
+  if (wide) {
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        {matches.slice(0, limit).map(m => (
+          <div key={m.matchId} className="bg-surface rounded-[18px] overflow-hidden">
+            <MatchRow m={m} onPress={onPress} />
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
       {matches.slice(0, limit).map(m => <MatchRow key={m.matchId} m={m} onPress={onPress} />)}
@@ -174,7 +194,7 @@ export function RecentMatches({ matches, onSeeAll, onPress, helpMode }) {
     <section className="mb-6">
       <SectionTitle
         aside={matches.length > 3 ? (
-          <button type="button" onClick={onSeeAll} className="bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer">
+          <button type="button" onClick={onSeeAll} className="bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer hover:opacity-80">
             See all
           </button>
         ) : null}

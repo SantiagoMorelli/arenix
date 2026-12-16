@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { MarcadorMenu } from '../Marcador'
 import { teamText, describeTeamById } from '../../lib/teamDisplay'
 import TeamName from '../TeamName'
-import GameStats from '../GameStats'
 import MatchClipsButton from './MatchClipsButton'
 import { playersOfMatch } from '../../lib/clipPlayers'
 import EditMatchModal from '../EditMatchModal'
+
+// The charts (recharts) are big: load them only when a match's stats open.
+const GameStats = lazy(() => import('../GameStats'))
+
+const STATS_LOADING = <div className="pt-6 text-center text-[15px] text-dim">Loading stats…</div>
 
 // Static translation dict for GameStats
 const STATS_T = {
@@ -65,6 +69,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))]">
         {match.log && match.log.length > 0 ? (
+          <Suspense fallback={STATS_LOADING}>
           <GameStats
             winner={match.winner}
             team1Id={match.team1}
@@ -78,6 +83,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
             scoringLevel={scoringLevel}
             t={k => STATS_T[k] || k}
           />
+          </Suspense>
         ) : (
           <div className="flex flex-col gap-4 pt-2">
             <div className="bg-surface rounded-[18px] px-4 py-2">

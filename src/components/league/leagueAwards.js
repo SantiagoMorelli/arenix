@@ -1,4 +1,4 @@
-/** League award definitions, shared by LeagueLeaders and LeagueStats. */
+/** League award definitions, used by LeagueStats. */
 import {
   Trophy, Target, Zap, Shield, Hand, Send, Medal,
 } from 'lucide-react'

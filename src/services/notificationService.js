@@ -1,4 +1,3 @@
-import { Volleyball, Link2, Unlink, ShieldCheck, ClipboardList, Video, Play, Trophy, Zap, UserPlus, Users, Bell } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 const NOTIF_CATEGORY = {
@@ -22,22 +21,6 @@ export function isNotifAllowed(type, prefs) {
   if (!category) return true
   return prefs[category] !== false
 }
-
-export const NOTIF_META = {
-  league_welcome:      { icon: Volleyball,   iconBg: 'bg-accent/15 text-accent' },
-  profile_linked:      { icon: Link2,        iconBg: 'bg-free/15 text-free' },
-  profile_unlinked:    { icon: Unlink,       iconBg: 'bg-alt text-dim' },
-  role_admin:          { icon: ShieldCheck,  iconBg: 'bg-accent/15 text-accent' },
-  scorer_assigned:     { icon: ClipboardList, iconBg: 'bg-alt text-text' },
-  camera_assigned:     { icon: Video,        iconBg: 'bg-alt text-text' },
-  tournament_started:  { icon: Play,         iconBg: 'bg-success/15 text-success' },
-  tournament_finished: { icon: Trophy,       iconBg: 'bg-success/15 text-success' },
-  match_result:        { icon: Zap,          iconBg: 'bg-accent/15 text-accent' },
-  member_joined:       { icon: UserPlus,     iconBg: 'bg-free/15 text-free' },
-  free_play_added:     { icon: Users,        iconBg: 'bg-free/15 text-free' },
-}
-
-export const NOTIF_FALLBACK = { icon: Bell, iconBg: 'bg-alt text-dim' }
 
 /** Older notifications were saved with emojis in their text; hide them on screen. */
 export function stripEmoji(text) {

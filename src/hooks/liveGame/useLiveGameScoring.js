@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { uid } from "../../lib/utils";
 import { POINT_TYPES } from "./pointTypes";
-import { buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith } from "./serveRotation";
+import {
+  buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
+  swapSides, buildSideSwitchEntry,
+} from "./serveRotation";
 
 /**
  * useLiveGameScoring
@@ -373,6 +376,19 @@ export function useLiveGameScoring({
     })]);
   };
 
+  // ── switchSides ────────────────────────────────────────────────────────────
+  // Referee correction: the teams are shown on the wrong side of the
+  // scoreboard (match setup mix-up, or a side change they forgot to mark).
+  // Swaps left/right for both teams. Score, serve, stats and ELO don't change,
+  // and the every-7-points side change keeps counting as before.
+  // Undo steps back over it like over a point.
+  const switchSides = () => {
+    if (onBeforeApply) onBeforeApply(snapshot());
+    const newSide = swapSides(side);
+    setSide(newSide);
+    setLog(prev => [...prev, buildSideSwitchEntry({ id: uid(), from: side, to: newSide })]);
+  };
+
   // ── End match actions ──────────────────────────────────────────────────────
   const requestEnd = () => setPendingEnd(true);
   const cancelEnd  = () => setPendingEnd(false);
@@ -432,7 +448,7 @@ export function useLiveGameScoring({
     addPoint, confirmPointType, confirmErrorSubtype, cancelErrorSubtype,
     confirmPlayer, cancelPlayerSelect, confirmSideChange,
     requestEnd, confirmEnd, cancelEnd, getNextServer,
-    changeServer,
+    changeServer, switchSides,
     // Internal helpers exposed for composer
     setServeIndex,
     resetScoring,

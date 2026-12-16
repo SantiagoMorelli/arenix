@@ -16,6 +16,14 @@ import { useBackGuard } from '../hooks/useBackGuard'
 const POINT_TYPE_ICON = { ace: Target, spike: Zap, block: Shield, tip: Hand, error: X }
 const ERROR_SUBTYPE_ICON = { spike: Zap, tip: Hand, serve: Volleyball, other: HelpCircle }
 
+// What Undo would take back right now: a point, or the referee's last
+// correction (serve change or side switch).
+const undoLabelFor = (entry) => (
+  entry?.serveCorrection ? 'Undo serve change'
+    : entry?.sideSwitch ? 'Undo side switch'
+    : 'Undo last point'
+)
+
 /**
  * LiveScoreboard — in-game scoreboard, overlays, and match log.
  *
@@ -58,10 +66,8 @@ export default function LiveScoreboard(props) {
 
   const keepScoring = () => setShowLeave(false)
 
-  // What Undo would take back right now: a point, or the referee's last
-  // serve correction.
   const lastLog = live.log?.length ? live.log[live.log.length - 1] : null
-  const undoLabel = lastLog?.serveCorrection ? 'Undo serve change' : 'Undo last point'
+  const undoLabel = undoLabelFor(lastLog)
 
   const undoFromSheet = () => {
     live.confirmUndo()
@@ -177,6 +183,7 @@ function ScoreboardView({
   const [showQRExport, setShowQRExport] = useState(false)
   const [showLog, setShowLog] = useState(false)
   const [showChangeServer, setShowChangeServer] = useState(false)
+  const [showSwitchSides, setShowSwitchSides] = useState(false)
   const isBatteryLow = enableBattery && battery.supported && !battery.charging && battery.level < 0.20
 
   const teamName = (id) => teams.find(t => t.id === id)?.name || '?'
@@ -467,6 +474,13 @@ function ScoreboardView({
             >
               <Volleyball size={18} className="text-dim" /> Change server
             </button>
+            <button
+              type="button"
+              onClick={() => { setShowMenu(false); setShowSwitchSides(true) }}
+              className="w-full px-4 min-h-[52px] text-left text-[16px] font-medium text-text flex items-center gap-3 active:bg-alt border-0 bg-transparent cursor-pointer"
+            >
+              <ArrowLeftRight size={18} className="text-dim" /> Switch sides
+            </button>
             {enableQR && (
               <button
                 type="button"
@@ -488,6 +502,15 @@ function ScoreboardView({
         teamName={currentSrv.team === 1 ? t1Name : t2Name}
         teamC={currentSrv.team === 1 ? T1 : T2}
         roster={servingRoster}
+      />
+
+      <SwitchSidesSheet
+        open={showSwitchSides}
+        onClose={() => setShowSwitchSides(false)}
+        onConfirm={() => { live.switchSides(); setShowSwitchSides(false) }}
+        accentBg={C.bg}
+        newLeft={rightTeamNum === 1 ? { name: t1Name, c: T1 } : { name: t2Name, c: T2 }}
+        newRight={leftTeamNum === 1 ? { name: t1Name, c: T1 } : { name: t2Name, c: T2 }}
       />
 
       {/* Battery warning banner */}
@@ -547,7 +570,7 @@ function ScoreboardView({
         {live.pendingUndo ? (
           <div className="bg-error text-white rounded-[18px] pl-4 pr-2 min-h-[64px] flex items-center gap-2">
             <span className="flex-1 text-[17px] font-bold">
-              {lastEntry?.serveCorrection ? 'Undo serve change?' : 'Undo last point?'}
+              {undoLabelFor(lastEntry)}?
             </span>
             <button type="button" onClick={live.cancelUndo} className="h-12 px-4 rounded-full bg-transparent border-0 text-white/85 text-[16px] font-semibold cursor-pointer">Cancel</button>
             <button type="button" onClick={live.confirmUndo} className="h-12 px-6 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer">Yes</button>
@@ -638,6 +661,14 @@ function LogLine({ entry, live, t1Name, t2Name, compact = false }) {
       <div className="text-[14px] font-semibold text-dim flex items-center justify-center gap-1.5 min-w-0">
         <Volleyball size={14} className="shrink-0" />
         <span className="truncate">Serve changed to {live.playerName(entry.serveCorrection.toPlayerId)}</span>
+      </div>
+    )
+  }
+  if (entry.sideSwitch) {
+    return (
+      <div className="text-[14px] font-semibold text-dim flex items-center justify-center gap-1.5 min-w-0">
+        <ArrowLeftRight size={14} className="shrink-0" />
+        <span className="truncate">Sides switched</span>
       </div>
     )
   }
@@ -803,6 +834,37 @@ function ChangeServerSheet({ open, onClose, onConfirm, live, teamName, teamC, ro
         className={`w-full h-14 rounded-[16px] ${teamC.bg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
       >
         {selected ? `${live.playerName(selected)} serves now` : 'Pick a player'}
+      </button>
+    </Sheet>
+  )
+}
+
+/**
+ * "Switch sides?" — referee correction when the teams show on the wrong side
+ * of the scoreboard (match setup mix-up, or a side change they forgot to
+ * mark). Shows where each team will be, then swaps. Nothing else changes.
+ */
+function SwitchSidesSheet({ open, onClose, onConfirm, accentBg, newLeft, newRight }) {
+  return (
+    <Sheet open={open} title="Switch sides?" onClose={onClose}>
+      <p className="m-0 -mt-2 mb-4 text-[16px] text-dim leading-snug">
+        Use this if the teams are on the wrong side of the scoreboard.
+        Score, serve and stats stay as they are.
+      </p>
+      <div className="flex gap-2.5 mb-5">
+        {[['Left', newLeft], ['Right', newRight]].map(([label, t]) => (
+          <div key={label} className="flex-1 min-w-0 bg-surface rounded-[18px] px-4 py-3">
+            <div className="text-[13px] font-semibold text-dim">{label}</div>
+            <div className={`text-[18px] font-bold truncate ${t.c.text}`}>{t.name}</div>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={onConfirm}
+        className={`w-full h-14 rounded-[16px] ${accentBg} text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:opacity-90`}
+      >
+        <ArrowLeftRight size={20} /> Switch sides
       </button>
     </Sheet>
   )

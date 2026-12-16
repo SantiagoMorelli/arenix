@@ -58,13 +58,45 @@ export function buildServeCorrectionEntry({ id, team, fromPlayerId, toPlayerId, 
 }
 
 /**
+ * The other side of the court for both teams: { t1: "left", t2: "right" }
+ * becomes { t1: "right", t2: "left" }.
+ */
+export function swapSides(side) {
+  const flip = (s) => (s === "left" ? "right" : "left");
+  return { t1: flip(side.t1), t2: flip(side.t2) };
+}
+
+/**
+ * Log entry the referee leaves when they switch which team shows on each side
+ * of the scoreboard. Like a serve correction, it has no `team`, `setNum`,
+ * `serverPlayerId` or `timestamp`, so it is never read as a point or a serve.
+ */
+export function buildSideSwitchEntry({ id, from, to }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: "Sides switched",
+    sideChange: false,
+    sideSwitch: { from: { ...from }, to: { ...to } },
+  };
+}
+
+/**
+ * True for a referee's correction in the log (serve change or side switch):
+ * not a point and not a set separator.
+ */
+export function isRefereeCorrection(entry) {
+  return !!(entry && (entry.serveCorrection || entry.sideSwitch));
+}
+
+/**
  * Streak the scoring team reaches with this point: 1 + its points in a row at
- * the end of the log. A serve correction in between doesn't break the run.
+ * the end of the log. A referee correction in between doesn't break the run.
  */
 export function streakWith(log, teamNum) {
   let streak = 1;
   for (let i = log.length - 1; i >= 0; i--) {
-    if (log[i].serveCorrection) continue;
+    if (isRefereeCorrection(log[i])) continue;
     if (log[i].team === teamNum) streak++; else break;
   }
   return streak;

@@ -1,159 +1,25 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, Trophy, Medal } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { calcOverallStandings } from '../lib/standings'
 import { getAllMatches } from '../lib/tournament'
-import { describeTeam } from '../lib/teamDisplay'
-import TeamName, { TeamBadge } from './TeamName'
 import { resolveScoringLevel } from '../lib/scoring'
 import { computePlayerStats, computeMatchRecords } from '../lib/tournamentStats'
-import { AppBadge } from './ui-new'
-import { HelpToggle, SectionLabelWithHelp, HelpDiscoveryHint } from './stats/StatInfo'
-import { EXPLANATIONS } from './stats/explanations'
 import { Awards, MatchRecords } from './stats/TournamentAwards'
-import StandingsLegend from './stats/StandingsLegend'
-import { useLocalStorage } from '../hooks/useLocalStorage'
 import TieBreakerControls from './standings/TieBreakerControls'
 import AwardRankingSheet from './stats/AwardRankingSheet'
 import MatchBreakdownSheet from './stats/MatchBreakdownSheet'
 import TeamDetailSheet from './stats/TeamDetailSheet'
 import PlayerTournamentDetailSheet from './stats/PlayerTournamentDetailSheet'
+import { MarcadorTitle } from './Marcador'
+import MarcadorPodium from './tournament/MarcadorPodium'
+import { MarcadorTable } from './tournament/MarcadorParts'
+import StandingsViewBar from './tournament/StandingsViewBar'
 
-// ─── Medal tint per podium rank ───────────────────────────────────────────────
-const MEDAL_COLOR = {
-  1: 'text-accent',
-  2: 'text-dim',
-  3: 'text-[#CD7F32]',
-}
-
-function Podium({ tournament, leaguePlayers }) {
-  const { winnerTeamId, knockout, teams } = tournament
-
-  const finalRound = knockout?.rounds?.find(r => r.id === 'final')
-  const finalMatch = finalRound?.matches?.[0]
-
-  const thirdRound = knockout?.rounds?.find(r => r.id === 'third_place')
-  const thirdMatch = thirdRound?.matches?.[0]
-
-  const runnerUpId = finalMatch?.played
-    ? (finalMatch.team1 === winnerTeamId ? finalMatch.team2 : finalMatch.team1)
-    : null
-
-  const thirdId = thirdMatch?.played ? thirdMatch.winner : null
-
-  const getTeam = id => teams.find(t => t.id === id)
-  const info = id => describeTeam(getTeam(id), leaguePlayers)
-
-  const champion = info(winnerTeamId)
-
-  const slots = [
-    runnerUpId ? { rank: 2, id: runnerUpId, height: 'h-16', label: 'Runner-up' } : null,
-    { rank: 1, id: winnerTeamId, height: 'h-24', label: 'Champion' },
-    thirdId ? { rank: 3, id: thirdId, height: 'h-10', label: '3rd Place' } : null,
-  ].filter(Boolean)
-
-  return (
-    <div className="px-4">
-      {/* Champion highlight */}
-      <div className="bg-gradient-to-br from-accent/15 to-surface rounded-[14px] p-5 mb-4 text-center">
-        <div className="flex justify-center mb-1.5">
-          <Trophy size={36} className="text-accent" />
-        </div>
-        <div className="flex items-center justify-center gap-2 mb-1 min-w-0">
-          <TeamBadge number={champion.badge} />
-          <span className="text-[22px] font-bold text-accent leading-tight truncate">{champion.title}</span>
-        </div>
-        {champion.subtitle && <div className="text-[13px] text-dim mt-1 truncate">{champion.subtitle}</div>}
-        <div className="text-[12px] font-bold text-accent/60 tracking-[0.5px] mt-2">Champion</div>
-      </div>
-
-      {/* Podium visual */}
-      {slots.length > 1 && (
-        <div className="flex items-end justify-center gap-3 mb-2">
-          {slots.map(slot => (
-            <div key={slot.id} className="flex flex-col items-center flex-1 max-w-[110px]">
-              <Medal size={22} className={`mb-1 ${MEDAL_COLOR[slot.rank]}`} />
-              <TeamName
-                info={info(slot.id)}
-                align="center"
-                className="w-full mb-1.5 px-1"
-                titleClassName="text-[12px] font-bold text-text"
-                subtitleClassName="text-[12px] text-dim"
-              />
-              <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
-                slot.rank === 1 ? 'bg-accent/30 border-t-2 border-accent' :
-                slot.rank === 2 ? 'bg-surface border-t border-line' :
-                'bg-alt border-t border-line'
-              }`}>
-                <span className={`font-display text-[18px] leading-none ${slot.rank === 1 ? 'text-accent' : 'text-dim'}`}>
-                  #{slot.rank}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function StandingsSection({ tournament, leaguePlayers, tbOptions, isAdmin = false, onSelectTeam }) {
-  const allMatches = getAllMatches(tournament)
-  const rows = calcOverallStandings(tournament.teams, allMatches, leaguePlayers, tbOptions)
-
-  return (
-    <div className="px-4">
-      <div className="bg-surface rounded-[18px] overflow-hidden">
-        <div className="flex items-center px-3.5 py-2 border-b border-line bg-alt justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-[20px] text-[12px] font-bold text-dim">#</span>
-            <span className="text-[12px] font-bold text-dim">TEAM</span>
-          </div>
-          <div className="flex items-center">
-            {isAdmin && tbOptions?.tieBreakerMode !== 'id' && (
-              <span className="mr-3 text-[12px] font-bold text-dim">Tie-break: by {tbOptions?.tieBreakerMode}</span>
-            )}
-            <span className="w-6 text-center text-[12px] font-bold text-dim">W</span>
-            <span className="w-6 text-center text-[12px] font-bold text-dim">L</span>
-            <span className="w-7 text-center text-[12px] font-bold text-dim">PF</span>
-            <span className="w-7 text-center text-[12px] font-bold text-dim">PA</span>
-            <span className="w-7 text-center text-[12px] font-bold text-dim">PD</span>
-            <span className="w-8 text-center text-[12px] font-bold text-dim">PTS</span>
-          </div>
-        </div>
-        {rows.map((row, i) => {
-          const team = tournament.teams.find(t => t.id === row.id)
-          return (
-            <button
-              key={row.id}
-              onClick={() => team && onSelectTeam(team)}
-              className={`w-full flex items-center px-3.5 py-2.5 text-left bg-transparent border-0 cursor-pointer active:bg-alt/50 transition-colors ${i < rows.length - 1 ? 'border-b border-line' : ''} ${i === 0 ? 'bg-accent/15' : ''}`}
-            >
-              <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
-              <TeamName
-                info={team ? describeTeam(team, leaguePlayers) : { badge: null, title: row.name, subtitle: row.playerNames || null }}
-                className="flex-1 overflow-hidden pr-2"
-                titleClassName="text-[13px] font-semibold text-text"
-                subtitleClassName="text-[12px] text-dim mt-0.5"
-              />
-              <span className="w-6 text-center text-[13px] font-semibold text-success flex-shrink-0">{row.wins}</span>
-              <span className="w-6 text-center text-[13px] font-semibold text-error flex-shrink-0">{row.losses}</span>
-              <span className="w-7 text-center text-[13px] font-semibold text-text flex-shrink-0">{row.pf}</span>
-              <span className="w-7 text-center text-[13px] font-semibold text-text flex-shrink-0">{row.pa}</span>
-              <span className={`w-7 text-center text-[13px] font-semibold flex-shrink-0 ${row.pd > 0 ? 'text-success' : row.pd < 0 ? 'text-error' : 'text-text'}`}>
-                {row.pd > 0 ? '+' + row.pd : row.pd}
-              </span>
-              <span className="w-8 text-center text-[13px] font-bold text-accent flex-shrink-0">{row.pts}</span>
-            </button>
-          )
-        })}
-        {rows.length > 0 && <StandingsLegend />}
-      </div>
-      <div className="text-[12px] text-dim text-center mt-3">
-        Tap a team to see player stats
-      </div>
-    </div>
-  )
-}
+/**
+ * Final standings & awards of a finished tournament, in the Marcador style:
+ * the champions card, the full standings table (Short / Full), player awards
+ * and match records as short lists. Each row opens its detail sheet.
+ */
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -170,8 +36,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
   const effectiveOnTbOptionsChange = onTbOptionsChange ?? setLocalTbOptions
 
   const [activeSheet, setActiveSheet] = useState(null)
-  const [helpMode, setHelpMode] = useState(false)
-  const [helpHintSeen, setHelpHintSeen] = useLocalStorage('arenix-help-hint-seen', false)
+  const [view, setView] = useState('short')
   const closeSheet = () => setActiveSheet(null)
 
   const playerNameOf = (pid) => {
@@ -179,97 +44,66 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
     return p ? (p.displayName || p.nickname || p.name) : 'Player'
   }
 
+  const standings = calcOverallStandings(tournament.teams, allMatches, leaguePlayers, effectiveTbOptions)
+
   return (
     <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-2.5 px-4 pt-3 pb-2.5 flex-shrink-0 bg-surface border-b border-line md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-968px)/2))]">
+      <div className="px-4 pt-1 pb-3 flex-shrink-0 bg-bg md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-968px)/2))] lg:pt-4">
         <button
+          type="button"
           onClick={onClose}
-          className="cursor-pointer bg-transparent border-0 p-1 -ml-1 text-text flex-shrink-0"
-          aria-label="Back"
+          className="h-11 -ml-1.5 flex items-center gap-0.5 bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={20} /> Back
         </button>
-        <div className="flex-1 min-w-0">
-          <div className="text-[16px] font-bold text-text leading-tight truncate">
-            Tournament Complete
-          </div>
-          <div className="text-[12px] text-dim truncate">{tournament.name}</div>
-          <div className="mt-1 flex items-center gap-2">
-            <AppBadge text={`Scoring level: ${scoringLevel}`} variant="dim" />
-          </div>
-        </div>
-        <HelpToggle on={helpMode} onChange={(val) => { setHelpMode(val); setHelpHintSeen(true) }} />
-        <Trophy size={20} className="text-accent" />
+        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{tournament.name}</div>
+        <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Final standings</h1>
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto pb-8 md:px-[max(0px,calc((100%-760px)/2))] lg:px-[max(1rem,calc((100%-1000px)/2))]">
+      <div className="flex-1 overflow-y-auto pt-2 pb-8 md:px-[max(0px,calc((100%-760px)/2))] lg:px-[max(1rem,calc((100%-1000px)/2))]">
 
-        <div className="px-4 pt-3 -mb-3">
-          <HelpDiscoveryHint show={!helpHintSeen} onDismiss={() => setHelpHintSeen(true)} />
-        </div>
+        <MarcadorPodium tournament={tournament} players={leaguePlayers} />
 
-        {/* Podium */}
-        <div className="pt-5 pb-4">
-          <div className="px-4 mb-4">
-            <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.podium}>Podium</SectionLabelWithHelp>
-          </div>
-          <Podium tournament={tournament} leaguePlayers={leaguePlayers} />
-        </div>
-
-        <div className="h-px bg-line mx-4 mb-5" />
+        <section className="px-4 mb-6">
+          <MarcadorTitle aside="Tap a team for its players">Standings</MarcadorTitle>
+          <StandingsViewBar view={view} onChange={setView} />
+          <MarcadorTable
+            rows={standings}
+            teams={tournament.teams}
+            players={leaguePlayers}
+            view={view}
+            onRowClick={(_, team) => team && setActiveSheet({ kind: 'team', payload: { team } })}
+          />
+          {isAdmin && (
+            <div className="mt-3">
+              <TieBreakerControls teams={tournament.teams} players={leaguePlayers} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />
+            </div>
+          )}
+        </section>
 
         {showPlayerAwards && (
-          <>
-            {/* Awards */}
-            <div className="mb-5">
-              <div className="px-4 mb-3">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerAwards}>Player Awards</SectionLabelWithHelp>
-              </div>
-              <Awards
-                playerStats={playerStats}
-                leaguePlayers={leaguePlayers}
-                scoringLevel={scoringLevel}
-                onSelectAward={({ award, ranked }) => setActiveSheet({ kind: 'award', payload: { award, ranked } })}
-              />
-            </div>
-
-            <div className="h-px bg-line mx-4 mb-5" />
-          </>
+          <section className="mb-6">
+            <div className="px-4"><MarcadorTitle>Player awards</MarcadorTitle></div>
+            <Awards
+              playerStats={playerStats}
+              leaguePlayers={leaguePlayers}
+              scoringLevel={scoringLevel}
+              onSelectAward={({ award, ranked }) => setActiveSheet({ kind: 'award', payload: { award, ranked } })}
+            />
+          </section>
         )}
 
-        {/* Final Standings */}
-        <div className="mb-5">
-          <div className="px-4 mb-3">
-            <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.finalStandings}>Final Standings</SectionLabelWithHelp>
-          </div>
-          <div className="px-4 mb-3">
-            {isAdmin && <TieBreakerControls teams={tournament.teams} players={leaguePlayers} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />}
-          </div>
-          <StandingsSection
-            tournament={tournament}
-            leaguePlayers={leaguePlayers}
-            tbOptions={effectiveTbOptions}
-            isAdmin={isAdmin}
-            onSelectTeam={(team) => setActiveSheet({ kind: 'team', payload: { team } })}
-          />
-        </div>
-
-        <div className="h-px bg-line mx-4 mb-5" />
-
-        {/* Match Records */}
-        <div className="mb-2">
-          <div className="px-4 mb-3">
-            <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.matchRecords}>Match Records</SectionLabelWithHelp>
-          </div>
+        <section className="mb-2">
+          <div className="px-4"><MarcadorTitle>Match records</MarcadorTitle></div>
           <MatchRecords
             records={records}
             tournament={tournament}
             players={leaguePlayers}
             onSelectRecord={({ match, title }) => setActiveSheet({ kind: 'match', payload: { match, title } })}
           />
-        </div>
+        </section>
 
       </div>
 

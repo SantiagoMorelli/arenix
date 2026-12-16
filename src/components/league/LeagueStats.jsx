@@ -1,41 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
 import { computeLeagueInsights } from '../../lib/leagueInsights'
 import { rankPlayersByStat } from '../../lib/tournamentStats'
 import { LEAGUE_AWARDS, MIN_TO_SHOW } from './leagueAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import PlayerStatsSheet from './PlayerStatsSheet'
-import { MarcadorTitle } from '../Marcador'
+import { MarcadorTitle, MarcadorStatRow as StatRow } from '../Marcador'
 
 const PREVIEW = 4
-
-/**
- * One scoreboard line: a small label, who holds it and the big number.
- * Used for highlights, leaders and records alike.
- */
-function StatRow({ label, name, value, unit, note, last, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`w-full flex items-center gap-3 py-3 bg-transparent border-0 text-left cursor-pointer active:opacity-70 ${last ? '' : 'border-b border-line'}`}
-    >
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{label}</span>
-        <span className="text-[16px] font-semibold text-text truncate">{name}</span>
-        {note && <span className="text-[13px] text-dim truncate">{note}</span>}
-      </span>
-      {value != null && (
-        <span className="shrink-0 flex items-baseline gap-1">
-          <span className="font-display text-[30px] leading-none text-accent">{value}</span>
-          {unit && <span className="text-[13px] text-dim">{unit}</span>}
-        </span>
-      )}
-      <ChevronRight size={18} className="text-dim shrink-0" />
-    </button>
-  )
-}
 
 /** A card of StatRows with a "See all" toggle past PREVIEW rows. */
 function StatList({ title, aside, rows }) {

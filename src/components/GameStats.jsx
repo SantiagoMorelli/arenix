@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import {
-  Trophy, Check, Volleyball, Undo2, X, Target, Zap, Shield, Hand, HelpCircle, Loader2,
+  Check, Volleyball, Undo2, X, Target, Zap, Shield, Hand, HelpCircle, Loader2,
 } from "lucide-react";
 import { formatDuration, getMatchDuration, getLongestRally } from "../lib/utils";
 import { describeTeamById } from "../lib/teamDisplay";
-import { TeamBadge } from "./TeamName";
 import { AppCard, AppButton } from "./ui-new";
 import SegmentedTabs from "./tournament/SegmentedTabs";
 import {
@@ -116,10 +115,6 @@ const GameStats = ({
   const s1 = statFor(1), s2 = statFor(2);
   const derivedWinnerTeam = t1Sets > t2Sets ? 1 : t2Sets > t1Sets ? 2 : (winner === 1 ? 1 : 2);
   const winnerIsTeam1 = derivedWinnerTeam === 1;
-  const winnerColor = winnerIsTeam1 ? "text-accent" : "text-free";
-  const winnerGradient = winnerIsTeam1
-    ? "bg-gradient-to-br from-accent/15 to-surface"
-    : "bg-gradient-to-br from-free/15 to-surface";
 
   const t1Ids = teamPlayerIds(team1Id);
   const t2Ids = teamPlayerIds(team2Id);
@@ -224,76 +219,35 @@ const GameStats = ({
 
       {tab === "overview" && (
         <>
-          {/* Winner banner */}
-          <div className={`${winnerGradient} rounded-[18px] px-4 py-5 mb-4`}>
-            {/* Trophy */}
-            <div className="flex justify-center mb-3">
-              <Trophy size={28} className={winnerColor} />
-            </div>
-
-            {/* Two-column score */}
-            <div className="flex items-center gap-0.5">
-              {/* Team 1 */}
-              <div className="flex-1 text-center">
-                <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
-                  <TeamBadge number={teamInfo(team1Id).badge} />
-                  <span className="text-[15px] font-bold text-accent truncate">
-                    {teamInfo(team1Id).title}
+          {/* Scoreboard: one line per team, the winner in full colour.
+              Team colours (orange / blue) match the charts below. */}
+          <div className="bg-surface rounded-[18px] px-4 pt-2 pb-4 mb-4">
+            {[
+              { id: team1Id, won: winnerIsTeam1, color: "text-accent", score: sets.length === 1 ? sets[0].s1 : t1Sets, key: "s1" },
+              { id: team2Id, won: !winnerIsTeam1, color: "text-free", score: sets.length === 1 ? sets[0].s2 : t2Sets, key: "s2" },
+            ].map((side, i) => {
+              const d = teamInfo(side.id);
+              return (
+                <div key={side.key} className={`flex items-center gap-3 py-2.5 ${i === 0 ? "border-b border-line" : ""}`}>
+                  <span className="flex-1 min-w-0">
+                    <span className={`block truncate text-[17px] ${side.won ? `font-bold ${side.color}` : "font-semibold text-text"}`}>{d.title}</span>
+                    {d.subtitle && <span className="block truncate text-[13px] text-dim">{d.subtitle}</span>}
                   </span>
-                  {winnerIsTeam1 && (
-                    <span className="text-[12px] font-semibold bg-accent text-white px-2 py-0.5 rounded-full leading-tight shrink-0">Win</span>
+                  {sets.length > 1 && (
+                    <span className="flex gap-2 shrink-0">
+                      {sets.map((st, si) => (
+                        <span key={si} className={`font-display text-[20px] leading-none ${st.winner === i + 1 ? "text-text" : "text-dim"}`}>
+                          {st[side.key]}
+                        </span>
+                      ))}
+                    </span>
                   )}
-                </div>
-                <div className={`font-display text-[56px] leading-none ${winnerIsTeam1 ? "text-accent" : "text-accent/50"}`}>
-                  {sets.length === 1 ? sets[0].s1 : t1Sets}
-                </div>
-                {teamInfo(team1Id).subtitle && (
-                  <div className="text-[13px] text-dim mt-1.5 truncate">
-                    {teamInfo(team1Id).subtitle}
-                  </div>
-                )}
-              </div>
-
-              {/* Divider */}
-              <div className="text-[20px] text-dim/40 flex-shrink-0 pb-6">—</div>
-
-              {/* Team 2 */}
-              <div className="flex-1 text-center">
-                <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
-                  <TeamBadge number={teamInfo(team2Id).badge} />
-                  <span className="text-[15px] font-bold text-free truncate">
-                    {teamInfo(team2Id).title}
+                  <span className={`shrink-0 w-12 text-right font-display text-[44px] leading-none ${side.won ? side.color : "text-dim"}`}>
+                    {side.score}
                   </span>
-                  {!winnerIsTeam1 && (
-                    <span className="text-[12px] font-semibold bg-free text-white px-2 py-0.5 rounded-full leading-tight shrink-0">Win</span>
-                  )}
                 </div>
-                <div className={`font-display text-[56px] leading-none ${!winnerIsTeam1 ? "text-free" : "text-free/50"}`}>
-                  {sets.length === 1 ? sets[0].s2 : t2Sets}
-                </div>
-                {teamInfo(team2Id).subtitle && (
-                  <div className="text-[13px] text-dim mt-1.5 truncate">
-                    {teamInfo(team2Id).subtitle}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Multi-set breakdown */}
-            {sets.length > 1 && (
-              <div className="flex justify-center gap-1.5 mt-3">
-                {sets.map((s, i) => (
-                  <div key={i} className="bg-bg/70 rounded-[12px] px-3 py-1.5 text-center">
-                    <div className="text-[12px] text-dim mb-0.5">Set {i + 1}</div>
-                    <div className="flex gap-[3px] items-center justify-center">
-                      <span className={`text-[13px] font-bold ${s.winner === 1 ? "text-accent" : "text-accent/60"}`}>{s.s1}</span>
-                      <span className="text-[12px] text-dim">-</span>
-                      <span className={`text-[13px] font-bold ${s.winner === 2 ? "text-free" : "text-free/60"}`}>{s.s2}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              );
+            })}
 
             <MatchFlow
               pointLog={pointLog}

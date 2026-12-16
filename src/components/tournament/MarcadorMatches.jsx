@@ -1,12 +1,14 @@
+import { useState } from 'react'
 import { roundLabel } from '../../lib/tournament'
 import { describeTeamById } from '../../lib/teamDisplay'
-import { MarcadorTitle } from '../Marcador'
+import { MarcadorTitle, MarcadorPills } from '../Marcador'
 import { MarcadorMatch } from './MarcadorParts'
 
 /**
- * Matches tab: every match of the tournament as scoreboards. The knockout
- * (latest stage) comes first once it exists, then each group, or the round
- * robin's list. The viewer's matches have an orange edge. A played match opens
+ * Matches tab: the tournament's matches as scoreboards, one part at a time.
+ * Pills on top pick the knockout or one group; it opens on the knockout once
+ * that has started, otherwise on the viewer's group (or the first). A round
+ * robin has no pills. The viewer's matches have an orange edge. A played match opens
  * its details; an unplayed one opens the start sheet for scorers.
  */
 export default function MarcadorMatches({
@@ -23,6 +25,7 @@ export default function MarcadorMatches({
   const info   = id => (id ? describeTeamById(teams, id, players) : { title: 'To be decided' })
   const rounds = (tournament.knockout?.rounds || []).filter(r => (r.matches || []).length)
   const rr     = tournament.matches || []
+  const real   = ms => (ms || []).filter(m => m.team1 && m.team2)
 
   const openMatch = m => {
     if (m.played) onMatchClick?.(m)
@@ -43,13 +46,26 @@ export default function MarcadorMatches({
     </div>
   )
 
+  const mineGroup = groups.find(g => (g.teamIds || []).includes(myTeamId))?.id
+  const pills = [
+    ...(rounds.length ? [{ id: 'ko', label: 'Knockout' }] : []),
+    ...groups.filter(g => real(g.matches).length).map(g => ({ id: g.id, label: g.name })),
+  ]
+  const fallback = rounds.length ? 'ko' : (mineGroup || pills[0]?.id)
+  const [picked, setPicked] = useState(null)
+  const part = pills.some(p => p.id === picked) ? picked : fallback
+
   if (!rounds.length && !groups.length && !rr.length) {
     return <div className="px-4 py-10 text-center text-[15px] text-dim">The matches show up here once the tournament starts.</div>
   }
 
   return (
     <div className="flex flex-col">
-      {rounds.map(r => {
+      {pills.length > 1 && (
+        <MarcadorPills items={pills} active={part} onChange={setPicked} className="px-4 mb-4" />
+      )}
+
+      {part === 'ko' && rounds.map(r => {
         const unplayed = done && r.matches.every(m => !m.played)
         return (
           <section key={r.id} className="px-4 mb-6">
@@ -59,9 +75,8 @@ export default function MarcadorMatches({
         )
       })}
 
-      {groups.map(g => {
-        const ms = (g.matches || []).filter(m => m.team1 && m.team2)
-        if (!ms.length) return null
+      {groups.filter(g => g.id === part).map(g => {
+        const ms = real(g.matches)
         const played = ms.filter(m => m.played).length
         return (
           <section key={g.id} className="px-4 mb-6">

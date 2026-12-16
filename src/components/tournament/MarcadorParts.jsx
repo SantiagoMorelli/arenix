@@ -10,7 +10,7 @@ import TeamName from '../TeamName'
  * Group table with big numbers. view="short": W and L only. view="full":
  * P, W, L, PF, PA, +/- and Pts. A line marks who goes through.
  */
-export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, view = 'short' }) {
+export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, view = 'short', onRowClick }) {
   const full = view === 'full'
   const cols = full
     ? [
@@ -39,11 +39,13 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
         const me = row.id === myTeamId
         const team = teams.find(t => t.id === row.id)
         const cut = cutAfter > 0 && i === cutAfter - 1 && i < rows.length - 1
+        const Row = onRowClick ? 'button' : 'div'
         return (
-          <div
+          <Row
             key={row.id}
-            className={`flex items-center min-h-12 px-2 ${me ? 'bg-alt rounded-[12px]' : ''} ${
-              cut ? 'border-b-2 border-accent' : i < rows.length - 1 ? 'border-b border-line' : ''
+            {...(onRowClick ? { type: 'button', onClick: () => onRowClick(row, team) } : {})}
+            className={`w-full flex items-center min-h-12 px-2 text-left border-x-0 border-t-0 ${onRowClick ? 'cursor-pointer active:opacity-70' : ''} ${me ? 'bg-alt rounded-[12px]' : 'bg-transparent'} ${
+              cut ? 'border-b-2 border-accent' : i < rows.length - 1 ? 'border-b border-line' : 'border-b-0'
             }`}
           >
             <span className={`${full ? 'w-6 text-[20px]' : 'w-8 text-[24px]'} font-display leading-none ${me ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
@@ -64,7 +66,7 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
                 {get(row)}
               </span>
             ))}
-          </div>
+          </Row>
         )
       })}
     </div>

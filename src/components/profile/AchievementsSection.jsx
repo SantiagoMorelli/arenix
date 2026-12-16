@@ -74,7 +74,7 @@ function Badge({ achievement, isPopping, onClick }) {
       onClick={onClick}
       className={`
         relative bg-surface rounded-[18px] py-3.5 px-2 text-center w-full
-        cursor-pointer transition-all active:scale-95
+        cursor-pointer transition-all active:scale-95 hover:bg-alt/60
         ${locked ? 'border-0 opacity-50 grayscale' : `border ${colorClass.ring}`}
         ${isPopping ? 'animate-unlock-pop' : ''}
       `}
@@ -132,9 +132,9 @@ export default function AchievementsSection({ achievements, recentlyUnlockedId, 
         {PROFILE_EXPLANATIONS.achievements}
       </InfoPanel>
 
-      <SegmentedTabs items={tabs} active={filter} onChange={setFilter} size="sub" className="mb-3" />
+      <SegmentedTabs items={tabs} active={filter} onChange={setFilter} size="sub" className="mb-3 lg:max-w-[720px]" />
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3">
         {filtered.map(a => (
           <Badge
             key={a.id}

@@ -19,6 +19,8 @@ import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
 import { Home, Users, Settings } from 'lucide-react'
 import ScreenSkeleton from '../components/ScreenSkeleton'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { DESK, DESK_SPLIT } from '../lib/desktop'
 
 // Bottom nav is admin-only: the league itself (with its Ranking /
 // Tournaments / Stats tabs), Players and Settings. Players and guests only
@@ -27,6 +29,13 @@ const ADMIN_NAV_ITEMS = [
   { id: 'home',     icon: <Home size={20} />,     label: 'League'   },
   { id: 'players',  icon: <Users size={20} />,    label: 'Players'  },
   { id: 'settings', icon: <Settings size={20} />, label: 'Settings' },
+]
+
+// Laptops show the tournaments list in a side column, so the main column
+// only switches between Ranking and Stats.
+const DESKTOP_LEAGUE_TABS = [
+  { id: 'ranking', label: 'Ranking' },
+  { id: 'stats',   label: 'Stats'   },
 ]
 
 const LEAGUE_TABS = [
@@ -50,6 +59,7 @@ export default function LeagueDetail() {
   const [activeTab, setActiveTab] = useState(['players', 'settings'].includes(stateTab) ? stateTab : 'home')
   const [leagueTab, setLeagueTab] = useState(LEAGUE_TABS.some(t => t.id === stateTab) ? stateTab : 'ranking')
   const { showError }        = useToast()
+  const isDesktop            = useIsDesktop()
 
   const { league, loading, error, refetch } = useLeague(id)
   const { isAdmin, isSuperAdmin, loading: roleLoading } = useLeagueRole(id)
@@ -167,6 +177,89 @@ export default function LeagueDetail() {
         {!roleLoading && !isAdmin && <LeagueHeaderMenu league={league} />}
         <AccountButtons />
       </>
+    )
+  }
+
+  // ── Laptop / desktop layout (1024px+) ──────────────────────────────────
+  // Same data, state and handlers as the phone layout below. The admin
+  // sections move from the bottom bar to a segmented control in the header,
+  // and the league view shows Ranking / Stats next to the live and past
+  // tournaments instead of three tabs.
+  if (isDesktop) {
+    const mainTab = leagueTab === 'tournaments' ? 'ranking' : leagueTab
+    return (
+      <div className="screen bg-bg text-text">
+        <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
+
+        {showAdminNav && (
+          <div className={`${DESK} shrink-0 mb-4`}>
+            <SegmentedTabs
+              className="w-[380px]"
+              items={ADMIN_NAV_ITEMS.map(({ id: itemId, label }) => ({ id: itemId, label }))}
+              active={effectiveTab}
+              onChange={setActiveTab}
+            />
+          </div>
+        )}
+
+        <main className="screen__body">
+          <div className={`${DESK} pb-10`}>
+
+            {effectiveTab === 'home' && (
+              <div className={DESK_SPLIT}>
+                <section className="min-w-0">
+                  <SegmentedTabs
+                    className="mb-5 max-w-[320px]"
+                    items={DESKTOP_LEAGUE_TABS}
+                    active={mainTab}
+                    onChange={setLeagueTab}
+                  />
+                  <RankingsTab
+                    key={mainTab}
+                    view={mainTab}
+                    league={league}
+                    isGuest={isGuest}
+                    currentUserId={profile?.id}
+                  />
+                </section>
+
+                <aside className="min-w-0 mt-8 lg:mt-0">
+                  {liveTournaments.length > 0 && (
+                    <div className="mb-5 flex flex-col gap-2">
+                      {liveTournaments.map(t => (
+                        <LiveTournamentCard
+                          key={t.id}
+                          tournament={t}
+                          onOpen={() => navigate(`/league/${league.id}/tournament/${t.id}`)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} hideLive />
+                </aside>
+              </div>
+            )}
+
+            {effectiveTab === 'players' && !isGuest && isAdmin && (
+              <LeaguePlayersTab
+                league={league}
+                isAdmin={isAdmin}
+                onAdd={handleAddPlayer}
+                onDelete={handleDeletePlayer}
+                onUpdate={handleUpdatePlayer}
+                currentUserId={profile?.id}
+              />
+            )}
+
+            {effectiveTab === 'settings' && !isGuest && isAdmin && (
+              <div className="max-w-[720px]">
+                <SettingsTab league={league} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} refetch={refetch} currentUserId={profile?.id} />
+              </div>
+            )}
+
+          </div>
+        </main>
+      </div>
     )
   }
 

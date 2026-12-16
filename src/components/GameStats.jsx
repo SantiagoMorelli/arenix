@@ -3,6 +3,7 @@ import {
   Trophy, Check, Volleyball, Undo2, X, Target, Zap, Shield, Hand, HelpCircle, Loader2,
 } from "lucide-react";
 import { formatDuration, getMatchDuration, getLongestRally } from "../lib/utils";
+import { isDefaultTeamName } from "../lib/tournament";
 import { AppCard, AppButton } from "./ui-new";
 import SegmentedTabs from "./tournament/SegmentedTabs";
 import {
@@ -47,10 +48,18 @@ const GameStats = ({
   const [historyHelpOpen, setHistoryHelpOpen] = useState(false);
   const [helpHintSeen, setHelpHintSeen] = useLocalStorage("arenix-help-hint-seen", false);
 
-  const getTeam   = id => teams.find(tm => tm.id === id);
   const getPlayer = id => {
     if (id && id.startsWith("free_")) return { id, name: id.slice(5) };
     return players.find(p => p.id === id);
+  };
+  // A made-up name ("Team 6") reads as the players' first names, like the
+  // match cards; a name the admin chose stays as it is.
+  const getTeam = id => {
+    const team = teams.find(tm => tm.id === id);
+    if (!team || !isDefaultTeamName(team.name)) return team;
+    const ids = team.players?.length ? team.players : [team.player1, team.player2].filter(Boolean);
+    const names = ids.map(pid => (getPlayer(pid)?.name || "").split(" ")[0]).filter(Boolean);
+    return names.length ? { ...team, name: names.join(" & ") } : team;
   };
   const tName      = id => getTeam(id)?.name || "?";
   const playerName = id => getPlayer(id)?.name || "?";
@@ -339,7 +348,7 @@ const GameStats = ({
                     <div className="text-[14px] text-dim">Set {i + 1}</div>
                     <div className="font-display text-[20px]">{s.s1}–{s.s2}</div>
                     <div className={`text-[14px] font-bold ${s.winner === 1 ? "text-accent" : "text-free"}`}>
-                      {tName(s.winner === 1 ? team1Id : team2Id).split(" ")[0]}
+                      {tName(s.winner === 1 ? team1Id : team2Id)}
                     </div>
                   </div>
                 ))}

@@ -8,6 +8,7 @@
  */
 import { simulateTournamentElo, adjustmentDeltas } from './elo.js'
 import { computePlayerStats } from './tournamentStats.js'
+import { isDefaultTeamName } from './tournament.js'
 
 const BASE_ELO = 1000
 
@@ -371,8 +372,10 @@ export function getTournamentPodium(t, leaguePlayers = []) {
     const pNames = (team.players || []).map(pid => {
       const p = leaguePlayers.find(lp => lp.id === pid)
       return p ? (p.displayName || p.name) : 'Unknown'
-    }).join(', ')
-    return pNames ? `${team.name} (${pNames})` : team.name
+    }).join(' & ')
+    // Players first, like the tournament page; a name the admin chose follows.
+    if (!pNames) return team.name
+    return isDefaultTeamName(team.name) ? pNames : `${pNames} · ${team.name}`
   }
 
   const result = {

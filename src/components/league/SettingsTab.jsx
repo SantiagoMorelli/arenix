@@ -468,7 +468,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
                   type="button"
                   onClick={() => setEditVisibility(o.id)}
                   className={`h-10 px-5 rounded-full border-0 text-[15px] font-semibold cursor-pointer transition-colors ${
-                    editVisibility === o.id ? 'bg-accent text-white' : 'bg-bg text-dim'
+                    editVisibility === o.id ? 'bg-accent text-on-accent' : 'bg-bg text-dim'
                   }`}
                 >
                   {o.label}
@@ -490,7 +490,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
             <button
               type="submit"
               disabled={!editName.trim() || savingGeneral}
-              className="flex-1 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer disabled:opacity-50"
+              className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer disabled:opacity-50"
             >
               {savingGeneral ? 'Saving…' : 'Save'}
             </button>

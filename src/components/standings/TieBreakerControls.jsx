@@ -20,7 +20,7 @@ export default function TieBreakerControls({ teams = [], players = [], value, on
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const { tieBreakerMode = 'id' } = value
 
-  const onClass = accent === 'free' ? 'bg-free text-white' : 'bg-accent text-white'
+  const onClass = accent === 'free' ? 'bg-free text-on-free' : 'bg-accent text-on-accent'
   const modeLabel = MODES.find(m => m.id === tieBreakerMode)?.label || 'Default'
 
   const handleModeChange = (mode) => {

@@ -156,7 +156,7 @@ export default function LeagueDetail() {
         <p className="m-0 text-[15px] text-dim max-w-[300px]">It may have been deleted, or you don&apos;t have access to it.</p>
         <button
           onClick={() => navigate('/')}
-          className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer"
+          className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer"
         >
           Back to home
         </button>
@@ -176,7 +176,7 @@ export default function LeagueDetail() {
     headerActions = isDesktop ? null : (
       <button
         onClick={() => navigate(`/login?next=/league/${id}`)}
-        className="px-3.5 h-9 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer"
+        className="px-3.5 h-9 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer"
       >
         Log in
       </button>

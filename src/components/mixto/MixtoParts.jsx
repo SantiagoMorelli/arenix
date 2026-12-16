@@ -139,9 +139,9 @@ export function TextField({ label, hint, className = '', ...inputProps }) {
 /** Full-width 48px button. */
 export function BigButton({ children, tone = 'accent', variant = 'solid', className = '', ...props }) {
   const solid = {
-    accent: 'bg-accent text-white',
+    accent: 'bg-accent text-on-accent',
     error:  'bg-error text-white',
-    free:   'bg-free text-white',
+    free:   'bg-free text-on-free',
   }
   const cls = variant === 'solid'
     ? solid[tone] || solid.accent

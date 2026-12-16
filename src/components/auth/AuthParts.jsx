@@ -128,7 +128,7 @@ export function AuthPrimaryButton({ children, ...props }) {
   return (
     <button
       {...props}
-      className="w-full h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-60 active:opacity-90 transition-opacity enabled:hover:opacity-90"
+      className="w-full h-12 rounded-[14px] bg-accent text-on-accent font-bold text-[16px] border-0 cursor-pointer disabled:opacity-60 active:opacity-90 transition-opacity enabled:hover:opacity-90"
     >
       {children}
     </button>

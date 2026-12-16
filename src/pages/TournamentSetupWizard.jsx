@@ -61,7 +61,7 @@ function Pill({ active, disabled, onClick, children }) {
       onClick={onClick}
       disabled={disabled}
       className={`h-10 px-4 rounded-full border-0 text-[15px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-        active ? 'bg-accent text-white' : 'bg-surface text-dim'
+        active ? 'bg-accent text-on-accent' : 'bg-surface text-dim'
       } ${disabled ? '' : 'cursor-pointer'}`}
     >
       {children}
@@ -76,7 +76,7 @@ function BigButton({ children, variant = 'solid', className = '', ...props }) {
       type="button"
       {...props}
       className={`w-full h-12 rounded-[14px] border-0 text-[16px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:opacity-90 transition-opacity ${
-        variant === 'soft' ? 'bg-surface text-accent' : 'bg-accent text-white'
+        variant === 'soft' ? 'bg-surface text-accent' : 'bg-accent text-on-accent'
       } ${className}`}
     >
       {children}
@@ -154,7 +154,7 @@ export default function TournamentSetupWizard() {
         <p className="m-0 text-[15px] text-dim max-w-[300px]">Only league admins can create tournaments.</p>
         <button
           onClick={() => navigate(`/league/${id}`)}
-          className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer"
+          className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer"
         >
           Back to league
         </button>
@@ -438,7 +438,7 @@ export default function TournamentSetupWizard() {
                         <span className={`block text-[16px] truncate ${on ? 'font-bold text-accent' : 'font-semibold text-text'}`}>{player.name}</span>
                         {player.level && <span className="block text-[14px] text-dim truncate">{playerLine(player)}</span>}
                       </span>
-                      <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${on ? 'bg-accent text-white' : 'border-2 border-line'}`}>
+                      <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${on ? 'bg-accent text-on-accent' : 'border-2 border-line'}`}>
                         {on && <Check size={15} strokeWidth={3} />}
                       </span>
                     </button>
@@ -704,11 +704,11 @@ export default function TournamentSetupWizard() {
                           <div
                             key={teamId}
                             onClick={e => { e.stopPropagation(); handleTeamTap(teamId) }}
-                            className={`px-2.5 py-2 rounded-[12px] mb-1 cursor-pointer transition-colors ${picked ? 'bg-accent text-white' : 'bg-bg text-text'}`}
+                            className={`px-2.5 py-2 rounded-[12px] mb-1 cursor-pointer transition-colors ${picked ? 'bg-accent text-on-accent' : 'bg-bg text-text'}`}
                           >
                             <div className="text-[15px] font-semibold truncate">{team.name}</div>
                             {team.players.length > 0 && (
-                              <div className={`text-[13px] mt-0.5 truncate ${picked ? 'text-white/80' : 'text-dim'}`}>
+                              <div className={`text-[13px] mt-0.5 truncate ${picked ? 'text-on-accent/75' : 'text-dim'}`}>
                                 {team.players.map(pid => {
                                   const p = invitedPlayers.find(x => x.id === pid)
                                   return p ? (p.displayName || p.nickname || p.name) : null

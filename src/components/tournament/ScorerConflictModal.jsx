@@ -22,7 +22,7 @@ export default function ScorerConflictModal({ scorerName, onGoBack, onContinue }
           <button
             type="button"
             onClick={onContinue}
-            className="flex-1 h-12 bg-accent text-white text-[16px] font-bold rounded-[14px] border-0 cursor-pointer active:opacity-90"
+            className="flex-1 h-12 bg-accent text-on-accent text-[16px] font-bold rounded-[14px] border-0 cursor-pointer active:opacity-90"
           >
             Continue anyway
           </button>

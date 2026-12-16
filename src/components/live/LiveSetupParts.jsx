@@ -10,8 +10,8 @@ import { ArrowUp } from 'lucide-react'
 import { PageNav, PageTitle, Switch } from '../mixto/MixtoParts'
 
 const TONE = {
-  accent: { text: 'text-accent', bg: 'bg-accent' },
-  free:   { text: 'text-free',   bg: 'bg-free' },
+  accent: { text: 'text-accent', bg: 'bg-accent', on: 'text-on-accent' },
+  free:   { text: 'text-free',   bg: 'bg-free',   on: 'text-on-free' },
 }
 const toneOf = (tone) => TONE[tone] || TONE.accent
 
@@ -131,7 +131,7 @@ export function ChoicePair({ options, selected, onSelect, tone = 'accent', disab
             disabled={disabled}
             aria-pressed={on}
             onClick={() => onSelect(o.key)}
-            className={`flex-1 min-w-0 min-h-14 px-5 rounded-full text-[16px] font-bold flex items-center justify-center border-0 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed md:min-h-16 md:text-[17px] ${on ? `${c.bg} text-white` : 'bg-surface text-text enabled:active:bg-alt enabled:hover:bg-alt'}`}
+            className={`flex-1 min-w-0 min-h-14 px-5 rounded-full text-[16px] font-bold flex items-center justify-center border-0 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed md:min-h-16 md:text-[17px] ${on ? `${c.bg} ${c.on}` : 'bg-surface text-text enabled:active:bg-alt enabled:hover:bg-alt'}`}
           >
             <span className="truncate">{o.label}</span>
           </button>
@@ -188,7 +188,7 @@ export function StartButton({ onClick, disabled, tone = 'accent', missing }) {
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={`w-full h-14 rounded-[16px] text-white text-[17px] font-bold border-0 cursor-pointer active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:opacity-90 ${c.bg}`}
+        className={`w-full h-14 rounded-[16px] text-[17px] font-bold border-0 cursor-pointer active:scale-[0.98] transition-transform disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:opacity-90 ${c.bg} ${c.on}`}
       >
         Start match
       </button>
@@ -226,7 +226,7 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
             <button
               type="button"
               onClick={onResume}
-              className={`w-full h-14 rounded-[16px] text-white text-[17px] font-bold border-0 cursor-pointer hover:opacity-90 ${c.bg}`}
+              className={`w-full h-14 rounded-[16px] text-[17px] font-bold border-0 cursor-pointer hover:opacity-90 ${c.bg} ${c.on}`}
             >
               Resume match
             </button>

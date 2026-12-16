@@ -52,7 +52,7 @@ function PillChoice({ options, value, onPick }) {
           type="button"
           onClick={() => onPick(o.value)}
           className={`h-10 px-4 rounded-full border-0 text-[15px] font-semibold cursor-pointer transition-colors ${
-            value === o.value ? 'bg-accent text-white' : 'bg-bg text-dim'
+            value === o.value ? 'bg-accent text-on-accent' : 'bg-bg text-dim'
           }`}
         >
           {o.label}
@@ -130,7 +130,7 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
           type="button"
           onClick={handleSave}
           disabled={saving || !name.trim()}
-          className="flex-1 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Add player'}
         </button>

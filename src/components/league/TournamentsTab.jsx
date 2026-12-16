@@ -105,7 +105,7 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
       {canCreate && (
         <button
           onClick={() => navigate(`/league/${league.id}/tournament/new`)}
-          className="w-full h-11 mb-6 rounded-full bg-accent text-white text-[15px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-1.5 active:opacity-80 transition-opacity"
+          className="w-full h-11 mb-6 rounded-full bg-accent text-on-accent text-[15px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-1.5 active:opacity-80 transition-opacity"
         >
           <Plus size={18} /> New tournament
         </button>

@@ -32,7 +32,7 @@ export default function ResumeMatchModal({ game, session, onConfirm, onCancel })
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
+            className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
           >
             Resume
           </button>

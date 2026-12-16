@@ -109,7 +109,7 @@ export function MarcadorPills({ items, active, onChange, className = '' }) {
           type="button"
           onClick={() => onChange(it.id)}
           className={`shrink-0 h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
-            active === it.id ? 'bg-accent text-white' : 'bg-surface text-dim'
+            active === it.id ? 'bg-accent text-on-accent' : 'bg-surface text-dim'
           }`}
         >
           {it.label}

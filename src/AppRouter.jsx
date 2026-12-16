@@ -91,7 +91,7 @@ class ChunkErrorBoundary extends Component {
             )}
             <button
               onClick={() => window.location.reload()}
-              className="w-full h-12 bg-accent text-white font-bold rounded-[14px] border-0 text-[15px] cursor-pointer"
+              className="w-full h-12 bg-accent text-on-accent font-bold rounded-[14px] border-0 text-[15px] cursor-pointer"
             >
               Reload
             </button>

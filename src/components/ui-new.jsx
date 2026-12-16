@@ -71,8 +71,8 @@ export function AppBadge({ text, variant = 'dim' }) {
  *   className string
  */
 const BTN_VARIANTS = {
-  accent:  'bg-accent text-white hover:bg-accent/90',
-  free:    'bg-free text-white hover:bg-free/90',
+  accent:  'bg-accent text-on-accent hover:bg-accent/90',
+  free:    'bg-free text-on-free hover:bg-free/90',
   success: 'bg-success text-white hover:bg-success/90',
   error:   'bg-error text-white hover:bg-error/90',
   outline: 'bg-alt text-text hover:bg-alt/80',
@@ -197,8 +197,8 @@ export function BottomNav({ items, active, onChange }) {
  */
 // Marcador: rounded pills, the selected one in orange (or cyan for free play).
 const PILL_ACTIVE_COLOR = {
-  accent: 'bg-accent text-white',
-  free:   'bg-free text-white',
+  accent: 'bg-accent text-on-accent',
+  free:   'bg-free text-on-free',
 }
 
 export function PillTabs({ items, active, onChange, accent = 'accent', className = 'mx-4 mb-3.5' }) {

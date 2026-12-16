@@ -34,7 +34,7 @@ export default function JoinConfirmModal({ league, onClose, onConfirm, joining }
             type="button"
             onClick={onConfirm}
             disabled={joining}
-            className="flex-1 h-12 rounded-[14px] bg-accent text-white font-bold text-[16px] border-0 cursor-pointer disabled:opacity-50"
+            className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent font-bold text-[16px] border-0 cursor-pointer disabled:opacity-50"
           >
             {joining ? 'Joining…' : 'Join'}
           </button>

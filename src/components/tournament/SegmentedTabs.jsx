@@ -15,7 +15,7 @@ export default function SegmentedTabs({ items, active, onChange, size = 'main', 
             onClick={() => onChange(item.id)}
             className={`shrink-0 whitespace-nowrap rounded-full border-0 font-semibold cursor-pointer transition-colors ${
               sub ? 'h-8 px-3.5 text-[13px]' : 'h-9 px-4 text-[14px]'
-            } ${active === item.id ? 'bg-accent text-white' : 'bg-surface text-dim'}`}
+            } ${active === item.id ? 'bg-accent text-on-accent' : 'bg-surface text-dim'}`}
           >
             {item.label}
           </button>

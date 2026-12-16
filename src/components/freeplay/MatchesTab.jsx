@@ -86,7 +86,7 @@ export default function MatchesTab({
                       type="button"
                       onClick={() => setSetsPerMatch(o.id)}
                       className={`h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
-                        setsPerMatch === o.id ? 'bg-accent text-white' : 'bg-alt text-dim'
+                        setsPerMatch === o.id ? 'bg-accent text-on-accent' : 'bg-alt text-dim'
                       }`}
                     >
                       {o.label}

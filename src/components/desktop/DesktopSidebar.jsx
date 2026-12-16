@@ -155,7 +155,7 @@ export default function DesktopSidebar() {
             <button
               type="button"
               onClick={() => navigate(`/signup`)}
-              className="w-full h-11 rounded-[12px] bg-accent text-white text-[15px] font-semibold border-0 cursor-pointer hover:opacity-90"
+              className="w-full h-11 rounded-[12px] bg-accent text-on-accent text-[15px] font-semibold border-0 cursor-pointer hover:opacity-90"
             >
               Sign up
             </button>

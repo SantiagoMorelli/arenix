@@ -52,7 +52,7 @@ const MatchFinishedScreen = ({
   const pointLog = log.filter(e => e.team);
   const derivedWinnerTeam = t1Sets > t2Sets ? 1 : t2Sets > t1Sets ? 2 : (winner === 1 ? 1 : 2);
   const toneText = tone === "free" ? "text-free" : "text-accent";
-  const toneBg = tone === "free" ? "bg-free" : "bg-accent";
+  const toneBg = tone === "free" ? "bg-free text-on-free" : "bg-accent text-on-accent";
 
   const t1Ids = teamPlayerIds(team1Id);
   const t2Ids = teamPlayerIds(team2Id);
@@ -185,7 +185,7 @@ const MatchFinishedScreen = ({
             type="button"
             disabled={isSaving}
             onClick={() => !isSaving && onSaveResult(activeTourMatchId, finalS1, finalS2, winnerTeamId, log, sets)}
-            className={`w-full h-14 rounded-[16px] ${toneBg} text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:opacity-90`}
+            className={`w-full h-14 rounded-[16px] ${toneBg} text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:opacity-90`}
           >
             {isSaving ? (
               <>

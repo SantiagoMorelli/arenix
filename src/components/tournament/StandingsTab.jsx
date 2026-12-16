@@ -17,7 +17,7 @@ function AdvanceButton({ onClick, ready, busy, label, busyLabel, waitLabel }) {
       onClick={onClick}
       disabled={!enabled}
       className={`w-full h-12 rounded-[14px] text-[16px] font-bold border-0 transition-opacity ${
-        ready ? 'bg-accent text-white cursor-pointer disabled:opacity-70' : 'bg-surface text-dim cursor-not-allowed'
+        ready ? 'bg-accent text-on-accent cursor-pointer disabled:opacity-70' : 'bg-surface text-dim cursor-not-allowed'
       }`}
     >
       {busy ? busyLabel : ready ? label : waitLabel}

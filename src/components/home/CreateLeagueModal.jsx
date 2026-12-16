@@ -69,7 +69,7 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
                 aria-checked={visibility === v.id}
                 onClick={() => setVisibility(v.id)}
                 className={`h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
-                  visibility === v.id ? 'bg-accent text-white' : 'bg-surface text-dim'
+                  visibility === v.id ? 'bg-accent text-on-accent' : 'bg-surface text-dim'
                 }`}
               >
                 {v.label}

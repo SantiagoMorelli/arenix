@@ -103,7 +103,7 @@ function MyLeagues({ leagues, liveIds, loading, canCreate, onCreate, navigate, g
           <button
             type="button"
             onClick={() => navigate('/explore')}
-            className="px-6 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
+            className="px-6 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
           >
             Explore leagues
           </button>
@@ -354,7 +354,7 @@ export default function Landing() {
               </button>
               <button
                 onClick={() => navigate('/signup')}
-                className="px-4 h-9 rounded-full text-[15px] font-semibold text-white bg-accent border-0 cursor-pointer active:opacity-80"
+                className="px-4 h-9 rounded-full text-[15px] font-semibold text-on-accent bg-accent border-0 cursor-pointer active:opacity-80"
               >
                 Sign up
               </button>

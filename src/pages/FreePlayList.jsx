@@ -67,7 +67,7 @@ export default function FreePlayList() {
           type="button"
           onClick={handleNew}
           aria-label="New session"
-          className="h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer active:opacity-80"
+          className="h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer active:opacity-80"
         >
           New
         </button>
@@ -98,7 +98,7 @@ export default function FreePlayList() {
                   <button
                     type="button"
                     onClick={handleNew}
-                    className="h-12 px-6 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
+                    className="h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
                   >
                     Start a session
                   </button>

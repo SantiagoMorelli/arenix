@@ -8,7 +8,7 @@ export function TagChip({ on, onClick, children, off = 'bg-surface text-dim' }) 
       onClick={onClick}
       aria-pressed={on}
       className={`h-9 px-4 rounded-full text-[14px] font-semibold border-0 cursor-pointer transition-colors ${
-        on ? 'bg-accent text-white' : off
+        on ? 'bg-accent text-on-accent' : off
       }`}
     >
       {children}

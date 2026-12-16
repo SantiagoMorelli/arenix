@@ -10,13 +10,16 @@
   --c-bg:      #F5F6F8;
   --c-surface: #FFFFFF;
   --c-alt:     #EDF0F4;
-  --c-accent:  #E8850C;
-  --c-free:    #0891B2;
-  --c-success: #16A34A;
+  --c-accent:  #D97706;
+  --c-free:    #0E7490;
+  --c-success: #15803D;
   --c-error:   #DC2626;
   --c-text:    #1A1D23;
-  --c-dim:     #6B7280;
+  --c-dim:     #5F6773;
   --c-line:    #E2E5EB;
+  /* Text on orange and teal fills: picked for contrast outdoors in the sun */
+  --c-on-accent: #1A1D23;
+  --c-on-free:   #FFFFFF;
 }
 
 /* Dark mode */
@@ -29,8 +32,10 @@
   --c-success: #2ECC71;
   --c-error:   #E74C3C;
   --c-text:    #E8ECF1;
-  --c-dim:     #7A8EA0;
+  --c-dim:     #8A9BAC;
   --c-line:    #2A3A4A;
+  --c-on-accent: #0F1923;
+  --c-on-free:   #0F1923;
 }
 
 /* ─── Tailwind theme ────────────────────────────────────────────────────────── */
@@ -47,6 +52,8 @@
   --color-text:    var(--c-text);
   --color-dim:     var(--c-dim);
   --color-line:    var(--c-line);
+  --color-on-accent: var(--c-on-accent);
+  --color-on-free:   var(--c-on-free);
 
   /* Typography */
   --font-sans:    'DM Sans', sans-serif;

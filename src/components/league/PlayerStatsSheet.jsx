@@ -43,7 +43,7 @@ export default function PlayerStatsSheet({ open, onClose, player, league, insigh
         <button
           type="button"
           onClick={() => navigate(`/league/${league.id}/player/${player.id}`)}
-          className="w-full mt-4 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold cursor-pointer border-0 active:opacity-80"
+          className="w-full mt-4 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold cursor-pointer border-0 active:opacity-80"
         >
           View full profile
         </button>

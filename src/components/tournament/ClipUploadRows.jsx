@@ -65,7 +65,7 @@ export default function ClipUploadRows({ uploads, showMatch }) {
               <button
                 type="button"
                 onClick={() => retry(u.key)}
-                className="h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer flex-shrink-0"
+                className="h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer flex-shrink-0"
               >
                 Retry
               </button>

@@ -155,7 +155,7 @@ export default function FreePlayJoin() {
             {isAdmin && (
               <button
                 onClick={() => navigate(`/free-play/${fpSession.id}`)}
-                className="shrink-0 h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer"
+                className="shrink-0 h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer"
               >
                 Manage
               </button>

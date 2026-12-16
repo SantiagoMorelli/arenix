@@ -28,7 +28,7 @@ function PillChoice({ options, value, onPick, disabled }) {
           onClick={() => !disabled && onPick(o.value)}
           disabled={disabled}
           className={`h-10 px-4 rounded-full border-0 text-[15px] font-semibold transition-colors disabled:opacity-50 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${
-            value === o.value ? 'bg-accent text-white' : 'bg-bg text-dim'
+            value === o.value ? 'bg-accent text-on-accent' : 'bg-bg text-dim'
           }`}
         >
           {o.label}
@@ -117,7 +117,7 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="w-full h-12 mb-3 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer"
+            className="w-full h-12 mb-3 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer"
           >
             Edit details
           </button>
@@ -189,7 +189,7 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
               type="button"
               onClick={handleSave}
               disabled={!draft.name.trim()}
-              className="flex-1 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
+              className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
             >
               Save
             </button>
@@ -255,7 +255,7 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
           type="button"
           onClick={() => selectedUserId && onConfirm(selectedUserId)}
           disabled={!selectedUserId}
-          className="flex-1 h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
+          className="flex-1 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold cursor-pointer border-0 disabled:opacity-50"
         >
           Link
         </button>
@@ -341,7 +341,7 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="h-12 px-5 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 cursor-pointer shrink-0"
+            className="h-12 px-5 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer shrink-0"
           >
             Add
           </button>

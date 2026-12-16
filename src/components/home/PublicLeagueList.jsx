@@ -100,7 +100,7 @@ function joinControl(l, joined, canJoin, onJoin) {
         tabIndex={0}
         onClick={e => { e.stopPropagation(); onJoin(l) }}
         onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); onJoin(l) } }}
-        className="shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-accent text-white text-[14px] font-semibold cursor-pointer active:opacity-80 hover:opacity-90"
+        className="shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-accent text-on-accent text-[14px] font-semibold cursor-pointer active:opacity-80 hover:opacity-90"
       >
         Join
       </span>

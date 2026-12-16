@@ -28,7 +28,7 @@ export function HelpToggle({ on, onChange }) {
       aria-pressed={on}
       aria-label={on ? "Hide stat explanations" : "Show stat explanations"}
       className={`flex-shrink-0 h-9 px-3.5 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-        on ? "bg-accent text-white" : "bg-surface text-dim"
+        on ? "bg-accent text-on-accent" : "bg-surface text-dim"
       }`}
     >
       Explain

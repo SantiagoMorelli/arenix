@@ -47,7 +47,7 @@ export default function DriveConnectionCard() {
               type="button"
               onClick={connect}
               disabled={going}
-              className="h-9 px-4 rounded-full bg-accent text-white text-[14px] font-semibold border-0 cursor-pointer disabled:opacity-60 shrink-0"
+              className="h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer disabled:opacity-60 shrink-0"
             >
               {going ? 'Opening…' : connected ? 'Reconnect' : 'Connect'}
             </button>

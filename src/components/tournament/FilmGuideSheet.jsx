@@ -144,7 +144,7 @@ export default function FilmGuideSheet({ open, counter, target, label, onClose, 
                   type="button"
                   onClick={() => film(r.players, false)}
                   className={`h-9 px-4 rounded-full text-[14px] font-semibold border-0 cursor-pointer flex-shrink-0 ${
-                    r.done ? 'bg-surface text-text' : 'bg-accent text-white'
+                    r.done ? 'bg-surface text-text' : 'bg-accent text-on-accent'
                   }`}
                 >
                   Film

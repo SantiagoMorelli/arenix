@@ -48,7 +48,7 @@ export default function MarcadorGroups({
             type="button"
             onClick={onAdvance}
             disabled={advancing}
-            className="w-full h-12 rounded-[14px] bg-accent text-white text-[16px] font-bold border-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+            className="w-full h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
           >
             {advancing ? 'Generating…' : groups.length ? 'Generate knockout' : 'Generate final (1st vs 2nd)'}
           </button>

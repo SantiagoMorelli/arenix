@@ -75,7 +75,7 @@ export default function AccountButtons() {
         >
           <Bell size={19} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] flex items-center justify-center rounded-full bg-accent text-white font-display text-[15px] px-1 leading-none pt-px">
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] flex items-center justify-center rounded-full bg-accent text-on-accent font-display text-[15px] px-1 leading-none pt-px">
               {unreadCount}
             </span>
           )}

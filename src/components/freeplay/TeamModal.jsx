@@ -69,7 +69,7 @@ export default function TeamModal({ session, team, onSave, onClose, emptyText = 
               >
                 <span className={`flex-1 min-w-0 truncate text-[16px] ${on ? 'font-bold text-accent' : 'font-semibold text-text'}`}>{p.name}</span>
                 {p.isGuest && <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Guest</span>}
-                <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${on ? 'bg-accent text-white' : 'border-2 border-line'}`}>
+                <span className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${on ? 'bg-accent text-on-accent' : 'border-2 border-line'}`}>
                   {on && <Check size={14} strokeWidth={3} />}
                 </span>
               </button>

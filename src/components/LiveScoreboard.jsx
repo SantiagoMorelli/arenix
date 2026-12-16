@@ -100,7 +100,7 @@ export default function LiveScoreboard(props) {
           <button
             type="button"
             onClick={keepScoring}
-            className={`w-full h-14 rounded-[16px] ${accent === 'free' ? 'bg-free' : 'bg-accent'} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90`}
+            className={`w-full h-14 rounded-[16px] ${accent === 'free' ? 'bg-free text-on-free' : 'bg-accent text-on-accent'} text-[17px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90`}
           >
             Keep scoring
           </button>
@@ -146,13 +146,13 @@ function ScoreboardView({
   // Tailwind tokens: text-accent/bg-accent vs text-free/bg-free.
   // Both colors are first-class theme tokens (see src/index.css).
   const C = accent === 'free'
-    ? { text: 'text-free',   bg: 'bg-free',   bg10: 'bg-free/10',   border: 'border-free' }
-    : { text: 'text-accent', bg: 'bg-accent', bg10: 'bg-accent/10', border: 'border-accent' }
+    ? { text: 'text-free',   bg: 'bg-free',   on: 'text-on-free',   bg10: 'bg-free/10',   border: 'border-free' }
+    : { text: 'text-accent', bg: 'bg-accent', on: 'text-on-accent', bg10: 'bg-accent/10', border: 'border-accent' }
 
   // Team identity colours stay as the referees know them: Team 1 orange,
   // Team 2 teal, whatever the screen colour.
-  const T1 = { text: 'text-accent', bg: 'bg-accent', bg10: 'bg-accent/10', border: 'border-accent' }
-  const T2 = { text: 'text-free',   bg: 'bg-free',   bg10: 'bg-free/10',   border: 'border-free' }
+  const T1 = { text: 'text-accent', bg: 'bg-accent', on: 'text-on-accent', bg10: 'bg-accent/10', border: 'border-accent' }
+  const T2 = { text: 'text-free',   bg: 'bg-free',   on: 'text-on-free',   bg10: 'bg-free/10',   border: 'border-free' }
 
   // ── Battery (only when enabled) ──────────────────────────────────────────
   const battery = useBattery()
@@ -427,7 +427,7 @@ function ScoreboardView({
             const pname = live.playerName(pid)
             if (pid === markId && isServing) {
               return (
-                <span key={pid} className={`max-w-full inline-flex items-center ${c.bg} text-white ${nameSize} font-bold px-3.5 ${rowH} rounded-full ${nameLg} ${rowLg} lg:px-4`}>
+                <span key={pid} className={`max-w-full inline-flex items-center ${c.bg} ${c.on} ${nameSize} font-bold px-3.5 ${rowH} rounded-full ${nameLg} ${rowLg} lg:px-4`}>
                   <span className="truncate">{pname}</span>
                 </span>
               )
@@ -539,7 +539,7 @@ function ScoreboardView({
         open={showSwitchSides}
         onClose={() => setShowSwitchSides(false)}
         onConfirm={() => { live.switchSides(); setShowSwitchSides(false) }}
-        accentBg={C.bg}
+        accentBg={`${C.bg} ${C.on}`}
         newLeft={rightTeamNum === 1 ? { name: t1Name, c: T1 } : { name: t2Name, c: T2 }}
         newRight={leftTeamNum === 1 ? { name: t1Name, c: T1 } : { name: t2Name, c: T2 }}
       />
@@ -869,7 +869,7 @@ function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, 
         type="button"
         onClick={confirm}
         disabled={!selected}
-        className={`w-full h-14 rounded-[16px] ${btnC.bg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
+        className={`w-full h-14 rounded-[16px] ${btnC.bg} ${btnC.on} text-[17px] font-bold border-0 cursor-pointer active:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed`}
       >
         {selected ? `${live.playerName(selected)} serves now` : 'Pick a player'}
       </button>
@@ -900,7 +900,7 @@ function SwitchSidesSheet({ open, onClose, onConfirm, accentBg, newLeft, newRigh
       <button
         type="button"
         onClick={onConfirm}
-        className={`w-full h-14 rounded-[16px] ${accentBg} text-white text-[17px] font-bold border-0 cursor-pointer active:opacity-90`}
+        className={`w-full h-14 rounded-[16px] ${accentBg} text-[17px] font-bold border-0 cursor-pointer active:opacity-90`}
       >
         Switch sides
       </button>

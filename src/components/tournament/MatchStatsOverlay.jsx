@@ -6,11 +6,10 @@ import TeamName from '../TeamName'
 import MatchClipsButton from './MatchClipsButton'
 import { playersOfMatch } from '../../lib/clipPlayers'
 import EditMatchModal from '../EditMatchModal'
+import StatsLoading from '../StatsLoading'
 
 // The charts (recharts) are big: load them only when a match's stats open.
 const GameStats = lazy(() => import('../GameStats'))
-
-const STATS_LOADING = <div className="pt-6 text-center text-[15px] text-dim">Loading stats…</div>
 
 // Static translation dict for GameStats
 const STATS_T = {
@@ -28,7 +27,9 @@ const STATS_T = {
   newMatch: 'New match',
 }
 
-export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null }) {
+// loading: the match's point log is still being fetched (stats and the
+// Edit match action, which resumes from the log, wait for it)
+export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null, loading = false }) {
   const [editingMatch, setEditingMatch] = useState(null)
 
   return (
@@ -52,7 +53,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
               players={playersOfMatch(tournament, leaguePlayers, match)}
               title={`${teamText(tournament.teams, match.team1, leaguePlayers)} vs ${teamText(tournament.teams, match.team2, leaguePlayers)}`}
             />
-            {isAdmin && (
+            {isAdmin && !loading && (
               <MarcadorMenu
                 ariaLabel="Match menu"
                 className="-mr-2"
@@ -68,8 +69,10 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))]">
-        {match.log && match.log.length > 0 ? (
-          <Suspense fallback={STATS_LOADING}>
+        {loading ? (
+          <StatsLoading />
+        ) : match.log && match.log.length > 0 ? (
+          <Suspense fallback={<StatsLoading />}>
           <GameStats
             winner={match.winner}
             team1Id={match.team1}

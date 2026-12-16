@@ -5,6 +5,7 @@
  * existing components work without modification.
  */
 import { supabase } from '../lib/supabase'
+import { createLogCache } from '../lib/matchLogs'
 
 // ── Normalizers ──────────────────────────────────────────────────────────────
 
@@ -104,8 +105,13 @@ export async function getLeaguesByUserId(userId) {
 /**
  * Fetch a single league with full nested data:
  * players, tournaments (with teams + groups + knockout + matches).
+ *
+ * Matches come without their point-by-point log (`log` is left undefined),
+ * which is most of the bytes: screens that read logs get them with
+ * loadLeagueLogs / useLeagueWithLogs. Pass { withLogs: true } to load them in
+ * the same request (the profile stats hooks, which read every log anyway).
  */
-export async function getLeagueById(leagueId) {
+export async function getLeagueById(leagueId, { withLogs = false } = {}) {
   const [leagueRes, membersRes, playersRes, tournamentsRes, permissionsRes] = await Promise.all([
     supabase.from('leagues').select('*').eq('id', leagueId).single(),
     supabase.from('league_member_roles').select('user_id, role, granted_at, profiles(full_name, avatar_url)').eq('league_id', leagueId),
@@ -119,7 +125,7 @@ export async function getLeagueById(leagueId) {
   const players = (playersRes.data || []).map(normalizePlayer)
 
   const tournaments = await Promise.all(
-    (tournamentsRes.data || []).map(t => normalizeTournament(t))
+    (tournamentsRes.data || []).map(t => normalizeTournament(t, withLogs))
   )
 
   // Collapse multiple role rows per member into one entry with roles array
@@ -358,14 +364,17 @@ function normalizePlayer(row) {
  * Build a tournament object that matches the legacy localStorage shape:
  * { id, name, date, teamSize, setsPerMatch, phase, status, teams, groups, knockout, matches }
  */
-async function normalizeTournament(row) {
+// Every column normalizeTournament / normalizeMatch read, without the log.
+const MATCH_COLUMNS = 'id, tournament_id, source_type, group_id, knockout_round_id, team1_id, team2_id, score1, score2, winner_id, played, sets, created_at'
+
+async function normalizeTournament(row, withLogs = false) {
   const tid = row.id
 
   const [teamsRes, groupsRes, koRoundsRes, matchesRes] = await Promise.all([
     supabase.from('teams').select('*, team_players(player_id)').eq('tournament_id', tid),
     supabase.from('groups').select('*, group_teams(team_id)').eq('tournament_id', tid).order('sort_order'),
     supabase.from('knockout_rounds').select('*').eq('tournament_id', tid).order('sort_order'),
-    supabase.from('matches').select('*').eq('tournament_id', tid).order('created_at'),
+    supabase.from('matches').select(withLogs ? '*' : MATCH_COLUMNS).eq('tournament_id', tid).order('created_at'),
   ])
 
   // Build teams (with player id arrays matching the legacy shape)
@@ -447,6 +456,45 @@ function normalizeMatch(m) {
     sets:      m.sets,
     createdAt: m.created_at,
   }
+}
+
+// ── Point logs, on demand ────────────────────────────────────────────────────
+
+/** match id → log for one tournament's matches that have a log. */
+export async function fetchTournamentLogs(tournamentId) {
+  const { data, error } = await supabase
+    .from('matches')
+    .select('id, log')
+    .eq('tournament_id', tournamentId)
+    .not('log', 'is', null)
+  if (error) throw error
+  return new Map((data || []).map(r => [r.id, r.log]))
+}
+
+const logCache = createLogCache(fetchTournamentLogs)
+
+/**
+ * The league from getLeagueById with every match's `log` filled in (only on
+ * the given tournaments when tournamentIds is passed). Cached per league
+ * object, so a refetched league fetches them again.
+ * @returns {Promise<object>}
+ */
+export function loadLeagueLogs(league, tournamentIds = null) {
+  return logCache.loadLeague(league, tournamentIds)
+}
+
+/** Same as loadLeagueLogs when the logs are already in memory, else null. */
+export function peekLeagueLogs(league, tournamentIds = null) {
+  return logCache.peekLeague(league, tournamentIds)
+}
+
+/** One tournament (from getLeagueById) with its match logs filled in. */
+export function loadTournamentLogs(tournament) {
+  return logCache.loadTournament(tournament)
+}
+
+export function peekTournamentLogs(tournament) {
+  return logCache.peekTournament(tournament)
 }
 
 /**

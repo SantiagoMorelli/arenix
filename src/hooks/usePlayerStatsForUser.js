@@ -81,7 +81,8 @@ export function usePlayerStatsForUser(userId) {
           getLeaguesByUserId(userId),
           getUserProfile(userId),
         ])
-        const fullLeagues = await Promise.all(shallow.map(l => getLeagueById(l.id)))
+        // Every stat here reads the point logs: load them with the leagues
+        const fullLeagues = await Promise.all(shallow.map(l => getLeagueById(l.id, { withLogs: true })))
         if (cancelled) return
 
         const annotated = []

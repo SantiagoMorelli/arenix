@@ -16,6 +16,7 @@ import { computeAllPlayerStats } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
 import { calcOverallStandings } from '../lib/standings'
 import { useLeague } from '../hooks/useLeague'
+import { useLeagueWithLogs } from '../hooks/useLeagueLogs'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { usePlayerStatsForUser } from '../hooks/usePlayerStatsForUser'
 import { buildCoachExport } from '../lib/playerStatsExport'
@@ -278,11 +279,14 @@ export default function PlayerProfile() {
   const { loading: statsLoading, bundle: linkedBundle, targetProfile } =
     usePlayerStatsForUser(showAllLeagues ? player.userId : null)
 
-  // Guest players, and any player for non-admin viewers — this league's data
+  // Guest players, and any player for non-admin viewers — this league's data,
+  // with the point logs (fetched once the role is known and this view is used)
+  const wantLeagueBundle = !roleLoading && !!player && !showAllLeagues
+  const { league: leagueWithLogs } = useLeagueWithLogs(league, { enabled: wantLeagueBundle })
   const leagueBundle = useMemo(() => {
-    if (!league || !player || showAllLeagues) return null
-    return buildLeagueBundle(league, player)
-  }, [league, player, showAllLeagues])
+    if (!leagueWithLogs || !player || showAllLeagues) return null
+    return buildLeagueBundle(leagueWithLogs, player)
+  }, [leagueWithLogs, player, showAllLeagues])
 
   // Profile built from the league's player row (name, nickname, photo)
   const leagueProfile = useMemo(() => {
@@ -320,6 +324,7 @@ export default function PlayerProfile() {
   )
 
   const loading  = leagueLoading || roleLoading || (showAllLeagues && statsLoading)
+    || (wantLeagueBundle && !leagueWithLogs)
 
   if (loading) {
     return <ScreenSkeleton variant="profile" />

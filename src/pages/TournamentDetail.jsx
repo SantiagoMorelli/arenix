@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
+import { useLeagueWithLogs } from '../hooks/useLeagueLogs'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -46,6 +47,8 @@ import TieBreakerControls from '../components/standings/TieBreakerControls'
 import { MarcadorSubHeader, MarcadorRow, MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { getPodiumTeams } from '../lib/leagueInsights'
+import { getAllMatches } from '../lib/tournament'
+import StatsLoading from '../components/StatsLoading'
 
 // Page column on laptops. The tab components carry their own px-4, so the
 // column only adds lg:px-4 to line up with the header (lg:px-8).
@@ -110,6 +113,23 @@ export default function TournamentDetail() {
     () => Boolean(location.state?.showStats),
   )
   const [selectedStatsMatch,  setSelectedStatsMatch]  = useState(null)
+
+  // ── Point logs: the league loads without them; only the views that read
+  //    them (stats tab, final standings & awards, match details, the story
+  //    export) fetch this tournament's logs. Groups and matches don't. ──
+  const needLogs = !!tournament && (showTournamentStats || !!selectedStatsMatch || activeTab === 'stats')
+  const logTournamentIds = useMemo(() => [tid], [tid])
+  const { league: logLeague, loadLogs } = useLeagueWithLogs(league, {
+    enabled: needLogs,
+    tournamentIds: logTournamentIds,
+  })
+  const logTournament = logLeague?.tournaments?.find(t => t.id === tid) || null
+  // The match the details overlay opened with, plus its point log
+  const statsMatch = useMemo(() => {
+    if (!selectedStatsMatch || !logTournament) return selectedStatsMatch
+    const withLog = getAllMatches(logTournament).find(m => m.id === selectedStatsMatch.id)
+    return { ...selectedStatsMatch, log: withLog ? withLog.log : null }
+  }, [selectedStatsMatch, logTournament])
 
   // ── Header / delete state ──────────────────────────────────────────────────
   const [deleting, setDeleting] = useState(false)
@@ -399,8 +419,9 @@ export default function TournamentDetail() {
       {/* ── Tournament Stats Full-screen Overlay ── */}
       {showTournamentStats && (
         <TournamentStatsScreen
-          tournament={tournament}
-          league={league}
+          tournament={logTournament || tournament}
+          league={logLeague || league}
+          loading={!logTournament}
           leaguePlayers={leaguePlayers}
           onClose={() => setShowTournamentStats(false)}
           tbOptions={tbOptions}
@@ -412,7 +433,8 @@ export default function TournamentDetail() {
       {/* ── Match Stats Full-screen Overlay ── */}
       {selectedStatsMatch && (
         <MatchStatsOverlay
-          match={selectedStatsMatch}
+          match={statsMatch}
+          loading={!logTournament}
           tournament={tournament}
           leaguePlayers={leaguePlayers}
           scoringLevel={scoringLevel}
@@ -430,6 +452,7 @@ export default function TournamentDetail() {
       <TournamentHeader
         tournament={tournament}
         league={league}
+        loadLeagueWithLogs={loadLogs}
         onBack={() => navigate(`/league/${id}`)}
         isAdmin={isAdmin && !isGuest}
         onDelete={handleDeleteTournament}
@@ -512,11 +535,13 @@ export default function TournamentDetail() {
             )}
 
             {activeTab === 'stats' && tournament.phase !== 'setup' ? (
-              <StatsTab
-                tournament={tournament}
-                players={leaguePlayers}
-                scoringLevel={scoringLevel}
-              />
+              logTournament ? (
+                <StatsTab
+                  tournament={logTournament}
+                  players={leaguePlayers}
+                  scoringLevel={scoringLevel}
+                />
+              ) : <StatsLoading />
             ) : tournament.phase === 'setup' && !tournament.groups?.length && !tournament.matches?.length ? (
               <div className="px-4 mb-6">
                 <MarcadorEmpty title="Not started yet" text="Standings and matches show up here once the tournament starts." />
@@ -571,11 +596,13 @@ export default function TournamentDetail() {
         {phoneTab === 'stats' ? (
           <>
             <MarcadorSubHeader backLabel="Back" title="Stats" onBack={() => setActiveTab('groups')} />
-            <StatsTab
-              tournament={tournament}
-              players={leaguePlayers}
-              scoringLevel={scoringLevel}
-            />
+            {logTournament ? (
+              <StatsTab
+                tournament={logTournament}
+                players={leaguePlayers}
+                scoringLevel={scoringLevel}
+              />
+            ) : <StatsLoading />}
           </>
         ) : (
           <>

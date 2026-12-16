@@ -78,7 +78,7 @@ export default function MatchHighlights({
           primary={leadStats.maxLead > 0 ? `+${leadStats.maxLead}` : "—"}
           primaryClass={leadStats.maxLeadTeam === 1 ? "text-accent" : leadStats.maxLeadTeam === 2 ? "text-free" : "text-text"}
           secondary={leadStats.maxLeadTeam && leadStats.maxLead > 0
-            ? tName(leadStats.maxLeadTeam === 1 ? team1Id : team2Id).split(" ")[0]
+            ? tName(leadStats.maxLeadTeam === 1 ? team1Id : team2Id)
             : null}
           label="Biggest lead"
         />
@@ -172,7 +172,7 @@ function LeadMomentsDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPoi
       <ul className="space-y-1">
         {moments.map((m, i) => {
           const teamColor = m.team === 1 ? "text-accent" : "text-free";
-          const teamName = tName(m.team === 1 ? team1Id : team2Id).split(" ")[0];
+          const teamName = tName(m.team === 1 ? team1Id : team2Id);
           const isSelected = selectedPointId === m.pointId;
           return (
             <li key={m.pointId}>
@@ -214,8 +214,8 @@ function LeadChangesDetail({ pointLog, tName, team1Id, team2Id, fmt, selectedPoi
         {changes.map((c, i) => {
           const fromColor = c.fromTeam === 1 ? "text-accent" : "text-free";
           const toColor   = c.toTeam   === 1 ? "text-accent" : "text-free";
-          const fromName = tName(c.fromTeam === 1 ? team1Id : team2Id).split(" ")[0];
-          const toName   = tName(c.toTeam   === 1 ? team1Id : team2Id).split(" ")[0];
+          const fromName = tName(c.fromTeam === 1 ? team1Id : team2Id);
+          const toName   = tName(c.toTeam   === 1 ? team1Id : team2Id);
           const isSelected = selectedPointId === c.pointId;
           return (
             <li key={c.pointId}>

@@ -147,18 +147,19 @@ export default function MatchFlow({
               tickLine={false}
             />
             <YAxis
+              allowDecimals={false}
               tick={{ fill: "var(--color-dim)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
             />
             <Line
-              type="monotone" dataKey="t1"
+              type="stepAfter" dataKey="t1"
               stroke="var(--color-accent)" strokeWidth={2}
               dot={makeDot("var(--color-accent)")}
               activeDot={{ r: 5, fill: "var(--color-accent)", strokeWidth: 0 }}
             />
             <Line
-              type="monotone" dataKey="t2"
+              type="stepAfter" dataKey="t2"
               stroke="var(--color-free)" strokeWidth={2}
               dot={makeDot("var(--color-free)")}
               activeDot={{ r: 5, fill: "var(--color-free)", strokeWidth: 0 }}

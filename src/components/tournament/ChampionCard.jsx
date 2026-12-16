@@ -32,7 +32,7 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
     const list = teamPlayers(teamId)
     if (!list.length) return null
     return (
-      <div className="flex -space-x-2 shrink-0">
+      <div className="flex -space-x-1 shrink-0">
         {list.map(p => (
           <PlayerAvatar key={p.id} player={p} className={`${size} rounded-full ring-2 ring-surface`} />
         ))}
@@ -40,10 +40,16 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
     )
   }
 
+  // With only a final, 3rd place comes from the table. When a 3rd-place
+  // match was set up but never played, say so, so it doesn't contradict
+  // the "Not played" match below.
+  const thirdMatch = tournament.knockout?.rounds?.find(r => r.id === 'third_place')?.matches?.[0]
+  const thirdLabel = thirdMatch && !thirdMatch.played ? '3rd by standings' : '3rd place'
+
   const championId = podium?.firstTeamId
   const others = [
     podium?.secondTeamId ? { rank: 2, id: podium.secondTeamId, label: 'Runner-up' } : null,
-    podium?.thirdTeamId  ? { rank: 3, id: podium.thirdTeamId,  label: '3rd place' } : null,
+    podium?.thirdTeamId  ? { rank: 3, id: podium.thirdTeamId,  label: thirdLabel } : null,
   ].filter(Boolean)
 
   return (

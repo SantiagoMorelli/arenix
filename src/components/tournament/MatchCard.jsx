@@ -19,8 +19,9 @@ import PlayerAvatar from '../PlayerAvatar'
  *   onClick   fn(match) — makes a played match tappable (opens its stats)
  *   myTeamId  the signed-in player's team — marked with "You"
  *   closed    the tournament is closed — an unplayed match says "Not played"
+ *   upNext    this is the next match to play — the only one marked "Up next"
  */
-export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false }) {
+export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false, upNext = false }) {
   const ready = !m.played && m.team1 && m.team2
   const tappable = m.played && typeof onClick === 'function'
 
@@ -42,7 +43,7 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
     return (
       <div className="flex items-center gap-3 py-1">
         {ps.length > 0 && (
-          <div className="flex -space-x-2 shrink-0">
+          <div className="flex -space-x-1 shrink-0">
             {ps.slice(0, 2).map(p => (
               <PlayerAvatar
                 key={p.id}
@@ -70,20 +71,24 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
     )
   }
 
+  // A played match needs no status (the score says it); "Final" read like
+  // the round name in a knockout. Only the next match to play is "Up next".
   const status = m.played
-    ? <span className="text-dim font-semibold">Final</span>
+    ? null
     : closed
       ? <span className="text-dim font-semibold">Not played</span>
       : ready
-        ? <span className="text-accent font-semibold">Up next</span>
+        ? (upNext ? <span className="text-accent font-semibold">Up next</span> : null)
         : <span className="text-dim font-semibold">Waiting</span>
 
   const body = (
     <>
-      <div className="flex items-center justify-between gap-3 text-[13px] mb-1">
-        <span className="text-dim truncate">{label}</span>
-        {status}
-      </div>
+      {(label || status) && (
+        <div className="flex items-center justify-between gap-3 text-[13px] mb-1">
+          <span className="text-dim truncate">{label}</span>
+          {status}
+        </div>
+      )}
       {row(m.team1, m.score1)}
       {row(m.team2, m.score2)}
     </>

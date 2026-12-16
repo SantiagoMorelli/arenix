@@ -5,6 +5,8 @@ import { AppToast } from '../components/ui-new'
 import { InfoPanel } from '../components/stats/StatInfo'
 import { PROFILE_EXPLANATIONS } from '../components/profile/profileExplanations'
 import { useAuth } from '../contexts/AuthContext'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { DESK_MID } from '../lib/desktop'
 import { usePlayerStats } from '../hooks/usePlayerStats'
 import { useAchievementUnlocks } from '../hooks/useAchievementUnlocks'
 import { evaluateAchievements } from '../lib/achievements'
@@ -36,7 +38,7 @@ const PROFILE_TABS = [
 ]
 
 // ─── Leagues tab ──────────────────────────────────────────────────────────────
-function LeaguesTab({ leagues, navigate, profile, helpMode }) {
+function LeaguesTab({ leagues, navigate, profile, helpMode, grid = false }) {
   return (
     <section>
       <SectionTitle aside={leagues.length ? `${leagues.length} ${leagues.length === 1 ? 'league' : 'leagues'}` : null}>
@@ -49,7 +51,7 @@ function LeaguesTab({ leagues, navigate, profile, helpMode }) {
       {leagues.length === 0 ? (
         <EmptyCard>You are not in any leagues yet.</EmptyCard>
       ) : (
-        <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
+        <div className={grid ? 'grid grid-cols-2 gap-2' : 'bg-surface rounded-[18px] overflow-hidden divide-y divide-line'}>
           {leagues.map((lg) => {
             const myPlayer = lg.players?.find(p => p.userId === profile?.id)
             const { wins, losses } = myPlayer
@@ -73,7 +75,7 @@ function LeaguesTab({ leagues, navigate, profile, helpMode }) {
                 key={lg.id}
                 type="button"
                 onClick={() => navigate(`/league/${lg.id}`)}
-                className="w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 cursor-pointer active:bg-alt/60 transition-colors"
+                className={`w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left border-0 cursor-pointer active:bg-alt/60 transition-colors ${grid ? 'bg-surface rounded-[18px] hover:bg-alt/60' : 'bg-transparent'}`}
               >
                 <LeagueBadge league={lg} />
                 <span className="flex-1 min-w-0">
@@ -94,7 +96,7 @@ function LeaguesTab({ leagues, navigate, profile, helpMode }) {
       <button
         type="button"
         onClick={() => navigate('/explore')}
-        className="w-full mt-2 flex items-center justify-center gap-2 bg-surface rounded-[18px] min-h-[52px] text-[15px] font-semibold text-accent border-0 cursor-pointer active:opacity-80 transition-opacity"
+        className="w-full mt-2 flex items-center justify-center gap-2 bg-surface rounded-[18px] min-h-[52px] text-[15px] font-semibold text-accent border-0 cursor-pointer active:opacity-80 transition-opacity lg:w-auto lg:px-6 lg:hover:bg-alt/60"
       >
         <Plus size={18} />
         Join a league
@@ -108,6 +110,7 @@ export default function Profile() {
   const navigate = useNavigate()
   const { profile } = useAuth()
   const [activeTab, setActiveTab] = useState('overview')
+  const isDesktop = useIsDesktop()
   const [toast, setToast] = useState(null)
   const [recentlyUnlockedId, setRecentlyUnlockedId] = useState(null)
 
@@ -244,7 +247,7 @@ export default function Profile() {
           type="button"
           onClick={() => navigate('/settings')}
           aria-label="Settings"
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-dim"
+          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-dim hover:bg-alt/60 hover:text-text"
         >
           <SettingsIcon size={20} />
         </button>
@@ -254,7 +257,7 @@ export default function Profile() {
       <AppToast toast={toast} onDismiss={() => setToast(null)} />
 
       <main className="screen__body">
-        <div className="px-4 pb-8">
+        <div className={`px-4 pb-8 ${DESK_MID} lg:pb-10`}>
 
           <ProfileTop
             profile={profile}
@@ -263,12 +266,13 @@ export default function Profile() {
             stats={heroStats}
           />
 
-          <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg">
-            <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} />
+          <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg lg:-mx-8 lg:px-8 lg:pb-4">
+            <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} className="lg:max-w-[520px]" />
           </div>
 
           {activeTab === 'overview' && (
             <>
+              <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
               <RecentMatches
                 matches={recentMatches}
                 onSeeAll={() => setActiveTab('matches')}
@@ -276,6 +280,7 @@ export default function Profile() {
                 helpMode={helpMode}
               />
               {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
+              </div>
               <AchievementsSection
                 achievements={evaluated}
                 recentlyUnlockedId={recentlyUnlockedId}
@@ -297,7 +302,7 @@ export default function Profile() {
             <section>
               <SectionTitle aside={recentMatches.length > 30 ? 'Last 30' : null}>Matches</SectionTitle>
               <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
-              <MatchList matches={recentMatches} onPress={handleMatchPress} />
+              <MatchList matches={recentMatches} onPress={handleMatchPress} wide={isDesktop} />
             </section>
           )}
 
@@ -307,6 +312,7 @@ export default function Profile() {
               navigate={navigate}
               profile={profile}
               helpMode={helpMode}
+              grid={isDesktop}
             />
           )}
 

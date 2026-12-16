@@ -22,6 +22,8 @@ import { usePlayerStatsForUser } from '../hooks/usePlayerStatsForUser'
 import { buildCoachExport } from '../lib/playerStatsExport'
 import { useToast } from '../contexts/ToastContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useIsDesktop } from '../hooks/useMediaQuery'
+import { DESK_MID } from '../lib/desktop'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -42,6 +44,7 @@ const PROFILE_TABS = [
 
 function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false, eloHistory = [] }) {
   const [activeTab, setActiveTab] = useState('overview')
+  const isDesktop = useIsDesktop()
   const [helpMode, setHelpMode] = useState(false)
   const { addToast } = useToast()
 
@@ -83,22 +86,24 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
       <ProfileNav onBack={() => navigate(-1)} helpMode={helpMode} onHelpChange={setHelpMode} />
 
       <main className="screen__body">
-        <div className="px-4 pb-8">
+        <div className={`px-4 pb-8 ${DESK_MID} lg:pb-10`}>
 
           <ProfileTop profile={profile} name={displayName} subLine={subLine} stats={heroStats} />
 
-          <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg">
-            <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} />
+          <div className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-bg lg:-mx-8 lg:px-8 lg:pb-4">
+            <SegmentedTabs items={PROFILE_TABS} active={activeTab} onChange={setActiveTab} className="lg:max-w-[520px]" />
           </div>
 
           {activeTab === 'overview' && (
             <>
+              <div className="lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
               <RecentMatches
                 matches={recentMatches}
                 onSeeAll={() => setActiveTab('matches')}
                 helpMode={helpMode}
               />
               {bundle && <PerformanceCard stats={bundle} helpMode={helpMode} />}
+              </div>
               <EloHistorySection rows={eloHistory} helpMode={helpMode} />
               <AchievementsSection achievements={achievements} recentlyUnlockedId={null} helpMode={helpMode} />
             </>
@@ -117,7 +122,7 @@ function FullProfileView({ profile, bundle, rank, player, navigate, isMe = false
             <section>
               <SectionTitle>Matches</SectionTitle>
               <InfoPanel open={helpMode}>{PROFILE_EXPLANATIONS.matches}</InfoPanel>
-              <MatchList matches={recentMatches} />
+              <MatchList matches={recentMatches} wide={isDesktop} />
             </section>
           )}
 

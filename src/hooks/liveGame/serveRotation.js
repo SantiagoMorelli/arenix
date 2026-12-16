@@ -101,3 +101,19 @@ export function streakWith(log, teamNum) {
   }
   return streak;
 }
+
+/**
+ * A team's players in their fixed serving order (the order set at match
+ * start). The list never reorders during the match; the scoreboard only
+ * moves the server and "next" markers along it. Placeholder slots without
+ * a player are left out.
+ *
+ * @param {{ team: 1|2, playerId: string|null }[]} rotation
+ * @param {1|2} teamNum
+ * @returns {string[]}
+ */
+export function teamServeOrder(rotation, teamNum) {
+  return (rotation || [])
+    .filter(r => r.team === teamNum && r.playerId)
+    .map(r => r.playerId);
+}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
-  swapSides, buildSideSwitchEntry, isRefereeCorrection,
+  swapSides, buildSideSwitchEntry, isRefereeCorrection, teamServeOrder,
 } from "../../hooks/liveGame/serveRotation";
 
 describe("findServerSlot", () => {
@@ -70,5 +70,20 @@ describe("buildSideSwitchEntry", () => {
   });
   it("doesn't break a streak", () => {
     expect(streakWith([{ team: 2 }, { team: 2 }, e], 2)).toBe(3);
+  });
+});
+
+describe("teamServeOrder", () => {
+  it("lists each team's players in its fixed serving order", () => {
+    const rot = buildServeRotation(["a", "b", "c"], ["d", "e", "f"]);
+    expect(teamServeOrder(rot, 1)).toEqual(["a", "b", "c"]);
+    expect(teamServeOrder(rot, 2)).toEqual(["d", "e", "f"]);
+  });
+  it("works with teams of different sizes", () => {
+    const rot = buildServeRotation(["a", "b", "c"], ["d", "e"]);
+    expect(teamServeOrder(rot, 2)).toEqual(["d", "e"]);
+  });
+  it("leaves out placeholder slots", () => {
+    expect(teamServeOrder(buildServeRotation([], []), 1)).toEqual([]);
   });
 });

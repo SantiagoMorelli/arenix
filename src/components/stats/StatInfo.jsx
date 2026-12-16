@@ -59,7 +59,7 @@ export function SectionLabelWithHelp({
 
   return (
     <>
-      <div className={`text-[18px] font-bold mb-3 flex items-center justify-between gap-2 ${colorClass}`}>
+      <div className={`font-display font-normal text-[26px] leading-none mb-3 flex items-center justify-between gap-2 ${colorClass}`}>
         <span>{children}</span>
         {showIcon && (
           <HelpIconButton open={open} onClick={() => setOpen(o => !o)} />

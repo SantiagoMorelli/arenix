@@ -1,4 +1,3 @@
-import { Flame, Target, Zap, Shield, Hand } from "lucide-react";
 import { AppCard } from "../ui-new";
 import { formatDuration } from "../../lib/utils";
 import ExpandableStatCard from "./ExpandableStatCard";
@@ -9,17 +8,17 @@ import { ERROR_SUBTYPES, normalizeErrorType } from "./pointTypes";
 
 /**
  * Top Performers card. Each player row is an ExpandableStatCard:
- *   collapsed = avatar + name + relative bar + secondary icons + PTS big + ERR
+ *   collapsed = name + MVP/net + what they scored in words + PTS big
  *   expanded  = key-moments timeline (every point scored/errored with its
  *               point/error type and pressure badge, tappable → Match Flow
  *               highlight)
  */
 
 const STAT_TYPES = [
-  { key: "ace",   label: "Ace",   Icon: Target, textCls: "text-success",  bgCls: "bg-success/80"  },
-  { key: "spike", label: "Spike", Icon: Zap,    textCls: "text-accent",   bgCls: "bg-accent/80"   },
-  { key: "block", label: "Block", Icon: Shield, textCls: "text-free",     bgCls: "bg-free/80"     },
-  { key: "tip",   label: "Tip",   Icon: Hand,   textCls: "text-dim",      bgCls: "bg-dim/60"      },
+  { key: "ace",   label: "Ace"   },
+  { key: "spike", label: "Spike" },
+  { key: "block", label: "Block" },
+  { key: "tip",   label: "Tip"   },
 ];
 
 export default function TopPerformers({
@@ -48,11 +47,10 @@ export default function TopPerformers({
   const renderTeamSection = (ids, stat, isTeam1) => {
     if (ids.length === 0) return null;
     const teamColor = isTeam1 ? "text-accent" : "text-free";
-    const maxPts = Math.max(...ids.map(id => stat.playerPts[id] || 0), 1);
 
     return (
       <>
-        <div className={`text-[13px] font-bold ${teamColor} mb-0.5 mt-2 first:mt-0 pl-[42px]`}>
+        <div className={`text-[12px] font-semibold tracking-[0.08em] uppercase ${teamColor} mb-0.5 mt-3 first:mt-0`}>
           {tName(isTeam1 ? team1Id : team2Id)}
         </div>
         {ids.map(pid => (
@@ -61,7 +59,7 @@ export default function TopPerformers({
             ariaLabel={`Show stats for ${firstName(pid)}`}
             chevronColor={isTeam1 ? "text-accent/60" : "text-free/60"}
             className="border-b border-line/50 last:border-b-0"
-            header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, maxPts, errorsByType(pid), getPlayer(pid)?.avatarUrl)}
+            header={renderRow(pid, stat, isTeam1, mvp?.pid === pid, firstName, errorsByType(pid))}
           >
             <div className="bg-bg/60 rounded-[14px] px-3 py-2.5 mb-2">
               <PlayerMoments
@@ -93,91 +91,50 @@ export default function TopPerformers({
 
 // ── Row ────────────────────────────────────────────────────────────────────
 
-function renderRow(pid, stat, isTeam1, isMVP, firstName, maxPts, errBt = {}, photoUrl = null) {
+/**
+ * One player, scoreboard style: name (MVP mark, net points), what they scored
+ * and erred in words, and their points as a big number.
+ */
+function renderRow(pid, stat, isTeam1, isMVP, firstName, errBt = {}) {
   const pts = stat.playerPts[pid] || 0;
   const bt  = stat.playerByType[pid] || {};
   const err = stat.playerErrors[pid] || 0;
-
-  const barPct    = maxPts > 0 ? Math.round((pts / maxPts) * 100) : 0;
-  const initials  = firstName(pid).slice(0, 2).toUpperCase();
-  const avatarBg  = isTeam1 ? "bg-accent/20 text-accent" : "bg-free/20 text-free";
-  const ringCls   = isTeam1 ? "ring-accent/30" : "ring-free/30";
   const teamColor = isTeam1 ? "text-accent" : "text-free";
-  const barFill   = isTeam1 ? "bg-accent/50" : "bg-free/50";
 
-  const secondary = STAT_TYPES
-    .map(s => ({ ...s, value: bt[s.key] || 0 }))
-    .filter(s => s.value > 0);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const scored = STAT_TYPES
+    .filter(st => (bt[st.key] || 0) > 0)
+    .map(st => plural(bt[st.key], st.label.toLowerCase()));
+  const errs = ERROR_SUBTYPES
+    .filter(st => (errBt[st.id] || 0) > 0)
+    .map(st => ["other", "untyped"].includes(st.id)
+      ? plural(errBt[st.id], "error")
+      : plural(errBt[st.id], `${st.label.toLowerCase()} error`));
 
-  const errSecondary = ERROR_SUBTYPES
-    .map(s => ({ ...s, value: errBt[s.id] || 0 }))
-    .filter(s => s.value > 0);
-
-  // Net points (pts − errors) — same measure the MVP is picked by.
   const net = pts - err;
-  const netCls = net > 0
-    ? "bg-success/15 text-success"
-    : net < 0 ? "bg-error/15 text-error" : "bg-alt text-dim";
 
   return (
-    <div className="flex items-center gap-2.5 py-2.5">
-      {/* Avatar */}
-      {photoUrl?.startsWith("http") ? (
-        <img src={photoUrl} alt="" loading="lazy" className={`w-8 h-8 rounded-full object-cover flex-shrink-0 ring-1 ${ringCls}`} />
-      ) : (
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[14px] font-bold ring-1 ${ringCls} ${avatarBg}`}>
-          {initials}
-        </div>
-      )}
-
-      {/* Name + bar + secondary stats */}
+    <div className="flex items-center gap-3 py-2.5">
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1 mb-1">
-          <span className="text-[14px] font-semibold text-text truncate">{firstName(pid)}</span>
-          {isMVP && <Flame size={13} className={`flex-shrink-0 ${teamColor}`} />}
-          <span className={`flex-shrink-0 text-[13px] font-bold px-1 py-px rounded-full ${netCls}`}>
+        <div className="flex items-center gap-2">
+          <span className="text-[16px] font-semibold text-text truncate">{firstName(pid)}</span>
+          {isMVP && <span className={`shrink-0 text-[12px] font-bold tracking-[0.08em] uppercase ${teamColor}`}>MVP</span>}
+          <span className={`shrink-0 text-[13px] font-semibold ${net > 0 ? "text-success" : net < 0 ? "text-error" : "text-dim"}`}>
             {net > 0 ? "+" : ""}{net} net
           </span>
         </div>
-        <div className="h-[3px] bg-alt rounded-full mb-1.5 overflow-hidden">
-          <div className={`h-full rounded-full ${barFill}`} style={{ width: `${barPct}%` }} />
-        </div>
-        {(secondary.length > 0 || errSecondary.length > 0) && (
-          <div className="flex items-center gap-2">
-            {secondary.map(s => (
-              <span key={s.key} className={`flex items-center gap-0.5 ${s.textCls}`}>
-                <s.Icon size={11} />
-                <span className="text-[14px] font-semibold">{s.value}</span>
-              </span>
-            ))}
-            {secondary.length > 0 && errSecondary.length > 0 && (
-              <span className="w-px h-2 bg-line" />
-            )}
-            {errSecondary.map(s => (
-              <span key={`err-${s.id}`} className="flex items-center gap-0.5 text-error">
-                <s.icon size={11} />
-                <span className="text-[14px] font-semibold">{s.value}</span>
-              </span>
-            ))}
+        {(scored.length > 0 || errs.length > 0) && (
+          <div className="text-[13px] text-dim truncate">
+            {scored.join(" · ")}
+            {scored.length > 0 && errs.length > 0 && " · "}
+            {errs.length > 0 && <span className="text-error">{errs.join(" · ")}</span>}
           </div>
         )}
       </div>
-
-      {/* PTS — dominant */}
-      <div className="flex-shrink-0 text-right min-w-[30px]">
-        <div className={`font-display text-[22px] leading-none ${teamColor}`}>{pts}</div>
-        <div className="text-[12px] text-dim">pts</div>
+      <div className="shrink-0 flex items-baseline gap-1">
+        <span className={`font-display text-[30px] leading-none ${teamColor}`}>{pts}</span>
+        <span className="text-[12px] text-dim">pts</span>
       </div>
-
-      {/* ERR — only when non-zero */}
-      {err > 0 && (
-        <div className="flex-shrink-0 text-right min-w-[24px]">
-          <div className="font-display text-[18px] leading-none text-error">{err}</div>
-          <div className="text-[12px] text-dim">err</div>
-        </div>
-      )}
     </div>
   );
 }
-
-

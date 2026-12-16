@@ -3,6 +3,8 @@ import { AppButton } from "./ui-new";
 import { buildResultFraming } from "../lib/matchInsights";
 import { useAuth } from "../contexts/AuthContext";
 import { TONES, ICONS } from "./stats/storyTheme";
+import { describeTeamById } from "../lib/teamDisplay";
+import { TeamBadge } from "./TeamName";
 
 /**
  * Lightweight "match finished" screen shown the moment the final point lands
@@ -27,13 +29,13 @@ const MatchFinishedScreen = ({
   onConfirmUndo,
   onCancelUndo,
 }) => {
-  const getTeam   = id => teams.find(tm => tm.id === id);
   const getPlayer = id => {
     if (id && id.startsWith("free_")) return { id, name: id.slice(5) };
     return players.find(p => p.id === id);
   };
-  const tName      = id => getTeam(id)?.name || "?";
   const firstName  = id => (getPlayer(id)?.name || "?").split(" ")[0];
+  // Same team display as the rest of the app (lib/teamDisplay), first names.
+  const teamInfo   = id => describeTeamById(teams, id, players, { nameOf: firstName });
 
   const teamPlayerIds = (teamId) => {
     const team = teams.find(tm => tm.id === teamId);
@@ -60,15 +62,15 @@ const MatchFinishedScreen = ({
     pointLog, sets,
     winnerTeam: derivedWinnerTeam,
     t1Ids, t2Ids,
-    team1Name: tName(team1Id),
-    team2Name: tName(team2Id),
+    team1Name: teamInfo(team1Id).title,
+    team2Name: teamInfo(team2Id).title,
     viewerPlayerId,
   });
   const framing = result?.framing;
   const framingTone = framing ? (TONES[framing.tone] ?? TONES.dim) : null;
   const FramingIcon = framing ? (ICONS[framing.icon] ?? Trophy) : null;
 
-  const winnerName = tName(derivedWinnerTeam === 1 ? team1Id : team2Id);
+  const winnerName = teamInfo(derivedWinnerTeam === 1 ? team1Id : team2Id).title;
   const scoreOf = (teamNum) => sets.length === 1
     ? (teamNum === 1 ? sets[0].s1 : sets[0].s2)
     : (teamNum === 1 ? t1Sets : t2Sets);
@@ -81,7 +83,8 @@ const MatchFinishedScreen = ({
     return (
       <div className="flex-1 min-w-0 text-center">
         <div className="flex items-center justify-center gap-1.5 min-h-[24px]">
-          <span className={`text-[16px] font-bold truncate md:text-[19px] ${tone}`}>{tName(teamId)}</span>
+          <TeamBadge number={teamInfo(teamId).badge} />
+          <span className={`text-[16px] font-bold truncate md:text-[19px] ${tone}`}>{teamInfo(teamId).title}</span>
           {isWinner && (
             <span className={`text-[12px] font-bold ${pill} text-white px-2 py-0.5 rounded-full leading-none shrink-0`}>Win</span>
           )}
@@ -89,9 +92,11 @@ const MatchFinishedScreen = ({
         <div className={`font-display text-[80px] leading-none mt-1 md:text-[120px] md:mt-2 ${isWinner ? tone : "text-dim"}`}>
           {scoreOf(teamNum)}
         </div>
-        <div className="text-[14px] text-dim mt-1 truncate md:text-[16px] md:mt-2">
-          {teamPlayerIds(teamId).map(pid => firstName(pid)).join(" · ")}
-        </div>
+        {teamInfo(teamId).subtitle && (
+          <div className="text-[14px] text-dim mt-1 truncate md:text-[16px] md:mt-2">
+            {teamInfo(teamId).subtitle}
+          </div>
+        )}
       </div>
     );
   };

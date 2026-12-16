@@ -5,6 +5,7 @@ import {
 import { formatDuration } from '../../lib/utils'
 import { rankPlayersByStat, TOURNAMENT_RANKING_MIN_LEVELS } from '../../lib/tournamentStats'
 import { AWARD_TAGLINES } from './awardCopy'
+import { teamText } from '../../lib/teamDisplay'
 
 /**
  * Tournament award + match-record sections, shared by TournamentStatsScreen
@@ -138,10 +139,10 @@ function RecordCard(props) {
   )
 }
 
-export function MatchRecords({ records, tournament, onSelectRecord }) {
+export function MatchRecords({ records, tournament, players = [], onSelectRecord }) {
   if (!records) return <div className="px-4 text-[13px] text-dim text-center py-4">No matches played yet</div>
 
-  const tName = id => tournament.teams.find(t => t.id === id)?.name || '?'
+  const tName = id => teamText(tournament.teams, id, players)
 
   const { mostDominant, dominance, highestScoring, highScore, longestStreak, biggestComeback, longestGame, longestRally } = records
 

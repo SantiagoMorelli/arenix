@@ -1,6 +1,7 @@
 import { Play, PencilLine, Loader2 } from 'lucide-react'
 import { Sheet } from '../mixto/MixtoParts'
-import { teamName, isDefaultTeamName } from '../../lib/tournament'
+import { describeTeamById } from '../../lib/teamDisplay'
+import TeamName from '../TeamName'
 import MatchClipsButton from './MatchClipsButton'
 
 export default function StartMatchModal({
@@ -20,28 +21,17 @@ export default function StartMatchModal({
   onClose,
   drive = null,
 }) {
-  const getNames = id => {
-    const t = tournament.teams.find(x => x.id === id)
-    return (t?.players || []).map(pid => {
-      const p = leaguePlayers.find(x => x.id === pid)
-      return p ? (p.displayName || p.nickname || p.name) : 'Unknown'
-    }).join(' & ')
-  }
-
-  const n1 = getNames(match.team1)
-  const n2 = getNames(match.team2)
-  const t1 = teamName(tournament.teams, match.team1)
-  const t2 = teamName(tournament.teams, match.team2)
+  const d1 = describeTeamById(tournament.teams, match.team1, leaguePlayers)
+  const d2 = describeTeamById(tournament.teams, match.team2, leaguePlayers)
 
   return (
     <Sheet open title={showScoreForm ? 'Final score' : 'Start match'} onClose={onClose}>
       {!showScoreForm ? (
         <div className="flex flex-col gap-2">
           <div className="bg-surface rounded-[18px] px-4 py-3 mb-2">
-            {/* Players first; a team name the admin chose stays under them. */}
-            <TeamLine name={n1 || t1} players={n1 && !isDefaultTeamName(t1) ? t1 : ''} tone="text-accent" />
+            <TeamName info={d1} titleClassName="text-[17px] font-bold text-accent" subtitleClassName="text-[14px] text-dim" />
             <div className="text-[13px] font-semibold text-dim my-1.5">vs</div>
-            <TeamLine name={n2 || t2} players={n2 && !isDefaultTeamName(t2) ? t2 : ''} tone="text-free" />
+            <TeamName info={d2} titleClassName="text-[17px] font-bold text-free" subtitleClassName="text-[14px] text-dim" />
           </div>
           <button
             onClick={onPlayLive}
@@ -57,14 +47,14 @@ export default function StartMatchModal({
           >
             <PencilLine size={18} /> Enter score
           </button>
-          <MatchClipsButton match={match} drive={drive} title={`${t1} vs ${t2}`} />
+          <MatchClipsButton match={match} drive={drive} title={`${d1.text} vs ${d2.text}`} />
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex gap-3 items-end">
-            <ScoreInput name={t1} players={n1} tone="text-accent" value={manualScore1} onChange={onScore1Change} />
+            <ScoreInput info={d1} tone="text-accent" value={manualScore1} onChange={onScore1Change} />
             <div className="font-display text-[32px] text-dim pb-3 flex-shrink-0">–</div>
-            <ScoreInput name={t2} players={n2} tone="text-free" value={manualScore2} onChange={onScore2Change} />
+            <ScoreInput info={d2} tone="text-free" value={manualScore2} onChange={onScore2Change} />
           </div>
           <div className="text-[14px] text-center">
             {(manualScore1 !== '' && manualScore1 === manualScore2)
@@ -97,20 +87,15 @@ export default function StartMatchModal({
   )
 }
 
-function TeamLine({ name, players, tone }) {
-  return (
-    <div className="min-w-0">
-      <div className={`text-[17px] font-bold truncate ${tone}`}>{name}</div>
-      {players && <div className="text-[14px] text-dim truncate">{players}</div>}
-    </div>
-  )
-}
-
-function ScoreInput({ name, players, tone, value, onChange }) {
+function ScoreInput({ info, tone, value, onChange }) {
   return (
     <label className="flex-1 min-w-0 flex flex-col">
-      <span className={`text-[15px] font-bold text-center truncate ${tone}`}>{name}</span>
-      {players && <span className="text-[13px] text-dim text-center truncate mb-1.5">{players}</span>}
+      <TeamName
+        info={info}
+        align="center"
+        className="mb-1.5"
+        titleClassName={`text-[15px] font-bold ${tone}`}
+      />
       <input
         type="tel"
         inputMode="numeric"

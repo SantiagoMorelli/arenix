@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Trophy } from 'lucide-react'
 import { AppSheet, SectionLabel } from '../ui-new'
 import { computeMatchBreakdown } from '../../lib/tournamentStats'
+import { teamText } from '../../lib/teamDisplay'
 import { POINT_TYPES } from './pointTypes'
 import { calcLeadStats } from '../../lib/matchStats'
 
@@ -52,12 +53,12 @@ export default function MatchBreakdownSheet({
       <div className="bg-gradient-to-br from-accent/10 to-surface rounded-[14px] p-4 mb-4">
         <div className="flex items-center justify-between">
           <div className={`flex-1 text-center ${winnerSide === 1 ? 'text-accent' : 'text-dim'}`}>
-            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{team1.teamName}</div>
+            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{teamText(tournament?.teams, team1.teamId, leaguePlayers)}</div>
             <div className="font-display text-[40px] leading-none mt-1">{match.score1 || 0}</div>
           </div>
           <div className="text-[12px] font-bold text-dim px-3">vs</div>
           <div className={`flex-1 text-center ${winnerSide === 2 ? 'text-accent' : 'text-dim'}`}>
-            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{team2.teamName}</div>
+            <div className="text-[12px] font-bold tracking-[0.5px] truncate">{teamText(tournament?.teams, team2.teamId, leaguePlayers)}</div>
             <div className="font-display text-[40px] leading-none mt-1">{match.score2 || 0}</div>
           </div>
         </div>
@@ -116,7 +117,7 @@ export default function MatchBreakdownSheet({
         {[team1, team2].map(team => (
           <div key={team.teamId} className="bg-bg rounded-[12px] p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-bold text-text truncate">{team.teamName}</span>
+              <span className="text-[12px] font-bold text-text truncate">{teamText(tournament?.teams, team.teamId, leaguePlayers)}</span>
               <span className="text-[12px] text-dim tracking-[0.5px]">{team.total} pts</span>
             </div>
             <div className="flex flex-col gap-1.5">

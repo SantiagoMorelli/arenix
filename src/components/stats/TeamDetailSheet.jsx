@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Users, ChevronRight } from 'lucide-react'
 import { AppSheet, SectionLabel } from '../ui-new'
 import { computeTeamTournamentTotals } from '../../lib/tournamentStats'
+import { describeTeam } from '../../lib/teamDisplay'
 
 /**
  * TeamDetailSheet — bottom sheet for one row of the final standings.
@@ -33,7 +34,7 @@ export default function TeamDetailSheet({
     <AppSheet
       open={open}
       onClose={onClose}
-      title={team.name}
+      title={describeTeam(team, leaguePlayers).text}
       icon={
         <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-accent/15">
           <Users size={18} className="text-accent" />

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Check } from 'lucide-react'
+import { describeTeam } from '../../lib/teamDisplay'
+import TeamName from '../TeamName'
 
 const fmtPd = pd => (pd > 0 ? `+${pd}` : `${pd}`)
 
@@ -95,9 +97,12 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
                   )}
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <div className="text-[16px] font-semibold text-text truncate">{row.name}</div>
-                  {canEdit && (
+                <TeamName
+                  info={team
+                    ? describeTeam(team, leaguePlayers || [])
+                    : { badge: null, title: row.name, subtitle: row.playerNames || null }}
+                  titleClassName="text-[16px] font-semibold text-text"
+                  after={canEdit && (
                     <button
                       onClick={() => { setEditingTeamId(row.id); setEditName(team.name); setSaveError(null) }}
                       className="text-dim hover:text-accent transition-colors bg-transparent border-0 cursor-pointer p-1 -m-1 flex-shrink-0"
@@ -106,10 +111,7 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
                       <Pencil size={13} strokeWidth={2} />
                     </button>
                   )}
-                </div>
-              )}
-              {row.playerNames && (
-                <div className="text-[13px] text-dim truncate">{row.playerNames}</div>
+                />
               )}
             </div>
             <span className={`${num} text-dim`}>{row.wins + row.losses}</span>

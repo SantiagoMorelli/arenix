@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
-import { teamName } from '../../lib/tournament'
+import { describeTeamById } from '../../lib/teamDisplay'
+import { TeamBadge } from '../TeamName'
 import { findMyNextMatch } from '../../lib/nextMatch'
 
 /**
@@ -14,11 +15,7 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
   const { match, label } = next
   const teams = tournament.teams || []
   const opponentId = match.team1 === myTeamId ? match.team2 : match.team1
-  const opponent = teams.find(t => t.id === opponentId)
-  const opponentNames = (opponent?.players || []).map(pid => {
-    const p = players.find(x => x.id === pid)
-    return p ? (p.displayName || p.nickname || p.name) : '?'
-  }).join(' & ')
+  const opponent = describeTeamById(teams, opponentId, players)
 
   return (
     <button
@@ -28,11 +25,13 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
     >
       <span className="flex-1 min-w-0">
         <span className="block text-[13px] font-semibold text-accent truncate">Your next match · {label}</span>
-        <span className="block text-[17px] font-semibold text-text leading-snug truncate">
-          vs {opponentNames || teamName(teams, opponentId)}
+        <span className="flex items-center gap-1.5 min-w-0 text-[17px] font-semibold text-text leading-snug">
+          <span className="shrink-0">vs</span>
+          <TeamBadge number={opponent.badge} />
+          <span className="truncate">{opponent.title}</span>
         </span>
-        {opponentNames && opponent?.name && (
-          <span className="block text-[13px] text-dim truncate">{opponent.name}</span>
+        {opponent.subtitle && (
+          <span className="block text-[13px] text-dim truncate">{opponent.subtitle}</span>
         )}
       </span>
       <ChevronRight size={18} className="text-accent shrink-0" />

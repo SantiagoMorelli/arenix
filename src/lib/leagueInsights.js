@@ -8,7 +8,7 @@
  */
 import { simulateTournamentElo, adjustmentDeltas } from './elo.js'
 import { computePlayerStats } from './tournamentStats.js'
-import { isDefaultTeamName } from './tournament.js'
+import { describeTeam } from './teamDisplay.js'
 
 const BASE_ELO = 1000
 
@@ -358,7 +358,7 @@ export function getPodiumTeams(t) {
 
 /**
  * Human-readable podium of a completed tournament (used by tournament cards).
- * @returns {{ first, second, third } | null} — "Team (Player, Player)" strings
+ * @returns {{ first, second, third } | null} — one-line team strings (lib/teamDisplay)
  */
 export function getTournamentPodium(t, leaguePlayers = []) {
   const podium = getPodiumTeams(t)
@@ -369,13 +369,9 @@ export function getTournamentPodium(t, leaguePlayers = []) {
     if (!teamId) return null
     const team = teams.find(tm => tm.id === teamId)
     if (!team) return null
-    const pNames = (team.players || []).map(pid => {
-      const p = leaguePlayers.find(lp => lp.id === pid)
-      return p ? (p.displayName || p.name) : 'Unknown'
-    }).join(' & ')
-    // Players first, like the tournament page; a name the admin chose follows.
-    if (!pNames) return team.name
-    return isDefaultTeamName(team.name) ? pNames : `${pNames} · ${team.name}`
+    // Same one-line form as everywhere: "7 · Ade & Jackito", or
+    // "Team 7 · Ade, Jackito, Mati" for a bigger team.
+    return describeTeam(team, leaguePlayers).full
   }
 
   const result = {

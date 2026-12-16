@@ -1,13 +1,15 @@
-import { teamName, isDefaultTeamName } from '../../lib/tournament'
+import { describeTeamById } from '../../lib/teamDisplay'
 import PlayerAvatar from '../PlayerAvatar'
+import TeamName from '../TeamName'
 
 /**
  * MatchCard — one design for every tournament match (pending or played),
  * used in the Matches tab and in the knockout results.
  *
  * Layout ("Mixto" style): meta line on top, then one row per team with the
- * players' photos and names, the team name underneath when the admin gave it
- * one, and the score on the right in Bebas.
+ * players' photos and the team as TeamName shows it everywhere (number badge
+ * + names for pairs, "Team 7" + players for bigger teams), and the score on
+ * the right in Bebas.
  * The loser of a played match is dimmed; nothing else changes colour.
  *
  * Props:
@@ -29,17 +31,11 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
     const t = teams.find(x => x.id === id)
     return (t?.players || []).map(pid => players.find(x => x.id === pid) || { id: pid, name: 'Unknown' })
   }
-  const playerName = p => p.displayName || p.nickname || p.name || 'Unknown'
-
   const tone = id => (!m.played || m.winner === id ? 'text-text' : 'text-dim')
 
   const row = (id, score) => {
     const ps = id ? teamPlayers(id) : []
-    const tName = id ? teamName(teams, id) : 'TBD'
-    const playerLine = ps.map(playerName).join(' & ')
-    const title = playerLine || tName
-    // The card leads with the players; a name the admin chose stays under them.
-    const subtitle = playerLine && !isDefaultTeamName(tName) ? tName : null
+    const info = describeTeamById(teams, id, players)
     return (
       <div className="flex items-center gap-3 py-1">
         {ps.length > 0 && (
@@ -53,17 +49,14 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
             ))}
           </div>
         )}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className={`text-[17px] font-semibold leading-snug truncate ${tone(id)}`}>
-              {title}
-            </span>
-            {id && id === myTeamId && (
-              <span className="text-[12px] font-bold text-accent shrink-0">You</span>
-            )}
-          </div>
-          {subtitle && <div className="text-[13px] text-dim truncate">{subtitle}</div>}
-        </div>
+        <TeamName
+          info={info}
+          className="flex-1"
+          titleClassName={`text-[17px] font-semibold ${tone(id)}`}
+          after={id && id === myTeamId
+            ? <span className="text-[12px] font-bold text-accent shrink-0">You</span>
+            : null}
+        />
         {m.played && (
           <div className={`font-display text-[38px] leading-none ${tone(id)}`}>{score}</div>
         )}

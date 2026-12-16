@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, Clipboard, MoreHorizontal, Pencil } from 'lucide-react'
-import { teamName, isDefaultTeamName } from '../../lib/tournament'
+import { teamText, describeTeamById } from '../../lib/teamDisplay'
+import TeamName from '../TeamName'
 import GameStats from '../GameStats'
 import { BigButton } from '../mixto/MixtoParts'
 import MatchClipsButton from './MatchClipsButton'
@@ -42,7 +43,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
               match={match}
               drive={drive}
               variant="icon"
-              title={`${teamName(tournament.teams, match.team1)} vs ${teamName(tournament.teams, match.team2)}`}
+              title={`${teamText(tournament.teams, match.team1, leaguePlayers)} vs ${teamText(tournament.teams, match.team2, leaguePlayers)}`}
             />
             {isAdmin && (
               <div className="relative flex-shrink-0">
@@ -105,21 +106,14 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
                 { teamId: match.team2, score: match.score2 },
               ].map(({ teamId, score }, idx) => {
                 const isWinner = match.winner === teamId
-                const t = tournament.teams.find(x => x.id === teamId)
-                const names = (t?.players || []).map(pid => {
-                  const p = leaguePlayers.find(x => x.id === pid)
-                  return p ? (p.displayName || p.nickname || p.name) : 'Unknown'
-                }).join(' & ')
-                const tName = teamName(tournament.teams, teamId)
-                const showTeam = !isDefaultTeamName(tName)
                 return (
                   <div key={teamId} className={`flex justify-between items-start ${idx === 0 ? 'mb-4' : ''}`}>
-                    <div className="flex-1 min-w-0 pr-3">
-                      <div className={`text-[16px] ${isWinner ? 'font-bold text-accent' : 'font-medium text-text'}`}>
-                        {names || tName}
-                      </div>
-                      {names && showTeam && <div className="text-[13px] text-dim mt-0.5">{tName}</div>}
-                    </div>
+                    <TeamName
+                      info={describeTeamById(tournament.teams, teamId, leaguePlayers)}
+                      className="flex-1 pr-3"
+                      titleClassName={`text-[16px] ${isWinner ? 'font-bold text-accent' : 'font-medium text-text'}`}
+                      subtitleClassName="text-[13px] text-dim mt-0.5"
+                    />
                     <span className={`font-display text-[40px] leading-none flex-shrink-0 ${isWinner ? 'text-accent' : 'text-dim'}`}>
                       {score}
                     </span>
@@ -140,6 +134,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
           match={editingMatch}
           tournament={tournament}
           teams={tournament.teams}
+          players={leaguePlayers}
           leagueId={leagueId}
           tournamentId={tournamentId}
           navigate={navigate}

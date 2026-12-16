@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft, Trophy, Medal } from 'lucide-react'
 import { calcOverallStandings } from '../lib/standings'
 import { getAllMatches } from '../lib/tournament'
+import { describeTeam } from '../lib/teamDisplay'
+import TeamName, { TeamBadge } from './TeamName'
 import { resolveScoringLevel } from '../lib/scoring'
 import { computePlayerStats, computeMatchRecords } from '../lib/tournamentStats'
 import { AppBadge } from './ui-new'
@@ -39,15 +41,9 @@ function Podium({ tournament, leaguePlayers }) {
   const thirdId = thirdMatch?.played ? thirdMatch.winner : null
 
   const getTeam = id => teams.find(t => t.id === id)
-  const getNames = id => {
-    const t = getTeam(id)
-    return (t?.players || []).map(pid => {
-      const p = leaguePlayers.find(x => x.id === pid)
-      return p ? (p.displayName || p.nickname || p.name) : '?'
-    }).join(' & ')
-  }
+  const info = id => describeTeam(getTeam(id), leaguePlayers)
 
-  const champion = getTeam(winnerTeamId)
+  const champion = info(winnerTeamId)
 
   const slots = [
     runnerUpId ? { rank: 2, id: runnerUpId, height: 'h-16', label: 'Runner-up' } : null,
@@ -62,8 +58,11 @@ function Podium({ tournament, leaguePlayers }) {
         <div className="flex justify-center mb-1.5">
           <Trophy size={36} className="text-accent" />
         </div>
-        <div className="font-display text-[28px] text-accent leading-none mb-1">{champion?.name || '?'}</div>
-        <div className="text-[13px] text-dim mt-1">{getNames(winnerTeamId)}</div>
+        <div className="flex items-center justify-center gap-2 mb-1 min-w-0">
+          <TeamBadge number={champion.badge} />
+          <span className="text-[22px] font-bold text-accent leading-tight truncate">{champion.title}</span>
+        </div>
+        {champion.subtitle && <div className="text-[13px] text-dim mt-1 truncate">{champion.subtitle}</div>}
         <div className="text-[12px] font-bold text-accent/60 tracking-[0.5px] mt-2">Champion</div>
       </div>
 
@@ -73,12 +72,13 @@ function Podium({ tournament, leaguePlayers }) {
           {slots.map(slot => (
             <div key={slot.id} className="flex flex-col items-center flex-1 max-w-[110px]">
               <Medal size={22} className={`mb-1 ${MEDAL_COLOR[slot.rank]}`} />
-              <div className="text-[12px] font-bold text-text text-center leading-tight mb-1.5 px-1">
-                {getTeam(slot.id)?.name || '?'}
-              </div>
-              <div className="text-[12px] text-dim text-center mb-1.5 px-1 leading-tight">
-                {getNames(slot.id)}
-              </div>
+              <TeamName
+                info={info(slot.id)}
+                align="center"
+                className="w-full mb-1.5 px-1"
+                titleClassName="text-[12px] font-bold text-text"
+                subtitleClassName="text-[12px] text-dim"
+              />
               <div className={`w-full ${slot.height} rounded-t-lg flex items-center justify-center ${
                 slot.rank === 1 ? 'bg-accent/30 border-t-2 border-accent' :
                 slot.rank === 2 ? 'bg-surface border-t border-line' :
@@ -129,10 +129,12 @@ function StandingsSection({ tournament, leaguePlayers, tbOptions, isAdmin = fals
               className={`w-full flex items-center px-3.5 py-2.5 text-left bg-transparent border-0 cursor-pointer active:bg-alt/50 transition-colors ${i < rows.length - 1 ? 'border-b border-line' : ''} ${i === 0 ? 'bg-accent/15' : ''}`}
             >
               <span className={`w-[20px] text-[13px] font-bold ${i === 0 ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
-              <div className="flex-1 overflow-hidden pr-2">
-                <div className="text-[13px] font-semibold text-text truncate">{row.name}</div>
-                {row.playerNames && <div className="text-[12px] text-dim mt-0.5 truncate">{row.playerNames}</div>}
-              </div>
+              <TeamName
+                info={team ? describeTeam(team, leaguePlayers) : { badge: null, title: row.name, subtitle: row.playerNames || null }}
+                className="flex-1 overflow-hidden pr-2"
+                titleClassName="text-[13px] font-semibold text-text"
+                subtitleClassName="text-[12px] text-dim mt-0.5"
+              />
               <span className="w-6 text-center text-[13px] font-semibold text-success flex-shrink-0">{row.wins}</span>
               <span className="w-6 text-center text-[13px] font-semibold text-error flex-shrink-0">{row.losses}</span>
               <span className="w-7 text-center text-[13px] font-semibold text-text flex-shrink-0">{row.pf}</span>
@@ -243,7 +245,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
             <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.finalStandings}>Final Standings</SectionLabelWithHelp>
           </div>
           <div className="px-4 mb-3">
-            {isAdmin && <TieBreakerControls teams={tournament.teams} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />}
+            {isAdmin && <TieBreakerControls teams={tournament.teams} players={leaguePlayers} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />}
           </div>
           <StandingsSection
             tournament={tournament}
@@ -264,6 +266,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
           <MatchRecords
             records={records}
             tournament={tournament}
+            players={leaguePlayers}
             onSelectRecord={({ match, title }) => setActiveSheet({ kind: 'match', payload: { match, title } })}
           />
         </div>

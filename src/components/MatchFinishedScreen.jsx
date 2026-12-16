@@ -81,15 +81,15 @@ const MatchFinishedScreen = ({
     return (
       <div className="flex-1 min-w-0 text-center">
         <div className="flex items-center justify-center gap-1.5 min-h-[24px]">
-          <span className={`text-[16px] font-bold truncate ${tone}`}>{tName(teamId)}</span>
+          <span className={`text-[16px] font-bold truncate md:text-[19px] ${tone}`}>{tName(teamId)}</span>
           {isWinner && (
             <span className={`text-[12px] font-bold ${pill} text-white px-2 py-0.5 rounded-full leading-none shrink-0`}>Win</span>
           )}
         </div>
-        <div className={`font-display text-[80px] leading-none mt-1 ${isWinner ? tone : "text-dim"}`}>
+        <div className={`font-display text-[80px] leading-none mt-1 md:text-[120px] md:mt-2 ${isWinner ? tone : "text-dim"}`}>
           {scoreOf(teamNum)}
         </div>
-        <div className="text-[14px] text-dim mt-1 truncate">
+        <div className="text-[14px] text-dim mt-1 truncate md:text-[16px] md:mt-2">
           {teamPlayerIds(teamId).map(pid => firstName(pid)).join(" · ")}
         </div>
       </div>
@@ -97,20 +97,20 @@ const MatchFinishedScreen = ({
   };
 
   return (
-    <div className="max-w-[440px] w-full mx-auto">
+    <div className="max-w-[440px] w-full mx-auto md:max-w-[640px] md:my-auto">
 
       {pendingUndo && (
         <div className="bg-error text-white rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 mb-4">
           <span className="flex-1 text-[16px] font-bold">Undo last point?</span>
-          <button onClick={onCancelUndo} className="h-10 px-4 rounded-full bg-transparent border-0 text-white/80 text-[15px] font-semibold cursor-pointer">Cancel</button>
-          <button onClick={onConfirmUndo} className="h-10 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer">Yes</button>
+          <button onClick={onCancelUndo} className="h-10 px-4 rounded-full bg-transparent border-0 text-white/80 text-[15px] font-semibold cursor-pointer hover:text-white">Cancel</button>
+          <button onClick={onConfirmUndo} className="h-10 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer hover:opacity-90">Yes</button>
         </div>
       )}
 
       {hasHistory && !pendingUndo && (
         <button
           onClick={onRequestUndo}
-          className="h-11 px-4 rounded-full bg-surface text-text text-[15px] font-semibold border-0 cursor-pointer inline-flex items-center gap-1.5 mb-4"
+          className="h-11 px-4 rounded-full bg-surface text-text text-[15px] font-semibold border-0 cursor-pointer inline-flex items-center gap-1.5 mb-4 hover:bg-alt"
         >
           <Undo2 size={18} />
           <span>Undo last point</span>
@@ -120,25 +120,25 @@ const MatchFinishedScreen = ({
       {/* Title */}
       <div className="pb-5">
         <div className="text-[14px] text-dim mb-0.5">Match finished</div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight flex items-center gap-2">
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight flex items-center gap-2 md:text-[34px]">
           <Trophy size={26} className={`shrink-0 ${winnerColor}`} />
           <span className="truncate">{winnerName} win</span>
         </h1>
       </div>
 
       {/* Score card */}
-      <div className="bg-surface rounded-[18px] px-3 py-4 mb-3">
-        <div className="flex items-start gap-1">
+      <div className="bg-surface rounded-[18px] px-3 py-4 mb-3 md:px-6 md:py-7">
+        <div className="flex items-start gap-1 md:gap-4">
           {teamColumn(1)}
-          <div className="font-display text-[32px] text-dim/50 flex-shrink-0 pt-12">–</div>
+          <div className="font-display text-[32px] text-dim/50 flex-shrink-0 pt-12 md:text-[44px] md:pt-[66px]">–</div>
           {teamColumn(2)}
         </div>
 
         {/* Multi-set breakdown */}
         {sets.length > 1 && (
-          <div className="flex justify-center gap-2 mt-4">
+          <div className="flex justify-center gap-2 mt-4 md:gap-3 md:mt-6">
             {sets.map((s, i) => (
-              <div key={i} className="bg-alt/60 rounded-[12px] px-3 py-1.5 text-center">
+              <div key={i} className="bg-alt/60 rounded-[12px] px-3 py-1.5 text-center md:px-5 md:py-2">
                 <div className="text-[12px] text-dim">Set {i + 1}</div>
                 <div className="flex gap-1 items-center justify-center font-display text-[22px] leading-tight">
                   <span className={s.winner === 1 ? "text-accent" : "text-dim"}>{s.s1}</span>
@@ -181,7 +181,7 @@ const MatchFinishedScreen = ({
             type="button"
             disabled={isSaving}
             onClick={() => !isSaving && onSaveResult(activeTourMatchId, finalS1, finalS2, winnerTeamId, log, sets)}
-            className="w-full h-14 rounded-[16px] bg-success text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full h-14 rounded-[16px] bg-success text-white text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 mb-2.5 disabled:opacity-60 disabled:cursor-not-allowed enabled:hover:opacity-90"
           >
             {isSaving ? (
               <>

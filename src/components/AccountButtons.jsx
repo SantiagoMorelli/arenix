@@ -25,11 +25,15 @@ export default function AccountButtons() {
 
   const [showNotifs,    setShowNotifs]    = useState(false)
   const [notifications, setNotifications] = useState([])
+  const [notifsLoaded,  setNotifsLoaded]  = useState(false)
   const [toastNotif,    setToastNotif]    = useState(null)
 
   useEffect(() => {
     if (!isLoggedIn) return
-    getMyNotifications().then(setNotifications).catch(console.error)
+    getMyNotifications()
+      .then(setNotifications)
+      .catch(console.error)
+      .finally(() => setNotifsLoaded(true))
   }, [isLoggedIn])
 
   useEffect(() => {
@@ -64,24 +68,25 @@ export default function AccountButtons() {
         isOpen={showNotifs}
         onClose={() => setShowNotifs(false)}
         notifications={visibleNotifs}
+        loading={!notifsLoaded}
         onMarkAllRead={handleMarkAllRead}
         onRead={handleRead}
       />
       <div className="flex items-center gap-2">
         <button
           onClick={() => setShowNotifs(v => !v)}
-          className="relative w-10 h-10 flex items-center justify-center rounded-full bg-surface text-text border-0 cursor-pointer active:opacity-70"
+          className="relative w-11 h-11 flex items-center justify-center rounded-full bg-surface text-text border-0 cursor-pointer active:opacity-70"
           aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         >
           <Bell size={19} />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] flex items-center justify-center rounded-full bg-accent text-on-accent font-display text-[15px] px-1 leading-none pt-px">
-              {unreadCount}
+              {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </button>
         <button onClick={() => navigate('/profile')} className="bg-transparent border-0 p-0 cursor-pointer active:opacity-70" aria-label="Profile">
-          <UserAvatar name={profile?.full_name} userId={profile?.id} size={40} />
+          <UserAvatar name={profile?.full_name} userId={profile?.id} size={44} />
         </button>
       </div>
     </>

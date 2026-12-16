@@ -9,7 +9,8 @@ import { useIsDesktop } from '../../hooks/useMediaQuery'
  * Search field + list of public leagues (Marcador style). Used by the guest
  * home and the Explore screen. One row per league: a kicker line (LIVE when
  * a tournament is being played, city, players), the name in Bebas and a
- * Join / Joined control for signed-in users.
+ * Join / Joined control for signed-in users (beside the row, never inside
+ * its button).
  */
 export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, onOpen, limit }) {
   const [query, setQuery] = useState('')
@@ -40,7 +41,7 @@ export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, 
           className="flex-1 min-w-0 bg-transparent border-0 text-[16px] text-text placeholder:text-dim/60 outline-none"
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="w-8 h-8 flex items-center justify-center text-dim bg-transparent border-0 cursor-pointer">
+          <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="w-11 h-11 -mr-1 flex items-center justify-center text-dim bg-transparent border-0 cursor-pointer">
             <X size={16} />
           </button>
         )}
@@ -49,7 +50,7 @@ export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, 
       {visible.length === 0 ? (
         <MarcadorEmpty
           title={query ? 'Nothing found' : 'No public leagues yet'}
-          text={query ? `No league matches "${query}". Try another city or name.` : null}
+          text={query ? `No league matches "${query}". Try another city or name.` : 'Public leagues show up here as soon as one opens.'}
         />
       ) : isDesktop ? (
         <LeagueGrid leagues={visible} joinedIds={joinedIds} canJoin={canJoin} onJoin={onJoin} onOpen={onOpen} />
@@ -57,15 +58,20 @@ export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, 
         <ListCard>
           {visible.map(l => {
             const { isLive, joined, kicker } = describe(l, joinedIds)
+            const join = joinControl(l, joined, canJoin, onJoin)
             return (
-              <NameRow
-                key={l.id}
-                live={isLive}
-                kicker={kicker}
-                name={l.name}
-                onClick={() => onOpen(l)}
-                trailing={joinControl(l, joined, canJoin, onJoin)}
-              />
+              <div key={l.id} className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <NameRow
+                    live={isLive}
+                    kicker={kicker}
+                    name={l.name}
+                    onClick={() => onOpen(l)}
+                    trailing={join ? null : undefined}
+                  />
+                </div>
+                {join}
+              </div>
             )
           })}
         </ListCard>
@@ -77,36 +83,39 @@ export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, 
 /** Live, joined and the kicker line ("Sydney · 24 players") of a league. */
 function describe(l, joinedIds) {
   const tournaments = l.tournaments || []
+  const players = l.playerCount > 0 ? `${l.playerCount} ${l.playerCount === 1 ? 'player' : 'players'}` : null
   return {
     tournaments,
     isLive: tournaments.some(t => tournamentDisplayStatus(t) === 'live'),
     joined: !!joinedIds?.has(l.id),
-    kicker: [l.city, `${l.playerCount} players`].filter(Boolean).join(' · '),
+    kicker: [l.city, players].filter(Boolean).join(' · '),
   }
 }
 
 /**
- * Right side of a league row: "Joined" for a league the user is in, a Join
- * button when they can join, otherwise the row's chevron (undefined).
+ * Right side of a league row, outside the row's own button: "Joined" for a
+ * league the user is in, a Join button (44px tap area) when they can join,
+ * otherwise null and the row keeps its chevron.
  */
 function joinControl(l, joined, canJoin, onJoin) {
   if (joined) {
-    return <span className="shrink-0 text-[12px] font-bold tracking-[0.08em] uppercase text-success">Joined</span>
+    return <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Joined</span>
   }
   if (canJoin) {
     return (
-      <span
-        role="button"
-        tabIndex={0}
-        onClick={e => { e.stopPropagation(); onJoin(l) }}
-        onKeyDown={e => { if (e.key === 'Enter') { e.stopPropagation(); onJoin(l) } }}
-        className="shrink-0 h-9 px-4 inline-flex items-center rounded-full bg-accent text-on-accent text-[14px] font-semibold cursor-pointer active:opacity-80 hover:opacity-90"
+      <button
+        type="button"
+        onClick={() => onJoin(l)}
+        aria-label={`Join ${l.name}`}
+        className="shrink-0 h-11 flex items-center bg-transparent border-0 p-0 cursor-pointer group"
       >
-        Join
-      </span>
+        <span className="h-9 px-4 inline-flex items-center rounded-full bg-accent text-on-accent text-[14px] font-semibold group-active:opacity-80 group-hover:opacity-90">
+          Join
+        </span>
+      </button>
     )
   }
-  return undefined
+  return null
 }
 
 /** Large screens: the same leagues as a grid of cards. */
@@ -121,9 +130,9 @@ function LeagueGrid({ leagues, joinedIds, canJoin, onJoin, onOpen }) {
             league={l}
             live={isLive}
             onClick={() => onOpen(l)}
-            aside={joinControl(l, joined, canJoin, onJoin) ?? null}
+            aside={joinControl(l, joined, canJoin, onJoin)}
             subtitle={kicker}
-            meta={`${tournaments.length} ${tournaments.length === 1 ? 'tournament' : 'tournaments'}`}
+            meta={tournaments.length ? `${tournaments.length} ${tournaments.length === 1 ? 'tournament' : 'tournaments'}` : null}
           />
         )
       })}

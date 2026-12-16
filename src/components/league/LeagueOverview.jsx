@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
-import { MarcadorTitle, MarcadorLabel, MarcadorRow, PlaceChange } from '../Marcador'
+import { MarcadorTitle, MarcadorLabel, MarcadorRow, PlaceChange, MarcadorEmpty } from '../Marcador'
 import PlayerStatsSheet from './PlayerStatsSheet'
 
 /**
  * LeagueOverview — the league's main screen in the Marcador style. It shows
- * what a player opens the league for: where they stand and how they moved,
- * who the champions are, the ranking and their rivals. Records, stats and the
+ * what a player opens the league for, in this order: where they stand and how
+ * they moved, the next tournament (soonest thing to act on), who the
+ * champions are, the ranking and their rivals. Records, stats and the
  * tournament list are one tap away (onOpenView).
  */
 
-const HERO_TEXT = 'text-[#0F1923]' // dark text on the orange card, both modes
+const HERO_TEXT = 'text-on-accent' // dark text on the orange card, both modes
 const TOP = 8
 
 const nameOf = p => p?.displayName || p?.name || 'Unknown'
@@ -53,6 +55,7 @@ export default function LeagueOverview({
   onOpenTournament,   // fn(tournamentId)
   onOpenView,         // fn('stats' | 'tournaments')
   showTournamentsRow = true,
+  onNewTournament,    // fn() — admins only; offered when the league has no tournaments
 }) {
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [showAll, setShowAll] = useState(false)
@@ -86,8 +89,11 @@ export default function LeagueOverview({
     else if (counts.every(c => c === counts[0])) titlesLine = `${counts[0]} titles each`
   }
 
+  const iAmChampion = !!(me && reigning?.playerIds?.includes(me.id))
+
   // ── Next tournament (only a real one, set up and not started) ──
   const next = (league.tournaments || []).find(t => t.status !== 'completed' && t.phase === 'setup')
+  const noTournaments = (league.tournaments || []).length === 0
 
   // ── Ranking rows ──
   const visible = showAll ? ranked : ranked.slice(0, TOP)
@@ -108,7 +114,7 @@ export default function LeagueOverview({
         key={p.id}
         type="button"
         onClick={() => setSheetPlayer(p)}
-        className={`w-full flex items-center gap-3 min-h-12 px-2 bg-transparent border-0 text-left cursor-pointer ${isMe ? 'bg-alt rounded-[12px]' : ''} ${extraClass}`}
+        className={`w-full flex items-center gap-3 min-h-12 px-2 border-0 text-left cursor-pointer active:opacity-70 ${isMe ? 'bg-alt rounded-[12px]' : 'bg-transparent'} ${extraClass}`}
       >
         <span className={`w-8 font-display text-[24px] leading-none ${isMe ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
         <span className={`flex-1 min-w-0 truncate text-[16px] ${isMe ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
@@ -140,6 +146,41 @@ export default function LeagueOverview({
         </button>
       )}
 
+      {/* ── Next tournament: the soonest thing to act on ── */}
+      {next && (
+        <button
+          type="button"
+          onClick={() => onOpenTournament?.(next.id)}
+          className="mb-6 w-full rounded-[18px] bg-surface border-0 px-4 py-3.5 flex items-center gap-3 text-left cursor-pointer active:opacity-90"
+        >
+          <span className="flex-1 min-w-0 flex flex-col gap-1">
+            <MarcadorLabel className="text-dim">
+              Next tournament{shortDate(next.date) ? ` · ${shortDate(next.date)}` : ''}
+            </MarcadorLabel>
+            <span className="font-display text-[26px] leading-none text-text truncate">{next.name}</span>
+          </span>
+          <ChevronRight size={20} className="text-dim shrink-0" />
+        </button>
+      )}
+
+      {/* ── No tournaments yet (phone only: laptops show the list beside) ── */}
+      {noTournaments && showTournamentsRow && (
+        <MarcadorEmpty
+          className="mb-6"
+          title="No tournaments yet"
+          text={onNewTournament ? 'Set one up and the ranking starts moving.' : 'Results show up here after the first one.'}
+          action={onNewTournament && (
+            <button
+              type="button"
+              onClick={onNewTournament}
+              className="h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
+            >
+              New tournament
+            </button>
+          )}
+        />
+      )}
+
       {/* ── Champions ── */}
       {reigning && (
         <button
@@ -148,23 +189,27 @@ export default function LeagueOverview({
           className="mb-6 w-full rounded-[18px] bg-surface border-0 px-4 py-3.5 flex flex-col gap-1 text-left cursor-pointer active:opacity-90"
         >
           <MarcadorLabel className="text-dim">Champions · {reigning.tournamentName}</MarcadorLabel>
-          <span className="text-[17px] font-bold text-text leading-snug">{reigning.playerNames}</span>
-          {titlesLine && <span className="text-[13px] font-semibold text-accent">{titlesLine}</span>}
+          <span className={`text-[17px] font-bold leading-snug ${iAmChampion ? 'text-accent' : 'text-text'}`}>{reigning.playerNames}</span>
+          {titlesLine && <span className="text-[13px] font-semibold text-dim">{titlesLine}</span>}
         </button>
       )}
 
       {/* ── Ranking ── */}
       <section className="mb-6">
         <MarcadorTitle aside={lastSnapshot ? `Moves since ${lastSnapshot.name}` : null}>Ranking</MarcadorTitle>
-        <div className="bg-surface rounded-[18px] px-1.5 py-1">
-          {visible.map((p, i) => rankRow(p, i, i < visible.length - 1 || showMeBelow ? 'border-b border-line' : ''))}
-          {showMeBelow && rankRow(me, myRank - 1)}
-        </div>
+        {ranked.length === 0 ? (
+          <MarcadorEmpty title="No players yet" text="The ranking fills in once players are added." />
+        ) : (
+          <div className="bg-surface rounded-[18px] px-1.5 py-1">
+            {visible.map((p, i) => rankRow(p, i, i < visible.length - 1 || showMeBelow ? 'border-b border-line' : ''))}
+            {showMeBelow && rankRow(me, myRank - 1)}
+          </div>
+        )}
         {ranked.length > TOP && (
           <button
             type="button"
             onClick={() => setShowAll(v => !v)}
-            className="mt-2 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+            className="mt-1 h-11 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
           >
             {showAll ? 'Show top 8' : `All ${ranked.length} players`}
           </button>
@@ -174,36 +219,26 @@ export default function LeagueOverview({
       {/* ── Your rivals ── */}
       {rivals.length > 0 && (
         <section className="mb-6">
-          <MarcadorTitle aside="Head to head">Your rivals</MarcadorTitle>
+          <MarcadorTitle aside="Won–lost">Your rivals</MarcadorTitle>
           <div className="bg-surface rounded-[18px] px-4 py-1">
             {rivals.map((r, i) => (
               <button
                 key={r.playerId}
                 type="button"
                 onClick={() => setSheetPlayer(r.player)}
-                className={`w-full flex items-center gap-3 min-h-12 bg-transparent border-0 p-0 text-left cursor-pointer ${i < rivals.length - 1 ? 'border-b border-line' : ''}`}
+                className={`w-full flex items-center gap-3 min-h-12 bg-transparent border-0 p-0 text-left cursor-pointer active:opacity-70 ${i < rivals.length - 1 ? 'border-b border-line' : ''}`}
               >
                 <span className="flex-1 min-w-0 truncate text-[16px] font-semibold text-text">{nameOf(r.player)}</span>
-                <span className={`font-display text-[24px] leading-none ${r.wins * 2 > r.games ? 'text-success' : r.wins * 2 < r.games ? 'text-error' : 'text-text'}`}>
+                <span
+                  aria-label={`${r.wins} won, ${r.games - r.wins} lost`}
+                  className={`font-display text-[24px] leading-none ${r.wins * 2 > r.games ? 'text-success' : r.wins * 2 < r.games ? 'text-error' : 'text-text'}`}
+                >
                   {r.wins}–{r.games - r.wins}
                 </span>
               </button>
             ))}
           </div>
         </section>
-      )}
-
-      {/* ── Next tournament ── */}
-      {next && (
-        <button
-          type="button"
-          onClick={() => onOpenTournament?.(next.id)}
-          className="mb-6 w-full rounded-[18px] bg-surface border-0 px-4 py-3.5 flex flex-col gap-1 text-left cursor-pointer active:opacity-90"
-        >
-          <MarcadorLabel className="text-dim">Next tournament</MarcadorLabel>
-          <span className="text-[17px] font-bold text-text">{next.name}</span>
-          {shortDate(next.date) && <span className="text-[13px] text-dim">{shortDate(next.date)}</span>}
-        </button>
       )}
 
       <div className="flex flex-col border-b border-line">

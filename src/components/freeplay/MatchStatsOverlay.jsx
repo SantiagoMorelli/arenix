@@ -97,7 +97,7 @@ export default function MatchStatsOverlay({ match, session, onClose }) {
               })}
             </div>
             <p className="m-0 text-[15px] text-dim">
-              Score entered by hand, so there are no point-by-point stats for this match.
+              Only the score was entered, so this match has no point-by-point stats.
             </p>
             <BigButton variant="soft" onClick={onClose}>Close</BigButton>
           </div>

@@ -116,7 +116,7 @@ export default function FreePlayJoin() {
         <div className="font-display text-[34px] leading-none">Session not found</div>
         <div className="text-[15px] text-dim max-w-[300px]">This invite link may have expired or the session doesn&apos;t exist.</div>
         {authSession && (
-          <button onClick={() => navigate('/free-play')} className="mt-2 h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
+          <button type="button" onClick={() => navigate('/free-play')} className="mt-2 h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
             Back to free play
           </button>
         )}
@@ -143,6 +143,7 @@ export default function FreePlayJoin() {
           <div className="flex items-center justify-between h-11">
             {authSession ? (
               <button
+                type="button"
                 onClick={() => navigate(-1)}
                 aria-label="Back"
                 className="w-10 h-10 -ml-2 flex items-center justify-center bg-transparent border-0 text-text cursor-pointer"
@@ -155,7 +156,8 @@ export default function FreePlayJoin() {
             {isAdmin && (
               <button
                 onClick={() => navigate(`/free-play/${fpSession.id}`)}
-                className="shrink-0 h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer"
+                type="button"
+                className="shrink-0 h-11 px-5 rounded-full bg-accent text-on-accent text-[15px] font-semibold border-0 cursor-pointer active:opacity-80"
               >
                 Manage
               </button>

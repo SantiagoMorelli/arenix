@@ -5,7 +5,7 @@ import { rankPlayersByStat } from '../../lib/tournamentStats'
 import { LEAGUE_AWARDS, MIN_TO_SHOW } from './leagueAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import PlayerStatsSheet from './PlayerStatsSheet'
-import { MarcadorTitle, MarcadorStatRow as StatRow } from '../Marcador'
+import { MarcadorTitle, MarcadorStatRow as StatRow, MarcadorEmpty } from '../Marcador'
 
 const PREVIEW = 4
 
@@ -24,7 +24,7 @@ function StatList({ title, aside, rows }) {
         <button
           type="button"
           onClick={() => setAll(v => !v)}
-          className="mt-2 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+          className="mt-1 h-11 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
         >
           {all ? 'Show less' : `See all ${rows.length}`}
         </button>
@@ -83,7 +83,7 @@ export default function LeagueStats({ league, isGuest }) {
     rec.biggestBlowout && {
       key: 'blowout',
       label: 'Biggest blowout',
-      name: rec.biggestBlowout.winnerLabel,
+      name: `${rec.biggestBlowout.winnerLabel} won`,
       value: `${rec.biggestBlowout.winnerScore}–${rec.biggestBlowout.loserScore}`,
       note: rec.biggestBlowout.tournamentName,
       onClick: () => openTournament(rec.biggestBlowout.tournamentId),
@@ -119,7 +119,7 @@ export default function LeagueStats({ league, isGuest }) {
 
   return (
     <>
-      {empty && <div className="text-[15px] text-dim text-center py-8">Stats show up once matches are played</div>}
+      {empty && <MarcadorEmpty title="No stats yet" text="Records and leaders show up once matches are played." />}
 
       <StatList title="Highlights" rows={highlights} />
       <StatList title="Leaders" aside="All tournaments" rows={leaders} />

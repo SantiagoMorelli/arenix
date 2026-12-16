@@ -110,9 +110,9 @@ const MatchFinishedScreen = ({
 
       {pendingUndo && (
         <div className="bg-error text-white rounded-[16px] pl-4 pr-1.5 py-1.5 flex items-center gap-2 mb-4">
-          <span className="flex-1 text-[16px] font-bold">Undo last point?</span>
-          <button onClick={onCancelUndo} className="h-11 px-4 rounded-full bg-transparent border-0 text-white/85 text-[15px] font-semibold cursor-pointer hover:text-white">Cancel</button>
-          <button onClick={onConfirmUndo} className="h-11 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer hover:opacity-90">Yes, undo</button>
+          <span className="flex-1 min-w-0 text-[16px] font-bold leading-tight">Undo last point?</span>
+          <button type="button" onClick={onCancelUndo} className="shrink-0 whitespace-nowrap h-11 px-3.5 rounded-full bg-transparent border-0 text-white text-[15px] font-semibold cursor-pointer hover:opacity-85">Cancel</button>
+          <button type="button" onClick={onConfirmUndo} className="shrink-0 whitespace-nowrap h-11 px-5 rounded-full bg-white text-error text-[15px] font-bold border-0 cursor-pointer hover:opacity-90">Yes, undo</button>
         </div>
       )}
 
@@ -121,8 +121,9 @@ const MatchFinishedScreen = ({
         <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Match finished</span>
         {hasHistory && !pendingUndo && (
           <button
+            type="button"
             onClick={onRequestUndo}
-            className={`h-11 px-1 bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${toneText} active:opacity-70`}
+            className={`h-11 px-1 shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${toneText} active:opacity-70`}
           >
             Undo last point
           </button>

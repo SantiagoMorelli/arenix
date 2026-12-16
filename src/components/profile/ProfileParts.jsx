@@ -1,14 +1,14 @@
 /**
  * Shared pieces of the two profile screens (your own profile and another
  * player's), in the Marcador style: Bebas name, the rank card with ELO and
- * trend on top, three big numbers, then plain lists. Explanations sit one
- * tap away next to each section title.
+ * trend on top, three big numbers, then plain lists. Explanations live in
+ * one "How stats work" sheet behind the ⋯ menu, not next to every title.
  */
-import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { MarcadorLabel, MarcadorFigure, MarcadorEmpty } from '../Marcador'
+import { AppSheet } from '../ui-new'
 import EloSparkline from '../league/EloSparkline'
-import { PROFILE_EXPLANATIONS } from './profileExplanations'
+import { PROFILE_EXPLANATIONS, EXPLANATION_ORDER } from './profileExplanations'
 import { PCT, formatShortDate, moveLine } from './profileUtils'
 
 const HERO_TEXT = 'text-[#0F1923]' // dark text on the orange card, both modes
@@ -55,14 +55,14 @@ export function NavTextButton({ children, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="h-10 px-3 bg-transparent border-0 text-[15px] font-semibold text-accent cursor-pointer active:opacity-70"
+      className="h-11 px-3 bg-transparent border-0 text-[15px] font-semibold text-accent cursor-pointer active:opacity-70"
     >
       {children}
     </button>
   )
 }
 
-function Avatar({ profile, name, size = 56 }) {
+function Avatar({ profile, name, size = 64 }) {
   const avatarUrl = profile?.avatar_url?.startsWith('http') ? profile.avatar_url : null
   if (avatarUrl) {
     return <img src={avatarUrl} alt="" className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
@@ -100,31 +100,30 @@ export function ProfileTop({ profile, name, subLine }) {
 }
 
 /**
- * Where the player stands: rank and ELO in big numbers, the move since the
- * last closed tournament and the ELO curve. `mine` paints it orange (the
- * viewer's own card); anyone else's is a plain surface card.
+ * Where the player stands: rank and ELO in big numbers, the league and its
+ * size as the label, the move since the last closed tournament and the ELO
+ * curve. `mine` paints it orange (the viewer's own card); anyone else's is
+ * a plain surface card. `label` is an optional word before the league.
  */
 export function RankCard({ standing, mine = false, label, onClick }) {
   if (!standing) return null
   const line = moveLine(standing)
   const Tag = onClick ? 'button' : 'div'
   const tone = mine ? `bg-accent ${HERO_TEXT}` : 'bg-surface text-text'
+  const kicker = [label, standing.leagueName, `${standing.of} ${standing.of === 1 ? 'player' : 'players'}`]
+    .filter(Boolean).join(' · ')
   return (
     <Tag
       {...(onClick ? { type: 'button', onClick } : {})}
       className={`w-full rounded-[18px] border-0 px-[18px] pt-4 pb-[18px] flex items-end gap-3 text-left ${tone} ${onClick ? 'cursor-pointer active:opacity-90' : ''}`}
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <MarcadorLabel className={`truncate ${mine ? 'font-bold' : 'text-dim'}`}>
-          {label} · {standing.leagueName}
-        </MarcadorLabel>
-        <span className="flex items-baseline gap-3">
-          <span className={`font-display text-[56px] leading-none ${mine ? '' : 'text-accent'}`}>#{standing.rank}</span>
-          <span className="font-display text-[30px] leading-none opacity-80">{standing.elo} ELO</span>
+        <MarcadorLabel className={`truncate ${mine ? 'font-bold' : 'text-dim'}`}>{kicker}</MarcadorLabel>
+        <span className="flex items-baseline gap-3 min-w-0">
+          <span className={`font-display text-[56px] leading-none shrink-0 ${mine ? '' : 'text-accent'}`}>#{standing.rank}</span>
+          <span className="font-display text-[30px] leading-none opacity-80 truncate">{standing.elo} ELO</span>
         </span>
-        <span className={`text-[14px] font-semibold ${mine ? '' : 'text-dim'}`}>
-          {line || `of ${standing.of} players`}
-        </span>
+        {line && <span className={`text-[14px] font-semibold ${mine ? '' : 'text-dim'}`}>{line}</span>}
       </span>
       {standing.curve.length >= 2 && (
         <span className="w-24 h-14 shrink-0" aria-hidden="true">
@@ -145,43 +144,26 @@ export function ProfileFigures({ stats }) {
   )
 }
 
-/**
- * Section heading: Bebas title, an optional small note and action on the
- * right, and a "What's this?" link that opens the explanation under it.
- */
-export function SectionHead({ title, aside, action, explain, className = '' }) {
-  const [open, setOpen] = useState(false)
+/** Section heading: Bebas title, an optional small note and action on the right. */
+export function SectionHead({ title, aside, action, className = '' }) {
   return (
-    <div className={`mb-2 ${className}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="m-0 font-display font-normal text-[28px] leading-none text-text">{title}</h2>
-        <span className="flex items-baseline gap-3 shrink-0">
-          {aside && <span className="text-[12px] font-semibold text-dim">{aside}</span>}
-          {action}
-          {explain && (
-            <button
-              type="button"
-              onClick={() => setOpen(v => !v)}
-              aria-expanded={open}
-              className="bg-transparent border-0 p-0 text-[13px] font-semibold text-accent cursor-pointer active:opacity-70"
-            >
-              {open ? 'Hide' : "What's this?"}
-            </button>
-          )}
-        </span>
-      </div>
-      {explain && open && <p className="m-0 mt-2 text-[14px] leading-snug text-dim">{explain}</p>}
+    <div className={`mb-2 flex items-center justify-between gap-3 min-h-11 ${className}`}>
+      <h2 className="m-0 min-w-0 font-display font-normal text-[28px] leading-none text-text truncate">{title}</h2>
+      <span className="flex items-center gap-3 shrink-0">
+        {aside && <span className="text-[12px] font-semibold text-dim">{aside}</span>}
+        {action}
+      </span>
     </div>
   )
 }
 
-/** Small accent text button for a section heading ("See all"). */
+/** Small accent text button for a section heading ("See all"), 44px tall. */
 export function HeadAction({ children, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer active:opacity-70"
+      className="min-h-11 -mr-2 px-2 bg-transparent border-0 text-[14px] font-semibold text-accent cursor-pointer active:opacity-70"
     >
       {children}
     </button>
@@ -233,29 +215,40 @@ export function EmptyCard({ children, title = 'Nothing yet' }) {
   return <MarcadorEmpty title={title} text={children} />
 }
 
-/** Short performance summary (points, aces, serve, side-out, streak, titles). */
+/**
+ * Short performance summary: per-match points and aces, the best streak and
+ * the best single match. Rows without data are left out; serve and receive
+ * numbers live in the Stats tab, titles in the headline numbers.
+ */
 export function PerformanceCard({ stats }) {
   const l2 = stats.perMatchAverages
   const l3 = stats.serving
   const sample = stats.winRate?.sampleSize ?? stats.totalMatches
   const total = stats.winRate?.totalMatches ?? stats.totalMatches
+  const best = stats.bestWinStreak?.value || 0
+  const top = (stats.recentMatches || []).reduce(
+    (acc, m) => ((m.points || 0) > (acc?.points || 0) ? m : acc),
+    null,
+  )
   const rows = [
-    { l: 'Points per match', v: (l2?.sampleSize || 0) > 0 ? (l2?.value?.pointsPerMatch || 0).toFixed(1) : '-' },
-    { l: 'Aces per match', v: (l3?.sampleSize || 0) > 0 ? ((l3?.value?.aces || 0) / l3.sampleSize).toFixed(1) : '-' },
-    { l: 'Serve win', v: PCT(stats.serving?.value?.serveWinPct) },
-    { l: 'Side-out', v: PCT(stats.pressure?.value?.sideOutPct) },
-    { l: 'Best win streak', v: stats.bestWinStreak?.value || 0 },
-    { l: 'Tournaments won', v: stats.tournamentWins || 0 },
-  ]
+    (l2?.sampleSize || 0) > 0 && { l: 'Points per match', v: (l2?.value?.pointsPerMatch || 0).toFixed(1) },
+    (l3?.sampleSize || 0) > 0 && { l: 'Aces per match', v: ((l3?.value?.aces || 0) / l3.sampleSize).toFixed(1) },
+    best > 0 && { l: 'Best win streak', v: best },
+    top && {
+      l: 'Most points in a match',
+      note: [`vs ${top.opponentName}`, formatShortDate(top.date)].filter(Boolean).join(' · '),
+      v: top.points,
+    },
+  ].filter(Boolean)
+  if (!rows.length) return null
   return (
     <section className="mb-6">
       <SectionHead
         title="Performance"
         aside={sample < total ? `${sample} of ${total} matches` : null}
-        explain={PROFILE_EXPLANATIONS.performance}
       />
       <div className="bg-surface rounded-[18px] px-4">
-        {rows.map((r, i) => <StatLine key={r.l} label={r.l} value={r.v} last={i === rows.length - 1} />)}
+        {rows.map((r, i) => <StatLine key={r.l} label={r.l} note={r.note} value={r.v} last={i === rows.length - 1} />)}
       </div>
     </section>
   )
@@ -303,7 +296,9 @@ function MatchRow({ m, onPress, last }) {
  * columns inside the same card.
  */
 export function MatchList({ matches, limit = 30, onPress, wide = false }) {
-  if (!matches.length) return <EmptyCard>No matches played yet.</EmptyCard>
+  if (!matches.length) {
+    return <EmptyCard title="No matches yet">Tournament matches show up here once they are played.</EmptyCard>
+  }
   const shown = matches.slice(0, limit)
   const n = shown.length
   const lastFrom = wide ? n - (n % 2 === 0 ? 2 : 1) : n - 1
@@ -314,19 +309,60 @@ export function MatchList({ matches, limit = 30, onPress, wide = false }) {
   )
 }
 
-/** Overview: the last 3 results, with the record of the last 5 on the right. */
+/** Form guide: W/L letters for the last 5, newest first (words, not just colour). */
+function FormLetters({ matches }) {
+  const last = matches.slice(0, 5)
+  if (last.length < 2) return null
+  const wins = last.filter(m => m.won).length
+  return (
+    <span
+      role="img"
+      aria-label={`Last ${last.length}: ${wins} won, ${last.length - wins} lost`}
+      className="flex items-center gap-1.5"
+    >
+      {last.map((m, i) => (
+        <span
+          key={m.matchId || i}
+          aria-hidden="true"
+          className={`font-display text-[20px] leading-none ${m.won ? 'text-success' : 'text-error'}`}
+        >
+          {m.won ? 'W' : 'L'}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** Overview: the form guide of the last 5 and the last 3 results. */
 export function RecentMatches({ matches, onSeeAll, onPress }) {
-  const last5 = matches.slice(0, 5)
-  const wins = last5.filter(m => m.won).length
-  const form = last5.length >= 2 ? `${wins}–${last5.length - wins} in last ${last5.length}` : null
   return (
     <section className="mb-6">
       <SectionHead
         title="Recent results"
-        aside={form}
+        aside={<FormLetters matches={matches} />}
         action={matches.length > 3 ? <HeadAction onClick={onSeeAll}>See all</HeadAction> : null}
       />
       <MatchList matches={matches} limit={3} onPress={onPress} />
     </section>
+  )
+}
+
+/**
+ * "How stats work": every explanation of the profile in one sheet, opened
+ * from the ⋯ menu. `withLeagues` adds the line about the Leagues tab.
+ */
+export function StatsGuideSheet({ open, onClose, withLeagues = false }) {
+  const items = EXPLANATION_ORDER.filter(([key]) => withLeagues || key !== 'leagues')
+  return (
+    <AppSheet open={open} onClose={onClose} title="How stats work">
+      <div>
+        {items.map(([key, title], i) => (
+          <div key={key} className={`py-3 ${i < items.length - 1 ? 'border-b border-line' : ''}`}>
+            <MarcadorLabel className="text-dim mb-1">{title}</MarcadorLabel>
+            <p className="m-0 text-[15px] leading-snug text-text">{PROFILE_EXPLANATIONS[key]}</p>
+          </div>
+        ))}
+      </div>
+    </AppSheet>
   )
 }

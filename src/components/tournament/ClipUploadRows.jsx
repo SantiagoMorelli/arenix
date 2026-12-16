@@ -58,7 +58,7 @@ export default function ClipUploadRows({ uploads, showMatch }) {
               <button
                 type="button"
                 onClick={() => remove(u.key)}
-                className="h-9 px-2 bg-transparent border-0 text-[14px] font-semibold text-dim cursor-pointer flex-shrink-0"
+                className="h-11 px-2 bg-transparent border-0 text-[14px] font-semibold text-dim cursor-pointer flex-shrink-0"
               >
                 Remove
               </button>

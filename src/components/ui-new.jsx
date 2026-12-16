@@ -54,7 +54,7 @@ const BADGE_VARIANTS = {
 export function AppBadge({ text, variant = 'dim' }) {
   return (
     <span
-      className={`inline-block text-[11px] font-bold tracking-[0.08em] uppercase px-2.5 py-1 rounded-full whitespace-nowrap ${BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.dim}`}
+      className={`inline-block text-[12px] font-bold tracking-[0.08em] uppercase px-2.5 py-1 rounded-full whitespace-nowrap ${BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.dim}`}
     >
       {text}
     </span>
@@ -158,7 +158,7 @@ export function Label({ htmlFor, children, className = '' }) {
  */
 export function BottomNav({ items, active, onChange }) {
   return (
-    <div className="screen__bottom flex border-t border-line bg-surface pt-1.5 pb-0.5">
+    <div className="screen__bottom screen__bottom--nav flex border-t border-line bg-surface pt-1.5 pb-0.5">
       {items.map(item => (
         <button
           key={item.id}
@@ -210,7 +210,7 @@ export function PillTabs({ items, active, onChange, accent = 'accent', className
           key={item.id}
           onClick={() => onChange(item.id)}
           className={`
-            shrink-0 h-9 px-4 rounded-full text-[14px] font-semibold cursor-pointer border-0 whitespace-nowrap
+            shrink-0 h-10 px-4 rounded-full text-[14px] font-semibold cursor-pointer border-0 whitespace-nowrap
             transition-colors
             ${active === item.id ? activeColor : 'bg-surface text-dim'}
           `}
@@ -286,7 +286,7 @@ export function PageHeader({ title, onBack, rightSlot }) {
       {onBack ? (
         <button
           onClick={onBack}
-          className="w-10 h-10 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0 active:opacity-70"
+          className="w-11 h-11 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0 active:opacity-70"
           aria-label="Back"
         >
           <ChevronLeft size={26} strokeWidth={2} />
@@ -332,7 +332,7 @@ export function AppSheet({ open, onClose, title, icon, children }) {
             <h2 className="m-0 flex-1 min-w-0 font-display font-normal text-[30px] leading-none text-text pt-1">{title}</h2>
             <button
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-alt flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
+              className="relative w-9 h-9 rounded-full bg-alt after:absolute after:-inset-1 after:content-[''] flex items-center justify-center text-dim cursor-pointer border-0 flex-shrink-0"
               aria-label="Close"
             >
               <X size={18} />
@@ -415,7 +415,7 @@ export function IconButton({ children, onClick, badge, ariaLabel }) {
         onClick={onClick}
         aria-label={ariaLabel}
         className="
-          w-10 h-10 rounded-full
+          w-11 h-11 rounded-full
           bg-alt
           flex items-center justify-center
           cursor-pointer border-0

@@ -40,17 +40,24 @@ export default function JoinLeague() {
   const { session }  = useAuth()
 
   const [league, setLeague]   = useState(null)
-  const [status, setStatus]   = useState(() => (code ? 'loading' : 'not_found')) // loading | found | not_found | joining | done | error
+  const [status, setStatus]   = useState(() => (code ? 'loading' : 'not_found')) // loading | found | not_found | load_error | joining | done | error
   const [message, setMessage] = useState('')
+  // Bumped by "Try again" when the invite couldn't be read (no signal).
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!code) return
 
-    getLeagueByInviteCode(code).then(data => {
-      if (data) { setLeague(data); setStatus('found') }
-      else        setStatus('not_found')
-    })
-  }, [code])
+    getLeagueByInviteCode(code)
+      .then(data => {
+        if (data) { setLeague(data); setStatus('found') }
+        else        setStatus('not_found')
+      })
+      .catch(err => {
+        console.error('Invite lookup failed:', err)
+        setStatus('load_error')
+      })
+  }, [code, attempt])
 
   async function handleJoin() {
     setStatus('joining')
@@ -89,8 +96,26 @@ export default function JoinLeague() {
         kicker="Invite link"
         tone="error"
         title="This link doesn't work"
-        body="The invite code doesn't exist or has expired. Ask the league admin for a new link."
+        body="It may have expired. Ask the league admin for a new link."
         action={<BigButton onClick={() => navigate('/')}>Go home</BigButton>}
+      />
+    )
+  }
+
+  if (status === 'load_error') {
+    return (
+      <StateScreen
+        onBack={() => navigate('/')}
+        kicker="Invite link"
+        tone="error"
+        title="Couldn't open the invite"
+        body="Check your connection and try again."
+        action={
+          <>
+            <BigButton onClick={() => { setStatus('loading'); setAttempt(a => a + 1) }}>Try again</BigButton>
+            <BigButton variant="soft" onClick={() => navigate('/')}>Go home</BigButton>
+          </>
+        }
       />
     )
   }
@@ -115,7 +140,12 @@ export default function JoinLeague() {
         tone="error"
         title="Something went wrong"
         body={message}
-        action={<BigButton variant="soft" onClick={() => navigate('/')}>Go home</BigButton>}
+        action={
+          <>
+            <BigButton onClick={handleJoin}>Try again</BigButton>
+            <BigButton variant="soft" onClick={() => navigate('/')}>Go home</BigButton>
+          </>
+        }
       />
     )
   }

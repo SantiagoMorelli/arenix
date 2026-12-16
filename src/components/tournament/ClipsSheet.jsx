@@ -237,7 +237,7 @@ export default function ClipsSheet({ open, onClose, title, label, target, tourna
               </AppButton>
             </div>
             <div className="text-[13px] text-dim">
-              Pick several at once. Uploads keep going if you close this, while Arenix stays open.
+              You can pick several. Uploads go on after you close this, while Arenix stays open.
             </div>
           </>
         )}
@@ -245,7 +245,14 @@ export default function ClipsSheet({ open, onClose, title, label, target, tourna
         {/* What is already saved */}
         <Kicker aside={saved?.length ? `${saved.length} file${saved.length === 1 ? '' : 's'}` : null}>Saved</Kicker>
         {saved === null ? (
-          <div className="text-[15px] text-dim py-2">Loading…</div>
+          <div className="bg-alt rounded-[18px] px-4" aria-label="Loading">
+            {[0, 1].map(i => (
+              <div key={i} className={`py-3 flex flex-col gap-1.5 ${i === 0 ? 'border-b border-line' : ''}`}>
+                <div className="h-4 w-3/5 rounded bg-line animate-pulse" />
+                <div className="h-3 w-2/5 rounded bg-line animate-pulse" />
+              </div>
+            ))}
+          </div>
         ) : saved.length === 0 ? (
           <div className="bg-alt rounded-[18px] px-4 py-4 text-[15px] text-dim">
             {scope === 'match' ? 'No clips or interviews for this match yet.' : 'No tournament moments yet.'}

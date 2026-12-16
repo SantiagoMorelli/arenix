@@ -8,12 +8,13 @@ import { addPlayer } from '../services/playerService'
 import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import { uid, levelOf, generateRoundRobinSchedule } from '../lib/utils'
 import {
-  buildTeamGroups, paramDescription,
+  buildTeamGroups,
   formatDateDisplay, shortName, genderLabel, getValidGroupOptions, buildPreviewGroups,
 } from '../lib/teamBuilder'
+import { isDefaultTeamName } from '../lib/tournament'
 import { useToast } from '../contexts/ToastContext'
 import AddPlayerSheet from '../components/AddPlayerSheet'
-import SplashScreen from '../components/SplashScreen'
+import { Skeleton } from '../components/ScreenSkeleton'
 import ScoringLevelSelect from '../components/ScoringLevelSelect'
 import { ensureTournamentFoldersInBackground } from '../services/driveService'
 import { DESK_NARROW } from '../lib/desktop'
@@ -43,8 +44,47 @@ const MATCH_LENGTHS = [
   { v: 3, label: 'Best of 3' },
 ]
 
-// Same levels as ScoringLevelSelect, in words for the collapsed row.
-const SCORING_NAMES = { 1: 'Basic', 2: 'Intermediate', 3: 'Detailed' }
+// Same words as ScoringLevelSelect, for the collapsed row.
+const SCORING_NAMES = { 1: 'Basic', 2: 'Players', 3: 'Detailed' }
+
+const PARAM_WORDS = { sex: 'mixed by sex', level: 'even by level' }
+
+/** What "Balance by" will do, in a few plain words. */
+function balanceText(params) {
+  if (!params.length) return 'Random teams.'
+  const [first, second] = params.map(p => PARAM_WORDS[p])
+  const line = second ? `${first} first, then ${second}` : first
+  return `Teams ${line}.`
+}
+
+/** A team's players in one line: "Ana & Bea" for pairs, "Ana, Bea, Caro" for more. */
+function playersLine(ids, pool) {
+  const names = ids.map(pid => {
+    const p = pool.find(x => x.id === pid)
+    return p ? shortName(p.displayName || p.nickname || p.name) : null
+  }).filter(Boolean)
+  return names.join(names.length > 2 ? ', ' : ' & ')
+}
+
+/** Loading placeholder in the wizard's layout: kicker, title, fields, button. */
+function WizardSkeleton() {
+  return (
+    <div className="screen bg-bg text-text" role="status" aria-label="Loading">
+      <div className={`px-4 pt-1.5 ${DESK_NARROW}`}>
+        <Skeleton className="w-7 h-7 my-1.5" rounded="rounded-full" />
+        <Skeleton className="h-3 w-44 mt-1" />
+        <Skeleton className="h-10 w-52 mt-2" />
+        <Skeleton className="h-1 w-full mt-5" rounded="rounded-full" />
+        {[0, 1, 2].map(i => (
+          <div key={i} className="mt-6">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-12 w-full mt-2" rounded="rounded-[14px]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /** Small uppercase label. */
 function Kicker({ children, className = '' }) {
@@ -91,7 +131,7 @@ export default function TournamentSetupWizard() {
 
   // No quiet refresh on return here: the wizard's form is built from this data.
   const { league, refetch } = useLeague(id, { refreshOnReturn: false })
-  const { isAdmin } = useLeagueRole(id)
+  const { isAdmin, loading: roleLoading } = useLeagueRole(id)
 
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -146,8 +186,8 @@ export default function TournamentSetupWizard() {
     }
   }, [step, effectiveFormat, selectedGroups])
 
-  // ── Redirect non-admins ───────────────────────────────────────────────────
-  if (!isAdmin && league) {
+  // ── Redirect non-admins (once the role is known, so admins never see a flash) ──
+  if (!roleLoading && !isAdmin && league) {
     return (
       <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
         <h1 className="m-0 font-display font-normal text-[40px] leading-none">Admins only</h1>
@@ -166,10 +206,17 @@ export default function TournamentSetupWizard() {
   const togglePickedPlayer = pid =>
     setPickedPlayers(prev => prev.includes(pid) ? prev.filter(x => x !== pid) : [...prev, pid])
 
+  // Returns false on failure so AddPlayerSheet stays open with the name typed.
   async function handleAddPlayer({ name, level, sex }) {
-    const newPlayer = await addPlayer(id, { name, level, sex })
-    await refetch()
-    setPickedPlayers(prev => [...prev, newPlayer.id])
+    try {
+      const newPlayer = await addPlayer(id, { name, level, sex })
+      await refetch()
+      setPickedPlayers(prev => [...prev, newPlayer.id])
+      return true
+    } catch (err) {
+      showError(err, 'Could not add the player. Try again.')
+      return false
+    }
   }
 
   // ── Auto-generate teams ───────────────────────────────────────────────────
@@ -271,7 +318,7 @@ export default function TournamentSetupWizard() {
   }
 
   if (!league) {
-    return <SplashScreen />
+    return <WizardSkeleton />
   }
 
   const totalSteps = 4
@@ -279,7 +326,33 @@ export default function TournamentSetupWizard() {
     .slice()
     .sort((a, b) => (a.displayName || a.name || '').localeCompare(b.displayName || b.name || ''))
   const playerLine = p => [levelOf(p.level).label, genderLabel(p.sex || p.gender)].filter(Boolean).join(' · ')
-  const scoringName = scoringLevel === null ? 'League default' : SCORING_NAMES[scoringLevel] || `Level ${scoringLevel}`
+  const leagueLevel = league.scoringConfig?.level ?? 3
+  const scoringName = scoringLevel === null
+    ? `League default · ${SCORING_NAMES[leagueLevel] || `Level ${leagueLevel}`}`
+    : SCORING_NAMES[scoringLevel] || `Level ${scoringLevel}`
+
+  // How the picked players split into teams (shown from step 2 on).
+  const picked      = invitedPlayers.length
+  const leftover    = picked % teamSize
+  const notEnough   = picked < teamSize * 2
+  const canGenerate = !notEnough && leftover === 0
+  const splitNote = notEnough
+    ? null
+    : leftover
+      ? `${Math.floor(picked / teamSize)} teams of ${teamSize} · ${leftover} would sit out`
+      : `${picked / teamSize} teams of ${teamSize}`
+
+  // Teams step: one orange button, at the bottom. Auto mode walks it through
+  // Generate → Use these teams (which also moves on) → Continue.
+  let teamsFooter
+  if (teamMode === 'auto' && proposedTeams.length > 0) {
+    teamsFooter = { label: 'Use these teams', onClick: () => { confirmProposed(); setStep(3) }, disabled: false, hint: null }
+  } else if (teamMode === 'auto' && !(confirmedAuto && canContinueFromTeams)) {
+    // When it can't generate, the reason is written right above.
+    teamsFooter = { label: 'Generate teams', onClick: propose, disabled: !canGenerate, hint: null }
+  } else {
+    teamsFooter = { label: 'Continue', onClick: () => setStep(3), disabled: !canContinueFromTeams, hint: 'Make at least 2 teams to continue' }
+  }
 
   const subtitle = [
     'Name it and set the rules.',
@@ -290,11 +363,14 @@ export default function TournamentSetupWizard() {
 
   const footer = [
     { label: 'Continue', onClick: () => setStep(1), disabled: !name.trim(), hint: 'Give it a name to continue' },
-    { label: 'Continue', onClick: () => setStep(2), disabled: pickedPlayers.length < teamSize, hint: `Pick at least ${teamSize} players to continue` },
     {
-      label: 'Continue', onClick: () => setStep(3), disabled: !canContinueFromTeams,
-      hint: teamMode === 'auto' ? 'Generate and use the teams to continue' : 'Make at least 2 teams to continue',
+      label: pickedPlayers.length ? `Continue with ${pickedPlayers.length}` : 'Continue',
+      onClick: () => setStep(2),
+      disabled: pickedPlayers.length < teamSize,
+      hint: `Pick at least ${teamSize} players to continue`,
+      note: splitNote,
     },
+    teamsFooter,
     { label: saving ? 'Creating…' : 'Start tournament', onClick: handleStartTournament, disabled: saving, hint: null },
   ][step]
 
@@ -303,8 +379,8 @@ export default function TournamentSetupWizard() {
       <div className="screen__top">
         <div className={`flex items-center px-4 pt-1.5 ${DESK_NARROW}`}>
           <button
-            onClick={() => step > 0 ? setStep(step - 1) : navigate('/')}
-            aria-label="Back"
+            onClick={() => step > 0 ? setStep(step - 1) : navigate(`/league/${id}`)}
+            aria-label={step > 0 ? 'Back to the previous step' : 'Back to the league'}
             className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text flex-shrink-0"
           >
             <ChevronLeft size={26} strokeWidth={2} />
@@ -397,7 +473,7 @@ export default function TournamentSetupWizard() {
               const allSelected  = allPlayerIds.length > 0 && pickedPlayers.length === allPlayerIds.length
               return (
                 <div className="flex items-center justify-between gap-3 mb-2">
-                  <Kicker>{pickedPlayers.length} of {allPlayerIds.length} picked</Kicker>
+                  <Kicker>{allPlayerIds.length} {allPlayerIds.length === 1 ? 'player' : 'players'}</Kicker>
                   <div className="flex items-center gap-4 shrink-0">
                     <button
                       type="button"
@@ -464,7 +540,7 @@ export default function TournamentSetupWizard() {
               onChange={modeId => { setTeamMode(modeId); setProposedTeams([]); setConfirmedAuto(false) }}
             />
 
-            {/* ── AUTO ── */}
+            {/* ── AUTO ── (Generate / Use these teams live in the footer) */}
             {teamMode === 'auto' && (
               <div className="flex flex-col gap-4 mb-4">
                 <div>
@@ -482,33 +558,19 @@ export default function TournamentSetupWizard() {
                       )
                     })}
                   </div>
-                  <p className="m-0 mt-2 text-[14px] text-dim leading-relaxed">{paramDescription(params)}</p>
+                  <p className="m-0 mt-2 text-[14px] text-dim">{balanceText(params)}</p>
                 </div>
 
-                {(() => {
-                  const leftover    = invitedPlayers.length % teamSize
-                  const notEnough   = invitedPlayers.length < teamSize * 2
-                  const canGenerate = !notEnough && leftover === 0
-                  return (
-                    <>
-                      {notEnough && (
-                        <p className="m-0 text-[14px] text-dim leading-relaxed">
-                          Teams of {teamSize} need at least <strong className="text-text">{teamSize * 2}</strong> players. You picked <strong className="text-text">{invitedPlayers.length}</strong>.
-                        </p>
-                      )}
-                      {!notEnough && leftover > 0 && (
-                        <p className="m-0 text-[14px] text-error leading-relaxed">
-                          {invitedPlayers.length} players don&apos;t split into teams of {teamSize}: {leftover} would sit out. Go back and add {teamSize - leftover} more, or take {leftover} out.
-                        </p>
-                      )}
-                      {proposedTeams.length === 0 && !confirmedAuto ? (
-                        <BigButton onClick={propose} disabled={!canGenerate}>Generate teams</BigButton>
-                      ) : (
-                        <BigButton variant="soft" onClick={propose} disabled={!canGenerate}>Generate again</BigButton>
-                      )}
-                    </>
-                  )
-                })()}
+                {notEnough && (
+                  <p className="m-0 text-[14px] text-dim leading-relaxed">
+                    Teams of {teamSize} need at least <strong className="text-text">{teamSize * 2}</strong> players. You picked <strong className="text-text">{picked}</strong>. Go back to add more.
+                  </p>
+                )}
+                {!notEnough && leftover > 0 && (
+                  <p className="m-0 text-[14px] text-error leading-relaxed">
+                    {picked} players don&apos;t split into teams of {teamSize}: {leftover} would sit out. Go back and add {teamSize - leftover} more, or take {leftover} out.
+                  </p>
+                )}
 
                 {(proposedTeams.length > 0 || confirmedAuto) && (() => {
                   const displayTeams = proposedTeams.length > 0 ? proposedTeams : teams
@@ -520,24 +582,13 @@ export default function TournamentSetupWizard() {
                         </MarcadorTitle>
                         <div className="bg-surface rounded-[18px] px-4 md:grid md:grid-cols-2 md:gap-x-8 [&>*:last-child]:border-b-0 md:[&>*:nth-last-child(2):nth-child(odd)]:border-b-0">
                           {displayTeams.map(tm => (
-                            <div key={tm.id} className="py-3 border-b border-line">
-                              <Kicker>{tm.name}</Kicker>
-                              <div className="text-[16px] font-semibold text-text">
-                                {tm.players.map(pid => {
-                                  const pl = invitedPlayers.find(p => p.id === pid)
-                                  return pl ? shortName(pl.name) : null
-                                }).filter(Boolean).join(' & ')}
-                              </div>
+                            <div key={tm.id} className="min-h-12 py-3 border-b border-line text-[16px] font-semibold text-text truncate">
+                              {playersLine(tm.players, invitedPlayers)}
                             </div>
                           ))}
                         </div>
                       </section>
-
-                      {proposedTeams.length > 0 ? (
-                        <BigButton onClick={confirmProposed}>Use these teams</BigButton>
-                      ) : (
-                        <Kicker className="text-success text-center">Teams confirmed</Kicker>
-                      )}
+                      <BigButton variant="soft" onClick={propose} disabled={!canGenerate}>Shuffle again</BigButton>
                     </>
                   )
                 })()}
@@ -568,7 +619,8 @@ export default function TournamentSetupWizard() {
                         <button
                           type="button"
                           onClick={() => removeTeam(tm.id)}
-                          className="h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-error cursor-pointer shrink-0"
+                          aria-label={`Delete ${tm.name || `team ${ti + 1}`}`}
+                          className="h-11 px-1 bg-transparent border-0 text-[14px] font-semibold text-error cursor-pointer shrink-0"
                         >
                           Delete
                         </button>
@@ -583,7 +635,7 @@ export default function TournamentSetupWizard() {
                             <button
                               type="button"
                               onClick={() => removePlayerFromTeam(tm.id, pid)}
-                              className="h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-dim cursor-pointer shrink-0"
+                              className="h-11 px-1 bg-transparent border-0 text-[14px] font-semibold text-dim cursor-pointer shrink-0"
                             >
                               Take out
                             </button>
@@ -676,7 +728,7 @@ export default function TournamentSetupWizard() {
 
             {effectiveFormat === 'group' && canGroupStage && (
               <div>
-                <Kicker className="mb-2">Groups</Kicker>
+                <Kicker className="mb-2">How many groups</Kicker>
                 <div className="flex flex-wrap gap-2">
                   {validGroupOptions.map(n => (
                     <Pill key={n} active={selectedGroups === n} onClick={() => setNumGroupsChoice(n)}>{n} groups</Pill>
@@ -687,39 +739,49 @@ export default function TournamentSetupWizard() {
 
             {effectiveFormat === 'group' && previewGroups.length > 0 && (
               <section>
-                <MarcadorTitle aside={selectedTeamId ? 'Now tap a group' : 'Tap a team to move it'}>Groups</MarcadorTitle>
+                <MarcadorTitle aside={selectedTeamId ? 'Now pick its new group' : 'Tap a team to move it'}>Groups</MarcadorTitle>
                 <div className="grid grid-cols-2 gap-2">
-                  {previewGroups.map(group => (
-                    <div
-                      key={group.id}
-                      onClick={() => handleGroupTap(group.id)}
-                      className={`bg-surface rounded-[18px] p-3 transition-shadow ${selectedTeamId ? 'ring-2 ring-accent/60 cursor-pointer' : ''}`}
-                    >
-                      <Kicker className="mb-2">{group.name}</Kicker>
-                      {group.teamIds.map(teamId => {
-                        const team = teams.find(t => t.id === teamId)
-                        if (!team) return null
-                        const picked = selectedTeamId === teamId
-                        return (
-                          <div
-                            key={teamId}
-                            onClick={e => { e.stopPropagation(); handleTeamTap(teamId) }}
-                            className={`px-2.5 py-2 rounded-[12px] mb-1 cursor-pointer transition-colors ${picked ? 'bg-accent text-on-accent' : 'bg-bg text-text'}`}
+                  {previewGroups.map(group => {
+                    const canMoveHere = selectedTeamId && !group.teamIds.includes(selectedTeamId)
+                    return (
+                      <div
+                        key={group.id}
+                        className={`bg-surface rounded-[18px] p-3 flex flex-col gap-1 transition-shadow ${canMoveHere ? 'ring-2 ring-accent/60' : ''}`}
+                      >
+                        <Kicker className="mb-1">{group.name}</Kicker>
+                        {group.teamIds.map(teamId => {
+                          const team = teams.find(t => t.id === teamId)
+                          if (!team) return null
+                          const picked = selectedTeamId === teamId
+                          const players = playersLine(team.players, invitedPlayers)
+                          const custom = isDefaultTeamName(team.name) ? null : team.name.trim()
+                          return (
+                            <button
+                              key={teamId}
+                              type="button"
+                              onClick={() => handleTeamTap(teamId)}
+                              aria-pressed={picked}
+                              className={`w-full min-h-11 px-2.5 py-2 rounded-[12px] border-0 text-left cursor-pointer transition-colors ${picked ? 'bg-accent text-on-accent' : 'bg-bg text-text'}`}
+                            >
+                              <span className="block text-[15px] font-semibold truncate">{players || team.name}</span>
+                              {custom && players && (
+                                <span className={`block text-[13px] mt-0.5 truncate ${picked ? 'text-on-accent/75' : 'text-dim'}`}>{custom}</span>
+                              )}
+                            </button>
+                          )
+                        })}
+                        {canMoveHere && (
+                          <button
+                            type="button"
+                            onClick={() => handleGroupTap(group.id)}
+                            className="w-full h-11 mt-1 rounded-[12px] border-0 bg-transparent text-[15px] font-semibold text-accent cursor-pointer"
                           >
-                            <div className="text-[15px] font-semibold truncate">{team.name}</div>
-                            {team.players.length > 0 && (
-                              <div className={`text-[13px] mt-0.5 truncate ${picked ? 'text-on-accent/75' : 'text-dim'}`}>
-                                {team.players.map(pid => {
-                                  const p = invitedPlayers.find(x => x.id === pid)
-                                  return p ? (p.displayName || p.nickname || p.name) : null
-                                }).filter(Boolean).join(' & ')}
-                              </div>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ))}
+                            Move here
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               </section>
             )}
@@ -728,11 +790,14 @@ export default function TournamentSetupWizard() {
         </div>
       </main>
 
-      <div className="screen__bottom px-4 pt-3 pb-3.5 border-t border-line bg-bg">
+      {/* .screen__bottom keeps at least 12px (or the safe area) under the button. */}
+      <div className="screen__bottom px-4 pt-3 border-t border-line bg-bg">
         <div className={WIZ_COL}>
-          {footer.disabled && footer.hint && (
+          {footer.disabled && footer.hint ? (
             <div className="text-[13px] text-dim text-center mb-2">{footer.hint}</div>
-          )}
+          ) : footer.note ? (
+            <div className={`text-[13px] text-center mb-2 ${leftover ? 'text-error' : 'text-dim'}`}>{footer.note}</div>
+          ) : null}
           <BigButton onClick={footer.onClick} disabled={footer.disabled}>{footer.label}</BigButton>
         </div>
       </div>

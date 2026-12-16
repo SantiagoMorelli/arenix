@@ -108,7 +108,7 @@ export function MarcadorPills({ items, active, onChange, className = '' }) {
           key={it.id}
           type="button"
           onClick={() => onChange(it.id)}
-          className={`shrink-0 h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
+          className={`shrink-0 h-10 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
             active === it.id ? 'bg-accent text-on-accent' : 'bg-surface text-dim'
           }`}
         >
@@ -144,7 +144,7 @@ export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, alig
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-label={ariaLabel}
-        className="w-10 h-10 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70"
+        className="w-11 h-11 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70"
       >
         {trigger || <MoreHorizontal size={22} />}
       </button>

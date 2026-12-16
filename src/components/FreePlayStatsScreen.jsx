@@ -4,19 +4,20 @@ import { formatDuration, getMatchDuration, getLongestRally } from '../lib/utils'
 import { calcOverallStandings, calcPlayerStandings } from '../lib/standings'
 import { describeTeam } from '../lib/teamDisplay'
 import { useAuth } from '../contexts/AuthContext'
-import { HelpToggle, SectionLabelWithHelp, HelpDiscoveryHint, HelpInlineButton, InfoPanel } from './stats/StatInfo'
+import { SectionLabelWithHelp, HelpDiscoveryHint, HelpInlineButton, InfoPanel } from './stats/StatInfo'
 import { EXPLANATIONS } from './stats/explanations'
 import { AWARD_TAGLINES } from './stats/awardCopy'
 import StandingsLegend from './stats/StandingsLegend'
 import { useLocalStorage } from '../hooks/useLocalStorage'
-import { MarcadorList, MarcadorStatRow, MarcadorRow, MarcadorExpandRow, MarcadorFigure, MarcadorEmpty } from './Marcador'
+import { MarcadorList, MarcadorStatRow, MarcadorRow, MarcadorExpandRow, MarcadorFigure, MarcadorEmpty, MarcadorMenu } from './Marcador'
 import { TeamsRankingTable } from './freeplay/RankingTables'
 
 /**
  * FreePlayStatsScreen — the end of a free play session in the Marcador
  * style. Key figures first: the winners (orange card), the best players and
  * the awards. The full team table, every player's numbers and the match
- * records are one tap away, each in its own view.
+ * records are one tap away, each in its own view. Explanations sit in the
+ * ⋯ menu, like on the match stats.
  */
 
 // Large screens. Full-width bars keep their background and pad their content
@@ -252,7 +253,8 @@ export default function FreePlayStatsScreen({ session, onClose }) {
   const teamInfo   = id => describeTeam(teamsForStandings.find(t => t.id === id), session.players || [])
   const playerName = pid => (session.players || []).find(p => p.id === pid)?.name || 'Unknown'
   const tName      = id => teamInfo(id).title
-  const winLine    = r => `${r.wins}W – ${r.losses}L · ${Math.round(r.winPct * 100)}% won`
+  // The big number on a player line is W–L, so the note carries the rest.
+  const winLine    = r => `${Math.round(r.winPct * 100)}% won`
 
   const anyPlayed = allMatches.length > 0
 
@@ -264,8 +266,9 @@ export default function FreePlayStatsScreen({ session, onClose }) {
     if (highestScoring) recordRows.push({ label: 'Highest scoring', name: `${tName(highestScoring.team1)} vs ${tName(highestScoring.team2)}`, note: `${highestScoring.score1}–${highestScoring.score2} · ${highestScoring.label}`, value: highScore, unit: 'pts' })
     if (longestStreak) recordRows.push({ label: 'Longest streak', name: tName(longestStreak.team === 1 ? longestStreak.match.team1 : longestStreak.match.team2), note: longestStreak.match.label, value: longestStreak.streak, unit: 'in a row' })
     if (biggestComeback) recordRows.push({ label: 'Best comeback', name: `${tName(biggestComeback.team)} came back`, note: `Down ${biggestComeback.deficit} in a set · ${biggestComeback.match.label}`, value: biggestComeback.deficit, unit: 'pts down' })
-    if (longestGame) recordRows.push({ label: 'Longest game', name: `${tName(longestGame.match.team1)} vs ${tName(longestGame.match.team2)}`, note: longestGame.match.label, value: formatDuration(longestGame.duration), unit: 'min' })
-    if (longestRally) recordRows.push({ label: 'Longest rally', name: `${tName(longestRally.match.team1)} vs ${tName(longestRally.match.team2)}`, note: longestRally.match.label, value: formatDuration(longestRally.duration), unit: 'min' })
+    // Durations read as m:ss, so no unit after them.
+    if (longestGame) recordRows.push({ label: 'Longest game', name: `${tName(longestGame.match.team1)} vs ${tName(longestGame.match.team2)}`, note: longestGame.match.label, value: formatDuration(longestGame.duration) })
+    if (longestRally) recordRows.push({ label: 'Longest rally', name: `${tName(longestRally.match.team1)} vs ${tName(longestRally.match.team2)}`, note: longestRally.match.label, value: formatDuration(longestRally.duration) })
   }
 
   const VIEW_TITLES = { standings: 'Final standings', players: 'Player rankings', records: 'Match records' }
@@ -297,7 +300,14 @@ export default function FreePlayStatsScreen({ session, onClose }) {
               <ChevronLeft size={20} /> Results
             </button>
           )}
-          <HelpToggle on={helpMode} onChange={(val) => { setHelpMode(val); setHelpHintSeen(true) }} />
+          <MarcadorMenu
+            ariaLabel="More options"
+            className="-mr-2"
+            items={[{
+              label: helpMode ? 'Hide explanations' : 'Explain the stats',
+              onClick: () => { setHelpMode(v => !v); setHelpHintSeen(true) },
+            }]}
+          />
         </div>
         {view === 'main' && (
           <>
@@ -312,16 +322,21 @@ export default function FreePlayStatsScreen({ session, onClose }) {
         <div className={BODY_COL}>
 
         <div className="px-4">
-          <HelpDiscoveryHint show={!helpHintSeen} onDismiss={() => setHelpHintSeen(true)} />
+          <HelpDiscoveryHint
+            show={!helpHintSeen}
+            onDismiss={() => setHelpHintSeen(true)}
+            text="New to volleyball stats? Open ⋯ at the top and pick Explain the stats."
+          />
         </div>
 
         {/* ═══ Main: key figures ═══ */}
         {view === 'main' && (
           <div className="lg:grid lg:grid-cols-2 lg:gap-x-2 xl:gap-x-4 lg:items-start">
             <div>
-              {/* Winners */}
+              {/* Winners: the orange card says "Session winners" itself, so no
+                  section title over it (its note shows in help mode). */}
               <section className="px-4 mb-6">
-                <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.podium}>Podium</SectionLabelWithHelp>
+                <InfoPanel open={helpMode}>{EXPLANATIONS.podium}</InfoPanel>
                 {anyPlayed && standings.length ? (
                   <WinnersCard rows={standings} teamInfo={teamInfo} />
                 ) : (
@@ -340,8 +355,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
                         label={i === 0 ? 'Player of the session' : ordinal(i + 1)}
                         name={r.id === myPlayerId ? `${r.name} (you)` : r.name}
                         note={[winLine(r), r.points > 0 ? `${r.points} pts scored` : null].filter(Boolean).join(' · ')}
-                        value={r.wins}
-                        unit="wins"
+                        value={`${r.wins}–${r.losses}`}
                         last={i === topPlayers.length - 1 && !showMe}
                       />
                     ))}
@@ -350,8 +364,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
                         label={`You · ${ordinal(myPlace)}`}
                         name={playerRanking[myPlace - 1].name}
                         note={winLine(playerRanking[myPlace - 1])}
-                        value={playerRanking[myPlace - 1].wins}
-                        unit="wins"
+                        value={`${playerRanking[myPlace - 1].wins}–${playerRanking[myPlace - 1].losses}`}
                         last
                       />
                     )}
@@ -365,26 +378,21 @@ export default function FreePlayStatsScreen({ session, onClose }) {
               <section className="px-4 mb-6">
                 <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.playerAwards}>Awards</SectionLabelWithHelp>
                 {awards.length ? (
-                  <>
-                    <MarcadorList>
-                      {awards.map((a, i) => (
-                        <MarcadorStatRow
-                          key={a.title}
-                          label={a.title}
-                          name={playerName(a.win.pid)}
-                          note={a.tagline}
-                          value={a.win.value}
-                          unit={a.unit}
-                          last={i === awards.length - 1}
-                        />
-                      ))}
-                    </MarcadorList>
-                    <div className="text-[13px] text-dim mt-2">From live-scored matches only.</div>
-                  </>
+                  <MarcadorList>
+                    {awards.map((a, i) => (
+                      <MarcadorStatRow
+                        key={a.title}
+                        label={a.title}
+                        name={playerName(a.win.pid)}
+                        note={a.tagline}
+                        value={a.win.value}
+                        unit={a.unit}
+                        last={i === awards.length - 1}
+                      />
+                    ))}
+                  </MarcadorList>
                 ) : (
-                  <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim text-center">
-                    No live-scored stats yet. Awards need matches scored point by point.
-                  </div>
+                  <MarcadorEmpty title="No awards yet" text="Awards need matches scored point by point." />
                 )}
               </section>
 
@@ -413,7 +421,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
                   </div>
                 </>
               ) : (
-                <MarcadorEmpty title="No matches played" />
+                <MarcadorEmpty title="No matches played" text="The table fills in as matches are played." />
               )}
             </div>
           </div>
@@ -425,32 +433,27 @@ export default function FreePlayStatsScreen({ session, onClose }) {
             <ViewTitle title={VIEW_TITLES.players} helpMode={helpMode} explanation={EXPLANATIONS.playerRankings} />
             <div className="px-4">
               {playerRanking.length ? (
-                <>
-                  <MarcadorList>
-                    {playerRanking.map((r, i) => (
-                      <MarcadorExpandRow
-                        key={r.id}
-                        label={`${ordinal(i + 1)} · ${Math.round(r.winPct * 100)}% won${r.id === myPlayerId ? ' · You' : ''}`}
-                        title={r.name}
-                        value={`${r.wins}–${r.losses}`}
-                        last={i === playerRanking.length - 1}
-                      >
-                        <div className="grid grid-cols-3 gap-y-4 gap-x-3 pt-1">
-                          <MarcadorFigure value={r.points} label="Points" tone={r.id === myPlayerId ? 'accent' : undefined} />
-                          <MarcadorFigure value={r.aces} label="Aces" />
-                          <MarcadorFigure value={r.spikes} label="Spikes" />
-                          <MarcadorFigure value={r.blocks} label="Blocks" />
-                          <MarcadorFigure value={r.errors} label="Errors" tone={r.errors > 0 ? 'error' : undefined} />
-                        </div>
-                      </MarcadorExpandRow>
-                    ))}
-                  </MarcadorList>
-                  <div className="text-[13px] text-dim mt-2">
-                    Tap a player for their numbers. Points, aces, spikes, blocks and errors come from live-scored matches.
-                  </div>
-                </>
+                <MarcadorList>
+                  {playerRanking.map((r, i) => (
+                    <MarcadorExpandRow
+                      key={r.id}
+                      label={`${ordinal(i + 1)} · ${Math.round(r.winPct * 100)}% won${r.id === myPlayerId ? ' · You' : ''}`}
+                      title={r.name}
+                      value={`${r.wins}–${r.losses}`}
+                      last={i === playerRanking.length - 1}
+                    >
+                      <div className="grid grid-cols-3 gap-y-4 gap-x-3 pt-1">
+                        <MarcadorFigure value={r.points} label="Points" tone={r.id === myPlayerId ? 'accent' : undefined} />
+                        <MarcadorFigure value={r.aces} label="Aces" />
+                        <MarcadorFigure value={r.spikes} label="Spikes" />
+                        <MarcadorFigure value={r.blocks} label="Blocks" />
+                        <MarcadorFigure value={r.errors} label="Errors" tone={r.errors > 0 ? 'error' : undefined} />
+                      </div>
+                    </MarcadorExpandRow>
+                  ))}
+                </MarcadorList>
               ) : (
-                <MarcadorEmpty title="No player data" />
+                <MarcadorEmpty title="No player data" text="Players show here once they're on a team." />
               )}
             </div>
           </div>
@@ -468,7 +471,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
                   ))}
                 </MarcadorList>
               ) : (
-                <MarcadorEmpty title="No matches played" />
+                <MarcadorEmpty title="No matches played" text="Records come from played matches." />
               )}
             </div>
           </div>

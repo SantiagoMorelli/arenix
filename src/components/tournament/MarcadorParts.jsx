@@ -31,7 +31,7 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
   const numSize = full ? 'text-[18px]' : 'text-[26px]'
   return (
     <div className="bg-surface rounded-[18px] px-1.5 py-1">
-      <div className="flex items-center h-[30px] px-2 text-[11px] font-semibold tracking-[0.08em] uppercase text-dim">
+      <div className="flex items-center h-[30px] px-2 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
         <span className={full ? 'w-6' : 'w-8'}>#</span>
         <span className="flex-1">Team</span>
         {cols.map(([h]) => <span key={h} className={`${colW} text-center`}>{h}</span>)}
@@ -103,7 +103,7 @@ export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
       disabled={!onClick}
       className={`w-full bg-surface rounded-[14px] px-4 py-1.5 flex flex-col text-left cursor-pointer disabled:cursor-default border-2 ${mine ? 'border-accent' : 'border-transparent'}`}
     >
-      {note && <span className="text-[11px] font-semibold tracking-[0.08em] uppercase text-dim pt-1">{note}</span>}
+      {note && <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim pt-1">{note}</span>}
       {line(match.team1, match.score1)}
       {line(match.team2, match.score2)}
     </button>

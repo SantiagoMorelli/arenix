@@ -44,7 +44,7 @@ export default function MatchDrillSheet({
       {/* Summary */}
       <div className="flex gap-3 pb-4 mb-1 border-b border-line">
         <MarcadorFigure value={`${wins}–${losses}`} label="Record" />
-        {tournament?.points != null && <MarcadorFigure value={tournament.points} label="My points" />}
+        {tournament?.points != null && <MarcadorFigure value={tournament.points} label="Points" />}
         {tournament?.aces != null && <MarcadorFigure value={tournament.aces} label="Aces" />}
       </div>
 

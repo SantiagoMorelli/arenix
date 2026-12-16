@@ -36,3 +36,11 @@ export const TONES = {
   free:    { text: "text-free",    chip: "bg-free/15 text-free",       card: "bg-gradient-to-br from-free/15 to-surface border-free/40",       label: "free" },
   dim:     { text: "text-dim",     chip: "bg-alt text-dim",            card: "bg-gradient-to-br from-alt/60 to-surface border-line",           label: "dim" },
 };
+
+/** The kind of match in one or two words, from the story's framing id. */
+export const STORY_KINDS = {
+  "comeback":    "Comeback",
+  "nail-biter":  "Nail-biter",
+  "comfortable": "Comfortable win",
+  "solid":       "Result",
+};

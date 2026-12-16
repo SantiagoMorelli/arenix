@@ -35,11 +35,11 @@ export default function ScoringLevelSelect({ value, onChange, showInherit = fals
             } ${i < options.length - 1 && !active && options[i + 1]?.value !== value ? 'border-b border-line' : ''}`}
           >
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{opt.kicker}</span>
+              <span className={`text-[12px] font-semibold tracking-[0.08em] uppercase ${active ? 'text-text/75' : 'text-dim'}`}>{opt.kicker}</span>
               <span className={`text-[16px] leading-tight ${active ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
                 {opt.title}
               </span>
-              <span className="text-[13px] text-dim leading-snug">{opt.sub}</span>
+              <span className={`text-[13px] leading-snug ${active ? 'text-text/80' : 'text-dim'}`}>{opt.sub}</span>
             </span>
             {active && (
               <span className="shrink-0 text-[12px] font-semibold tracking-[0.08em] uppercase text-accent">Selected</span>

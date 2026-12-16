@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import DriveConnectionCard from '../components/DriveConnectionCard'
 import { MarcadorList, MarcadorExpandRow } from '../components/Marcador'
+import { Skeleton } from '../components/ScreenSkeleton'
 import { DESK_NARROW } from '../lib/desktop'
 import { updatePassword } from '../services/authService'
 import {
@@ -34,9 +35,16 @@ export default function Settings() {
   const notifPrefs = prefOverride ?? { ...DEFAULT_NOTIF_PREFS, ...(profile?.notification_prefs || {}) }
 
   const toggleNotifPref = (key) => {
+    const prev = notifPrefs
     const next = { ...notifPrefs, [key]: !notifPrefs[key] }
     setPrefOverride(next) // immediate visual update
-    updateProfile({ notification_prefs: next }) // persist async, no await needed
+    // Persist async; if it fails, say so and put the switch back.
+    updateProfile({ notification_prefs: next }).then(({ error } = {}) => {
+      if (!error) return
+      console.error('Failed to save notification settings:', error)
+      showError(error, "Couldn't save that setting")
+      setPrefOverride(prev)
+    })
   }
 
   // Fetch users if superadmin
@@ -124,19 +132,10 @@ export default function Settings() {
 
           <GroupLabel>Account</GroupLabel>
           <GroupCard className="mb-6">
-            <Row label="Edit profile" onClick={() => navigate('/edit-profile')} />
-            <Row label="Email" sublabel={email} />
+            <Row label="Edit profile" sublabel={profile?.full_name || null} onClick={() => navigate('/edit-profile')} />
             <Row
               label="Change password"
               onClick={() => { setPwdForm({ newPwd: '', confirmPwd: '', error: '', success: false, loading: false }); setShowChangePwd(true) }}
-            />
-          </GroupCard>
-
-          <GroupLabel>Appearance</GroupLabel>
-          <GroupCard className="mb-6">
-            <Row
-              label="Dark mode"
-              trailing={<Switch on={isDark} onChange={toggleDark} label="Dark mode" />}
             />
           </GroupCard>
 
@@ -155,16 +154,28 @@ export default function Settings() {
             ))}
           </GroupCard>
 
+          <GroupLabel>Appearance</GroupLabel>
+          <GroupCard className="mb-6">
+            <Row
+              label="Dark mode"
+              trailing={<Switch on={isDark} onChange={toggleDark} label="Dark mode" />}
+            />
+          </GroupCard>
+
           {isSuperAdmin && (
             <>
+              <GroupLabel>Admin</GroupLabel>
               <DriveConnectionCard />
-              <GroupLabel>Admin · Who can create leagues</GroupLabel>
               <MarcadorList className="mb-6">
                 {loadingUsers ? (
-                  <div className="text-[15px] text-dim py-4">Loading users…</div>
+                  <div className="py-3" role="status" aria-label="Loading users">
+                    <Skeleton className="h-3 w-40" />
+                    <Skeleton className="h-5 w-32 mt-2" />
+                  </div>
                 ) : allUsers.length > 0 ? (
                   <MarcadorExpandRow
-                    title={`${allUsers.filter(u => u.can_create_league).length} of ${allUsers.length} users can`}
+                    label="Who can create leagues"
+                    title={`${allUsers.filter(u => u.can_create_league).length} of ${allUsers.length} users`}
                     last
                   >
                     {allUsers.map(u => (
@@ -182,21 +193,28 @@ export default function Settings() {
                     ))}
                   </MarcadorExpandRow>
                 ) : (
-                  <div className="text-[15px] text-dim py-4">No users found</div>
+                  <div className="py-3">
+                    <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Who can create leagues</span>
+                    <span className="block text-[15px] text-dim mt-0.5">No users found</span>
+                  </div>
                 )}
               </MarcadorList>
             </>
           )}
 
-          <GroupCard>
+          {/* Log out shows who is signed in; Delete sits apart so it is never tapped by mistake */}
+          <GroupCard className="mb-3">
             <Row
               label="Log out"
+              sublabel={`Signed in as ${email}`}
               trailing={null}
               onClick={async () => {
                 navigate('/', { replace: true })
                 await signOut()
               }}
             />
+          </GroupCard>
+          <GroupCard>
             <Row
               danger
               label="Delete account"

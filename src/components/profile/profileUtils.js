@@ -8,14 +8,39 @@ export function formatShortDate(ms) {
   return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-/** The 3 headline numbers every profile shows under the rank card. */
+/** "1st", "2nd", "3rd", "4th"… */
+export function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd']
+  const v = n % 100
+  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`
+}
+
+/**
+ * The 3 headline numbers under the rank card: record, win rate, and titles
+ * (or the best finish while there are none). Empty until the first match.
+ */
 export function headlineStats(bundle) {
-  if (!bundle) return []
+  if (!bundle || !(bundle.totalMatches > 0)) return []
+  const wins = bundle.winsValue ?? bundle.wins?.value ?? 0
+  const losses = bundle.lossesValue ?? bundle.losses?.value ?? 0
+  const titles = bundle.tournamentWins || 0
   return [
-    { value: String(bundle.totalMatches || 0), label: 'Matches', colorClass: 'text-text' },
-    { value: PCT(bundle.winRate?.value), label: 'Win rate', colorClass: 'text-text' },
-    { value: bundle.bestRank ? `#${bundle.bestRank}` : '-', label: 'Best finish', colorClass: 'text-text' },
+    { value: `${wins}–${losses}`, label: 'Record' },
+    { value: PCT(bundle.winRate?.value), label: 'Win rate' },
+    titles > 0
+      ? { value: String(titles), label: titles === 1 ? 'Title' : 'Titles' }
+      : { value: bundle.bestRank ? ordinal(bundle.bestRank) : '-', label: 'Best finish' },
   ]
+}
+
+/**
+ * Line under the name: the full name when the title shows a nickname or a
+ * first name (so it adds something), otherwise nothing.
+ */
+export function profileSubLine(profile, title) {
+  const full = profile?.full_name?.trim()
+  if (!full) return null
+  return full.toLowerCase() === (title || '').trim().toLowerCase() ? null : full
 }
 
 export function profileDisplayName(profile, fallback) {

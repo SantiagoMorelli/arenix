@@ -39,7 +39,11 @@ export default function PlayerTournamentDetailSheet({
   )
 
   if (!playerId || !data) {
-    return <AppSheet open={open} onClose={onClose} />
+    return (
+      <AppSheet open={open} onClose={onClose} title={playerName || 'Player'}>
+        <div className="text-center text-[15px] text-dim py-6">No stats for this player yet.</div>
+      </AppSheet>
+    )
   }
 
   const hasDetailedBreakdown = scoringLevel >= 3
@@ -57,6 +61,10 @@ export default function PlayerTournamentDetailSheet({
         <MarcadorFigure value={data.errors} label="Errors" tone={data.errors > 0 ? 'error' : undefined} />
         <MarcadorFigure value={net > 0 ? `+${net}` : net} label="Net" tone={netTone} />
       </div>
+
+      {!hasDetailedBreakdown && (
+        <div className="text-[14px] text-dim mt-3">Shot and serve details need point-by-point scoring.</div>
+      )}
 
       {hasDetailedBreakdown && (
         <>
@@ -80,14 +88,13 @@ export default function PlayerTournamentDetailSheet({
             />
           ))}
           {data.errorsByType.untyped > 0 && (
-            <div className="text-[13px] text-dim mt-1">Untyped = errors logged before the action was recorded.</div>
+            <div className="text-[13px] text-dim mt-1">Untyped: logged before the action was recorded.</div>
           )}
 
           <Group>Serving</Group>
           <Line label="Serves" value={data.serves} />
-          <Line label="Points won on serve" value={`${data.serveWinPct}%`} />
+          <Line label="Serve win" value={`${data.serveWinPct}%`} />
           <Line label="Aces" value={data.serveAces} last />
-          <div className="text-[13px] text-dim mt-1">Points won on serve = points the team won on this player's serves.</div>
         </>
       )}
     </AppSheet>

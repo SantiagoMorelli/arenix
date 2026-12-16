@@ -21,7 +21,7 @@ export default function MatchClipsButton({ match, drive, variant = 'button', tit
         <button
           onClick={() => setOpen(true)}
           aria-label="Clips and interviews"
-          className="h-10 px-2 flex items-center rounded-full text-accent text-[15px] font-semibold cursor-pointer bg-transparent border-0 flex-shrink-0"
+          className="h-11 px-2 flex items-center rounded-full text-accent text-[15px] font-semibold cursor-pointer bg-transparent border-0 flex-shrink-0"
         >
           Clips
         </button>

@@ -4,8 +4,8 @@ import { MarcadorLabel } from '../Marcador'
 
 /**
  * YourNextMatchCard — the orange card on top of a running tournament (laptop
- * layout): who you play next, big, and in which group or round. Tapping it
- * opens that part of the matches list.
+ * layout): who you play next, big, in which group or round, and how many
+ * matches come before it. Tapping it opens that part of the matches list.
  */
 export default function YourNextMatchCard({ tournament, players = [], myTeamId, onOpen }) {
   const next = findMyNextMatch(tournament, myTeamId)
@@ -15,6 +15,18 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
   const teams = tournament.teams || []
   const opponentId = match.team1 === myTeamId ? match.team2 : match.team1
   const opponent = describeTeamById(teams, opponentId, players)
+
+  // Matches still to play before it in the same list (group, round robin or
+  // knockout round), so the player knows roughly when to be ready.
+  const lists = [
+    ...(tournament.groups || []).map(g => g.matches || []),
+    tournament.matches || [],
+    ...(tournament.knockout?.rounds || []).map(r => r.matches || []),
+  ]
+  const own = lists.find(ms => ms.some(m => m.id === match.id)) || []
+  const pending = own.filter(m => !m.played && m.team1 && m.team2)
+  const ahead = Math.max(pending.findIndex(m => m.id === match.id), 0)
+  const when = ahead === 0 ? 'You play next' : `${ahead} ${ahead === 1 ? 'match' : 'matches'} before it`
 
   return (
     <button
@@ -28,6 +40,7 @@ export default function YourNextMatchCard({ tournament, players = [], myTeamId, 
         <span className="font-display text-[40px] leading-none truncate">{opponent.title}</span>
       </span>
       {opponent.subtitle && <span className="text-[14px] font-semibold truncate">{opponent.subtitle}</span>}
+      <span className="mt-1 text-[14px] font-bold">{when}</span>
     </button>
   )
 }

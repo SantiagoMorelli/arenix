@@ -35,7 +35,7 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
       {/* Player Awards */}
       <div className="mb-6">
         <div className="px-4">
-          <MarcadorTitle aside={isLive ? 'Updates as matches finish' : null}>Player awards</MarcadorTitle>
+          <MarcadorTitle aside={isLive ? 'So far' : null}>Player awards</MarcadorTitle>
         </div>
         {scoringLevel >= 2 ? (
           <Awards
@@ -46,9 +46,7 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
           />
         ) : (
           <div className="px-4">
-            <div className="bg-surface rounded-[18px] px-4 py-4 text-[15px] text-dim">
-              Player awards need scoring level 2 or higher.
-            </div>
+            <MarcadorEmpty title="No player awards" text="Awards need matches scored point by point." />
           </div>
         )}
       </div>

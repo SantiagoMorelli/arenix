@@ -3,7 +3,7 @@
  * about to appear, so the page never looks empty while data loads.
  *
  *   <Skeleton className="h-4 w-24" />    one shimmering block
- *   <ScreenSkeleton variant="league" />  a whole screen (league | tournament | profile)
+ *   <ScreenSkeleton variant="league" />  a whole screen (league | tournament | profile | form)
  *
  * Shapes follow the Marcador layouts (kicker + Bebas title, pill tabs,
  * 18px cards with kicker + name rows).
@@ -97,7 +97,40 @@ function ProfileBody() {
   )
 }
 
+/** A plain form page (edit profile): title, photo row and a few fields. */
+function FormBody() {
+  return (
+    <>
+      <Skeleton className="h-10 w-48 mt-2" />
+      <div className="flex items-center gap-4 mt-6 mb-7">
+        <Skeleton className="w-24 h-24" rounded="rounded-full" />
+        <div className="flex-1">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-4 w-28 mt-2" />
+        </div>
+      </div>
+      {[0, 1, 2].map(i => (
+        <div key={i} className="mb-5">
+          <Skeleton className="h-3 w-20 mb-2" />
+          <Skeleton className="h-12 w-full" rounded="rounded-[14px]" />
+        </div>
+      ))}
+    </>
+  )
+}
+
 export default function ScreenSkeleton({ variant = 'league' }) {
+  if (variant === 'form') {
+    return (
+      <div className="screen bg-bg text-text" role="status" aria-label="Loading">
+        <div className="px-4 pt-1 overflow-hidden md:mx-auto md:w-full md:max-w-[680px]">
+          <NavRow right={false} />
+          <FormBody />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="screen bg-bg text-text" role="status" aria-label="Loading">
       <div className="px-4 pt-1 overflow-hidden">

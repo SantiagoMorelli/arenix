@@ -45,6 +45,7 @@ import MarcadorPodium from '../components/tournament/MarcadorPodium'
 import TieBreakerControls from '../components/standings/TieBreakerControls'
 import { MarcadorSubHeader, MarcadorRow, MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
+import { getPodiumTeams } from '../lib/leagueInsights'
 
 // Page column on laptops. The tab components carry their own px-4, so the
 // column only adds lg:px-4 to line up with the header (lg:px-8).
@@ -64,6 +65,7 @@ export default function TournamentDetail() {
     return 'groups'
   })
   const [showTieBreak, setShowTieBreak] = useState(false)
+  const [tableView, setTableView] = useState('short') // Groups tab: Short / Full
   const [matchesSubTab, setMatchesSubTab] = useState(location.state?.subTab)
   const { showError, showSuccess, showToast } = useToast()
   const isDesktop = useIsDesktop()
@@ -308,38 +310,47 @@ export default function TournamentDetail() {
       await saveKnockoutRounds(tid, knockout.rounds)
       await updateTournamentPhase(tid, 'knockout')
       refetch()
+      showSuccess(hasGroups ? 'Knockout ready' : 'Final ready')
+      return true
     } catch (err) {
       console.error('Failed to generate knockout:', err)
       showError(err, 'Failed to generate knockout')
+      return false
     } finally {
       setIsGeneratingKnockout(false)
     }
   }
 
-  // Overview's "Generate knockout / final" button: stop on an exact tie the
-  // admin still has to settle in the ⋯ menu's tie-break rule.
-  const handleAdvanceClick = () => {
+  // Groups tab's "Generate knockout / final" button: stop on an exact tie the
+  // admin still has to settle in the ⋯ menu's tie-break rule. Once made, the
+  // Matches tab opens on the new knockout so the next match is in view.
+  const handleAdvanceClick = async () => {
     const hasGroups = (tournament.groups || []).length > 0
     const { hasTie, groupNames } = findUnresolvedTies(tournament, leaguePlayers, tbOptions)
     if (hasTie) {
       showToast({
         variant: 'info',
         title: hasGroups ? `Tie in: ${groupNames.join(', ')}` : 'Exact tie detected',
-        body: 'Set the tie-break rule in the ⋯ menu (Seed or Draw) and give values to the tied teams first.',
+        body: 'Open ⋯ › Tie-break rule, pick Seed or Draw and number the tied teams.',
       })
       return
     }
-    if (hasGroups) handleGenerateKnockout()
-    else handleGenerateKnockout(calcOverallStandings(tournament.teams, tournament.matches, leaguePlayers, tbOptions))
+    const ok = hasGroups
+      ? await handleGenerateKnockout()
+      : await handleGenerateKnockout(calcOverallStandings(tournament.teams, tournament.matches, leaguePlayers, tbOptions))
+    if (ok) setActiveTab('matches')
   }
 
   const phoneTab = activeTab === 'stats' || activeTab === 'matches' ? activeTab : 'groups'
+  const isDone = tournament.status === 'completed'
+  const hasPodium = !!getPodiumTeams(tournament)?.firstTeamId
+  const notStarted = tournament.phase === 'setup' && !tournament.groups?.length && !tournament.matches?.length
 
   const handleDeleteTournament = () => {
     setConfirmModal({
       open: true,
       title: 'Delete tournament?',
-      message: 'This cannot be undone. All match results and standings will be permanently lost.',
+      message: 'All results and standings are lost for good. This can’t be undone.',
       confirmLabel: 'Delete',
       confirmVariant: 'error',
       onConfirm: async () => {
@@ -360,8 +371,8 @@ export default function TournamentDetail() {
     setConfirmModal({
       open: true,
       title: 'Close tournament?',
-      message: 'This will calculate Elo ratings for all players. Players who missed it lose 10 points, shared among the players who came. This cannot be undone.',
-      confirmLabel: 'Close & Calculate Elo',
+      message: 'Everyone’s Elo is updated. Players who missed it lose 10 points, shared among those who came. This can’t be undone.',
+      confirmLabel: 'Close tournament',
       confirmVariant: 'accent',
       onConfirm: async () => {
         setConfirmModal(m => ({ ...m, open: false }))
@@ -372,6 +383,7 @@ export default function TournamentDetail() {
             await processTournamentElo(tournament.id)
           }
           await refetch()
+          showSuccess('Tournament closed', tournament.elo_processed ? undefined : 'Elo updated for everyone')
         } catch (err) {
           showError(err.message)
         } finally {
@@ -460,18 +472,18 @@ export default function TournamentDetail() {
                 onRecovered={refetch}
               />
             )}
-            {isAdmin && !isGuest && (
-              <CloseTournamentCard
-                tournament={tournament}
-                onClose={handleCloseTournament}
-                closing={closingTournament}
-              />
-            )}
             {tournament.status === 'completed' && (
               <ChampionCard
                 tournament={tournament}
                 players={leaguePlayers}
                 onOpenResults={() => setShowTournamentStats(true)}
+              />
+            )}
+            {isAdmin && !isGuest && (
+              <CloseTournamentCard
+                tournament={tournament}
+                onClose={handleCloseTournament}
+                closing={closingTournament}
               />
             )}
             {tournament.status !== 'completed' && tournament.phase !== 'setup' && (
@@ -556,24 +568,6 @@ export default function TournamentDetail() {
               tab content) so a finished tournament's podium doesn't eat half
               the phone screen. ── */}
         <main ref={bodyRef} className="screen__body pb-6 relative">
-        {/* ── This phone kept points of a finished match (QR hand-off) ── */}
-        {(canScore || isAdmin) && !isGuest && (
-          <UnsavedPointsCard
-            tournament={tournament}
-            players={leaguePlayers}
-            onRecovered={refetch}
-          />
-        )}
-
-        {/* ── Final played, not closed yet: visible close button for admins ── */}
-        {isAdmin && !isGuest && (
-          <CloseTournamentCard
-            tournament={tournament}
-            onClose={handleCloseTournament}
-            closing={closingTournament}
-          />
-        )}
-
         {phoneTab === 'stats' ? (
           <>
             <MarcadorSubHeader backLabel="Back" title="Stats" onBack={() => setActiveTab('groups')} />
@@ -585,8 +579,18 @@ export default function TournamentDetail() {
           </>
         ) : (
           <>
-            {/* ── Champions + podium (finished tournament) ── */}
-            {tournament.status === 'completed' && (
+            {/* ── This phone kept points of a finished match (QR hand-off) ── */}
+            {(canScore || isAdmin) && !isGuest && (
+              <UnsavedPointsCard
+                tournament={tournament}
+                players={leaguePlayers}
+                onRecovered={refetch}
+              />
+            )}
+
+            {/* ── Champions + podium (finished tournament); the card opens
+                  the final standings and awards ── */}
+            {isDone && (
               <MarcadorPodium
                 tournament={tournament}
                 players={leaguePlayers}
@@ -594,48 +598,71 @@ export default function TournamentDetail() {
               />
             )}
 
-            {/* ── Groups / Knockout: stay pinned while the page scrolls ── */}
-            <div ref={tabsAnchorRef} />
-            <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
-              <SegmentedTabs
-                className="mx-4"
-                items={[
-                  { id: 'groups',  label: tournament.groups?.length ? 'Groups' : 'Standings' },
-                  { id: 'matches', label: 'Matches' },
-                ]}
-                active={phoneTab}
-                onChange={setActiveTab}
-              />
-            </div>
-
-            {phoneTab === 'groups' && (
-              <MarcadorGroups
+            {/* ── Final played, Elo not done yet: the close button for admins,
+                  under the champions once the tournament is finished ── */}
+            {isAdmin && !isGuest && (
+              <CloseTournamentCard
                 tournament={tournament}
-                players={leaguePlayers}
-                tbOptions={tbOptions}
-                myTeamId={myTeamId}
-                canManage={canManage && !isGuest}
-                onAdvance={handleAdvanceClick}
-                advancing={isGeneratingKnockout}
-              />
-            )}
-            {phoneTab === 'matches' && (
-              <MarcadorMatches
-                tournament={tournament}
-                players={leaguePlayers}
-                myTeamId={myTeamId}
-                canScore={canScore && !isLocked && !isGuest}
-                onStartMatch={handleStartMatchClick}
-                onMatchClick={m => setSelectedStatsMatch(m)}
+                onClose={handleCloseTournament}
+                closing={closingTournament}
               />
             )}
 
-            {tournament.phase !== 'setup' && (
-              <div className="px-4 mt-2 flex flex-col border-b border-line">
-                <MarcadorRow label="Stats" onClick={() => setActiveTab('stats')} />
-                {tournament.status === 'completed' && (
-                  <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
+            {notStarted ? (
+              <div className="px-4 mb-6">
+                <MarcadorEmpty title="Not started yet" text="Groups and matches show up here once the tournament starts." />
+              </div>
+            ) : (
+              <>
+                {/* ── Groups / Matches: stay pinned while the page scrolls ── */}
+                <div ref={tabsAnchorRef} />
+                <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
+                  <SegmentedTabs
+                    className="mx-4"
+                    items={[
+                      { id: 'groups',  label: tournament.groups?.length ? 'Groups' : 'Standings' },
+                      { id: 'matches', label: 'Matches' },
+                    ]}
+                    active={phoneTab}
+                    onChange={setActiveTab}
+                  />
+                </div>
+
+                {phoneTab === 'groups' && (
+                  <MarcadorGroups
+                    tournament={tournament}
+                    players={leaguePlayers}
+                    tbOptions={tbOptions}
+                    myTeamId={myTeamId}
+                    canManage={canManage && !isGuest}
+                    onAdvance={handleAdvanceClick}
+                    advancing={isGeneratingKnockout}
+                    view={tableView}
+                    onViewChange={setTableView}
+                  />
                 )}
+                {phoneTab === 'matches' && (
+                  <MarcadorMatches
+                    tournament={tournament}
+                    players={leaguePlayers}
+                    myTeamId={myTeamId}
+                    canScore={canScore && !isLocked && !isGuest}
+                    onStartMatch={handleStartMatchClick}
+                    onMatchClick={m => setSelectedStatsMatch(m)}
+                  />
+                )}
+              </>
+            )}
+
+            {/* ── One row for what's left: live stats while it runs; once
+                  finished the champions card opens the full results (awards
+                  and records included), so the row only stays when there is
+                  no champions card ── */}
+            {tournament.phase !== 'setup' && (!isDone || !hasPodium) && (
+              <div className="px-4 mt-2 flex flex-col border-b border-line">
+                {isDone
+                  ? <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
+                  : <MarcadorRow label="Stats" aside="Awards and records" onClick={() => setActiveTab('stats')} />}
               </div>
             )}
 

@@ -64,7 +64,7 @@ export default function StandingsTab({
       showToast({
         variant: 'info',
         title: hasGroups ? `Tie in: ${groupNames.join(', ')}` : 'Exact tie detected',
-        body: 'Set the tie-break rule in the ⋯ menu (Seed or Draw) and give values to the tied teams first.',
+        body: 'Open ⋯ › Tie-break rule, pick Seed or Draw and number the tied teams.',
       })
       return
     }
@@ -79,6 +79,8 @@ export default function StandingsTab({
   const ready = hasGroups
     ? groups.every(g => (g.matches || []).every(m => m.played))
     : (matches || []).length > 0 && matches.every(m => m.played)
+  const left = (hasGroups ? groups.flatMap(g => g.matches || []) : (matches || [])).filter(m => !m.played).length
+  const leftText = `${left} ${left === 1 ? 'match' : 'matches'} left`
   const advance = showAdvance && (
     <AdvanceButton
       onClick={handleGenerateClick}
@@ -86,12 +88,14 @@ export default function StandingsTab({
       busy={isGeneratingKnockout}
       label={hasGroups ? 'Generate knockout' : 'Generate final (1st vs 2nd)'}
       busyLabel="Generating…"
-      waitLabel={hasGroups ? 'Knockout: finish all group matches first' : 'Final: finish all matches first'}
+      waitLabel={hasGroups ? `Knockout · ${leftText}` : `Final · ${leftText}`}
     />
   )
 
+  const pastStage = phase === 'knockout' || tournament.status === 'completed'
+  const cutNote = pastStage ? 'Top 2 went through' : 'Top 2 go through'
   const tieNote = isAdmin && tb.tieBreakerMode && tb.tieBreakerMode !== 'id' ? ` · Tie-break: ${tb.tieBreakerMode}` : ''
-  const table = rows => (
+  const table = (rows, first) => (
     <StandingsTable
       rows={rows}
       teams={teams}
@@ -100,6 +104,7 @@ export default function StandingsTab({
       isAdmin={isAdmin}
       onRenameTeam={onRenameTeam}
       view={view}
+      renameHint={first}
     />
   )
 
@@ -109,15 +114,15 @@ export default function StandingsTab({
 
       <StandingsViewBar view={view} onChange={setView} />
 
-      {hasGroups ? groups.map(group => (
+      {hasGroups ? groups.map((group, i) => (
         <section key={group.id} className="mb-6">
-          <MarcadorTitle aside={`Top 2 go through${tieNote}`}>{group.name}</MarcadorTitle>
-          {table(calcGroupStandings(group, teams, players, tb))}
+          <MarcadorTitle aside={`${cutNote}${tieNote}`}>{group.name}</MarcadorTitle>
+          {table(calcGroupStandings(group, teams, players, tb), i === 0)}
         </section>
       )) : (
         <section className="mb-6">
-          <MarcadorTitle aside={`Top 2 play the final${tieNote}`}>Standings</MarcadorTitle>
-          {table(calcOverallStandings(teams, matches, players, tb))}
+          <MarcadorTitle aside={`${pastStage ? 'Top 2 played the final' : 'Top 2 play the final'}${tieNote}`}>Standings</MarcadorTitle>
+          {table(calcOverallStandings(teams, matches, players, tb), true)}
         </section>
       )}
 

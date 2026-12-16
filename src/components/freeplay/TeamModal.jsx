@@ -3,13 +3,16 @@ import { useState } from 'react'
 import { AppSheet } from '../ui-new'
 import { MarcadorLabel } from '../Marcador'
 import { BigButton } from '../mixto/MixtoParts'
+import { isDefaultTeamName } from '../../lib/tournament'
 
 const FIELD = 'w-full h-12 bg-alt rounded-[14px] px-4 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors'
 
 /**
- * New / edit team sheet (Marcador style): the team name, then the session's
- * players as one list to tick, with the Save button kept in view at the
- * bottom. `emptyText` replaces the line shown when there are no players.
+ * New / edit team sheet (Marcador style): the session's players as one list
+ * to tick, then an optional team name, with the Save button kept in view at
+ * the bottom. Teams show by their players' names everywhere, so the name can
+ * stay empty: it is saved as "Team N", which the app never displays.
+ * `emptyText` replaces the line shown when there are no players.
  */
 export default function TeamModal({ session, team, onSave, onClose, emptyText = 'Add players to the session first.' }) {
   const isEdit = !!team
@@ -24,10 +27,13 @@ export default function TeamModal({ session, team, onSave, onClose, emptyText = 
       return next
     })
 
+  const fallbackName = team?.name && isDefaultTeamName(team.name) ? team.name : `Team ${(session.teams?.length || 0) + 1}`
+  const canSave = (name.trim() || selected.size > 0) && !saving
+
   const handleSave = async () => {
-    if (!name.trim()) return
+    if (!canSave) return
     setSaving(true)
-    try { await onSave(name.trim(), [...selected]) }
+    try { await onSave(name.trim() || fallbackName, [...selected]) }
     finally { setSaving(false) }
     onClose()
   }
@@ -36,20 +42,9 @@ export default function TeamModal({ session, team, onSave, onClose, emptyText = 
 
   return (
     <AppSheet open onClose={onClose} title={isEdit ? 'Edit team' : 'New team'}>
-      <label className="flex flex-col gap-1.5 mb-5">
-        <MarcadorLabel className="text-dim">Team name</MarcadorLabel>
-        <input
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder="e.g. Team Sunset"
-          autoFocus
-          className={FIELD}
-        />
-      </label>
-
       <div className="flex items-baseline justify-between mb-1">
         <MarcadorLabel className="text-dim">Players</MarcadorLabel>
-        <span className="text-[13px] font-semibold text-dim">{selected.size} picked</span>
+        <span className="text-[13px] font-semibold text-dim">{selected.size ? `${selected.size} picked` : 'Tap to pick'}</span>
       </div>
       {players.length === 0 ? (
         <div className="text-[15px] text-dim py-6 text-center">{emptyText}</div>
@@ -78,8 +73,18 @@ export default function TeamModal({ session, team, onSave, onClose, emptyText = 
         </div>
       )}
 
+      <label className="flex flex-col gap-1.5 mt-5">
+        <MarcadorLabel className="text-dim">Team name (optional)</MarcadorLabel>
+        <input
+          value={isDefaultTeamName(name) ? '' : name}
+          onChange={e => setName(e.target.value)}
+          placeholder="e.g. Los Pibes"
+          className={FIELD}
+        />
+      </label>
+
       <div className="sticky bottom-0 -mx-4 px-4 pt-3 mt-3 bg-surface md:-mx-6 md:px-6">
-        <BigButton onClick={handleSave} disabled={!name.trim() || saving}>
+        <BigButton onClick={handleSave} disabled={!canSave}>
           {saving ? 'Saving…' : isEdit ? 'Save team' : 'Create team'}
         </BigButton>
       </div>

@@ -1,17 +1,19 @@
 /**
  * Shared layout for the sign-in and sign-up screens, in the Marcador style:
  * brand at the top, 40px Bebas title, fields with kicker labels, 48px
- * buttons. Words only (no icons in the fields).
+ * buttons. Words only (no icons in the fields); password fields have a
+ * Show / Hide word so people can check what they typed on a phone.
  *
  * Laptops (no side navigation on these pages): two halves, the brand and
  * what Arenix does on the left, the form centred on the right.
  */
+import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { BrandLockup, BrandMark } from '../home/HomeParts'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 const HIGHLIGHTS = [
-  { label: 'Live scoring', text: 'Score matches point by point, live for everyone' },
+  { label: 'Scoring',      text: 'Score matches point by point from your phone' },
   { label: 'Leagues',      text: 'Standings, brackets and player stats for your league' },
   { label: 'Free play',    text: 'Quick games with friends, no tournament needed' },
 ]
@@ -49,7 +51,7 @@ function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="w-10 h-10 -ml-2 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text hover:bg-alt/60"
+              className="w-11 h-11 -ml-2.5 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text hover:bg-alt/60"
             >
               <ChevronLeft size={24} />
             </button>
@@ -82,7 +84,7 @@ function PhoneAuthScreen({ title, subtitle, onBack, children, footer }) {
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
+          className="w-11 h-11 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
         >
           <ChevronLeft size={24} />
         </button>
@@ -111,14 +113,29 @@ export function AuthError({ children }) {
 
 /** Text field with a kicker label. `icon` is ignored (words only). */
 // eslint-disable-next-line no-unused-vars
-export function AuthField({ label, icon, hint, ...inputProps }) {
+export function AuthField({ label, icon, hint, type, ...inputProps }) {
+  const [shown, setShown] = useState(false)
+  const isPassword = type === 'password'
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{label}</span>
-      <input
-        {...inputProps}
-        className="w-full h-12 bg-surface rounded-[14px] px-4 text-[16px] text-text outline-none border border-transparent focus:border-accent placeholder:text-dim/60 transition-colors"
-      />
+      <span className="relative flex">
+        <input
+          {...inputProps}
+          type={isPassword && shown ? 'text' : type}
+          className={`w-full h-12 bg-surface rounded-[14px] px-4 text-[16px] text-text outline-none border border-transparent focus:border-accent placeholder:text-dim/60 transition-colors ${isPassword ? 'pr-20' : ''}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShown(v => !v)}
+            aria-label={shown ? 'Hide password' : 'Show password'}
+            className="absolute right-1 top-0.5 h-11 px-3 text-[14px] font-semibold text-accent bg-transparent border-0 cursor-pointer"
+          >
+            {shown ? 'Hide' : 'Show'}
+          </button>
+        )}
+      </span>
       {hint && <span className="text-[13px] text-dim">{hint}</span>}
     </label>
   )

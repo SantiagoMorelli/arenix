@@ -58,7 +58,8 @@ export function InfoPanel({ open, children }) {
       }`}
     >
       <div className="overflow-hidden min-h-0">
-        <div className="bg-alt rounded-[12px] px-3.5 py-3 text-[14px] leading-[1.5] text-dim">
+        {/* Full text colour: small grey text on the alt fill is hard to read in the sun. */}
+        <div className="bg-alt rounded-[12px] px-3.5 py-3 text-[14px] leading-[1.5] text-text">
           {children}
         </div>
       </div>
@@ -74,7 +75,7 @@ export function HelpInlineButton({ helpMode, open, onToggle }) {
       type="button"
       onClick={onToggle}
       aria-pressed={open}
-      className="shrink-0 bg-transparent border-0 p-0 text-[13px] font-semibold text-accent cursor-pointer"
+      className="shrink-0 min-h-11 -my-2 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
     >
       {open ? "Hide" : "What's this?"}
     </button>
@@ -110,7 +111,7 @@ export function HelpDiscoveryHint({ show, onDismiss, text }) {
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center border-0 cursor-pointer bg-alt text-dim"
+        className="flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center border-0 cursor-pointer bg-transparent text-dim"
       >
         <X size={16} />
       </button>

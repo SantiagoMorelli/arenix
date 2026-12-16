@@ -3,7 +3,7 @@ import { createLeague } from '../../services/leagueService'
 import { Sheet, TextField, BigButton } from '../mixto/MixtoParts'
 
 const VISIBILITY = [
-  { id: 'public',  label: 'Public',  note: 'Anyone can find it in Explore and follow it.' },
+  { id: 'public',  label: 'Public',  note: 'Anyone can find it in Explore.' },
   { id: 'private', label: 'Private', note: 'Only people with the invite link can see it.' },
 ]
 
@@ -60,7 +60,7 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
 
         <div className="flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Who can see it</span>
-          <div className="flex gap-2" role="radiogroup" aria-label="Who can see it">
+          <div className="flex gap-2 -my-1" role="radiogroup" aria-label="Who can see it">
             {VISIBILITY.map(v => (
               <button
                 key={v.id}
@@ -68,11 +68,13 @@ export default function CreateLeagueModal({ onClose, onCreated }) {
                 role="radio"
                 aria-checked={visibility === v.id}
                 onClick={() => setVisibility(v.id)}
-                className={`h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
-                  visibility === v.id ? 'bg-accent text-on-accent' : 'bg-surface text-dim'
-                }`}
+                className="h-11 flex items-center bg-transparent border-0 p-0 cursor-pointer"
               >
-                {v.label}
+                <span className={`h-9 px-4 inline-flex items-center rounded-full text-[14px] font-semibold transition-colors ${
+                  visibility === v.id ? 'bg-accent text-on-accent' : 'bg-surface text-dim'
+                }`}>
+                  {v.label}
+                </span>
               </button>
             ))}
           </div>

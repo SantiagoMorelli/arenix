@@ -212,9 +212,9 @@ export default function EditMatchModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-9 h-9 shrink-0 rounded-full bg-surface flex items-center justify-center border-0 cursor-pointer text-dim"
+            className="w-11 h-11 -mt-1 -mr-1 shrink-0 rounded-full bg-surface flex items-center justify-center border-0 cursor-pointer text-dim hover:text-text"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
 

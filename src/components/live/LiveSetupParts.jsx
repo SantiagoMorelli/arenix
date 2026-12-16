@@ -81,7 +81,7 @@ export function ServeOrderCard({ teamName, order, playerName, onMoveUp, onSwap, 
           <button
             type="button"
             onClick={onSwap}
-            className={`h-9 px-1 shrink-0 bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${c.text} active:opacity-70`}
+            className={`h-11 -my-1 px-1 shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-[15px] font-semibold ${c.text} active:opacity-70`}
           >
             Swap order
           </button>
@@ -260,7 +260,7 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
 export function GuardScreen({ title, text, backLabel, onBack, tone = 'accent' }) {
   const c = toneOf(tone)
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
+    <div className="flex flex-col items-center justify-center min-h-[100dvh] bg-bg text-text gap-2 px-6 text-center">
       <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">{title}</h1>
       {text && <p className="m-0 text-[15px] text-dim max-w-[300px]">{text}</p>}
       {onBack && (

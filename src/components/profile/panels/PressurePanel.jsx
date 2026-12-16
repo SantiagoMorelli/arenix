@@ -41,7 +41,7 @@ export default function PressurePanel({ stats }) {
       />
       <StatLine
         label="Points while trailing"
-        note="Scored when your team was down 2+"
+        note="Scored with the team down 2+"
         value={value.comebackPoints}
       />
       <StatLine

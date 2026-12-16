@@ -1,15 +1,15 @@
 /**
- * Achievements as one Marcador list. The preview shows the badges you are
- * closest to unlocking (and the one you just unlocked, with a pop); the
- * full list, filtered by category pills, is one tap away. Tap a row for
- * its detail sheet (progress and how to unlock).
+ * Achievements as one Marcador list. The preview shows the badges closest
+ * to unlocking (and the one just unlocked, with a pop); the full list,
+ * filtered by category pills, opens in a sheet from "See all" — the same
+ * pattern as Recent results. Tap a row for its detail sheet.
  */
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { MarcadorPills, MarcadorEmpty } from '../Marcador'
+import { AppSheet } from '../ui-new'
 import { CATEGORIES, summarizeByCategory } from '../../lib/achievements'
-import { PROFILE_EXPLANATIONS } from './profileExplanations'
-import { SectionHead } from './ProfileParts'
+import { SectionHead, HeadAction } from './ProfileParts'
 import AchievementDetailSheet from './AchievementDetailSheet'
 
 const PREVIEW = 3
@@ -78,43 +78,40 @@ export default function AchievementsSection({ achievements, recentlyUnlockedId }
       }),
   ]
 
-  const list = showAll ? fullList : preview
+  if (total === 0) return null
+
+  const rows = (list) => (
+    <div className="bg-surface rounded-[18px] px-4">
+      {list.map((a, i) => (
+        <AchievementRow
+          key={a.id}
+          achievement={a}
+          popping={recentlyUnlockedId === a.id}
+          onClick={() => setSelected(a)}
+          last={i === list.length - 1}
+        />
+      ))}
+    </div>
+  )
 
   return (
     <section className="mb-6">
       <SectionHead
         title="Achievements"
-        aside={`${totalUnlocked} of ${total} unlocked`}
-        explain={PROFILE_EXPLANATIONS.achievements}
+        aside={`${totalUnlocked}/${total} unlocked`}
+        action={total > preview.length ? <HeadAction onClick={() => { setFilter('all'); setShowAll(true) }}>See all</HeadAction> : null}
       />
 
-      {showAll && <MarcadorPills items={pills} active={filter} onChange={setFilter} className="mb-3" />}
+      {preview.length === 0 ? (
+        <MarcadorEmpty title="All unlocked" text="Every badge is unlocked." />
+      ) : rows(preview)}
 
-      {list.length === 0 ? (
-        <MarcadorEmpty title="All unlocked" text="Every badge in this list is yours." />
-      ) : (
-        <div className="bg-surface rounded-[18px] px-4">
-          {list.map((a, i) => (
-            <AchievementRow
-              key={a.id}
-              achievement={a}
-              popping={recentlyUnlockedId === a.id}
-              onClick={() => setSelected(a)}
-              last={i === list.length - 1}
-            />
-          ))}
-        </div>
-      )}
-
-      {total > PREVIEW && (
-        <button
-          type="button"
-          onClick={() => { setShowAll(v => !v); setFilter('all') }}
-          className="mt-2 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
-        >
-          {showAll ? 'Show closest to unlock' : `All ${total} achievements`}
-        </button>
-      )}
+      <AppSheet open={showAll} onClose={() => setShowAll(false)} title="Achievements">
+        <MarcadorPills items={pills} active={filter} onChange={setFilter} className="mb-3" />
+        {fullList.length === 0
+          ? <div className="text-center text-[15px] text-dim py-6">Nothing in this group.</div>
+          : <div className="-mx-4">{rows(fullList)}</div>}
+      </AppSheet>
 
       <AchievementDetailSheet
         achievement={selected}

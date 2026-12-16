@@ -42,7 +42,7 @@ export default function StrengthsPanel({ stats }) {
     if (ATTACK_SHOTS.has(s.key) && attempts > 0) {
       return `${PCT(s.share)} of points · ${s.errors} mistakes · ${PCT(s.count / attempts)} kill rate`
     }
-    return `${PCT(s.share)} of your points`
+    return `${PCT(s.share)} of points`
   }
 
   return (
@@ -51,7 +51,7 @@ export default function StrengthsPanel({ stats }) {
         <PanelLead
           label={sample ? `Top shot · ${sample}` : 'Top shot'}
           value={SHOT_LABEL[value.topShot] || value.topShot}
-          note={`${PCT(value.topShotShare)} of your points`}
+          note={`${PCT(value.topShotShare)} of points`}
         />
       )}
 
@@ -73,7 +73,7 @@ export default function StrengthsPanel({ stats }) {
             <StatLine
               key={k}
               label={ERROR_LABEL[k] || k}
-              note={`${PCT(v / (value.totalErrors || 1))} of your errors`}
+              note={`${PCT(v / (value.totalErrors || 1))} of errors`}
               value={v}
               tone="error"
               last={i === errorEntries.length - 1}

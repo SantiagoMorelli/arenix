@@ -1,15 +1,17 @@
 /**
  * Plain-language legend for the standings tables' abbreviated column
- * headers (W / L / PF / PA / PD / PTS). Rendered as a footer row inside
- * the table card so beginners can decode the columns without help mode.
+ * headers, with the same letters the Full table shows (P / W / L / PF / PA /
+ * +/- / Pts) and the same words as the tournament's "Columns" sheet.
+ * Rendered as a footer row inside the table card.
  */
 const ITEMS = [
+  ['P', 'played'],
   ['W', 'wins'],
   ['L', 'losses'],
   ['PF', 'points scored'],
-  ['PA', 'points against'],
-  ['PD', 'difference'],
-  ['PTS', 'table points'],
+  ['PA', 'points conceded'],
+  ['+/-', 'point difference'],
+  ['Pts', 'table points'],
 ]
 
 export default function StandingsLegend() {

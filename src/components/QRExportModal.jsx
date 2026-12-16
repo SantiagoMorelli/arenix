@@ -55,6 +55,7 @@ export default function QRExportModal({ payload, onOpen, onClose, onDone }) {
         </div>
         <button
           ref={doneBtnRef}
+          type="button"
           onClick={handleDone}
           className="w-full h-12 bg-accent text-on-accent rounded-[14px] text-[16px] font-bold border-0 cursor-pointer active:opacity-90 hover:opacity-90"
         >

@@ -34,7 +34,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
           <button
             onClick={onClose}
             aria-label="Back"
-            className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0"
+            className="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text flex-shrink-0"
           >
             <ChevronLeft size={26} strokeWidth={2} />
           </button>
@@ -101,7 +101,7 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
                 )
               })}
             </div>
-            <div className="text-[15px] text-dim text-center">Only the score was entered for this match, so there are no point-by-point stats.</div>
+            <div className="text-[15px] text-dim text-center">Only the final score was entered, so there are no point-by-point stats.</div>
           </div>
         )}
       </div>

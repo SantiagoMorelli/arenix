@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { roundLabel } from '../../lib/tournament'
-import MatchCard from './MatchCard'
+import { MatchList } from './MatchCard'
 import { MarcadorTitle, MarcadorPills, MarcadorEmpty } from '../Marcador'
 
 /**
  * Matches column of the laptop layout, in the Marcador style (same look as
  * the phone's Matches tab): pills pick one group, the round robin or the
  * knockout; the matches show as scoreboards in playing order, the next one
- * to play marked "Up next". A played match opens its details; for scorers an
+ * to play marked "Up next" and the viewer's next one saying how many come
+ * before it. A played match opens its details; for scorers an
  * unplayed one opens the start sheet.
  *   initialSubTab: 'g_<groupId>' | 'all' | 'knockout' — part to open on
  */
@@ -35,30 +36,24 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
 
   const startable = canScore && !closed ? onStartMatch : undefined
 
-  // One list of scoreboards; the first match still to play is "Up next".
-  const list = (matches, { label } = {}) => {
-    const firstPending = matches.find(m => !m.played && m.team1 && m.team2)?.id
-    return (
-      <div className="flex flex-col gap-2">
-        {matches.map(m => (
-          <MatchCard
-            key={m.id}
-            match={m}
-            label={label}
-            teams={tournament.teams}
-            players={players}
-            myTeamId={myTeamId}
-            closed={closed}
-            upNext={m.id === firstPending}
-            onStart={startable}
-            onClick={onMatchClick}
-          />
-        ))}
-      </div>
-    )
-  }
+  // One list of scoreboards: "Up next", and the viewer's next match.
+  const list = (matches, { label } = {}) => (
+    <MatchList
+      matches={matches}
+      label={label}
+      teams={tournament.teams}
+      players={players}
+      myTeamId={myTeamId}
+      closed={closed}
+      onStart={startable}
+      onClick={onMatchClick}
+    />
+  )
 
-  const playedOf = ms => `${ms.filter(m => m.played).length} of ${ms.length} played`
+  const playedOf = ms => {
+    const n = ms.filter(m => m.played).length
+    return n === ms.length ? 'All played' : `${n} of ${ms.length} played`
+  }
 
   let body = null
   if (activeSubTab === 'knockout') {
@@ -99,7 +94,7 @@ export default function MatchesTab({ tournament, onStartMatch, onMatchClick, can
       {allTabs.length > 1 && (
         <MarcadorPills items={allTabs} active={activeSubTab} onChange={setActiveSubTab} className="mb-4" />
       )}
-      {body || <MarcadorEmpty title="No matches yet" text="The matches show up here once the tournament starts." />}
+      {body || <MarcadorEmpty title="No matches yet" text="They show up here once the tournament starts." />}
     </div>
   )
 }

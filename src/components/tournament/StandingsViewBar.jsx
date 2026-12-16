@@ -18,19 +18,19 @@ const LEGEND = [
 ]
 
 /**
- * Short / Full pills for the standings tables, plus "What's this?" that
+ * Short / Full pills for the standings tables, plus "Columns", a sheet that
  * explains every column. Short shows W and L; Full shows every column.
  */
 export default function StandingsViewBar({ view, onChange }) {
   const [helpOpen, setHelpOpen] = useState(false)
 
   return (
-    <div className="flex items-center justify-between gap-3 mb-3">
+    <div className="flex items-center justify-between gap-3 mb-2">
       <MarcadorPills items={VIEWS} active={view} onChange={onChange} />
       <button
         type="button"
         onClick={() => setHelpOpen(true)}
-        className="h-9 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer shrink-0"
+        className="h-11 px-1 -mr-1 bg-transparent border-0 text-[14px] font-semibold text-accent cursor-pointer shrink-0"
       >
         Columns
       </button>
@@ -45,7 +45,7 @@ export default function StandingsViewBar({ view, onChange }) {
           ))}
         </div>
         <div className="text-[14px] text-dim mt-3">
-          Short shows wins and losses; Full shows every column. The places that go through have their number in orange.
+          An orange place number means the team goes through.
         </div>
       </AppSheet>
     </div>

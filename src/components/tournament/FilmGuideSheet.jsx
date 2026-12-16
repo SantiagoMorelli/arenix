@@ -136,7 +136,7 @@ export default function FilmGuideSheet({ open, counter, target, label, onClose, 
                   type="button"
                   onClick={() => film(r.players, true)}
                   aria-label={`Upload for ${r.label} from the gallery`}
-                  className="h-9 px-2 bg-transparent border-0 text-[14px] font-semibold text-dim cursor-pointer flex-shrink-0"
+                  className="h-11 px-2 bg-transparent border-0 text-[14px] font-semibold text-dim cursor-pointer flex-shrink-0"
                 >
                   Upload
                 </button>

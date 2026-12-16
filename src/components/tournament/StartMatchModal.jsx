@@ -28,7 +28,11 @@ export default function StartMatchModal({
 }) {
   const d1 = describeTeamById(tournament.teams, match.team1, leaguePlayers)
   const d2 = describeTeamById(tournament.teams, match.team2, leaguePlayers)
-  const tie = manualScore1 !== '' && manualScore1 === manualScore2
+  const n1 = parseInt(manualScore1, 10)
+  const n2 = parseInt(manualScore2, 10)
+  // A tie only counts as a mistake once a real score is typed (not 0–0).
+  const tie = !isNaN(n1) && n1 === n2 && n1 > 0
+  const lead = isNaN(n1) || isNaN(n2) || n1 === n2 ? 0 : n1 > n2 ? 1 : 2
   const cantSave = savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)
 
   return (
@@ -60,15 +64,13 @@ export default function StartMatchModal({
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex gap-3 items-end">
-            <ScoreInput info={d1} value={manualScore1} onChange={onScore1Change} />
+            <ScoreInput info={d1} value={manualScore1} onChange={onScore1Change} winning={lead === 1} />
             <div className="font-display text-[32px] text-dim pb-3 flex-shrink-0">–</div>
-            <ScoreInput info={d2} value={manualScore2} onChange={onScore2Change} />
+            <ScoreInput info={d2} value={manualScore2} onChange={onScore2Change} winning={lead === 2} />
           </div>
-          <div className="text-[14px] text-center">
-            {tie
-              ? <span className="text-error font-semibold">A match can't end in a tie.</span>
-              : <span className="text-dim">Enter the final score.</span>}
-          </div>
+          {tie && (
+            <div className="text-[14px] text-center text-error font-semibold">A match can’t end in a tie.</div>
+          )}
           <div className="flex gap-2">
             <BigButton variant="soft" className="flex-1" onClick={() => onShowScoreForm(false)}>
               Back
@@ -83,7 +85,8 @@ export default function StartMatchModal({
   )
 }
 
-function ScoreInput({ info, value, onChange }) {
+/** One team's score box; the higher score shows in orange as it's typed. */
+function ScoreInput({ info, value, onChange, winning = false }) {
   return (
     <label className="flex-1 min-w-0 flex flex-col">
       <TeamName
@@ -99,8 +102,10 @@ function ScoreInput({ info, value, onChange }) {
         pattern="[0-9]*"
         value={value}
         onChange={e => onChange(e.target.value)}
+        onFocus={e => e.target.select()}
         placeholder="0"
-        className="w-full h-20 text-center font-display text-[52px] leading-none text-text bg-surface rounded-[16px] border-2 border-transparent focus:border-accent focus:outline-none"
+        aria-label={`Score of ${info.text || info.title}`}
+        className={`w-full h-20 text-center font-display text-[52px] leading-none ${winning ? 'text-accent' : 'text-text'} bg-surface rounded-[16px] border-2 border-transparent focus:border-accent focus:outline-none`}
       />
     </label>
   )

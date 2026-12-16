@@ -42,12 +42,18 @@ export default function AchievementDetailSheet({ achievement, open, onClose }) {
             <span className={`font-display text-[44px] leading-none ${locked ? 'text-text' : 'text-success'}`}>
               {current}/{achievement.goal}
             </span>
-            <span className="text-[14px] text-dim">{achievement.goalLabel}</span>
-            {locked && <span className="ml-auto text-[14px] font-semibold text-dim">{pct}%</span>}
+            <span className="text-[14px] text-dim min-w-0 truncate">{achievement.goalLabel}</span>
           </div>
-          <div className="h-2 bg-alt rounded-full overflow-hidden">
+          <div
+            className="h-2 bg-alt rounded-full overflow-hidden"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={locked ? pct : 100}
+            aria-label="Progress"
+          >
             <div
-              className={`h-full rounded-full transition-all ${locked ? 'bg-accent' : 'bg-success'}`}
+              className={`h-full rounded-full transition-all ${locked ? 'bg-text' : 'bg-success'}`}
               style={{ width: `${locked ? pct : 100}%` }}
             />
           </div>

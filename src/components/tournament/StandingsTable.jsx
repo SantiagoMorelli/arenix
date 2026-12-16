@@ -9,10 +9,12 @@ import { MarcadorTable } from './MarcadorParts'
  * numbers, the places that go through in orange, the viewer's team on an
  * orange row. Short shows W and L, Full every column.
  *
- * Renaming: an admin taps any team to rename it; a player gets "Rename your
- * team" under the table. Both open a small sheet with the name field.
+ * Renaming: an admin taps any team to rename it (renameHint shows "Tap a
+ * team to rename it" under the table; pass false on all but the first
+ * table); a player gets "Rename your team" under the table. Both open a
+ * small sheet with the name field.
  */
-export default function StandingsTable({ rows, teams, leaguePlayers, currentUserId, isAdmin, onRenameTeam, view = 'short', qualify = 2 }) {
+export default function StandingsTable({ rows, teams, leaguePlayers, currentUserId, isAdmin, onRenameTeam, view = 'short', qualify = 2, renameHint = true }) {
   const [editing, setEditing] = useState(null) // team being renamed
   const [editName, setEditName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -49,7 +51,7 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
   }
 
   if (!rows.length) {
-    return <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim">No results yet</div>
+    return <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim">No results yet.</div>
   }
 
   const adminRename = canEditAny && isAdmin
@@ -64,12 +66,12 @@ export default function StandingsTable({ rows, teams, leaguePlayers, currentUser
         view={view}
         onRowClick={adminRename ? (_, team) => team && startEdit(team) : undefined}
       />
-      {adminRename && <div className="mt-2 text-[13px] text-dim">Tap a team to rename it.</div>}
+      {adminRename && renameHint && <div className="mt-2 text-[13px] text-dim">Tap a team to rename it.</div>}
       {canEditAny && !isAdmin && myTeam && (
         <button
           type="button"
           onClick={() => startEdit(myTeam)}
-          className="mt-1 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+          className="mt-1 h-11 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
         >
           Rename your team
         </button>

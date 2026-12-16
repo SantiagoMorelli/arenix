@@ -37,7 +37,7 @@ export default function Signup() {
         <div className="bg-surface rounded-[18px] px-4 py-3.5 flex flex-col gap-1">
           <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Link sent to</span>
           <span className="text-[16px] font-semibold text-text break-all">{email}</span>
-          <span className="text-[14px] text-dim">Open it to activate your account.</span>
+          <span className="text-[14px] text-dim">Open it to activate your account. Not there? Check spam.</span>
         </div>
         <div className="mt-6">
           <AuthPrimaryButton type="button" onClick={() => navigate('/login')}>Back to log in</AuthPrimaryButton>
@@ -49,7 +49,7 @@ export default function Signup() {
   return (
     <AuthScreen
       title="Create account"
-      subtitle="Join leagues, track your stats and see your matches."
+      subtitle="Join leagues and follow your stats."
       onBack={() => navigate('/')}
       footer={<>Already have an account? <AuthLink onClick={() => navigate('/login')}>Log in</AuthLink></>}
     >
@@ -60,7 +60,6 @@ export default function Signup() {
           label="Full name"
           type="text" required autoComplete="name"
           value={name} onChange={e => setName(e.target.value)}
-          placeholder="Your name"
         />
         <AuthField
           label="Email"
@@ -72,7 +71,6 @@ export default function Signup() {
           label="Password"
           type="password" required autoComplete="new-password" minLength={8}
           value={password} onChange={e => setPassword(e.target.value)}
-          placeholder="Your password"
           hint="At least 8 characters."
         />
         <div className="mt-2">

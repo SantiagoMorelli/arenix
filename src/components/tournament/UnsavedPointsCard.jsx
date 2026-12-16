@@ -64,7 +64,7 @@ export default function UnsavedPointsCard({ tournament, players = [], onRecovere
             {found.length > 1 && match.label ? <span className="text-dim font-medium"> · {match.label}</span> : null}
           </span>
           <span className="text-[14px] text-dim mb-2">
-            They go before the points the other phone saved.
+            Added before the points the other phone saved.
           </span>
           <BigButton onClick={() => handleAdd(match)} disabled={busyId !== null}>
             {busyId === match.id ? 'Adding…' : `Add ${plural(missing.length)}`}

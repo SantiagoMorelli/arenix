@@ -181,7 +181,7 @@ export default function PlaystylePanel({ stats }) {
               <span key={i} className="flex-1 text-center text-[12px] text-dim leading-none">{m.points}</span>
             ))}
           </div>
-          <div className="text-[13px] text-dim mt-2">Points you scored in each match; the dashed line is your average share.</div>
+          <div className="text-[13px] text-dim mt-2">Points scored in each match. Dashed line: average share.</div>
         </div>
       )}
     </div>

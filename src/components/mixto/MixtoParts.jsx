@@ -15,7 +15,7 @@ export function PageNav({ onBack, children }) {
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
+          className="w-11 h-11 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
         >
           <ChevronLeft size={24} />
         </button>
@@ -111,7 +111,7 @@ export function Sheet({ open, title, onClose, children, tone }) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="w-9 h-9 rounded-full bg-surface flex items-center justify-center border-0 cursor-pointer text-dim"
+            className="relative w-9 h-9 rounded-full bg-surface after:absolute after:-inset-1 after:content-[''] flex items-center justify-center border-0 cursor-pointer text-dim"
           >
             <X size={18} />
           </button>

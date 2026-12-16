@@ -54,7 +54,7 @@ export default function LeagueLeaders({ leaderStats, leaguePlayers }) {
         <button
           type="button"
           onClick={() => setShowAll(v => !v)}
-          className="mt-2 h-10 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
+          className="mt-1 h-11 bg-transparent border-0 p-0 text-[14px] font-semibold text-accent cursor-pointer"
         >
           {showAll ? 'Show less' : `See all ${cards.length}`}
         </button>

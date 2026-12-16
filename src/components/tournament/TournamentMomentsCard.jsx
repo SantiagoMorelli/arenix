@@ -24,7 +24,7 @@ export default function TournamentMomentsCard({ tournament, leaguePlayers, drive
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <MarcadorLabel className="text-dim">Camera</MarcadorLabel>
           <span className="text-[16px] font-semibold text-text">Tournament moments</span>
-          <span className="text-[13px] text-dim truncate">What to film, arrival, crowd, drone, podium, interviews</span>
+          <span className="text-[13px] text-dim truncate">Arrival, crowd, drone, podium, interviews</span>
         </span>
         <ChevronRight size={20} className="text-dim shrink-0" />
       </button>

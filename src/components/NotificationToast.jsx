@@ -8,7 +8,7 @@ const KICKER_COLOR = { dim: 'text-dim', success: 'text-success', free: 'text-fre
 /**
  * A new notification as a Marcador toast: surface card with a shadow, the
  * kind in a word as the kicker (Result, Live…), the title and one line.
- * Tap opens it; it goes away after 3 seconds.
+ * Tap opens it; it goes away after 4 seconds (long enough to read both lines).
  */
 export default function NotificationToast({ notification, onDismiss }) {
   const navigate = useNavigate()
@@ -17,7 +17,7 @@ export default function NotificationToast({ notification, onDismiss }) {
   useEffect(() => {
     if (!notification) return
     clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(onDismiss, 3000)
+    timerRef.current = setTimeout(onDismiss, 4000)
     return () => clearTimeout(timerRef.current)
   }, [notification, onDismiss])
 
@@ -31,18 +31,19 @@ export default function NotificationToast({ notification, onDismiss }) {
       }`}
     >
       {notification && (
-        <div
+        <button
+          type="button"
           onClick={() => {
             const target = getNotificationTarget(notification)
             onDismiss()
             if (target) navigate(target.path, target.state ? { state: target.state } : undefined)
           }}
-          className="bg-surface rounded-[18px] px-4 py-3 flex flex-col gap-0.5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
+          className="w-full text-left border-0 bg-surface rounded-[18px] px-4 py-3 flex flex-col gap-0.5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] cursor-pointer"
         >
           <span className={`text-[12px] font-semibold tracking-[0.08em] uppercase ${KICKER_COLOR[kind.tone] || 'text-dim'}`}>{kind.label}</span>
           <span className="text-[15px] font-semibold text-text leading-snug truncate">{stripEmoji(notification.title)}</span>
           {notification.body && <span className="text-[13px] text-dim truncate">{stripEmoji(notification.body)}</span>}
-        </div>
+        </button>
       )}
     </div>
   )

@@ -64,7 +64,9 @@ function PillChoice({ options, value, onPick }) {
 
 /**
  * Add a guest player to the league: name, then gender and level as pills.
- * Used from the Players tab and from the new-tournament wizard.
+ * Used from the Players tab and from the new-tournament wizard. Enter on the
+ * name adds the player. If onAdd fails (returns false or throws) the sheet
+ * stays open with what was typed; the caller shows the error.
  */
 export default function AddPlayerSheet({ open, onClose, onAdd }) {
   const [name,   setName]   = useState('')
@@ -79,9 +81,12 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
     if (!name.trim()) return
     setSaving(true)
     try {
-      await onAdd({ name: name.trim(), level, sex: gender || null })
+      const ok = await onAdd({ name: name.trim(), level, sex: gender || null })
+      if (ok === false) return
       reset()
       onClose()
+    } catch {
+      // Keep the sheet open so nothing typed is lost; the caller showed why.
     } finally {
       setSaving(false)
     }
@@ -95,13 +100,15 @@ export default function AddPlayerSheet({ open, onClose, onAdd }) {
           <input
             value={name}
             onChange={e => setName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !saving) handleSave() }}
+            enterKeyHint="done"
             placeholder="e.g. Carlos Mendez"
             autoFocus
             className="w-full h-12 bg-bg rounded-[14px] px-4 text-[16px] text-text outline-none border border-transparent focus:border-accent placeholder:text-dim/60"
           />
         </label>
         <div>
-          <FieldLabel>Gender</FieldLabel>
+          <FieldLabel>Gender · optional</FieldLabel>
           <PillChoice
             options={GENDERS.map(g => ({ value: g.k, label: g.l }))}
             value={gender}

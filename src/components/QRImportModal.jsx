@@ -49,6 +49,7 @@ export default function QRImportModal({ onImport, onClose }) {
       <div className="shrink-0 px-5 pt-[calc(env(safe-area-inset-top)+12px)] md:w-full md:max-w-[680px] md:mx-auto md:pt-[calc(env(safe-area-inset-top)+32px)]">
         <button
           ref={cancelBtnRef}
+          type="button"
           onClick={onClose}
           className="h-11 -ml-2 pl-1 pr-3 flex items-center gap-0.5 text-[16px] font-semibold text-accent border-0 bg-transparent cursor-pointer hover:opacity-80"
         >

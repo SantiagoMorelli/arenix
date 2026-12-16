@@ -12,17 +12,17 @@ import {
   revokeMemberPermission,
 } from '../../services/inviteService'
 import { AppSheet, ConfirmModal } from '../ui-new'
-import { MarcadorTitle, MarcadorSubHeader } from '../Marcador'
+import { MarcadorTitle, MarcadorSubHeader, MarcadorEmpty } from '../Marcador'
 import { GroupCard, Row, GroupLabel, Switch } from '../mixto/MixtoParts'
 import ScoringLevelSelect from '../ScoringLevelSelect'
 import DriveSettingsCard from './DriveSettingsCard'
 
-// Same levels as ScoringLevelSelect, in words for the settings row.
-const SCORING_NAMES = { 1: 'Basic', 2: 'Intermediate', 3: 'Detailed' }
+// Same words as ScoringLevelSelect, so the row and the sheet agree.
+const SCORING_NAMES = { 1: 'Basic', 2: 'Players', 3: 'Detailed' }
 const SCORING_NOTES = {
   1: 'Team points only',
-  2: 'Points and who scored',
-  3: 'Point type, errors and server',
+  2: 'Points and who scored them',
+  3: 'Who scored, how, errors and serves',
 }
 
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '')
@@ -49,14 +49,15 @@ function FieldLabel({ children }) {
 // ─── SettingsTab ──────────────────────────────────────────────────────────────
 /**
  * League settings for admins, in the Marcador style: one card per topic with
- * words-only rows. What the league is (name, place, who can see it), how
- * people get in (links), tournament defaults, members and their roles (one
- * tap away, in their own view), and leaving or deleting at the very bottom.
- * Editing opens a sheet; every action keeps its old handler.
+ * words-only rows, most used first. Members and their roles (who can score,
+ * camera) on top, since that's what changes on tournament day; then how
+ * people get in (links), what the league is (name, place, who can see it),
+ * tournament defaults, and leaving or deleting at the very bottom. Editing
+ * opens a sheet; every action keeps its old handler, and a failed save says so.
  */
 export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, currentUserId }) {
   const navigate                   = useNavigate()
-  const { showError }              = useToast()
+  const { showError, showSuccess } = useToast()
   const [copying,     setCopying]  = useState(false)
   const [copyingView, setCopyingView] = useState(false)
   const [regen,       setRegen]    = useState(false)
@@ -103,6 +104,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
       setGeneralSaved(true)
       setEditingGeneral(false)
       setTimeout(() => setGeneralSaved(false), 2000)
+    } catch (err) {
+      showError(err, 'Could not save the league. Try again.')
     } finally {
       setSavingGeneral(false)
     }
@@ -123,6 +126,9 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
       await refetch()
       setScoringSaved(true)
       setTimeout(() => setScoringSaved(false), 2000)
+    } catch (err) {
+      setScoringLevel(league?.scoringConfig?.level ?? 3)
+      showError(err, 'Could not change the scoring detail. Try again.')
     } finally {
       setScoringSaving(false)
     }
@@ -137,6 +143,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await addMemberRole(league.id, member.userId, 'admin')
       }
       await refetch()
+    } catch (err) {
+      showError(err, 'Could not change the role. Try again.')
     } finally {
       setSaving(null)
     }
@@ -151,6 +159,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await grantMemberPermission(league.id, member.userId, 'score_match')
       }
       await refetch()
+    } catch (err) {
+      showError(err, 'Could not change the role. Try again.')
     } finally {
       setSaving(null)
     }
@@ -167,21 +177,31 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         await grantMemberPermission(league.id, member.userId, 'film_clips')
       }
       await refetch()
+    } catch (err) {
+      showError(err, 'Could not change the role. Try again.')
     } finally {
       setSaving(null)
     }
   }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(inviteLink)
-    setCopying(true)
-    setTimeout(() => setCopying(false), 1500)
+    try {
+      await navigator.clipboard.writeText(inviteLink)
+      setCopying(true)
+      setTimeout(() => setCopying(false), 1500)
+    } catch (err) {
+      showError(err, 'Could not copy the link.')
+    }
   }
 
   async function handleCopyView() {
-    await navigator.clipboard.writeText(viewLink)
-    setCopyingView(true)
-    setTimeout(() => setCopyingView(false), 1500)
+    try {
+      await navigator.clipboard.writeText(viewLink)
+      setCopyingView(true)
+      setTimeout(() => setCopyingView(false), 1500)
+    } catch (err) {
+      showError(err, 'Could not copy the link.')
+    }
   }
 
   function handleRegen() {
@@ -197,6 +217,9 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         try {
           await regenerateInviteCode(league.id)
           refetch()
+          showSuccess('New join link ready', 'The old one no longer works.')
+        } catch (err) {
+          showError(err, 'Could not make a new link. Try again.')
         } finally {
           setRegen(false)
         }
@@ -217,6 +240,8 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
         try {
           await deleteLeague(league.id)
           navigate('/')
+        } catch (err) {
+          showError(err, 'Could not delete the league. Try again.')
         } finally {
           setDeleting(false)
         }
@@ -303,7 +328,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
           <MarcadorSubHeader backLabel="Settings" title="Members & roles" onBack={() => setView('main')} />
         </div>
         {members.length === 0 ? (
-          <div className="bg-surface rounded-[18px] px-5 py-7 text-center text-[15px] text-dim">No members yet</div>
+          <MarcadorEmpty title="No members yet" text="Share the join link from Settings to bring people in." />
         ) : (
           <GroupCard className="mb-6">
             {members.map(m => {
@@ -331,21 +356,20 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   // ── Main settings view ───────────────────────────────────────────────────
   return (
     <div>
+      {/* Members & roles, one tap away — most used, so first */}
+      <section className="mb-6">
+        <MarcadorTitle>People</MarcadorTitle>
+        <GroupCard>
+          <Row
+            label={`Members & roles · ${members.length}`}
+            sublabel={`${adminCount} ${adminCount === 1 ? 'admin' : 'admins'} · ${scorerCount} can score`}
+            onClick={() => setView('members')}
+          />
+        </GroupCard>
+      </section>
+
       {canManage && (
         <>
-          {/* What the league is */}
-          <section className="mb-6">
-            <MarcadorTitle aside={generalSaved ? 'Saved' : null}>League</MarcadorTitle>
-            <GroupCard>
-              <Row
-                label={league?.name}
-                sublabel={`${league?.location || 'No location set'} · ${isPublic ? 'Public' : 'Private'}`}
-                onClick={() => setEditingGeneral(true)}
-                trailing={<RowAction>Edit</RowAction>}
-              />
-            </GroupCard>
-          </section>
-
           {/* How people get in */}
           <section className="mb-6">
             <MarcadorTitle>Invite</MarcadorTitle>
@@ -372,13 +396,26 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
             </GroupCard>
           </section>
 
-          {/* Defaults for new tournaments */}
+          {/* What the league is */}
           <section className="mb-6">
-            <MarcadorTitle aside={scoringSaving ? 'Saving…' : scoringSaved ? 'Saved' : 'Defaults'}>Tournaments</MarcadorTitle>
+            <MarcadorTitle aside={generalSaved ? 'Saved' : null}>League</MarcadorTitle>
             <GroupCard>
               <Row
-                label={`Scoring: ${SCORING_NAMES[scoringLevel] || scoringLevel}`}
-                sublabel={SCORING_NOTES[scoringLevel]}
+                label={league?.name}
+                sublabel={`${league?.location || 'No location set'} · ${isPublic ? 'Public' : 'Private'}`}
+                onClick={() => setEditingGeneral(true)}
+                trailing={<RowAction>Edit</RowAction>}
+              />
+            </GroupCard>
+          </section>
+
+          {/* Defaults for new tournaments */}
+          <section className="mb-6">
+            <MarcadorTitle aside={scoringSaving ? 'Saving…' : scoringSaved ? 'Saved' : 'For new ones'}>Tournaments</MarcadorTitle>
+            <GroupCard>
+              <Row
+                label="Scoring detail"
+                sublabel={`${SCORING_NAMES[scoringLevel] || `Level ${scoringLevel}`} · ${SCORING_NOTES[scoringLevel] || ''}`}
                 onClick={() => setScoringOpen(true)}
                 trailing={<RowAction>Change</RowAction>}
               />
@@ -402,18 +439,6 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
           </GroupCard>
         </section>
       )}
-
-      {/* Members & roles, one tap away */}
-      <section className="mb-6">
-        <MarcadorTitle>People</MarcadorTitle>
-        <GroupCard>
-          <Row
-            label={`Members & roles · ${members.length}`}
-            sublabel={`${adminCount} ${adminCount === 1 ? 'admin' : 'admins'} · ${scorerCount} can score`}
-            onClick={() => setView('members')}
-          />
-        </GroupCard>
-      </section>
 
       {/* Destructive, at the bottom */}
       <section className="mb-4">
@@ -460,7 +485,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
             />
           </label>
           <div>
-            <FieldLabel>Who can look</FieldLabel>
+            <FieldLabel>Who can see it</FieldLabel>
             <div className="flex gap-2">
               {[{ id: 'public', label: 'Public' }, { id: 'private', label: 'Private' }].map(o => (
                 <button

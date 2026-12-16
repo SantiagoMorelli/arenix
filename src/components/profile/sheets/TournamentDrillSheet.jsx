@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { AppSheet } from '../../ui-new'
+import { ordinal } from '../profileUtils'
 
 const PCT = (n) => `${Math.round((n || 0) * 100)}%`
 
@@ -9,16 +10,9 @@ function formatDate(ms) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** "1st", "2nd", "3rd", "4th"… */
-function ordinal(n) {
-  const s = ['th', 'st', 'nd', 'rd']
-  const v = n % 100
-  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`
-}
-
 /**
  * Your tournaments, one row each: league and date as a small label, the
- * tournament name, your record and serve as one line, and where you
+ * tournament name, your record and serve win as one line, and where you
  * finished as a big number (orange when you won it). Tap for its matches.
  */
 export default function TournamentDrillSheet({ open, onClose, tournaments, onSelect }) {
@@ -26,13 +20,12 @@ export default function TournamentDrillSheet({ open, onClose, tournaments, onSel
   return (
     <AppSheet open={open} onClose={onClose} title="My tournaments">
       {list.length === 0 ? (
-        <div className="text-center text-[15px] text-dim py-8">No tournaments to show.</div>
+        <div className="text-center text-[15px] text-dim py-8">No tournaments yet.</div>
       ) : (
         <div>
           {list.map((t, i) => {
             const note = [
               `${t.wins}W ${t.losses}L`,
-              `${t.matches.length} ${t.matches.length === 1 ? 'match' : 'matches'}`,
               t.serves > 0 ? `${PCT(t.serveWinPct)} serve win` : null,
             ].filter(Boolean).join(' · ')
             return (

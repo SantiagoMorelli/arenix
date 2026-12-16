@@ -29,13 +29,17 @@ export default function FreePlayList() {
 
   const [sessions, setSessions] = useState([])
   const [loading,  setLoading]  = useState(true)
+  const [failed,   setFailed]   = useState(false)
+  const [attempt,  setAttempt]  = useState(0)
 
   useEffect(() => {
     getFreePlays()
-      .then(setSessions)
-      .catch(console.error)
+      .then(list => { setSessions(list); setFailed(false) })
+      .catch(err => { console.error(err); setFailed(true) })
       .finally(() => setLoading(false))
-  }, [])
+  }, [attempt])
+
+  const retry = () => { setLoading(true); setAttempt(n => n + 1) }
 
   const handleNew = () => navigate('/free-play/new')
 
@@ -46,7 +50,7 @@ export default function FreePlayList() {
 
   const section = (title, list, active) => list.length > 0 && (
     <section className="mb-6">
-      <MarcadorTitle aside={active ? null : `${list.length} played`}>{title}</MarcadorTitle>
+      <MarcadorTitle aside={active ? null : list.length}>{title}</MarcadorTitle>
       <div className="bg-surface rounded-[18px] px-4">
         {list.map((s, i) => (
           <SessionRow
@@ -67,7 +71,7 @@ export default function FreePlayList() {
           type="button"
           onClick={handleNew}
           aria-label="New session"
-          className="h-9 px-4 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer active:opacity-80"
+          className="h-11 px-5 rounded-full bg-accent text-on-accent text-[15px] font-semibold border-0 cursor-pointer active:opacity-80"
         >
           New
         </button>
@@ -90,10 +94,24 @@ export default function FreePlayList() {
                   </div>
                 ))}
               </div>
+            ) : failed ? (
+              <MarcadorEmpty
+                title="Couldn't load sessions"
+                text="Check your connection and try again."
+                action={(
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="h-12 px-6 rounded-[14px] bg-alt text-text text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
+                  >
+                    Try again
+                  </button>
+                )}
+              />
             ) : sessions.length === 0 ? (
               <MarcadorEmpty
                 title="No sessions yet"
-                text="Start one, add players and play."
+                text="A session holds one day of games: players, teams, matches and a winner."
                 action={(
                   <button
                     type="button"
@@ -117,8 +135,8 @@ export default function FreePlayList() {
   )
 }
 
+// The section title already says Active / Finished, so a row doesn't repeat it.
 function SessionRow({ session, onClick, last }) {
-  const isFinished = session.status === 'finished'
   const kicker = [formatDate(session.date || session.created_at), session.league_id ? 'League players' : null].filter(Boolean).join(' · ')
   return (
     <button
@@ -129,7 +147,6 @@ function SessionRow({ session, onClick, last }) {
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         {kicker && <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{kicker}</span>}
         <span className="font-display text-[26px] leading-none text-text truncate">{session.name || 'Free play'}</span>
-        {!isFinished && <span className="text-[14px] font-semibold text-free">Active now</span>}
       </span>
       <ChevronRight size={20} className="text-dim shrink-0" />
     </button>

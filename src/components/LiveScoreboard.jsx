@@ -1,7 +1,7 @@
 import { useState, lazy, Suspense } from 'react'
 import { X, Undo2, MoreHorizontal, ChevronUp } from 'lucide-react'
 import { Sheet } from './mixto/MixtoParts'
-import { MarcadorMenuCard, MarcadorMenuItem } from './Marcador'
+import { MarcadorMenuCard, MarcadorMenuItem, MarcadorEmpty } from './Marcador'
 import MatchFinishedScreen from './MatchFinishedScreen'
 import { POINT_TYPES, ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
@@ -316,7 +316,7 @@ function ScoreboardView({
   if (live.pendingSideChange) {
     const played = live.pendingSideChange.newPoints
     return (
-      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] text-[#0F1923] lg:justify-center`}>
+      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] ${C.on} lg:justify-center`}>
         <div className="flex-1 flex flex-col items-center justify-center text-center lg:flex-initial lg:mb-12">
           <span className={`${KICKER} opacity-80`}>Change ends</span>
           <div className="font-display font-normal text-[88px] leading-none mt-2 lg:text-[120px]">Switch sides</div>
@@ -411,10 +411,11 @@ function ScoreboardView({
       <button
         type="button"
         onClick={onTap}
+        aria-label={`Point for ${teamNum === 1 ? t1Name : t2Name}. Score ${score}, ${isServing ? 'serving' : 'receiving'}`}
         className={`flex-1 min-w-0 flex flex-col items-center rounded-[28px] border-0 px-2 pt-3 pb-4 relative active:scale-[0.98] transition-[transform,background-color] md:cursor-pointer lg:rounded-[32px] lg:px-4 lg:pt-5 lg:pb-5 ${isLast ? c.bg10 : 'bg-surface hover:bg-alt/60'}`}
       >
         {/* Serve state in words */}
-        <div className={`${KICKER} lg:text-[14px] ${isServing ? c.text : 'text-dim'}`}>
+        <div className={`text-[13px] font-bold tracking-[0.08em] uppercase lg:text-[14px] ${isServing ? c.text : 'text-dim'}`}>
           {isServing ? 'Serving' : 'Receiving'}
         </div>
         {showPanelHeads && (
@@ -478,8 +479,9 @@ function ScoreboardView({
         </div>
         <div className="min-w-0 text-center">
           <div className="font-display font-normal text-[30px] leading-none lg:text-[36px]">Set {live.sets.length + 1}</div>
-          <div className={`${KICKER} text-dim mt-0.5`}>
-            First to {live.pointsToWin}{setsPerMatch > 1 ? ` · Best of ${setsPerMatch}` : ''}
+          <div className={`${KICKER} text-dim mt-0.5 leading-tight text-balance`}>
+            <span className="whitespace-nowrap">First to {live.pointsToWin}</span>
+            {setsPerMatch > 1 && <> · <span className="whitespace-nowrap">Best of {setsPerMatch}</span></>}
           </div>
         </div>
         <div className="flex justify-end">
@@ -555,7 +557,7 @@ function ScoreboardView({
             <button
               type="button"
               onClick={() => setShowQRExport(true)}
-              className="h-10 px-4 text-[15px] font-bold text-white bg-error rounded-full shrink-0 border-0 cursor-pointer"
+              className="h-11 px-4 text-[15px] font-bold text-white bg-error rounded-full shrink-0 whitespace-nowrap border-0 cursor-pointer"
             >
               Pass by QR
             </button>
@@ -563,10 +565,10 @@ function ScoreboardView({
           <button
             type="button"
             onClick={() => setBatteryBannerDismissed(true)}
-            aria-label="Dismiss"
-            className="w-10 h-10 flex items-center justify-center text-dim bg-transparent border-0 cursor-pointer shrink-0"
+            aria-label="Dismiss battery warning"
+            className="w-11 h-11 flex items-center justify-center rounded-full text-dim bg-transparent border-0 cursor-pointer shrink-0 hover:text-text"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
       )}
@@ -600,11 +602,11 @@ function ScoreboardView({
       <div className="screen__bottom shrink-0 px-3 pb-3 lg:w-full lg:max-w-[1200px] lg:mx-auto lg:px-6">
         {live.pendingUndo ? (
           <div className="bg-error text-white rounded-[18px] pl-4 pr-2 min-h-[64px] flex items-center gap-2">
-            <span className="flex-1 text-[17px] font-bold">
+            <span className="flex-1 min-w-0 text-[17px] font-bold leading-tight py-2">
               {undoLabelFor(lastEntry)}?
             </span>
-            <button type="button" onClick={live.cancelUndo} className="h-12 px-4 rounded-full bg-transparent border-0 text-white/85 text-[16px] font-semibold cursor-pointer hover:text-white">Cancel</button>
-            <button type="button" onClick={live.confirmUndo} className="h-12 px-6 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer hover:opacity-90">Yes, undo</button>
+            <button type="button" onClick={live.cancelUndo} className="shrink-0 whitespace-nowrap h-12 px-3.5 rounded-full bg-transparent border-0 text-white text-[16px] font-semibold cursor-pointer hover:opacity-85">Cancel</button>
+            <button type="button" onClick={live.confirmUndo} className="shrink-0 whitespace-nowrap h-12 px-5 rounded-full bg-white text-error text-[16px] font-bold border-0 cursor-pointer hover:opacity-90">Yes, undo</button>
           </div>
         ) : (
           <div className="flex gap-2.5">
@@ -630,7 +632,7 @@ function ScoreboardView({
               type="button"
               onClick={live.requestUndo}
               disabled={live.history.length === 0}
-              aria-label="Undo last point"
+              aria-label={undoLabelFor(lastEntry)}
               className={`shrink-0 min-h-[64px] px-5 rounded-[18px] ${C.bg10} ${C.text} text-[17px] font-bold border-0 cursor-pointer flex items-center gap-2 active:scale-[0.97] transition-transform disabled:opacity-35 disabled:cursor-not-allowed lg:px-8 enabled:hover:opacity-85`}
             >
               <Undo2 size={24} strokeWidth={2.5} /> Undo
@@ -648,10 +650,7 @@ function ScoreboardView({
         )}
         <div className="max-h-[60vh] overflow-y-auto -mx-1 px-1">
           {(!live.log || live.log.length === 0) ? (
-            <div className="bg-surface rounded-[18px] px-5 py-7 text-center">
-              <div className="font-display text-[26px] leading-none text-text">No points yet</div>
-              <div className="text-[14px] text-dim mt-1.5">Waiting for the first serve.</div>
-            </div>
+            <MarcadorEmpty title="No points yet" text="Waiting for the first serve." />
           ) : (
             <div className="bg-surface rounded-[18px] px-4">
               {[...live.log].reverse().map((entry, i, arr) => (
@@ -722,7 +721,7 @@ function LogLine({ entry, live, t1Name, t2Name, toneText = 'text-accent', compac
   const server = entry.serverPlayerId ? live.playerName(entry.serverPlayerId) : null
   return (
     <div className="flex items-center gap-3 min-w-0">
-      <span className="font-display text-[24px] leading-none shrink-0 w-[58px] text-right tabular-nums">
+      <span className="font-display text-[24px] leading-none shrink-0 w-[64px] text-right tabular-nums">
         <span className={isTeam1 ? toneText : 'text-dim'}>{entry.t1}</span>
         <span className="text-dim">-</span>
         <span className={!isTeam1 ? toneText : 'text-dim'}>{entry.t2}</span>

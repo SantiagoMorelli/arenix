@@ -10,6 +10,7 @@ import {
 import { buildMatchStory } from "../lib/matchInsights";
 import { useAuth } from "../contexts/AuthContext";
 import { POINT_TYPES, ERROR_SUBTYPE_BY_ID, normalizeErrorType } from "./stats/pointTypes";
+import { TONES, STORY_KINDS } from "./stats/storyTheme";
 import MatchFlow from "./stats/MatchFlow";
 import MatchStory from "./stats/MatchStory";
 import MatchHighlights from "./stats/MatchHighlights";
@@ -25,12 +26,17 @@ import { useLocalStorage } from "../hooks/useLocalStorage";
 
 /**
  * A played match's details (tournament and free play), Marcador style.
- * Overview answers what a player opens it for: who won (scoreboard), how
- * (match story), who played best and the key moments (highlights); the score
- * chart is one tap away inside the scoreboard. Stats holds the deeper lists
- * (players, how points were won, serving, dynamics), each line opening in
- * place. History is every point. Explain and the AI coach prompt sit in ⋯.
+ * Overview answers what a player opens it for, top-down: who won and what
+ * kind of match it was (scoreboard, "Final · Nail-biter"), why in a few
+ * plain lines (match story, no title of its own), then the MVP and the two
+ * numbers that shaped it (biggest lead, lead changes). The score chart is
+ * one tap away inside the scoreboard. Stats holds the deeper lists (players,
+ * how points were won, serving, dynamics), each line opening in place.
+ * History is every point. Explain and the AI coach prompt sit in ⋯.
  */
+
+// Story findings the Highlights card already shows as a number (lead changes).
+const STORY_DUPLICATES = new Set(["seesaw", "wire-to-wire"]);
 const GameStats = ({
   winner,
   team1Id, team2Id,
@@ -57,8 +63,8 @@ const GameStats = ({
     if (id && id.startsWith("free_")) return { id, name: id.slice(5) };
     return players.find(p => p.id === id);
   };
-  // Every team reads the same way across the app (lib/teamDisplay): number
-  // badge + first names for pairs, "Team 7" + players for bigger teams.
+  // Every team reads the same way across the app (lib/teamDisplay): by its
+  // players' first names, never by a team number.
   const teamInfo = id => describeTeamById(teams, id, players, {
     nameOf: pid => (getPlayer(pid)?.name || "").split(" ")[0],
   });
@@ -134,7 +140,7 @@ const GameStats = ({
   const viewerPlayerId = authUserId
     ? (players.find(p => p.userId === authUserId && allIds.includes(p.id))?.id ?? null)
     : null;
-  const story = buildMatchStory({
+  const fullStory = buildMatchStory({
     pointLog, sets,
     winnerTeam: derivedWinnerTeam,
     s1, s2, t1Ids, t2Ids,
@@ -142,6 +148,11 @@ const GameStats = ({
     team2Name: teamInfo(team2Id).title,
     firstName, viewerPlayerId,
   });
+  const story = fullStory && {
+    ...fullStory,
+    insights: fullStory.insights.filter(i => !STORY_DUPLICATES.has(i.id)),
+  };
+  const storyTone = story ? (TONES[story.framing.tone] ?? TONES.dim).text : "text-dim";
 
   // One line per point type: team 1's count (orange), the type, team 2's
   // count (blue), and a split bar under it.
@@ -179,14 +190,14 @@ const GameStats = ({
           <button
             type="button"
             onClick={onCancelUndo}
-            className="h-10 px-4 rounded-[12px] border-0 bg-alt text-text text-[14px] font-semibold cursor-pointer"
+            className="h-11 px-4 rounded-[12px] border-0 bg-alt text-text text-[15px] font-semibold cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirmUndo}
-            className="h-10 px-4 rounded-[12px] border-0 bg-error text-white text-[14px] font-bold cursor-pointer"
+            className="h-11 px-4 rounded-[12px] border-0 bg-error text-white text-[15px] font-bold cursor-pointer"
           >
             Undo
           </button>
@@ -197,7 +208,7 @@ const GameStats = ({
         <button
           type="button"
           onClick={onRequestUndo}
-          className="text-accent text-[14px] font-semibold mb-3 bg-transparent border-0 cursor-pointer px-0 py-1"
+          className="h-11 mb-1 text-accent text-[15px] font-semibold bg-transparent border-0 cursor-pointer px-0"
         >
           Undo last point
         </button>
@@ -231,12 +242,18 @@ const GameStats = ({
 
       {tab === "overview" && (
         <>
-          {/* Scoreboard: one line per team, the winner in full colour. Team
-              colours (orange / blue) match the charts. The score chart is
-              the last line, one tap away. */}
-          <div className="bg-surface rounded-[18px] px-4 pt-3 mb-4">
+          {/* Scoreboard: the kind of match in the kicker, one line per team,
+              the winner marked in words and in full colour. Team colours
+              (orange / blue) match the charts. The score chart is the last
+              line, one tap away. */}
+          <div className="bg-surface rounded-[18px] px-4 pt-3 mb-3">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Final</span>
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
+                Final
+                {story && story.framing.id !== "solid" && (
+                  <span className={storyTone}> · {STORY_KINDS[story.framing.id]}</span>
+                )}
+              </span>
               {sets.length > 1 && (
                 <span className="text-[12px] font-semibold text-dim">Points {s1.total}–{s2.total}</span>
               )}
@@ -249,6 +266,7 @@ const GameStats = ({
               return (
                 <div key={side.key} className={`flex items-center gap-3 py-2.5 ${i === 0 ? "border-b border-line" : ""}`}>
                   <span className="flex-1 min-w-0">
+                    {side.won && <span className={`block text-[12px] font-semibold tracking-[0.08em] uppercase ${side.color}`}>Winner</span>}
                     <span className={`block truncate text-[17px] ${side.won ? `font-bold ${side.color}` : "font-semibold text-text"}`}>{d.title}</span>
                     {d.subtitle && <span className="block truncate text-[13px] text-dim">{d.subtitle}</span>}
                   </span>
@@ -284,7 +302,7 @@ const GameStats = ({
             {pointLog.length === 0 && <div className="h-2" />}
           </div>
 
-          {story && <MatchStory story={story} helpMode={helpMode} />}
+          {story && <MatchStory story={story} helpMode={helpMode} showKind={false} maxInsights={3} />}
 
           <MatchHighlights
             pointLog={pointLog}
@@ -337,12 +355,8 @@ const GameStats = ({
                   <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-accent truncate">{tName(team1Id)}</span>
                   <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-free truncate text-right">{tName(team2Id)}</span>
                 </div>
-                {shownPointTypes.map(pt => renderStatBar(pt, s1.byType[pt.id], s2.byType[pt.id], false))}
-                <div className="flex justify-between items-center py-3">
-                  <span className="font-display text-[34px] leading-none text-accent">{s1.total}</span>
-                  <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Total points</span>
-                  <span className="font-display text-[34px] leading-none text-free">{s2.total}</span>
-                </div>
+                {/* No "Total points" line: the scoreboard already shows it. */}
+                {shownPointTypes.map((pt, i) => renderStatBar(pt, s1.byType[pt.id], s2.byType[pt.id], i === shownPointTypes.length - 1))}
               </div>
             </>
           )}

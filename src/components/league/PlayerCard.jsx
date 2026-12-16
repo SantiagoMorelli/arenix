@@ -3,7 +3,7 @@ import EloSparkline from './EloSparkline'
 
 const BAR_NAME = {
   spikes: 'Spikes', blocks: 'Blocks', aces: 'Aces', tips: 'Tips',
-  serveWinPct: 'Serve win', winPct: 'Matches won',
+  serveWinPct: 'Serve win',
 }
 
 function Line({ label, value, last }) {
@@ -18,12 +18,15 @@ function Line({ label, value, last }) {
 /**
  * PlayerCard — a player's league summary in the Marcador style: rank, ELO
  * and record as three big numbers, the trend since the last tournament,
- * then form and honours as plain rows. The stats compared with the league's
- * best sit in an expand row. Model comes from computePlayerCard
+ * then form and honours as plain rows. The shot stats compared with the
+ * league's best sit in an expand row (win rate is a row, so its bar is not
+ * repeated there). Model comes from computePlayerCard
  * (lib/playerCard.js); `trend`, `curve` and `streak` are optional extras.
  */
 export default function PlayerCard({ card, trend = null, curve = [], streak = null }) {
   const games = card.wins + card.losses
+  // Win % is already the "Win rate" row; don't draw it again as a bar.
+  const bars = card.bars.filter(b => b.key !== 'winPct')
   const rows = [
     games > 0 && { label: 'Win rate', value: `${card.winPct}%` },
     streak?.current >= 2 && { label: 'Current win streak', value: streak.current },
@@ -51,14 +54,14 @@ export default function PlayerCard({ card, trend = null, curve = [], streak = nu
         </div>
       )}
 
-      {(rows.length > 0 || card.bars.length > 0) && (
+      {(rows.length > 0 || bars.length > 0) && (
         <div className="mt-3 border-t border-line">
           {rows.map((r, i) => (
-            <Line key={r.label} label={r.label} value={r.value} last={i === rows.length - 1 && card.bars.length === 0} />
+            <Line key={r.label} label={r.label} value={r.value} last={i === rows.length - 1 && bars.length === 0} />
           ))}
-          {card.bars.length > 0 && (
+          {bars.length > 0 && (
             <MarcadorExpandRow label="Compared with the league" title="Shot stats" last>
-              {card.bars.map(bar => (
+              {bars.map(bar => (
                 <div key={bar.key} className="flex items-center gap-3 py-1.5">
                   <span className="w-28 shrink-0 text-[14px] text-text">{BAR_NAME[bar.key] || bar.label}</span>
                   <div className="flex-1 h-1.5 rounded-full bg-alt overflow-hidden">
@@ -72,7 +75,7 @@ export default function PlayerCard({ card, trend = null, curve = [], streak = nu
                   </span>
                 </div>
               ))}
-              <div className="text-[13px] text-dim mt-1.5">Bars compare with the best player in the league.</div>
+              <div className="text-[13px] text-dim mt-1.5">Full bar = the league's best.</div>
             </MarcadorExpandRow>
           )}
         </div>

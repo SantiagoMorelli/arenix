@@ -39,8 +39,8 @@ export default function DriveSettingsCard({ league }) {
         <span className="block text-[16px] font-semibold leading-snug text-text">Google Drive folders</span>
         <span className="block text-[14px] text-dim leading-snug mt-0.5">
           {connected
-            ? 'Each new tournament gets a Drive folder (clips, entrevistas, drone) and scorers can upload match clips.'
-            : 'Connect Google Drive in Settings first.'}
+            ? 'New tournaments get a folder for clips, interviews and drone'
+            : 'Connect Google Drive in app Settings first'}
         </span>
       </span>
       <button

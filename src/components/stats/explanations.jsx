@@ -15,11 +15,11 @@ export const EXPLANATIONS = {
   ),
 
   matchFlow: (
-    <>Each line is one team's score as the points went by: orange for the first team, blue for the second. Where a line climbs steeply, that team was on a run. Tap the chart to see a point.</>
+    <>Each line is one team's score as the points went by: solid orange for the first team, dashed blue for the second. Where a line climbs steeply, that team was on a run. Tap the chart to see a point.</>
   ),
 
   matchHighlights: (
-    <>MVP is the player with the best net score (points scored minus errors). Open a line to see the points behind it.</>
+    <>MVP is the player with the best net score (points scored minus errors). Biggest lead is the widest gap in the score; lead changes count how often the team in front changed. Open a line to see the points behind it.</>
   ),
 
   totalPoints: (
@@ -31,7 +31,7 @@ export const EXPLANATIONS = {
   ),
 
   serveBreakdown: (
-    <>For each player: how many serves, aces and serve errors, and the share of their serves their team went on to win. Green is 60% or more, red is under 40%.</>
+    <>For each player: how many serves, aces and serve errors, and the share of their serves their team went on to win. Green is 60% or more, red is under 40%. Open a player to see every serve: solid for won, hollow for lost.</>
   ),
 
   pointTypes: (
@@ -55,7 +55,7 @@ export const EXPLANATIONS = {
   ),
 
   playerAwards: (
-    <>Titles for the stat leaders, counted only from matches scored point by point.</>
+    <>Titles for the stat leaders, counted only from matches scored point by point. A player needs at least 3 to win one.</>
   ),
 
   finalStandings: (
@@ -71,7 +71,7 @@ export const EXPLANATIONS = {
   ),
 
   playerRankings: (
-    <>Each player's wins, losses, win %, points, how they scored them and errors. Swipe sideways for more.</>
+    <>Players ranked by wins, then win %, then points. Open a player for their points, aces, spikes, blocks and errors, counted from matches scored point by point.</>
   ),
 
   history: (

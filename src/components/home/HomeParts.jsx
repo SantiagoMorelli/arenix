@@ -133,14 +133,13 @@ export function SectionAction({ icon, children, onClick }) {
   )
 }
 
-/** A live tournament as a list row: LIVE · league, the name in Bebas, teams. */
+/** A live tournament as a list row: LIVE · league and the name in Bebas. */
 export function LiveRow({ tournament, onOpen }) {
   return (
     <NameRow
       live
       kicker={tournament.league?.name}
       name={tournament.name}
-      note={tournament.teams > 0 ? `${tournament.teams} teams` : null}
       onClick={onOpen}
     />
   )
@@ -148,27 +147,28 @@ export function LiveRow({ tournament, onOpen }) {
 
 /**
  * League card for the grids on large screens (home, explore): the kicker
- * line on top with `aside` at its right (a Join control), the name in Bebas
- * at the bottom and an optional dim `meta` line.
+ * line on top, the name in Bebas at the bottom and an optional dim `meta`
+ * line. `aside` (a Join control) sits at the top right, outside the card's
+ * own button so the two never nest.
  */
 export function LeagueTile({ league, subtitle, aside, meta, live, onClick }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full min-w-0 min-h-[128px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
-    >
-      <span className="w-full min-h-8 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 min-w-0">
+    <div className="relative min-w-0">
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full min-w-0 min-h-[128px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
+      >
+        <span className={`w-full min-h-8 flex items-center gap-2 min-w-0 ${aside ? 'pr-20' : ''}`}>
           {live && <LiveMark />}
           {subtitle && <Kicker>{subtitle}</Kicker>}
         </span>
-        {aside}
-      </span>
-      <span className="w-full min-w-0 mt-auto flex flex-col gap-1">
-        <span className="font-display text-[30px] leading-none text-text truncate">{league.name}</span>
-        {meta && <span className="text-[14px] text-dim truncate">{meta}</span>}
-      </span>
-    </button>
+        <span className="w-full min-w-0 mt-auto flex flex-col gap-1">
+          <span className="font-display text-[30px] leading-none text-text truncate">{league.name}</span>
+          {meta && <span className="text-[14px] text-dim truncate">{meta}</span>}
+        </span>
+      </button>
+      {aside && <span className="absolute top-2 right-2 flex items-center">{aside}</span>}
+    </div>
   )
 }

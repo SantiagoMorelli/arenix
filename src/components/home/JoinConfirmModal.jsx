@@ -1,17 +1,21 @@
 /**
  * Join a public league: a Marcador dialog. The question is the title, one
- * plain line says what joining means, Cancel and Join side by side.
+ * plain line says what joining means, Cancel and Join side by side. A tap
+ * outside closes it (unless the join is already on its way).
  */
 export default function JoinConfirmModal({ league, onClose, onConfirm, joining }) {
-  const where = [league.city, league.playerCount != null ? `${league.playerCount} players` : null]
-    .filter(Boolean).join(' · ')
+  const players = league.playerCount > 0
+    ? `${league.playerCount} ${league.playerCount === 1 ? 'player' : 'players'}`
+    : null
+  const where = [league.city, players].filter(Boolean).join(' · ')
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-5 bg-black/60">
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-5">
+      <div className="absolute inset-0 bg-black/60" onClick={joining ? undefined : onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="join-league-title"
-        className="w-full max-w-sm bg-surface rounded-[22px] shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5"
+        className="relative w-full max-w-sm bg-surface rounded-[22px] shadow-[0_8px_40px_rgba(0,0,0,0.5)] p-5"
       >
         {where && (
           <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1 truncate">{where}</div>
@@ -20,7 +24,7 @@ export default function JoinConfirmModal({ league, onClose, onConfirm, joining }
           Join {league.name}?
         </h2>
         <p className="m-0 text-[15px] text-dim leading-relaxed mb-5">
-          You&apos;ll join as a player and can play in its tournaments.
+          You&apos;ll join as a player.
         </p>
         <div className="flex gap-3">
           <button

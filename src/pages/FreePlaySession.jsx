@@ -19,7 +19,6 @@ import AddPlayerModal from '../components/freeplay/AddPlayerModal'
 import TeamModal from '../components/freeplay/TeamModal'
 import EditSessionModal from '../components/freeplay/EditSessionModal'
 import MatchStatsOverlay from '../components/freeplay/MatchStatsOverlay'
-import ResumeMatchModal from '../components/freeplay/ResumeMatchModal'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK } from '../lib/desktop'
 
@@ -71,7 +70,6 @@ export default function FreePlaySession() {
   const [setsPerMatch,     setSetsPerMatch]      = useState(1)
   const [startingMatch,    setStartingMatch]     = useState(false)
   const [startError,       setStartError]        = useState('')
-  const [confirmingResume, setConfirmingResume]  = useState(null)
 
   const isFinished = session?.status === 'finished'
 
@@ -132,13 +130,9 @@ export default function FreePlaySession() {
     }
   }
 
-  const handleResumeMatch = (pendingGame) => {
-    setConfirmingResume(pendingGame)
-  }
-
-  const handleConfirmResume = () => {
-    const game = confirmingResume
-    setConfirmingResume(null)
+  // Resume goes straight back in: the card already names both teams, so a
+  // second "Resume?" dialog only cost a tap.
+  const handleResumeMatch = (game) => {
     navigate(`/free-play/${id}/match`, {
       state: {
         gameId:       game.id,
@@ -155,9 +149,10 @@ export default function FreePlaySession() {
 
   if (error || !session) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-3 px-6 text-center">
+      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
         <div className="font-display text-[34px] leading-none">Session not found</div>
-        <button onClick={() => navigate('/free-play')} className="h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
+        <div className="text-[15px] text-dim max-w-[300px]">It may have been deleted, or the link is wrong.</div>
+        <button type="button" onClick={() => navigate('/free-play')} className="mt-2 h-11 text-[15px] text-accent font-semibold bg-transparent border-0 cursor-pointer">
           Back to free play
         </button>
       </div>
@@ -316,6 +311,7 @@ export default function FreePlaySession() {
             onMatchClick={g => setSelectedStatsMatch(g)}
             pendingGame={pendingGame}
             onResumeMatch={() => handleResumeMatch(pendingGame)}
+            onMakeTeams={() => { setEditingTeam(null); setShowTeamModal(true) }}
           />
         )}
         </div>
@@ -348,16 +344,6 @@ export default function FreePlaySession() {
           leagues={leagues}
           onSave={updateSession}
           onClose={() => setShowEditSession(false)}
-        />
-      )}
-
-      {/* ── Resume Match Modal ── */}
-      {confirmingResume && (
-        <ResumeMatchModal
-          game={confirmingResume}
-          session={session}
-          onConfirm={handleConfirmResume}
-          onCancel={() => setConfirmingResume(null)}
         />
       )}
 

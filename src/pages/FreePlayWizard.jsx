@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import {
@@ -27,13 +27,17 @@ const WIZ_COL = `${DESK_NARROW} md:px-4 lg:px-0`
 
 const FIELD = 'w-full h-12 bg-surface rounded-[14px] px-4 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors'
 
-// One question per step.
+// Three short steps: the session (name + league), who plays, the teams.
 const STEPS = [
-  { title: 'Name the session', hint: "A session holds today's players, teams and matches." },
-  { title: 'Use a league?',     hint: 'Pull in players from one of your leagues, or play with guests only.' },
-  { title: "Who's playing?",    hint: null },
-  { title: 'Make teams',        hint: 'Optional. You can also make them later inside the session.' },
+  { title: 'New session',    hint: null },
+  { title: "Who's playing?", hint: null },
+  { title: 'Make teams',     hint: 'Optional. You can also make them later.' },
 ]
+
+/** A ready-to-use name, so Continue works straight away ("Saturday session"). */
+function defaultSessionName() {
+  return `${new Date().toLocaleDateString('en-GB', { weekday: 'long' })} session`
+}
 
 // ─── Small helper: generate a temp local key ──────────────────────────────────
 let _keyCounter = 1
@@ -48,7 +52,7 @@ export default function FreePlayWizard() {
   const navigate = useNavigate()
   const { showError } = useToast()
   const { session: authSession } = useAuth()
-  const totalSteps = 4
+  const totalSteps = STEPS.length
 
   // Global wizard state
   const [step, setStep]         = useState(0)
@@ -56,27 +60,29 @@ export default function FreePlayWizard() {
   const [saveError, setSaveErr] = useState('')
   const [showDiscard, setShowDiscard] = useState(false)
 
-  // Steps 1–2 — session name, then the league
-  const [name, setName]         = useState('')
+  // Step 1 — session name (prefilled, editable) and the league
+  const [defaultName]           = useState(defaultSessionName)
+  const [name, setName]         = useState(defaultName)
   const [leagueId, setLeagueId] = useState('')
   const [leagues, setLeagues]   = useState([])
   const [leaguesLoading, setLeaguesLoading] = useState(true)
 
-  // Step 3 — players (staged locally; each has a temp key)
+  // Step 2 — players (staged locally; each has a temp key)
   // { key, name, leaguePlayerId|null, isGuest }
   const [players, setPlayers]   = useState([])
 
-  // Step 4 — teams (staged locally)
+  // Step 3 — teams (staged locally)
   // { key, name, playerKeys: [...] }
   const [teams, setTeams]       = useState([])
 
-  // Step 3 inner tab + data
+  // Step 2 inner tab + data
   // tab is derived: if no league, force 'guest'; else use user's selection (default 'league')
   const [userPlayerTab, setUserPlayerTab] = useState('league') // user's explicit choice
   const [leaguePlayers, setLPlayers] = useState([])
   const [lpLoading, setLPLoading]    = useState(false)
   const [search, setSearch]          = useState('')
   const [guestName, setGuestName]    = useState('')
+  const guestRef = useRef(null)
 
   // Team modal state
   const [showTeamModal, setShowTeamModal] = useState(false)
@@ -111,7 +117,7 @@ export default function FreePlayWizard() {
 
   // ── Derived ──────────────────────────────────────────────────────────────
   const hasLeague = !!leagueId
-  const hasProgress = name.trim() || players.length > 0 || teams.length > 0
+  const hasProgress = (name.trim() && name !== defaultName) || !!leagueId || players.length > 0 || teams.length > 0
   const canContinueStep0 = name.trim().length > 0
   const canFinish = !saving
   // If no league is linked, force guest tab; otherwise use user's choice.
@@ -145,6 +151,7 @@ export default function FreePlayWizard() {
       { key: tempKey('p'), name: n, leaguePlayerId: null, isGuest: true },
     ])
     setGuestName('')
+    guestRef.current?.focus()
   }
   const removePlayer = (key) => {
     setPlayers(prev => prev.filter(p => p.key !== key))
@@ -254,7 +261,7 @@ export default function FreePlayWizard() {
             </button>
           </div>
           <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-1.5">
-            New session · Step {step + 1} of {totalSteps}
+            Free play · Step {step + 1} of {totalSteps}
           </div>
           <div className="h-1 bg-alt rounded-full overflow-hidden mb-4">
             <div
@@ -272,70 +279,57 @@ export default function FreePlayWizard() {
       <main className="screen__body px-4 pb-6 lg:[scrollbar-gutter:stable_both-edges]">
         <div className={WIZ_COL}>
 
-        {/* ══ Step 1: name ═════════════════════════════════════════════════ */}
+        {/* ══ Step 1: name and league ═══════════════════════════════════ */}
         {step === 0 && (
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && canContinueStep0 && setStep(1)}
-            placeholder="e.g. Sunday at the beach"
-            aria-label="Session name"
-            autoFocus
-            className={FIELD}
-          />
-        )}
+          <div className="flex flex-col gap-6">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Name</span>
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onFocus={e => e.target.select()}
+                onKeyDown={e => e.key === 'Enter' && canContinueStep0 && setStep(1)}
+                placeholder="e.g. Sunday at the beach"
+                className={FIELD}
+              />
+            </label>
 
-        {/* ══ Step 2: league ═══════════════════════════════════════════════ */}
-        {step === 1 && (
-          <div className="flex flex-col gap-4">
+            {/* League: only when there is one to pick */}
             {leaguesLoading ? (
               <div className="flex flex-wrap gap-2" role="status" aria-label="Loading">
-                <Skeleton className="h-9 w-28" rounded="rounded-full" />
-                <Skeleton className="h-9 w-36" rounded="rounded-full" />
+                <Skeleton className="h-11 w-28" rounded="rounded-full" />
+                <Skeleton className="h-11 w-36" rounded="rounded-full" />
               </div>
-            ) : leagues.length === 0 ? (
-              <div className="bg-surface rounded-[18px] px-4 py-4 text-[15px] text-dim">
-                You have no leagues yet, so this session uses guest players. Tap Continue.
+            ) : leagues.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Players from</span>
+                <MarcadorPills
+                  items={[{ id: '', label: 'Guests only' }, ...leagues.map(l => ({ id: l.id, label: l.name }))]}
+                  active={leagueId}
+                  onChange={setLeagueId}
+                  className="flex-wrap [&>button]:h-11"
+                />
+                {leagueId && (
+                  <p className="m-0 mt-1 text-[14px] text-dim">
+                    League players you add get a notification. Guests can still join.
+                  </p>
+                )}
               </div>
-            ) : (
-              <MarcadorPills
-                items={[{ id: '', label: 'No league' }, ...leagues.map(l => ({ id: l.id, label: l.name }))]}
-                active={leagueId}
-                onChange={setLeagueId}
-                className="flex-wrap"
-              />
-            )}
-            {leagueId && (
-              <p className="m-0 text-[15px] text-dim">
-                League players you add get a notification when the session is created.
-              </p>
             )}
           </div>
         )}
 
-        {/* ══ Step 3: players ══════════════════════════════════════════════ */}
-        {step === 2 && (
+        {/* ══ Step 2: players ══════════════════════════════════════════════ */}
+        {step === 1 && (
           <div className="flex flex-col gap-6">
-            <section>
-              <MarcadorTitle aside={players.length ? `${players.length} in` : null}>Players</MarcadorTitle>
-              {players.length === 0 ? (
-                <div className="text-[15px] text-dim">Nobody yet. Add players below.</div>
-              ) : (
-                <div className="bg-surface rounded-[18px] px-4">
-                  {asPlayers.map((p, i) => (
-                    <PlayerChip key={p.key} player={p} onRemove={removePlayer} last={i === asPlayers.length - 1} />
-                  ))}
-                </div>
-              )}
-            </section>
-
+            {/* Add first, so the box stays put while the list below grows */}
             <section className="flex flex-col gap-3">
-              <MarcadorTitle className="mb-0">Add</MarcadorTitle>
               {hasLeague && (
                 <MarcadorPills
                   items={[{ id: 'league', label: 'From league' }, { id: 'guest', label: 'Guest' }]}
                   active={playerTab}
                   onChange={setPlayerTab}
+                  className="[&>button]:h-11"
                 />
               )}
 
@@ -385,11 +379,12 @@ export default function FreePlayWizard() {
                 <>
                   <div className="flex gap-2">
                     <input
+                      ref={guestRef}
                       value={guestName}
                       onChange={e => setGuestName(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && addGuest()}
-                      placeholder="Guest name, e.g. Maria"
-                      aria-label="Guest name"
+                      placeholder="Player name, e.g. Maria"
+                      aria-label="Player name"
                       className={`${FIELD} flex-1 min-w-0`}
                     />
                     <button
@@ -401,17 +396,27 @@ export default function FreePlayWizard() {
                       Add
                     </button>
                   </div>
-                  {!hasLeague && (
-                    <div className="text-[14px] text-dim">No league linked, so players are added as guests.</div>
-                  )}
                 </>
+              )}
+            </section>
+
+            <section>
+              <MarcadorTitle aside={players.length ? `${players.length} in` : null}>In the session</MarcadorTitle>
+              {players.length === 0 ? (
+                <div className="text-[15px] text-dim">Nobody yet.</div>
+              ) : (
+                <div className="bg-surface rounded-[18px] px-4">
+                  {asPlayers.map((p, i) => (
+                    <PlayerChip key={p.key} player={p} onRemove={removePlayer} last={i === asPlayers.length - 1} />
+                  ))}
+                </div>
               )}
             </section>
           </div>
         )}
 
-        {/* ══ Step 4: teams (optional) ═════════════════════════════════════ */}
-        {step === 3 && (
+        {/* ══ Step 3: teams (optional) ═════════════════════════════════════ */}
+        {step === 2 && (
           <div className="flex flex-col gap-3">
             {teams.length > 0 && (
               <>
@@ -438,7 +443,7 @@ export default function FreePlayWizard() {
 
             {players.length === 0 && (
               <div className="text-[14px] text-dim">
-                No players in this session yet. You can still create it and add players later.
+                No players yet. You can add them inside the session.
               </div>
             )}
 
@@ -460,10 +465,12 @@ export default function FreePlayWizard() {
           {step === 0 && (
             <BigButton onClick={() => setStep(1)} disabled={!canContinueStep0}>Continue</BigButton>
           )}
-          {(step === 1 || step === 2) && (
-            <BigButton onClick={() => setStep(step + 1)}>Continue</BigButton>
+          {step === 1 && (
+            <BigButton onClick={() => setStep(2)}>
+              {players.length ? `Continue with ${players.length} ${players.length === 1 ? 'player' : 'players'}` : 'Continue'}
+            </BigButton>
           )}
-          {step === 3 && (
+          {step === 2 && (
             <BigButton onClick={handleFinish} disabled={!canFinish}>
               {saving ? 'Creating…' : teams.length === 0 ? 'Skip teams and create' : 'Create session'}
             </BigButton>
@@ -484,7 +491,7 @@ export default function FreePlayWizard() {
       {/* Team sheet (staged locally, nothing is saved until Create) */}
       {showTeamModal && (
         <TeamModal
-          session={{ players: asPlayers }}
+          session={{ players: asPlayers, teams }}
           team={editingTeam ? asTeam(editingTeam) : null}
           emptyText="Go back a step and add players first."
           onSave={(teamName, playerKeys) => {

@@ -1,5 +1,6 @@
 import { MarcadorTable, MarcadorMatch } from '../tournament/MarcadorParts'
 import { describeTeam } from '../../lib/teamDisplay'
+import { MarcadorEmpty } from '../Marcador'
 
 /**
  * Free play scoreboard pieces in the Marcador style, shared by the session,
@@ -31,7 +32,7 @@ export function SessionStatus({ finished, className = '' }) {
  */
 export function TeamsRankingTable({ rows, session, myTeamId, full = false }) {
   if (!rows?.length) {
-    return <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim text-center">No teams yet</div>
+    return <MarcadorEmpty title="No teams yet" text="Teams show here once they're made." />
   }
   const anyPlayed = rows.some(r => r.wins + r.losses > 0)
   return (
@@ -49,7 +50,7 @@ export function TeamsRankingTable({ rows, session, myTeamId, full = false }) {
 /** Player table: place, name, W and L in big numbers. Viewer's row highlighted. */
 export function PlayersRankingTable({ rows, myPlayerId }) {
   if (!rows?.length) {
-    return <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim text-center">No players on a team yet</div>
+    return <MarcadorEmpty title="No players on a team" text="Players show here once they're on a team." />
   }
   const anyPlayed = rows.some(r => r.wins + r.losses > 0)
   return (
@@ -115,7 +116,7 @@ export function FreePlayMatchList({ session, myTeamId, onMatchClick, className =
     .reverse()
 
   if (!played.length) {
-    return <div className="bg-surface rounded-[18px] px-4 py-5 text-[15px] text-dim text-center">No matches played yet</div>
+    return <MarcadorEmpty title="No matches yet" text="Results show here as soon as a match ends. Tap one for its stats." />
   }
   return (
     <div className={`flex flex-col gap-2 ${className}`}>

@@ -41,7 +41,7 @@ export default function TieBreakerControls({ teams = [], players = [], value, on
   const content = (
     <div className="flex flex-col gap-3">
       <div className="text-[14px] text-dim">
-        Settles an exact tie after Pts, head to head, +/-, PF and wins are all equal.
+        Settles an exact tie once Pts, head to head, +/-, PF and wins are all equal.
       </div>
 
       <div className="flex gap-2">
@@ -90,6 +90,8 @@ export default function TieBreakerControls({ teams = [], players = [], value, on
           })}
         </div>
       )}
+
+      <div className="text-[13px] text-dim">Changes save on their own.</div>
     </div>
   )
 

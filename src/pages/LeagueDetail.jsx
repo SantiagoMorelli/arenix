@@ -94,12 +94,16 @@ export default function LeagueDetail() {
       : activeTab
 
   // ── Player mutations ──────────────────────────────────────────────────────
+  // Each returns false when it failed (the error toast is already shown), so
+  // the Players tab only says "Done" and closes its sheet when it worked.
   async function handleAddPlayer(data) {
     try {
       await addPlayer(id, data)
       refetch()
+      return true
     } catch (err) {
-      showError(err, 'Failed to add player.')
+      showError(err, 'Could not add the player. Try again.')
+      return false
     }
   }
 
@@ -131,8 +135,10 @@ export default function LeagueDetail() {
       }
 
       refetch()
+      return true
     } catch (err) {
-      showError(err, 'Failed to update player.')
+      showError(err, 'Could not save the player. Try again.')
+      return false
     }
   }
 
@@ -140,8 +146,10 @@ export default function LeagueDetail() {
     try {
       await deletePlayer(playerId)
       refetch()
+      return true
     } catch (err) {
-      showError(err, 'Failed to delete player.')
+      showError(err, 'Could not remove the player. Try again.')
+      return false
     }
   }
 
@@ -166,6 +174,7 @@ export default function LeagueDetail() {
 
   const showAdminNav = !roleLoading && isAdmin && !isGuest
   const openTournament = tid => navigate(`/league/${league.id}/tournament/${tid}`)
+  const newTournament  = () => navigate(`/league/${league.id}/tournament/new`)
   const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
   const myPlayerId = !isGuest && profile?.id ? (league.players || []).find(p => p.userId === profile.id)?.id ?? null : null
 
@@ -176,7 +185,7 @@ export default function LeagueDetail() {
     headerActions = isDesktop ? null : (
       <button
         onClick={() => navigate(`/login?next=/league/${id}`)}
-        className="px-3.5 h-9 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer"
+        className="px-4 h-10 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer"
       >
         Log in
       </button>
@@ -282,11 +291,19 @@ export default function LeagueDetail() {
     )
   }
 
+  // Phone: inside Records & stats or Tournaments the header's back goes to
+  // the league, like the "League" link under it, not straight home.
+  const inSubView = effectiveTab === 'home' && leagueTab !== 'overview'
+
   return (
     <div className="screen bg-bg text-text">
 
       {/* ── Fixed top header ── */}
-      <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
+      <LeagueHeader
+        league={league}
+        onBack={inSubView ? () => setLeagueTab('overview') : () => navigate('/')}
+        actions={headerActions}
+      />
 
       {/* ── Scrollable content ── */}
       <main className="screen__body">
@@ -307,6 +324,7 @@ export default function LeagueDetail() {
                 currentUserId={profile?.id}
                 onOpenTournament={openTournament}
                 onOpenView={setLeagueTab}
+                onNewTournament={showAdminNav ? newTournament : undefined}
               />
             </>
           )}
@@ -314,7 +332,7 @@ export default function LeagueDetail() {
           {effectiveTab === 'home' && leagueTab !== 'overview' && (
             <div className="-mx-4">
               <MarcadorSubHeader
-                backLabel="Overview"
+                backLabel="League"
                 title={LEAGUE_VIEWS[leagueTab]}
                 onBack={() => setLeagueTab('overview')}
               />
@@ -325,8 +343,10 @@ export default function LeagueDetail() {
             <LeagueStats league={league} isGuest={isGuest} />
           )}
 
+          {/* Phone: the live cards are only on the overview, so the full list
+              keeps its Live now section. */}
           {effectiveTab === 'home' && leagueTab === 'tournaments' && (
-            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} hideLive />
+            <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} />
           )}
 
           {effectiveTab === 'players' && !isGuest && isAdmin && (

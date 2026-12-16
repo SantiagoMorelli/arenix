@@ -8,11 +8,14 @@ import { calcLeadStats } from '../../lib/matchStats'
 
 /**
  * MatchBreakdownSheet — one match in a bottom sheet, Marcador style:
- *   1. the result: a two-line scoreboard (winner in their team colour, set
- *      scores on the right of the "Final" label);
- *   2. how the points were won, type by type, first team orange / second blue;
+ *   1. the result: a two-line scoreboard (winner marked "Winner" and in their
+ *      team colour, set scores on the right of the "Final" label);
+ *   2. how the points were won, type by type, first team orange / second blue
+ *      (a total line only for set matches, where the score counts sets);
  *   3. the players, best net score first;
  *   4. biggest lead and lead changes as two big numbers.
+ * The sheet is already a surface card, so sections sit straight on it,
+ * split by lines, instead of boxes inside the box.
  *
  * Props:
  *   open     boolean
@@ -58,6 +61,8 @@ export default function MatchBreakdownSheet({
   const showPlayers = players.some(p => p.points > 0 || p.errors > 0)
 
   const sideColor = side => side === 1 ? 'text-accent' : 'text-free'
+  // In a set match the big score counts sets, so total points add something.
+  const setMatch = (match.sets?.length || 0) > 1
 
   return (
     <AppSheet
@@ -70,7 +75,7 @@ export default function MatchBreakdownSheet({
       )}
 
       {/* 1. Result */}
-      <div className="bg-alt rounded-[18px] px-4 pt-3 mb-5">
+      <div className="mb-6">
         <div className="flex items-baseline justify-between gap-3">
           <span className={`${KICKER} text-dim`}>Final</span>
           {match.sets?.length > 1 && (
@@ -86,8 +91,11 @@ export default function MatchBreakdownSheet({
           const won = winnerSide === side
           return (
             <div key={side} className={`flex items-center gap-3 py-2.5 ${i === 0 ? 'border-b border-line' : ''}`}>
-              <span className={`flex-1 min-w-0 truncate text-[17px] ${won ? `font-bold ${sideColor(side)}` : 'font-semibold text-text'}`}>
-                {nameOf(teamId)}
+              <span className="flex-1 min-w-0">
+                {won && <span className={`block ${KICKER} ${sideColor(side)}`}>Winner</span>}
+                <span className={`block truncate text-[17px] ${won ? `font-bold ${sideColor(side)}` : 'font-semibold text-text'}`}>
+                  {nameOf(teamId)}
+                </span>
               </span>
               <span className={`shrink-0 font-display text-[44px] leading-none ${won ? sideColor(side) : 'text-dim'}`}>
                 {score}
@@ -101,32 +109,35 @@ export default function MatchBreakdownSheet({
       {typeRows.length > 0 && (
         <>
           <h3 className="m-0 mb-2 font-display font-normal text-[28px] leading-none text-text">How points were won</h3>
-          <div className="bg-alt rounded-[18px] px-4 mb-5">
-            <div className="flex justify-between items-baseline gap-3 pt-3">
+          <div className="mb-6">
+            <div className="flex justify-between items-baseline gap-3 pt-1">
               <span className={`${KICKER} text-accent truncate`}>{nameOf(team1.teamId)}</span>
               <span className={`${KICKER} text-free truncate text-right`}>{nameOf(team2.teamId)}</span>
             </div>
-            {typeRows.map(({ pt, v1, v2 }) => {
+            {typeRows.map(({ pt, v1, v2 }, i) => {
               const total = Math.max(1, v1 + v2)
+              const last = i === typeRows.length - 1 && !setMatch
               return (
-                <div key={pt.id} className="py-3 border-b border-line">
+                <div key={pt.id} className={`py-3 ${last ? '' : 'border-b border-line'}`}>
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <span className="font-display text-[26px] leading-none text-accent w-10">{v1}</span>
                     <span className={`${KICKER} text-dim text-center`}>{pt.label}</span>
                     <span className="font-display text-[26px] leading-none text-free w-10 text-right">{v2}</span>
                   </div>
-                  <div className="flex h-[6px] gap-[2px] rounded-full overflow-hidden bg-bg">
+                  <div className="flex h-[6px] gap-[2px] rounded-full overflow-hidden bg-alt">
                     {v1 > 0 && <div className="bg-accent" style={{ width: `${(v1 / total) * 100}%` }} />}
                     {v2 > 0 && <div className="bg-free" style={{ width: `${(v2 / total) * 100}%` }} />}
                   </div>
                 </div>
               )
             })}
-            <div className="flex items-center justify-between py-3">
-              <span className="font-display text-[32px] leading-none text-accent">{team1.total}</span>
-              <span className={`${KICKER} text-dim`}>Total points</span>
-              <span className="font-display text-[32px] leading-none text-free">{team2.total}</span>
-            </div>
+            {setMatch && (
+              <div className="flex items-center justify-between py-3">
+                <span className="font-display text-[32px] leading-none text-accent">{team1.total}</span>
+                <span className={`${KICKER} text-dim`}>Total points</span>
+                <span className="font-display text-[32px] leading-none text-free">{team2.total}</span>
+              </div>
+            )}
           </div>
         </>
       )}
@@ -138,7 +149,7 @@ export default function MatchBreakdownSheet({
             <h3 className="m-0 font-display font-normal text-[28px] leading-none text-text">Players</h3>
             <span className="text-[12px] font-semibold text-dim">Net = points − errors</span>
           </div>
-          <div className="bg-alt rounded-[18px] px-4 mb-5">
+          <div className="mb-6">
             {players.map((p, i) => {
               const net = p.points - p.errors
               return (
@@ -165,7 +176,7 @@ export default function MatchBreakdownSheet({
 
       {/* 4. Shape of the match */}
       {lead && lead.maxLead > 0 && (
-        <div className="bg-alt rounded-[18px] px-4 py-4 flex gap-4">
+        <div className="pt-4 border-t border-line flex gap-4">
           <MarcadorFigure value={`+${lead.maxLead}`} label="Biggest lead" />
           <MarcadorFigure value={lead.changes} label="Lead changes" />
         </div>

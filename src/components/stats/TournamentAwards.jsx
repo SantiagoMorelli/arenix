@@ -3,7 +3,7 @@ import { formatDuration } from '../../lib/utils'
 import { rankPlayersByStat, TOURNAMENT_RANKING_MIN_LEVELS } from '../../lib/tournamentStats'
 import { AWARD_TAGLINES } from './awardCopy'
 import { teamText } from '../../lib/teamDisplay'
-import { MarcadorList, MarcadorStatRow } from '../Marcador'
+import { MarcadorList, MarcadorStatRow, MarcadorEmpty } from '../Marcador'
 
 /**
  * Tournament award + match-record sections, shared by TournamentStatsScreen
@@ -36,11 +36,11 @@ const TOURNAMENT_AWARDS = [
     tagline: AWARD_TAGLINES['mvp-race'], minToShow: 1 },
 ]
 
-/** A list's empty state: one dim sentence in a surface card. */
-function EmptyLine({ children }) {
+/** A list's empty state (MarcadorEmpty) inside the page padding. */
+function EmptyLine({ title, children }) {
   return (
     <div className="px-4">
-      <div className="bg-surface rounded-[18px] px-4 py-4 text-[15px] text-dim">{children}</div>
+      <MarcadorEmpty title={title} text={children} />
     </div>
   )
 }
@@ -62,7 +62,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
   }).filter(Boolean)
 
   if (!cards.length) {
-    return <EmptyLine>No point-by-point stats recorded yet.</EmptyLine>
+    return <EmptyLine title="No awards yet">They show as matches are scored point by point.</EmptyLine>
   }
 
   return (
@@ -86,7 +86,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
 }
 
 export function MatchRecords({ records, tournament, players = [], onSelectRecord }) {
-  if (!records) return <EmptyLine>No matches played yet.</EmptyLine>
+  if (!records) return <EmptyLine title="No records yet">They show once a match is played.</EmptyLine>
 
   const tName = id => teamText(tournament.teams, id, players)
 
@@ -125,7 +125,7 @@ export function MatchRecords({ records, tournament, players = [], onSelectRecord
     },
   ].filter(Boolean)
 
-  if (!rows.length) return <EmptyLine>No matches played yet.</EmptyLine>
+  if (!rows.length) return <EmptyLine title="No records yet">They show once a match is played.</EmptyLine>
 
   return (
     <div className="px-4">

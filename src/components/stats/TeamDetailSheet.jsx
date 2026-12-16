@@ -39,8 +39,8 @@ export default function TeamDetailSheet({
 
       {/* Headline numbers */}
       <div className="flex gap-3 mb-6">
-        <MarcadorFigure value={totals.wins} label="Wins" tone="success" />
-        <MarcadorFigure value={totals.pointsScored} label="Points" tone="accent" />
+        <MarcadorFigure value={totals.wins} label="Wins" />
+        <MarcadorFigure value={totals.pointsScored} label="Points" />
         <MarcadorFigure value={totals.mistakes} label="Mistakes" tone="error" />
       </div>
 
@@ -54,7 +54,7 @@ export default function TeamDetailSheet({
         ) : (
           totals.perPlayer.map((p, i) => {
             const isLast = i === totals.perPlayer.length - 1
-            const netCls = p.net > 0 ? 'text-success' : p.net < 0 ? 'text-error' : 'text-dim'
+            const netCls = p.net < 0 ? 'text-error' : p.net > 0 ? 'text-text' : 'text-dim'
             return (
               <button
                 key={p.pid}

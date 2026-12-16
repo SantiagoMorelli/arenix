@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AddPlayerSheet from './AddPlayerSheet'
 import { AppSheet, ConfirmModal } from './ui-new'
-import { MarcadorTitle, MarcadorFigure } from './Marcador'
+import { MarcadorTitle, MarcadorFigure, MarcadorEmpty } from './Marcador'
 import { useToast } from '../contexts/ToastContext'
 
 // ── Shared data ────────────────────────────────────────────────────────────────
@@ -11,6 +11,7 @@ const LEVELS       = ['Beginner', 'Intermediate', 'Advanced']
 const GENDER_LABEL = { F: 'Female', M: 'Male', X: 'Other', male: 'Male', female: 'Female', other: 'Other' }
 const levelCap     = v => (v ? v[0].toUpperCase() + v.slice(1) : '—')
 const nameOf       = p => p.displayName || p.name || 'Unknown'
+const eloOf        = p => Math.round(p.elo ?? 1000)
 
 /** Kicker label above a field. */
 function FieldLabel({ children }) {
@@ -92,21 +93,22 @@ function PlayerDetailSheet({ player, onClose, onSave, onLink, onUnlink, onRemove
     <AppSheet open={!!player} onClose={onClose} title={editing ? 'Edit player' : nameOf(player)}>
       {!editing ? (
         <>
-          <div className={`text-[12px] font-semibold tracking-[0.08em] uppercase -mt-2 mb-4 truncate ${isLinked ? 'text-success' : 'text-dim'}`}>
+          <div className="text-[12px] font-semibold tracking-[0.08em] uppercase -mt-2 mb-4 truncate text-dim">
             {isLinked ? `Linked account${player.email ? ` · ${player.email}` : ''}` : 'Guest player · no account'}
           </div>
 
           <div className="flex gap-4 mb-4">
-            <MarcadorFigure value={player.elo ?? 1000} label="Elo" />
+            <MarcadorFigure value={eloOf(player)} label="Elo" />
             <MarcadorFigure value={levelCap(player.level)} label="Level" />
           </div>
 
           <div className="bg-bg rounded-[18px] px-4 mb-3">
             {[
-              { label: 'Full name', value: player.fullName || player.name },
+              // The full name only when the title shows another name.
+              (player.fullName || player.name) !== nameOf(player) && { label: 'Full name', value: player.fullName || player.name },
               { label: 'Nickname',  value: player.nickname || '—' },
               { label: 'Gender',    value: gender },
-            ].map((r, i, arr) => (
+            ].filter(Boolean).map((r, i, arr) => (
               <div key={r.label} className={`flex items-center gap-3 min-h-12 ${i < arr.length - 1 ? 'border-b border-line' : ''}`}>
                 <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim w-24 shrink-0">{r.label}</span>
                 <span className="flex-1 min-w-0 text-right text-[16px] text-text truncate">{r.value}</span>
@@ -217,8 +219,9 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
       </p>
 
       {members.length === 0 ? (
-        <div className="text-[15px] text-dim text-center py-6 bg-bg rounded-[18px] mb-6">
-          Every member is already linked to a player.
+        <div className="bg-bg rounded-[18px] px-5 py-6 mb-6 flex flex-col items-center text-center gap-1.5">
+          <span className="font-display text-[26px] leading-none text-text">No one to link</span>
+          <span className="text-[14px] text-dim max-w-[280px]">Every member already has a player. Share the join link so they can join first.</span>
         </div>
       ) : (
         <div className="bg-bg rounded-[18px] px-2 py-1 mb-6">
@@ -230,7 +233,7 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
                 type="button"
                 onClick={() => setSelectedUserId(m.userId)}
                 aria-pressed={on}
-                className={`w-full flex items-center gap-3 px-2 py-2.5 min-h-12 bg-transparent border-0 text-left cursor-pointer ${on ? 'bg-alt rounded-[12px]' : ''} ${i < arr.length - 1 && !on ? 'border-b border-line' : ''}`}
+                className={`w-full flex items-center gap-3 px-2 py-2.5 min-h-12 border-0 text-left cursor-pointer ${on ? 'bg-alt rounded-[12px]' : 'bg-transparent'} ${i < arr.length - 1 && !on ? 'border-b border-line' : ''}`}
               >
                 <span className="flex-1 min-w-0">
                   <span className={`block text-[16px] truncate ${on ? 'font-bold text-accent' : 'font-semibold text-text'}`}>{m.fullName || 'Unknown'}</span>
@@ -281,7 +284,6 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
 
   const allPlayers  = league?.players || []
   const linkedCount = allPlayers.filter(p => !!p.userId).length
-  const guestCount  = allPlayers.length - linkedCount
 
   // Members not yet linked to any player
   const unlinkedMembers = (league?.members || []).filter(m =>
@@ -295,36 +297,42 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
 
   const selected = allPlayers.find(p => p.id === selectedId) || null
 
+  // onUpdate / onDelete return false when they failed (they show the error
+  // themselves), so "Done" only shows when the change went through.
   async function handleSavePlayer(patch) {
-    await onUpdate(selectedId, patch)
-    showSuccess('Player updated')
+    const ok = await onUpdate(selectedId, patch)
+    if (ok !== false) showSuccess('Player updated')
   }
 
   async function handleConfirm() {
     if (!confirm) return
     if (confirm.kind === 'remove') {
-      await onDelete(confirm.player.id)
-      setSelectedId(null)
-      showSuccess('Player removed')
+      const ok = await onDelete(confirm.player.id)
+      if (ok !== false) {
+        setSelectedId(null)
+        showSuccess('Player removed')
+      }
     } else {
-      await onUpdate(confirm.player.id, { userId: null })
-      showSuccess('Account unlinked')
+      const ok = await onUpdate(confirm.player.id, { userId: null })
+      if (ok !== false) showSuccess('Account unlinked')
     }
     setConfirm(null)
   }
 
   async function handleLinkConfirm(userId) {
     if (!linkTarget) return
-    await onUpdate(linkTarget.id, { userId })
-    setLinkTarget(null)
-    showSuccess('Account linked')
+    const ok = await onUpdate(linkTarget.id, { userId })
+    if (ok !== false) {
+      setLinkTarget(null)
+      showSuccess('Account linked')
+    }
   }
 
   const confirmName = confirm ? nameOf(confirm.player) : ''
 
   return (
     <div className="pt-1">
-      <MarcadorTitle aside={isAdmin ? `${linkedCount} linked · ${guestCount} ${guestCount === 1 ? 'guest' : 'guests'} · by Elo` : 'By Elo'}>
+      <MarcadorTitle aside={isAdmin && allPlayers.length ? `${linkedCount} of ${allPlayers.length} linked` : null}>
         Players
       </MarcadorTitle>
 
@@ -341,19 +349,19 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="h-12 px-5 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer shrink-0"
+            className="h-12 px-5 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer shrink-0 active:opacity-90"
           >
-            Add
+            Add player
           </button>
         )}
       </div>
 
       {/* Player list (two columns on laptops) */}
       {sorted.length === 0 ? (
-        <div className="bg-surface rounded-[18px] px-5 py-7 flex flex-col items-center text-center gap-1.5">
-          <span className="font-display text-[26px] leading-none text-text">{search.trim() ? 'No players found' : 'No players yet'}</span>
-          <span className="text-[14px] text-dim">{search.trim() ? 'Try another name.' : isAdmin ? 'Add the first one with Add.' : ''}</span>
-        </div>
+        <MarcadorEmpty
+          title={search.trim() ? 'No players found' : 'No players yet'}
+          text={search.trim() ? 'Try another name.' : isAdmin ? 'Tap Add player to add the first one.' : null}
+        />
       ) : (
         <div className="bg-surface rounded-[18px] px-4 lg:grid lg:grid-cols-2 lg:gap-x-8 [&>*:last-child]:border-b-0 lg:[&>*:nth-last-child(2):nth-child(odd)]:border-b-0">
           {sorted.map(p => {
@@ -368,12 +376,12 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
                   <span className="block text-[16px] font-semibold text-text truncate">{nameOf(p)}</span>
                   {isAdmin && (
                     <span className="block text-[14px] text-dim truncate">
-                      <span className={p.userId ? 'text-success font-semibold' : ''}>{p.userId ? 'Linked' : 'Guest'}</span>
+                      {p.userId ? 'Linked' : 'Guest'}
                       {p.level ? ` · ${levelCap(p.level)}` : ''}
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 font-display text-[24px] leading-none text-text">{p.elo ?? 1000}</span>
+                <span className="shrink-0 font-display text-[24px] leading-none text-text">{eloOf(p)}</span>
               </Tag>
             )
           })}

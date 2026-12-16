@@ -15,7 +15,8 @@ const GAP      = 10;
 /**
  * Score chart (Marcador expand row). Collapsed it is one line, "Point by
  * point · Score chart"; open, it draws both teams' scores point by point
- * (orange / blue as everywhere in the match stats). Tapping the chart shows
+ * (orange / blue as everywhere in the match stats; the second team's line is
+ * also dashed, so the two never rely on colour alone). Tapping the chart shows
  * that point in words. When another part of the screen picks a point
  * (a highlight or a player's points), the row opens by itself to show it.
  */
@@ -137,14 +138,19 @@ export default function MatchFlow({
       >
         <InfoPanel open={helpMode}>{EXPLANATIONS.matchFlow}</InfoPanel>
 
-        {/* Which line is which */}
+        {/* Which line is which: solid orange, dashed blue */}
         <div className="flex items-center gap-4 mb-2 min-w-0">
           {[
-            { key: "t1", name: tName(team1Id), color: "bg-accent" },
-            { key: "t2", name: tName(team2Id), color: "bg-free"   },
-          ].map(({ key, name, color }) => (
+            { key: "t1", name: tName(team1Id), swatch: <span className="w-4 h-[3px] rounded-full shrink-0 bg-accent" /> },
+            { key: "t2", name: tName(team2Id), swatch: (
+              <span className="w-4 shrink-0 flex gap-[2px]" aria-hidden="true">
+                <span className="flex-1 h-[3px] rounded-full bg-free" />
+                <span className="flex-1 h-[3px] rounded-full bg-free" />
+              </span>
+            ) },
+          ].map(({ key, name, swatch }) => (
             <span key={key} className="flex items-center gap-1.5 text-[13px] font-semibold text-text min-w-0">
-              <span className={`w-3 h-[3px] rounded-full shrink-0 ${color}`} />
+              {swatch}
               <span className="truncate">{name}</span>
             </span>
           ))}
@@ -181,7 +187,7 @@ export default function MatchFlow({
                 />
                 <Line
                   type="stepAfter" dataKey="t2"
-                  stroke="var(--color-free)" strokeWidth={2.5}
+                  stroke="var(--color-free)" strokeWidth={2.5} strokeDasharray="6 3"
                   dot={makeDot("var(--color-free)")}
                   activeDot={{ r: 5, fill: "var(--color-free)", strokeWidth: 0 }}
                 />

@@ -13,7 +13,8 @@ import { EXPLANATIONS } from "./explanations";
  * team's colour, how many serves / aces / serve errors in words, and the
  * share of their serves their team won as a big Bebas number (green 60%+,
  * red under 40%). Opening a line shows how the serves ended (one split bar
- * with a word legend) and every serve in order; tap a serve to read it.
+ * with a word legend) and every serve in order (solid won, hollow lost);
+ * tap a serve to read it.
  *
  * It renders its own small "Serves by player" heading and goes inside the
  * card that holds the Serving section (GameStats owns the section title).
@@ -91,9 +92,10 @@ function ServeDetail({ pid, pointLog, startTs, stats }) {
   const [selectedKey, setSelectedKey] = useState(null);
   const timeline = calcServeTimeline(pid, pointLog);
 
+  // Won = solid green, lost = hollow red: fill tells them apart, not colour alone.
   const stripItems = timeline.map((s, i) => ({
     key: s.id,
-    colorClass: s.won ? "bg-success" : "bg-error",
+    colorClass: s.won ? "bg-success" : "bg-transparent border-2 border-error",
     ariaLabel: `Serve ${i + 1}, ${s.won ? "won" : "lost"} at ${s.t1}-${s.t2}`,
   }));
 
@@ -121,7 +123,10 @@ function ServeDetail({ pid, pointLog, startTs, stats }) {
       <div>
         <div className="flex items-baseline justify-between gap-3 mb-2">
           <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Serve by serve</span>
-          {!selected && <span className="text-[12px] text-dim">Tap a serve</span>}
+          <span className="flex items-center gap-3 text-[12px] font-semibold text-text">
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-[3px] bg-success" />Won</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-[3px] border-2 border-error" />Lost</span>
+          </span>
         </div>
         <SegmentStrip
           items={stripItems}
@@ -129,6 +134,7 @@ function ServeDetail({ pid, pointLog, startTs, stats }) {
           onSelect={setSelectedKey}
           size="md"
         />
+        {!selected && <span className="block mt-2 text-[12px] text-dim">Tap a serve to see it</span>}
         {selected && (
           <div className="flex items-center gap-3 mt-3 pt-3 border-t border-line">
             <ScoreText t1={selected.t1} t2={selected.t2} className="text-[22px] shrink-0" />

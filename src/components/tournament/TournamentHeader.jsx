@@ -84,8 +84,8 @@ export default function TournamentHeader({ tournament, league, onBack, isAdmin, 
       <div className="flex items-center justify-between h-11">
         <button
           onClick={onBack}
-          aria-label="Back"
-          className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
+          aria-label="Back to league"
+          className="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
         >
           <ChevronLeft size={26} strokeWidth={2} />
         </button>

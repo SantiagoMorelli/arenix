@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useToast } from '../contexts/ToastContext'
 import { uploadAvatar } from '../services/profileService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
@@ -28,13 +29,14 @@ function AvatarDisplay({ src, initial }) {
 export default function EditProfile() {
   const { profile } = useAuth()
   // Wait for the profile so the form starts with its values.
-  if (!profile) return <ScreenSkeleton variant="profile" />
+  if (!profile) return <ScreenSkeleton variant="form" />
   return <EditProfileForm key={profile.id} profile={profile} />
 }
 
 function EditProfileForm({ profile }) {
   const navigate  = useNavigate()
   const { updateProfile } = useAuth()
+  const { showSuccess } = useToast()
 
   const [form, setForm] = useState(() => ({
     full_name: profile.full_name || '',
@@ -82,6 +84,7 @@ function EditProfileForm({ profile }) {
       })
       if (saveErr) throw saveErr
 
+      showSuccess('Profile saved')
       navigate(-1)
     } catch (err) {
       setError(err.message || 'Failed to save. Please try again.')
@@ -120,7 +123,7 @@ function EditProfileForm({ profile }) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="bg-transparent border-0 p-0 mt-0.5 text-[15px] font-semibold text-accent cursor-pointer"
+                className="h-11 -mb-2 flex items-center bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
               >
                 {currentPreview ? 'Change photo' : 'Add a photo'}
               </button>
@@ -141,15 +144,15 @@ function EditProfileForm({ profile }) {
               autoComplete="name"
               value={form.full_name}
               onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-              placeholder="e.g. Santiago Morelli"
+              placeholder="e.g. Alex Rivera"
             />
             <TextField
               label="Nickname"
               type="text"
               value={form.nickname}
               onChange={e => setForm(f => ({ ...f, nickname: e.target.value }))}
-              placeholder="e.g. Santi"
-              hint="Shown on your profile and in scores instead of your first name."
+              placeholder="e.g. Alex"
+              hint="Shown instead of your first name."
             />
             <div className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Gender</span>

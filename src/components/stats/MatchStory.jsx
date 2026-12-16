@@ -1,43 +1,40 @@
 import { MarcadorFigure } from "../Marcador";
-import { SectionLabelWithHelp } from "./StatInfo";
+import { InfoPanel } from "./StatInfo";
 import { EXPLANATIONS } from "./explanations";
-import { TONES } from "./storyTheme";
+import { TONES, STORY_KINDS } from "./storyTheme";
 
 /**
  * How the match went, in words (Marcador style). Renders the story object
  * produced by `buildMatchStory` (src/lib/matchInsights.js):
  *   - one card: a kicker naming the kind of match (comeback, nail-biter…),
- *     the headline in Bebas, one plain sentence, then up to four short
- *     findings as list rows;
+ *     the headline in Bebas, one plain sentence, then up to `maxInsights`
+ *     short findings as list rows;
  *   - when the viewer played, a "How you played" card with 2–4 big numbers
  *     and the takeaway.
- * The score itself is on the scoreboard above, so it is not repeated here.
+ * It sits straight under the scoreboard and reads as its caption, so it has
+ * no section title (its note shows in help mode). `showKind={false}` drops
+ * the kicker when the scoreboard above already names the kind of match.
+ * The score itself is on the scoreboard, so it is not repeated here.
  */
 
-const KIND = {
-  "comeback":    "Comeback",
-  "nail-biter":  "Nail-biter",
-  "comfortable": "Comfortable win",
-  "solid":       "Result",
-};
-
-export default function MatchStory({ story, helpMode = false }) {
+export default function MatchStory({ story, helpMode = false, showKind = true, maxInsights = 4 }) {
   if (!story) return null;
-  const { framing, insights, personal } = story;
+  const { framing, personal } = story;
+  const insights = story.insights.slice(0, maxInsights);
   const tone = TONES[framing.tone] ?? TONES.dim;
 
   return (
     <>
-      <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.matchStory}>
-        Match story
-      </SectionLabelWithHelp>
+      <InfoPanel open={helpMode}>{EXPLANATIONS.matchStory}</InfoPanel>
 
       <div className="bg-surface rounded-[18px] px-4 mb-4">
         <div className="py-4">
-          <span className={`block text-[12px] font-semibold tracking-[0.08em] uppercase ${tone.text}`}>
-            {KIND[framing.id] || "Result"}
-          </span>
-          <h3 className="m-0 mt-1 font-display font-normal text-[30px] leading-none text-text">
+          {showKind && (
+            <span className={`block mb-1 text-[12px] font-semibold tracking-[0.08em] uppercase ${tone.text}`}>
+              {STORY_KINDS[framing.id] || "Result"}
+            </span>
+          )}
+          <h3 className="m-0 font-display font-normal text-[30px] leading-none text-text">
             {framing.headline}
           </h3>
           <p className="m-0 mt-2 text-[15px] text-dim leading-snug">

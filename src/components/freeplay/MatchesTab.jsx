@@ -32,16 +32,18 @@ function TeamSelect({ label, value, onChange, teams, otherId, nameOf }) {
 }
 
 /**
- * Matches tab: what's on now comes first — the match in progress with
- * "Resume", or the new-match card (two teams, length, Start) — then the
- * results as two-line scoreboards, newest first. Tap a result for its stats.
+ * Matches tab: what's on now comes first — the match in progress ("Live",
+ * both teams, "Resume" straight back in; never the live score), or the
+ * new-match card (two teams, length, Start; with fewer than two teams, a
+ * "New team" button right there) — then the results as two-line
+ * scoreboards, newest first. Tap a result for its stats.
  */
 export default function MatchesTab({
   session, isFinished, isAdmin, pendingGame,
   team1Id, setTeam1Id, team2Id, setTeam2Id,
   setsPerMatch, setSetsPerMatch,
   startingMatch, startError, onStartMatch, onResumeMatch,
-  onMatchClick, myTeamId,
+  onMatchClick, myTeamId, onMakeTeams,
 }) {
   const asTeam = t => ({ ...t, players: t.playerIds || [] })
   const info = tid => describeTeam(asTeam(session.teams.find(t => t.id === tid) || { id: tid, name: '?' }), session.players)
@@ -57,7 +59,7 @@ export default function MatchesTab({
           <div className="bg-surface rounded-[18px] px-4 pt-3.5 pb-4 flex flex-col gap-1">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-success">
               <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-              Live · Match in progress
+              Live
             </span>
             <span className="text-[16px] font-semibold text-text truncate">{info(pendingGame.team1Id).title}</span>
             <span className="text-[16px] font-semibold text-text truncate">{info(pendingGame.team2Id).title}</span>
@@ -72,7 +74,19 @@ export default function MatchesTab({
         <section className="mb-6">
           <MarcadorTitle>New match</MarcadorTitle>
           {session.teams.length < 2 ? (
-            <MarcadorEmpty title="Two teams needed" text="Make at least 2 teams in the Teams tab to start a match." />
+            <MarcadorEmpty
+              title="Two teams needed"
+              text={session.teams.length === 1 ? 'One more team and you can start.' : 'Make two teams to start a match.'}
+              action={onMakeTeams && (
+                <button
+                  type="button"
+                  onClick={onMakeTeams}
+                  className="h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-90"
+                >
+                  New team
+                </button>
+              )}
+            />
           ) : (
             <div className="bg-surface rounded-[18px] p-4 flex flex-col gap-4">
               <TeamSelect label="Team A" value={team1Id} onChange={setTeam1Id} teams={session.teams} otherId={team2Id} nameOf={nameOf} />
@@ -85,7 +99,8 @@ export default function MatchesTab({
                       key={o.id}
                       type="button"
                       onClick={() => setSetsPerMatch(o.id)}
-                      className={`h-9 px-4 rounded-full border-0 text-[14px] font-semibold cursor-pointer transition-colors ${
+                      aria-pressed={setsPerMatch === o.id}
+                      className={`h-11 px-5 rounded-full border-0 text-[15px] font-semibold cursor-pointer transition-colors ${
                         setsPerMatch === o.id ? 'bg-accent text-on-accent' : 'bg-alt text-dim'
                       }`}
                     >
@@ -100,6 +115,9 @@ export default function MatchesTab({
               >
                 {startingMatch ? 'Starting…' : 'Start match'}
               </BigButton>
+              {(!team1Id || !team2Id) && !startingMatch && (
+                <span className="-mt-2 text-[13px] text-dim text-center">Pick both teams to start</span>
+              )}
               {startError && (
                 <div className="text-[14px] text-error break-words">
                   <MarcadorLabel className="text-error">Couldn&apos;t start</MarcadorLabel>

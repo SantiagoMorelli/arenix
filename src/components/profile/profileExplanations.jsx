@@ -1,52 +1,68 @@
 /**
- * Explanation text for each section of the profile screens. Each section
- * shows it one tap away ("What's this?" next to its title).
+ * Explanation text for the profile screens. They all live in one place,
+ * the "How stats work" sheet in the ⋯ menu, so the sections stay clean.
+ * Written neutrally: the same screens show your profile and other players'.
  *
  * One plain sentence per section.
  */
 
 export const PROFILE_EXPLANATIONS = {
   rank: (
-    <>Your place in the league ranking, ordered by ELO. The line under it shows how you moved after the last closed tournament.</>
+    <>Place in the league ranking, ordered by ELO. The line under it is the move after the last closed tournament.</>
   ),
 
-  achievements: (
-    <>Badges for milestones like matches played, streaks and serving. Tap one to see how close you are.</>
-  ),
-
-  playerStats: (
-    <>Your numbers from every point logged in league tournaments, split into serving, pressure, scoring and style.</>
-  ),
-
-  serving: (
-    <>How often your team wins the point when you serve, your aces, and how many serves stay in play.</>
-  ),
-
-  pressure: (
-    <>How you score in close moments: the end of a set, when receiving, and when behind by 2 or more.</>
-  ),
-
-  strengths: (
-    <>Your points by shot type and where your errors come from. Your top shot is the one you score with most.</>
-  ),
-
-  playstyle: (
-    <>Your style comes from the shot you use more than a typical player. Traits appear once you have enough matches.</>
+  form: (
+    <>The last five results, newest first. W is a win, L a loss.</>
   ),
 
   performance: (
-    <>Your career numbers across all league matches.</>
+    <>Career numbers across league matches. Per-match numbers only count matches scored point by point.</>
+  ),
+
+  eloHistory: (
+    <>How ELO moved in each closed tournament. Missing one costs 10 points, shared among the players who came.</>
+  ),
+
+  achievements: (
+    <>Badges for milestones like matches played, streaks and serving. Tap one to see how close it is.</>
+  ),
+
+  playerStats: (
+    <>Built from every point logged in league tournaments. Each part needs 3 matches scored point by point.</>
+  ),
+
+  serving: (
+    <>How often the team wins the point on this player's serve, the aces, and how many serves stay in play.</>
+  ),
+
+  pressure: (
+    <>Scoring in close moments: the end of a set, when receiving, and when behind by 2 or more.</>
+  ),
+
+  strengths: (
+    <>Points by shot type and where the errors come from. The top shot is the one that scores most.</>
+  ),
+
+  playstyle: (
+    <>The style comes from the shot used more than a typical player. Traits appear after enough matches.</>
   ),
 
   leagues: (
     <>The leagues you're in, with your rank and ELO in each. Tap one to open it.</>
   ),
-
-  eloHistory: (
-    <>How your ELO moved in each closed tournament. Missing one costs 10 points, and those points are shared among the players who came.</>
-  ),
-
-  matches: (
-    <>Your last 30 tournament matches, newest first. Tap one for its stats.</>
-  ),
 }
+
+/** Order and titles of the "How stats work" sheet. */
+export const EXPLANATION_ORDER = [
+  ['rank', 'Rank'],
+  ['form', 'Recent results'],
+  ['performance', 'Performance'],
+  ['eloHistory', 'ELO history'],
+  ['achievements', 'Achievements'],
+  ['playerStats', 'Stats'],
+  ['serving', 'Serving'],
+  ['pressure', 'Pressure'],
+  ['strengths', 'Strengths'],
+  ['playstyle', 'Playstyle'],
+  ['leagues', 'Leagues'],
+]

@@ -11,10 +11,12 @@ export default function FilmCounters({ counters, onOpen }) {
     <div>
       <div className="flex items-baseline justify-between gap-3 mb-2">
         <span className="font-display text-[26px] leading-none text-text">What to film</span>
-        <span className="text-[12px] font-semibold text-dim">Tap one to see how</span>
+        <span className="text-[12px] font-semibold text-dim">Tap one for how</span>
       </div>
       {counters === null ? (
-        <div className="text-[15px] text-dim py-2">Loading…</div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Loading">
+          {[0, 1, 2, 3].map(i => <div key={i} className="h-[76px] rounded-[14px] bg-alt animate-pulse" />)}
+        </div>
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {counters.map(c => {

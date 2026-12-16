@@ -94,7 +94,13 @@ body {
 }
 
 .screen__bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  /* Never flush with the screen edge: phones without a notch get 12px,
+     phones with a home bar get the safe area. (This rule beats Tailwind's
+     pb-* on the same element, so put extra padding on an inner element.) */
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
+.screen__bottom--nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ─── Large screens: side navigation ─────────────────────────────────────────

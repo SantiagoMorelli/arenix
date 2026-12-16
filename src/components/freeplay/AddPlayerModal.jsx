@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getLeaguePlayers } from '../../services/playerService'
 import { AppSheet } from '../ui-new'
 import { MarcadorPills, MarcadorLabel } from '../Marcador'
@@ -10,8 +10,9 @@ const FIELD = 'w-full h-12 bg-alt rounded-[14px] px-4 text-[16px] text-text bord
 /**
  * Add player sheet (Marcador style). With a linked league: pills to pick
  * "From league" (search, tap a name to add it) or "Guest" (type a name).
- * Guests can be added one after another; the last one added is confirmed
- * under the button.
+ * The sheet stays open so several players go in one after another (league
+ * players drop off the list once added); the last one added is confirmed
+ * at the bottom. Close with X or the backdrop.
  */
 export default function AddPlayerModal({ session, onAdd, onClose }) {
   const hasLeague = !!session.league_id
@@ -22,6 +23,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
   const [guestName, setGuestName]   = useState('')
   const [adding, setAdding]         = useState(false)
   const [lastAdded, setLastAdded]   = useState('')
+  const guestRef = useRef(null)
 
   useEffect(() => {
     if (!hasLeague || tab !== 'league') return
@@ -42,8 +44,14 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
     setAdding(true)
     try { await onAdd(player.name, player.id) }
     finally { setAdding(false) }
-    onClose()
+    setLastAdded(player.name)
   }
+
+  const addedLine = lastAdded && !adding && (
+    <div className="text-[14px] text-dim text-center" role="status">
+      <span className="font-semibold text-success">{lastAdded}</span> added
+    </div>
+  )
 
   const handleAddGuest = async () => {
     if (!guestName.trim()) return
@@ -53,6 +61,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
     finally { setAdding(false) }
     setGuestName('')
     setLastAdded(name)
+    guestRef.current?.focus()
   }
 
   return (
@@ -62,7 +71,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
           items={[{ id: 'league', label: 'From league' }, { id: 'guest', label: 'Guest' }]}
           active={tab}
           onChange={setTab}
-          className="mb-4 [&>button:not(.bg-accent)]:bg-alt"
+          className="mb-4 [&>button]:h-11 [&>button:not(.bg-accent)]:bg-alt"
         />
       )}
 
@@ -106,12 +115,14 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
               ))}
             </div>
           )}
+          {addedLine}
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5">
             <MarcadorLabel className="text-dim">Guest name</MarcadorLabel>
             <input
+              ref={guestRef}
               value={guestName}
               onChange={e => setGuestName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleAddGuest()}
@@ -123,11 +134,7 @@ export default function AddPlayerModal({ session, onAdd, onClose }) {
           <BigButton onClick={handleAddGuest} disabled={!guestName.trim() || adding}>
             {adding ? 'Adding…' : 'Add guest'}
           </BigButton>
-          {lastAdded && !adding && (
-            <div className="text-[14px] text-dim text-center">
-              <span className="font-semibold text-success">{lastAdded}</span> added. Type another name or close.
-            </div>
-          )}
+          {addedLine}
         </div>
       )}
     </AppSheet>

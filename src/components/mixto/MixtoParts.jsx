@@ -72,7 +72,7 @@ export function Row({ icon, tone = 'dim', label, sublabel, trailing, onClick, da
   return (
     <Tag
       {...(onClick ? { type: 'button', onClick } : {})}
-      className={`w-full flex items-center gap-3 px-4 py-2.5 min-h-[56px] text-left bg-transparent border-0 ${onClick ? 'cursor-pointer active:bg-alt/60 transition-colors' : ''}`}
+      className={`w-full flex items-center gap-3 px-4 py-2.5 min-h-[56px] text-left bg-transparent border-0 ${onClick ? 'cursor-pointer active:bg-alt/60 hover:bg-alt/40 transition-colors' : ''}`}
     >
       {icon && (
         <span className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${TONES[danger ? 'error' : tone]}`}>
@@ -112,10 +112,10 @@ export function Switch({ on, onChange, label, tone = 'accent' }) {
 export function Sheet({ open, title, onClose, children, tone }) {
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div role="dialog" aria-label={title} className="relative z-10 w-full max-w-[560px] max-h-[90dvh] overflow-y-auto bg-bg rounded-t-[24px] px-5 pt-3 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)]">
-        <div className="w-10 h-1 rounded-full bg-line mx-auto mb-3" />
+      <div role="dialog" aria-label={title} className="relative z-10 w-full max-w-[560px] max-h-[90dvh] overflow-y-auto bg-bg rounded-t-[24px] px-5 pt-3 pb-8 shadow-[0_-8px_40px_rgba(0,0,0,0.3)] md:max-h-[85dvh] md:rounded-[24px] md:px-6 md:pt-6 md:pb-6 md:shadow-[0_12px_48px_rgba(0,0,0,0.35)]">
+        <div className="w-10 h-1 rounded-full bg-line mx-auto mb-3 md:hidden" />
         <div className="flex items-center justify-between mb-4">
           <h2 className={`m-0 text-[22px] font-bold ${tone === 'error' ? 'text-error' : 'text-text'}`}>{title}</h2>
           <button

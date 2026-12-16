@@ -309,7 +309,7 @@ export default function TournamentDetail() {
     setConfirmModal({
       open: true,
       title: 'Close tournament?',
-      message: 'This will calculate Elo ratings for all players and cannot be undone.',
+      message: 'This will calculate Elo ratings for all players. Players who missed it lose 10 points, shared among the players who came. This cannot be undone.',
       confirmLabel: 'Close & Calculate Elo',
       confirmVariant: 'accent',
       onConfirm: async () => {

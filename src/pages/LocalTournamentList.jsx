@@ -94,7 +94,8 @@ export default function LocalTournamentList() {
       </PageNav>
 
       <main className="screen__body">
-        <div className="px-4 pb-8 max-w-[430px] mx-auto w-full">
+        {/* md+: the same wide column as other list pages (DESK), list as a card grid */}
+        <div className="px-4 pb-8 max-w-[430px] mx-auto w-full md:max-w-[760px] lg:max-w-[1200px] lg:px-8">
           <PageTitle
             eyebrow="Stored on this phone only"
             title="Local tournaments"
@@ -112,12 +113,12 @@ export default function LocalTournamentList() {
           </div>
 
           {loading ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3">
               <Skeleton className="h-[72px]" rounded="rounded-[18px]" />
               <Skeleton className="h-[72px]" rounded="rounded-[18px]" />
             </div>
           ) : items.length === 0 ? (
-            <div className="bg-surface rounded-[18px] px-5 py-8 text-center">
+            <div className="bg-surface rounded-[18px] px-5 py-8 text-center md:max-w-[560px] md:mx-auto">
               <div className="text-[17px] font-bold mb-1">No local tournaments yet</div>
               <div className="text-[14px] text-dim mb-5">Set one up and play it right here, even offline.</div>
               <BigButton onClick={() => navigate('/local/new')}>
@@ -129,11 +130,11 @@ export default function LocalTournamentList() {
           ) : (
             <>
               <SectionTitle aside={`${items.length}`}>On this device</SectionTitle>
-              <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line">
+              <div className="bg-surface rounded-[18px] overflow-hidden divide-y divide-line md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:bg-transparent md:rounded-none md:overflow-visible md:divide-y-0">
                 {items.map(t => {
                   const badge = statusLabel(t)
                   return (
-                    <div key={t.id} className="flex items-center gap-2 pl-4 pr-2 min-h-[72px]">
+                    <div key={t.id} className="flex items-center gap-2 pl-4 pr-2 min-h-[72px] md:bg-surface md:rounded-[18px] md:transition-colors md:hover:bg-alt/60">
                       <button
                         onClick={() => navigate(`/local/${t.id}`)}
                         className="flex-1 min-w-0 text-left bg-transparent border-0 cursor-pointer py-3 px-0"
@@ -151,7 +152,7 @@ export default function LocalTournamentList() {
                       <button
                         onClick={() => handleDelete(t)}
                         aria-label={`Delete ${t.name}`}
-                        className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 text-dim cursor-pointer shrink-0 active:text-error"
+                        className="w-10 h-10 flex items-center justify-center rounded-full bg-transparent border-0 text-dim cursor-pointer shrink-0 active:text-error hover:text-error hover:bg-error/10"
                       >
                         <Trash2 size={18} />
                       </button>

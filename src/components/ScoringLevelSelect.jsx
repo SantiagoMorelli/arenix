@@ -25,7 +25,7 @@ export default function ScoringLevelSelect({ value, onChange, showInherit = fals
             type="button"
             onClick={() => onChange(opt.value)}
             className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 cursor-pointer text-left transition-colors ${
-              active ? 'border-accent bg-accent/10' : 'border-line bg-surface'
+              active ? 'border-accent bg-accent/10' : 'border-line bg-surface hover:border-accent/40'
             }`}
           >
             <div className="flex-1">

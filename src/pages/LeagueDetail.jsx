@@ -163,6 +163,7 @@ export default function LeagueDetail() {
   const showAdminNav = !roleLoading && isAdmin && !isGuest
   const openTournament = tid => navigate(`/league/${league.id}/tournament/${tid}`)
   const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
+  const myPlayerId = !isGuest && profile?.id ? (league.players || []).find(p => p.userId === profile.id)?.id ?? null : null
 
   let headerActions = null
   if (isGuest) {
@@ -242,6 +243,8 @@ export default function LeagueDetail() {
                         <LiveTournamentCard
                           key={t.id}
                           tournament={t}
+                          players={league.players || []}
+                          myPlayerId={myPlayerId}
                           onOpen={() => openTournament(t.id)}
                         />
                       ))}
@@ -290,7 +293,7 @@ export default function LeagueDetail() {
               {liveTournaments.length > 0 && (
                 <div className="mb-5 flex flex-col gap-2">
                   {liveTournaments.map(t => (
-                    <LiveTournamentCard key={t.id} tournament={t} onOpen={() => openTournament(t.id)} />
+                    <LiveTournamentCard key={t.id} tournament={t} players={league.players || []} myPlayerId={myPlayerId} onOpen={() => openTournament(t.id)} />
                   ))}
                 </div>
               )}

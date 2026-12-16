@@ -3,6 +3,7 @@ import { SAVE_KEY } from '../hooks/useLiveGame'
 import { reopenMatch, quickEditMatchScores } from '../services/tournamentService'
 import useFocusTrap from '../hooks/useFocusTrap'
 import { X, Loader2 } from 'lucide-react'
+import { isRefereeCorrection } from '../hooks/liveGame/serveRotation'
 
 function teamName(teams, id) {
   return teams?.find(t => t.id === id)?.name || '?'
@@ -15,8 +16,8 @@ function reconstructGameState(match, tournament) {
   // Find last set-separator (entries without a 'team' field)
   let lastSepIdx = -1
   for (let i = log.length - 1; i >= 0; i--) {
-    // A referee's serve correction is not a set separator.
-    if (!log[i].team && !log[i].serveCorrection) { lastSepIdx = i; break }
+    // A referee's correction (serve change, side switch) is not a set separator.
+    if (!log[i].team && !isRefereeCorrection(log[i])) { lastSepIdx = i; break }
   }
 
   const currentEntries = log.slice(lastSepIdx + 1).filter(e => e.team)

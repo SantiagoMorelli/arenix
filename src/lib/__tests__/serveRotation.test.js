@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
+  swapSides, buildSideSwitchEntry, isRefereeCorrection,
 } from "../../hooks/liveGame/serveRotation";
 
 describe("findServerSlot", () => {
@@ -40,5 +41,34 @@ describe("streakWith", () => {
   });
   it("is still broken by a set separator", () => {
     expect(streakWith([p(1), { msg: "SET 1 ENDED" }], 1)).toBe(1);
+  });
+});
+
+describe("swapSides", () => {
+  it("puts both teams on the other side", () => {
+    expect(swapSides({ t1: "left", t2: "right" })).toEqual({ t1: "right", t2: "left" });
+    expect(swapSides({ t1: "right", t2: "left" })).toEqual({ t1: "left", t2: "right" });
+  });
+});
+
+describe("buildSideSwitchEntry", () => {
+  const e = buildSideSwitchEntry({ id: "s", from: { t1: "left", t2: "right" }, to: { t1: "right", t2: "left" } });
+  it("is never read as a point or a serve", () => {
+    expect(e.team).toBeUndefined();
+    expect(e.setNum).toBeUndefined();
+    expect(e.serverPlayerId).toBeUndefined();
+    expect(e.timestamp).toBeUndefined();
+  });
+  it("records the sides before and after", () => {
+    expect(e.sideSwitch).toEqual({ from: { t1: "left", t2: "right" }, to: { t1: "right", t2: "left" } });
+    expect(e.msg).toBe("Sides switched");
+  });
+  it("counts as a referee correction, not a set separator", () => {
+    expect(isRefereeCorrection(e)).toBe(true);
+    expect(isRefereeCorrection({ msg: "SET 1 ENDED" })).toBe(false);
+    expect(isRefereeCorrection({ team: 1 })).toBe(false);
+  });
+  it("doesn't break a streak", () => {
+    expect(streakWith([{ team: 2 }, { team: 2 }, e], 2)).toBe(3);
   });
 });

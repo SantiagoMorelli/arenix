@@ -1,5 +1,6 @@
 import { Swords, ChevronRight } from 'lucide-react'
 import { AppSheet } from '../../ui-new'
+import { describeTeam } from '../../../lib/teamDisplay'
 
 function formatDate(ms) {
   if (!ms) return ''
@@ -10,10 +11,7 @@ function formatDate(ms) {
 function teamName(teamId, tournament) {
   const team = tournament?.teams?.find(t => t.id === teamId)
   if (!team) return 'Opponent'
-  return team.name || team.players?.map(pid => {
-    const p = tournament.players?.find(pp => pp.id === pid)
-    return p?.name?.split(' ')[0] || '?'
-  }).join(' & ') || 'Team'
+  return describeTeam(team, tournament?.players || []).text
 }
 
 function pointsForPlayer(match, pid) {

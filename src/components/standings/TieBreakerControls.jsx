@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import TeamName from '../TeamName'
 
-export default function TieBreakerControls({ teams = [], value, onChange, accent = 'accent' }) {
+export default function TieBreakerControls({ teams = [], players = [], value, onChange, accent = 'accent' }) {
   const [isOpen, setIsOpen] = useState(false)
   const { tieBreakerMode = 'id' } = value
 
@@ -82,9 +83,12 @@ export default function TieBreakerControls({ teams = [], value, onChange, accent
                 const currentVal = value[mapName]?.[team.id] ?? ''
                 return (
                   <div key={team.id} className="flex items-center justify-between gap-3">
-                    <span className="text-[15px] font-semibold text-text truncate flex-1">
-                      {team.name}
-                    </span>
+                    <TeamName
+                      team={team}
+                      players={players}
+                      className="flex-1"
+                      titleClassName="text-[15px] font-semibold text-text"
+                    />
                     <input
                       type="number"
                       min="1"

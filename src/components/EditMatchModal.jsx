@@ -4,10 +4,7 @@ import { reopenMatch, quickEditMatchScores } from '../services/tournamentService
 import useFocusTrap from '../hooks/useFocusTrap'
 import { X, Loader2 } from 'lucide-react'
 import { isRefereeCorrection } from '../hooks/liveGame/serveRotation'
-
-function teamName(teams, id) {
-  return teams?.find(t => t.id === id)?.name || '?'
-}
+import { teamText } from '../lib/teamDisplay'
 
 function reconstructGameState(match, tournament) {
   const log  = match.log  || []
@@ -76,7 +73,7 @@ function reconstructGameState(match, tournament) {
  * @param {function} [buildMatchPath] (matchId) => route to the live match screen
  */
 export default function EditMatchModal({
-  match, tournament, teams, leagueId, tournamentId, onSave, onClose, navigate,
+  match, tournament, teams, players = [], leagueId, tournamentId, onSave, onClose, navigate,
   quickEdit = quickEditMatchScores,
   reopen = reopenMatch,
   saveKey = SAVE_KEY,
@@ -126,8 +123,8 @@ export default function EditMatchModal({
   const newScore1   = hasSets && !isSingleSet ? t1SetsWon : editSets[0]?.s1 ?? 0
   const newScore2   = hasSets && !isSingleSet ? t2SetsWon : editSets[0]?.s2 ?? 0
 
-  const t1Name = teamName(teams, match.team1)
-  const t2Name = teamName(teams, match.team2)
+  const t1Name = teamText(teams, match.team1, players)
+  const t2Name = teamText(teams, match.team2, players)
 
   const handleSave = async () => {
     if (!canSave) return

@@ -225,7 +225,7 @@ function ClutchDetail({ pointLog, tName, team1Id, team2Id, firstName, fmt }) {
       <ul className="space-y-1">
         {moments.map((m, i) => {
           const accent = m.team === 1 ? "text-accent" : "text-free";
-          const teamLabel = tName(m.team === 1 ? team1Id : team2Id).split(" ")[0];
+          const teamLabel = tName(m.team === 1 ? team1Id : team2Id);
           const ptType = POINT_TYPE_BY_ID[m.pointType];
           const Icon = ptType?.icon || Volleyball;
           const scorer = m.scoringPlayerId ? firstName(m.scoringPlayerId) : null;

@@ -1,10 +1,12 @@
 import { Trophy, ChevronRight } from 'lucide-react'
 import { getPodiumTeams } from '../../lib/leagueInsights'
 import PlayerAvatar from '../PlayerAvatar'
+import TeamName from '../TeamName'
+import { describeTeam } from '../../lib/teamDisplay'
 
 /**
  * ChampionCard — top of a finished tournament (Mixto style): the champion
- * with their players' names large, runner-up and 3rd place underneath, and a
+ * as TeamName shows every team (names first, number badge), runner-up and 3rd place underneath, and a
  * row that opens the full results (final standings, awards, records).
  *
  * Props:
@@ -16,14 +18,7 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
   const podium = getPodiumTeams(tournament)
   const teams  = tournament.teams || []
 
-  const playerNames = teamId => {
-    const team = teams.find(t => t.id === teamId)
-    return (team?.players || []).map(pid => {
-      const p = players.find(x => x.id === pid)
-      return p ? (p.displayName || p.nickname || p.name) : '?'
-    }).join(' & ')
-  }
-  const teamLabel = teamId => teams.find(t => t.id === teamId)?.name || ''
+  const info = teamId => describeTeam(teams.find(t => t.id === teamId), players)
   const teamPlayers = teamId => {
     const team = teams.find(t => t.id === teamId)
     return (team?.players || []).map(pid => players.find(x => x.id === pid)).filter(Boolean)
@@ -61,12 +56,10 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
           </span>
           <div className="flex-1 min-w-0">
             <div className="text-[13px] font-semibold text-accent">Champion</div>
-            <div className="text-[20px] font-bold text-text leading-tight truncate">
-              {playerNames(championId) || teamLabel(championId)}
-            </div>
-            {playerNames(championId) && teamLabel(championId) && (
-              <div className="text-[13px] text-dim truncate">{teamLabel(championId)}</div>
-            )}
+            <TeamName
+              info={info(championId)}
+              titleClassName="text-[20px] font-bold text-text leading-tight"
+            />
           </div>
           {avatars(championId, 'w-10 h-10 text-[14px]')}
         </div>
@@ -82,11 +75,11 @@ export default function ChampionCard({ tournament, players = [], onOpenResults }
                 {o.rank}
               </span>
               {avatars(o.id, 'w-7 h-7 text-[11px]')}
-              <div className="flex-1 min-w-0">
-                <div className="text-[15px] font-semibold text-text truncate">
-                  {playerNames(o.id) || teamLabel(o.id)}
-                </div>
-              </div>
+              <TeamName
+                info={info(o.id)}
+                className="flex-1"
+                titleClassName="text-[15px] font-semibold text-text"
+              />
               <span className="text-[13px] text-dim shrink-0">{o.label}</span>
             </div>
           ))}

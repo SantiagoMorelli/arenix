@@ -104,7 +104,7 @@ export default function StandingsTab({
     return (
       <div className="px-4">
         {isAdmin && (
-          <TieBreakerControls teams={teams} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
+          <TieBreakerControls teams={teams} players={players} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
         )}
         <StandingsViewBar view={view} onChange={setView} />
         <StandingsTable
@@ -143,7 +143,7 @@ export default function StandingsTab({
   return (
     <div className="px-4">
       {isAdmin && (
-        <TieBreakerControls teams={teams} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
+        <TieBreakerControls teams={teams} players={players} value={tbOptions} onChange={onTbOptionsChange} accent="accent" />
       )}
       <StandingsViewBar view={view} onChange={setView} />
 

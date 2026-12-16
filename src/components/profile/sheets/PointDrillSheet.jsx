@@ -55,7 +55,7 @@ export default function PointDrillSheet({
   }, [log, filter, playerId])
 
   const opp = annotated ? rawTournament?.teams?.find(t => t.id === annotated.opposingTeamId) : null
-  const oppName = opp?.name || 'Opponent'
+  const oppName = annotated?.opponentName || opp?.name || 'Opponent'
 
   return (
     <AppSheet

@@ -8,6 +8,7 @@ import { getMyLeagues, getLeagueById } from '../services/leagueService'
 import { computeAllPlayerStats } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
 import { calcOverallStandings } from './../lib/standings'
+import { describeTeam } from '../lib/teamDisplay'
 
 function getAllMatches(tour) {
   return [
@@ -26,10 +27,7 @@ function isPlayerInTeam(playerId, teamId, tournament) {
 function teamName(teamId, tournament) {
   const team = tournament.teams?.find(t => t.id === teamId)
   if (!team) return 'Unknown'
-  return team.name || team.players?.map(pid => {
-    const p = tournament.players?.find(pp => pp.id === pid)
-    return p?.name?.split(' ')[0] || '?'
-  }).join(' & ') || 'Team'
+  return describeTeam(team, tournament.players || []).text
 }
 
 function tournamentDate(tour) {

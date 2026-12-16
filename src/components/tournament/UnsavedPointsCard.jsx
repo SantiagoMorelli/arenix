@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Smartphone } from 'lucide-react'
 import { BigButton } from '../mixto/MixtoParts'
-import { getAllMatches, teamName } from '../../lib/tournament'
+import { getAllMatches } from '../../lib/tournament'
+import { teamText } from '../../lib/teamDisplay'
 import { findRecoverableMatches, recoveryMerge, missingPoints } from '../../lib/handoffLog'
 import { loadSaved, SAVE_KEY } from '../../hooks/useLiveGame'
 import { clearHandoff } from '../../hooks/useMatchLogBackup'
@@ -24,14 +25,7 @@ export default function UnsavedPointsCard({ tournament, players = [], onRecovere
   if (!found.length) return null
 
   const teams = tournament.teams || []
-  const label = (id) => {
-    const t = teams.find(x => x.id === id)
-    const names = (t?.players || [])
-      .map(pid => players.find(p => p.id === pid))
-      .filter(Boolean)
-      .map(p => p.displayName || p.nickname || p.name)
-    return names.length ? names.join(' & ') : teamName(teams, id)
-  }
+  const label = (id) => teamText(teams, id, players)
 
   const handleAdd = async (match) => {
     setBusyId(match.id)

@@ -3,7 +3,8 @@ import {
   Trophy, Check, Volleyball, Undo2, X, Target, Zap, Shield, Hand, HelpCircle, Loader2,
 } from "lucide-react";
 import { formatDuration, getMatchDuration, getLongestRally } from "../lib/utils";
-import { isDefaultTeamName } from "../lib/tournament";
+import { describeTeamById } from "../lib/teamDisplay";
+import { TeamBadge } from "./TeamName";
 import { AppCard, AppButton } from "./ui-new";
 import SegmentedTabs from "./tournament/SegmentedTabs";
 import {
@@ -52,16 +53,17 @@ const GameStats = ({
     if (id && id.startsWith("free_")) return { id, name: id.slice(5) };
     return players.find(p => p.id === id);
   };
-  // A made-up name ("Team 6") reads as the players' first names, like the
-  // match cards; a name the admin chose stays as it is.
+  // Every team reads the same way across the app (lib/teamDisplay): number
+  // badge + first names for pairs, "Team 7" + players for bigger teams.
+  const teamInfo = id => describeTeamById(teams, id, players, {
+    nameOf: pid => (getPlayer(pid)?.name || "").split(" ")[0],
+  });
+  const tName      = id => teamInfo(id).text;
+  // Child stat cards read team.name: hand them the same one-line form.
   const getTeam = id => {
     const team = teams.find(tm => tm.id === id);
-    if (!team || !isDefaultTeamName(team.name)) return team;
-    const ids = team.players?.length ? team.players : [team.player1, team.player2].filter(Boolean);
-    const names = ids.map(pid => (getPlayer(pid)?.name || "").split(" ")[0]).filter(Boolean);
-    return names.length ? { ...team, name: names.join(" & ") } : team;
+    return team ? { ...team, name: tName(id) } : team;
   };
-  const tName      = id => getTeam(id)?.name || "?";
   const playerName = id => getPlayer(id)?.name || "?";
   const firstName  = id => playerName(id).split(" ")[0];
 
@@ -136,8 +138,8 @@ const GameStats = ({
     pointLog, sets,
     winnerTeam: derivedWinnerTeam,
     s1, s2, t1Ids, t2Ids,
-    team1Name: tName(team1Id),
-    team2Name: tName(team2Id),
+    team1Name: teamInfo(team1Id).title,
+    team2Name: teamInfo(team2Id).title,
     firstName, viewerPlayerId,
   });
 
@@ -234,8 +236,9 @@ const GameStats = ({
               {/* Team 1 */}
               <div className="flex-1 text-center">
                 <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
+                  <TeamBadge number={teamInfo(team1Id).badge} />
                   <span className="text-[15px] font-bold text-accent truncate">
-                    {tName(team1Id)}
+                    {teamInfo(team1Id).title}
                   </span>
                   {winnerIsTeam1 && (
                     <span className="text-[12px] font-semibold bg-accent text-white px-2 py-0.5 rounded-full leading-tight shrink-0">Win</span>
@@ -244,9 +247,11 @@ const GameStats = ({
                 <div className={`font-display text-[56px] leading-none ${winnerIsTeam1 ? "text-accent" : "text-accent/50"}`}>
                   {sets.length === 1 ? sets[0].s1 : t1Sets}
                 </div>
-                <div className="text-[13px] text-dim mt-1.5">
-                  {teamPlayerIds(team1Id).map(pid => firstName(pid)).join(" · ")}
-                </div>
+                {teamInfo(team1Id).subtitle && (
+                  <div className="text-[13px] text-dim mt-1.5 truncate">
+                    {teamInfo(team1Id).subtitle}
+                  </div>
+                )}
               </div>
 
               {/* Divider */}
@@ -255,8 +260,9 @@ const GameStats = ({
               {/* Team 2 */}
               <div className="flex-1 text-center">
                 <div className="flex items-center justify-center gap-1.5 mb-1 min-h-[18px]">
+                  <TeamBadge number={teamInfo(team2Id).badge} />
                   <span className="text-[15px] font-bold text-free truncate">
-                    {tName(team2Id)}
+                    {teamInfo(team2Id).title}
                   </span>
                   {!winnerIsTeam1 && (
                     <span className="text-[12px] font-semibold bg-free text-white px-2 py-0.5 rounded-full leading-tight shrink-0">Win</span>
@@ -265,9 +271,11 @@ const GameStats = ({
                 <div className={`font-display text-[56px] leading-none ${!winnerIsTeam1 ? "text-free" : "text-free/50"}`}>
                   {sets.length === 1 ? sets[0].s2 : t2Sets}
                 </div>
-                <div className="text-[13px] text-dim mt-1.5">
-                  {teamPlayerIds(team2Id).map(pid => firstName(pid)).join(" · ")}
-                </div>
+                {teamInfo(team2Id).subtitle && (
+                  <div className="text-[13px] text-dim mt-1.5 truncate">
+                    {teamInfo(team2Id).subtitle}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -581,7 +589,7 @@ const GameStats = ({
                     {playerName(entry.serverPlayerId)}
                   </div>
                 </div>
-                <span className={`text-[13px] font-semibold ${teamColor} ${teamBg} px-1.5 py-0.5 rounded-full flex-shrink-0`}>
+                <span className={`text-[13px] font-semibold ${teamColor} ${teamBg} px-1.5 py-0.5 rounded-full flex-shrink-0 max-w-[45%] truncate`}>
                   {tName(isTeam1 ? team1Id : team2Id)}
                 </span>
               </div>

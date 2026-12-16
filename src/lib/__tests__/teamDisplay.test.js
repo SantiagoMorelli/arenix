@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest'
+import { describeTeam, describeTeamById, teamNumber, teamText } from '../teamDisplay.js'
+
+const players = [
+  { id: 'a', name: 'Adelaide Smith', nickname: 'Ade' },
+  { id: 'b', name: 'Jackito' },
+  { id: 'c', name: 'Mati' },
+  { id: 'd', displayName: 'Lu' },
+]
+
+describe('teamNumber', () => {
+  it('reads the draw number from an app-made name', () => {
+    expect(teamNumber({ name: 'Team 7' })).toBe(7)
+    expect(teamNumber({ name: 'team12 ' })).toBe(12)
+    expect(teamNumber({ name: 'Los Pibes' })).toBe(null)
+  })
+})
+
+describe('describeTeam', () => {
+  it('pairs lead with the names and carry the number badge', () => {
+    const d = describeTeam({ name: 'Team 7', players: ['a', 'b'] }, players)
+    expect(d.badge).toBe(7)
+    expect(d.title).toBe('Ade & Jackito')
+    expect(d.subtitle).toBe(null)
+    expect(d.text).toBe('7 · Ade & Jackito')
+  })
+
+  it('a chosen name goes under a pair, with no number', () => {
+    const d = describeTeam({ name: 'Los Pibes', players: ['a', 'b'] }, players)
+    expect(d.badge).toBe(null)
+    expect(d.title).toBe('Ade & Jackito')
+    expect(d.subtitle).toBe('Los Pibes')
+    expect(d.text).toBe('Ade & Jackito · Los Pibes')
+  })
+
+  it('teams of 3 or 4 show "Team N" with the players underneath', () => {
+    const d = describeTeam({ name: 'Team 3', players: ['a', 'b', 'c', 'd'] }, players)
+    expect(d.large).toBe(true)
+    expect(d.badge).toBe(null)
+    expect(d.title).toBe('Team 3')
+    expect(d.subtitle).toBe('Ade, Jackito, Mati, Lu')
+    expect(d.text).toBe('Team 3')
+    expect(d.full).toBe('Team 3 · Ade, Jackito, Mati, Lu')
+  })
+
+  it('falls back to the team name when players are not loaded', () => {
+    const d = describeTeam({ name: 'Team 2', players: ['a', 'b'] }, [])
+    expect(d.title).toBe('Team 2')
+    expect(d.text).toBe('Team 2')
+  })
+
+  it('takes other names through nameOf', () => {
+    const d = describeTeam({ name: 'Team 1', players: ['a', 'free_Juan'] }, [], {
+      nameOf: pid => (pid.startsWith('free_') ? pid.slice(5) : 'Ade'),
+    })
+    expect(d.text).toBe('1 · Ade & Juan')
+  })
+
+  it('handles a missing team', () => {
+    expect(describeTeamById([], null).title).toBe('TBD')
+    expect(teamText([], 'x')).toBe('?')
+  })
+})

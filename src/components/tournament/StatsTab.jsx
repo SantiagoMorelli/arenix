@@ -65,6 +65,7 @@ export default function StatsTab({ tournament, players, scoringLevel }) {
         <MatchRecords
           records={records}
           tournament={tournament}
+          players={players}
           onSelectRecord={({ match, title }) => setActiveSheet({ kind: 'match', payload: { match, title } })}
         />
       </div>

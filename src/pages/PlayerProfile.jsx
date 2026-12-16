@@ -25,6 +25,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK_MID } from '../lib/desktop'
 import ScreenSkeleton from '../components/ScreenSkeleton'
+import { describeTeam } from '../lib/teamDisplay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function getAllMatches(tour) {
@@ -170,10 +171,7 @@ function buildLeagueBundle(league, player) {
 
       const oppTeam = tour.teams?.find(t => t.id === opposingTeamId)
       const oppName = oppTeam
-        ? (oppTeam.name || (oppTeam.players || []).map(pid => {
-            const p = league.players?.find(pp => pp.id === pid)
-            return p?.displayName || p?.name || '?'
-          }).join(' & '))
+        ? describeTeam(oppTeam, league.players || []).text
         : 'Unknown'
 
       annotated.push({

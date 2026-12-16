@@ -13,6 +13,12 @@ import { getLeaguePlayers } from '../services/playerService'
 import { AppBadge, AppButton } from '../components/ui-new'
 import { Skeleton } from '../components/ScreenSkeleton'
 import { useToast } from '../contexts/ToastContext'
+import { DESK_NARROW } from '../lib/desktop'
+
+// From md up the wizard is a centred reading column. Header rows already carry
+// px-4, so they take DESK_NARROW as is; blocks inside the padded body and
+// footer add the same inner padding so all three line up.
+const WIZ_COL = `${DESK_NARROW} md:px-4 lg:px-0`
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const Svg = ({ children, size = 20 }) => (
@@ -90,7 +96,7 @@ function TeamModal({ players, team, onSave, onClose }) {
                     key={p.key}
                     onClick={() => toggle(p.key)}
                     className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl border-2 text-left transition-all cursor-pointer
-                      ${on ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-text'}`}
+                      ${on ? 'border-free bg-free/10 text-free' : 'border-line bg-bg text-text hover:border-free/40'}`}
                   >
                     <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-all
                       ${on ? 'border-free bg-free' : 'border-line bg-transparent'}`}>
@@ -311,7 +317,7 @@ export default function FreePlayWizard() {
 
       {/* Header */}
       <div className="screen__top">
-        <div className="flex items-center gap-3 px-4 pt-1.5">
+        <div className={`flex items-center gap-3 px-4 pt-1.5 ${DESK_NARROW}`}>
           <button
             onClick={goBack}
             aria-label="Back"
@@ -320,11 +326,11 @@ export default function FreePlayWizard() {
             <BackIcon />
           </button>
         </div>
-        <div className="px-4 pb-4">
+        <div className={`px-4 pb-4 ${DESK_NARROW}`}>
           <div className="text-[14px] text-dim mb-0.5">Step {step + 1} of {totalSteps}</div>
-          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight">New session</h1>
+          <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight lg:text-[34px]">New session</h1>
         </div>
-        <div className="px-4 pb-3">
+        <div className={`px-4 pb-3 ${DESK_NARROW}`}>
           <div className="h-1 bg-alt rounded-full overflow-hidden">
             <div
               className="h-full bg-free rounded-full transition-[width] duration-300 ease-in-out"
@@ -335,7 +341,8 @@ export default function FreePlayWizard() {
       </div>
 
       {/* Body */}
-      <main className="screen__body px-4 pb-6">
+      <main className="screen__body px-4 pb-6 lg:[scrollbar-gutter:stable_both-edges]">
+        <div className={WIZ_COL}>
 
         {/* ══ Step 0: Session ══════════════════════════════════════════════ */}
         {step === 0 && (
@@ -438,7 +445,7 @@ export default function FreePlayWizard() {
                     key={t.id}
                     onClick={() => setPlayerTab(t.id)}
                     className={`flex-1 py-2 rounded-lg text-[15px] font-bold transition-all border-0 cursor-pointer
-                      ${playerTab === t.id ? 'bg-free text-white' : 'bg-transparent text-dim'}`}
+                      ${playerTab === t.id ? 'bg-free text-white' : 'bg-transparent text-dim hover:text-text'}`}
                   >
                     {t.label}
                   </button>
@@ -459,7 +466,7 @@ export default function FreePlayWizard() {
                   />
                 </div>
                 {lpLoading ? (
-                  <div className="flex flex-col gap-2 py-1" role="status" aria-label="Loading">
+                  <div className="flex flex-col gap-2 py-1 md:grid md:grid-cols-2" role="status" aria-label="Loading">
                     <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
                     <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
                     <Skeleton className="h-[56px] w-full" rounded="rounded-[14px]" />
@@ -469,12 +476,12 @@ export default function FreePlayWizard() {
                     {search ? 'No players match your search' : 'All league players added'}
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 md:grid md:grid-cols-2">
                     {filteredLeaguePlayers.map(p => (
                       <button
                         key={p.id}
                         onClick={() => addLeaguePlayer(p)}
-                        className="flex items-center justify-between w-full bg-surface rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors cursor-pointer"
+                        className="flex items-center justify-between w-full bg-surface rounded-[18px] px-4 py-3 text-left active:bg-alt transition-colors cursor-pointer hover:bg-alt/60"
                       >
                         <div className="text-[14px] font-semibold text-text">{p.name}</div>
                         <AppBadge text={p.level || 'beginner'} variant="dim" />
@@ -525,7 +532,7 @@ export default function FreePlayWizard() {
             </div>
 
             {teams.length > 0 && (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
                 {teams.map(t => {
                   const teamPlayers = t.playerKeys
                     .map(k => players.find(p => p.key === k))
@@ -588,10 +595,12 @@ export default function FreePlayWizard() {
           </div>
         )}
 
+        </div>
       </main>
 
       {/* Footer button */}
       <div className="screen__bottom px-4 py-3.5 border-t border-line bg-surface">
+        <div className={WIZ_COL}>
         {step === 0 && (
           <button
             onClick={() => setStep(1)}
@@ -618,6 +627,7 @@ export default function FreePlayWizard() {
             {saving ? 'Creating…' : teams.length === 0 ? 'Skip & Finish' : 'Finish'}
           </button>
         )}
+        </div>
       </div>
 
       {/* Discard confirm */}

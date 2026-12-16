@@ -29,7 +29,7 @@ export default function TeamsTab({ session, isFinished, isAdmin, onNewTeam, onEd
   )
 
   return (
-    <div className="px-4">
+    <div className="px-4 lg:px-0 lg:col-start-2 lg:row-start-2">
       <SectionLabel color="free">
         Team Standings
       </SectionLabel>
@@ -44,7 +44,7 @@ export default function TeamsTab({ session, isFinished, isAdmin, onNewTeam, onEd
       {session.teams.length === 0 ? (
         <div className="text-[15px] text-dim mb-4">No teams yet — create one below.</div>
       ) : (
-        <div className="flex flex-col gap-3 mb-4">
+        <div className="flex flex-col gap-3 mb-4 md:grid md:grid-cols-2 md:items-start lg:flex xl:grid">
           {session.teams.map(team => (
             <TeamCard
               key={team.id}

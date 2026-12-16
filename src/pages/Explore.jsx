@@ -12,6 +12,7 @@ import { joinLeague } from '../services/inviteService'
 import PublicLeagueList from '../components/home/PublicLeagueList'
 import JoinConfirmModal from '../components/home/JoinConfirmModal'
 import { Skeleton } from '../components/ScreenSkeleton'
+import { DESK } from '../lib/desktop'
 
 export default function Explore() {
   const navigate = useNavigate()
@@ -60,12 +61,12 @@ export default function Explore() {
           joining={joining}
         />
       )}
-      <div className="screen__top px-4 pt-1 pb-3">
+      <div className={`screen__top px-4 pt-1 pb-3 ${DESK} lg:pt-3 lg:pb-4`}>
         <div className="flex items-center h-11">
           <button
             onClick={() => navigate('/')}
             aria-label="Back"
-            className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
+            className="w-10 h-10 -ml-2 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text md:rounded-full hover:bg-alt/60"
           >
             <ChevronLeft size={26} strokeWidth={2} />
           </button>
@@ -73,13 +74,13 @@ export default function Explore() {
         <div className="text-[14px] font-medium text-dim">
           {leagues ? `${leagues.length} public leagues` : 'Public leagues'}
         </div>
-        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text">Explore leagues</h1>
+        <h1 className="m-0 text-[30px] font-bold tracking-tight leading-tight text-text lg:text-[34px]">Explore leagues</h1>
       </div>
       <main className="screen__body">
-        <div className="px-4 pt-1 pb-8">
+        <div className={`px-4 pt-1 pb-8 ${DESK} lg:pb-10`}>
           {leagues === null ? (
             <>
-              <Skeleton className="h-11 w-full mb-3" rounded="rounded-[12px]" />
+              <Skeleton className="h-11 w-full mb-3 lg:max-w-[480px] lg:mb-4" rounded="rounded-[12px]" />
               <Skeleton className="h-[260px] w-full" rounded="rounded-[18px]" />
             </>
           ) : (

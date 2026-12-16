@@ -70,7 +70,7 @@ export function ListRow({ leading, title, subtitle, trailing, onClick, ariaLabel
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className="w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 cursor-pointer active:bg-alt/60 transition-colors"
+      className="w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left bg-transparent border-0 cursor-pointer active:bg-alt/60 hover:bg-alt/60 transition-colors"
     >
       {leading}
       <span className="flex-1 min-w-0">
@@ -112,7 +112,7 @@ export function SectionAction({ icon, children, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 text-[15px] font-semibold text-accent bg-transparent border-0 cursor-pointer p-0 active:opacity-70"
+      className="inline-flex items-center gap-1 text-[15px] font-semibold text-accent bg-transparent border-0 cursor-pointer p-0 active:opacity-70 hover:opacity-80"
     >
       {icon}{children}
     </button>
@@ -125,7 +125,7 @@ export function LiveNowCard({ tournament, onOpen }) {
     <button
       type="button"
       onClick={onOpen}
-      className="w-full rounded-[18px] bg-success/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left"
+      className="w-full rounded-[18px] bg-success/10 border-0 flex items-center gap-3 px-4 py-3 cursor-pointer active:opacity-80 transition-opacity text-left hover:bg-success/15"
     >
       <span className="w-10 h-10 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0">
         <Trophy size={20} />
@@ -139,6 +139,31 @@ export function LiveNowCard({ tournament, onOpen }) {
         {tournament.teams > 0 && <span className="block text-[13px] text-dim">{tournament.teams} teams</span>}
       </span>
       <ChevronRight size={18} className="text-success shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * League card for the grids on large screens (home, explore): badge on top,
+ * name and a short line under it. `aside` sits at the top right (a pill or a
+ * Join control), `meta` is a small last line.
+ */
+export function LeagueTile({ league, subtitle, aside, meta, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full min-w-0 min-h-[136px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
+    >
+      <span className="w-full flex items-start justify-between gap-2">
+        <LeagueBadge league={league} size={44} />
+        {aside}
+      </span>
+      <span className="w-full min-w-0 mt-auto">
+        <span className="block text-[16px] font-semibold text-text leading-snug truncate">{league.name}</span>
+        {subtitle && <span className="block text-[14px] text-dim leading-snug truncate mt-0.5">{subtitle}</span>}
+        {meta && <span className="block text-[13px] text-dim leading-snug truncate mt-1">{meta}</span>}
+      </span>
     </button>
   )
 }

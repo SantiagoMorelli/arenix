@@ -2,7 +2,7 @@
  * tournamentService — Supabase calls for tournaments, teams, and matches.
  */
 import { supabase } from '../lib/supabase'
-import { simulateTournamentElo } from '../lib/elo'
+import { simulateTournamentElo, computeAbsenceAdjustments, adjustmentDeltas } from '../lib/elo'
 
 /**
  * Create a tournament with its teams and group/match structure.
@@ -731,10 +731,10 @@ export async function processTournamentElo(tournamentId) {
   // 1. Fetch tournament to check if already processed
   const { data: tournament, error: tErr } = await supabase
     .from('tournaments')
-    .select('elo_processed')
+    .select('elo_processed, league_id')
     .eq('id', tournamentId)
     .single()
-  
+
   if (tErr) throw tErr
   if (tournament.elo_processed) {
     throw new Error('Tournament Elo already processed')
@@ -746,9 +746,9 @@ export async function processTournamentElo(tournamentId) {
     .select('id')
     .eq('tournament_id', tournamentId)
   if (teamsErr) throw teamsErr
-  
+
   const teamIds = teams.map(t => t.id)
-  
+
   // 3. Fetch team_players to map players to teams
   let teamPlayers = []
   if (teamIds.length > 0) {
@@ -760,27 +760,44 @@ export async function processTournamentElo(tournamentId) {
     teamPlayers = tp
   }
 
-  // 4. Fetch all player ratings
+  // 4. Fetch every league player (rating + display name)
   const playerIds = [...new Set(teamPlayers.map(tp => tp.player_id))]
-  let playersMap = {}
-  if (playerIds.length > 0) {
-    const { data: players, error: pErr } = await supabase
-      .from('players')
-      .select('id, elo, name, profiles(nickname, full_name)')
-      .in('id', playerIds)
-    if (pErr) throw pErr
-    
-    players.forEach(p => {
-      
-      // Derive a reliable display name just like normalizePlayer
-      const linked = p.profiles
-      p.displayName = (linked?.nickname || linked?.full_name) || p.name || 'Unknown'
-      playersMap[p.id] = p
+  const { data: leaguePlayers, error: pErr } = await supabase
+    .from('players')
+    .select('id, elo, name, profiles(nickname, full_name)')
+    .eq('league_id', tournament.league_id)
+  if (pErr) throw pErr
 
-    })
+  const nameOf = {}
+  const leagueElo = {}
+  for (const p of leaguePlayers || []) {
+    // Derive a reliable display name just like normalizePlayer
+    const linked = p.profiles
+    nameOf[p.id] = (linked?.nickname || linked?.full_name) || p.name || 'Unknown'
+    leagueElo[p.id] = p.elo ?? 1000
   }
 
-  // 5. Fetch matches chronologically
+  // 5. Attendance adjustment: who has played an earlier processed tournament
+  const priorParticipantIds = await fetchPriorParticipantIds(tournament.league_id, tournamentId)
+  const adjustments = computeAbsenceAdjustments({
+    leaguePlayers: (leaguePlayers || []).map(p => ({ id: p.id, elo: leagueElo[p.id] })),
+    attendeeIds: playerIds,
+    priorParticipantIds,
+  })
+  const deltas = adjustmentDeltas(adjustments)
+
+  // Players of this tournament start their matches with the attendance share
+  const playersMap = {}
+  for (const pid of playerIds) {
+    if (!(pid in leagueElo)) continue
+    playersMap[pid] = {
+      id: pid,
+      elo: leagueElo[pid] + (deltas.get(pid) || 0),
+      displayName: nameOf[pid],
+    }
+  }
+
+  // 6. Fetch matches chronologically
   // Groups first (by id, implicitly created first), then knockouts ordered by round
   const { data: matches, error: mErr } = await supabase
     .from('matches')
@@ -802,19 +819,75 @@ export async function processTournamentElo(tournamentId) {
     return a.id.localeCompare(b.id)
   })
 
-  // 6. Simulate the Elo updates
-  const { finalRatings: newElos, auditLog } = simulateTournamentElo(sortedMatches, teamPlayers, playersMap)
+  // 7. Simulate the Elo updates
+  const { finalRatings, auditLog } = simulateTournamentElo(sortedMatches, teamPlayers, playersMap)
+  const newElos = { ...finalRatings }
+  for (const row of adjustments.absent) {
+    newElos[row.playerId] = leagueElo[row.playerId] + row.delta
+  }
 
-  // 7. Batch Update Players
-  const updates = Object.entries(newElos).map(([playerId, newElo]) => 
-    supabase.from('players').update({ elo: newElo }).eq('id', playerId)
-  )
-  await Promise.all(updates)
-
-  // 8. Mark tournament as processed
-  const { error: updateTErr } = await supabase
+  // 8. Mark the tournament processed first, together with the adjustment, so a
+  //    failure here changes no rating and a second close can't apply it twice.
+  const { data: marked, error: updateTErr } = await supabase
     .from('tournaments')
-    .update({ elo_processed: true, elo_log: auditLog })
+    .update({
+      elo_processed: true,
+      elo_log: buildAttendanceLog(adjustments, nameOf) + auditLog,
+      elo_adjustments: adjustments,
+    })
     .eq('id', tournamentId)
+    .eq('elo_processed', false)
+    .select('id')
   if (updateTErr) throw updateTErr
+  if (!marked?.length) throw new Error('Tournament Elo already processed')
+
+  // 9. Batch update players
+  const results = await Promise.all(
+    Object.entries(newElos).map(([playerId, newElo]) =>
+      supabase.from('players').update({ elo: newElo }).eq('id', playerId)
+    )
+  )
+  const failed = results.find(r => r.error)
+  if (failed) throw failed.error
+}
+
+/** Players of every earlier Elo-processed tournament in the league. */
+async function fetchPriorParticipantIds(leagueId, excludeTournamentId) {
+  const { data: prior, error } = await supabase
+    .from('tournaments')
+    .select('id')
+    .eq('league_id', leagueId)
+    .eq('elo_processed', true)
+    .neq('id', excludeTournamentId)
+  if (error) throw error
+  if (!prior?.length) return []
+
+  const { data: priorTeams, error: teamsErr } = await supabase
+    .from('teams')
+    .select('id')
+    .in('tournament_id', prior.map(t => t.id))
+  if (teamsErr) throw teamsErr
+  if (!priorTeams?.length) return []
+
+  const { data: tp, error: tpErr } = await supabase
+    .from('team_players')
+    .select('player_id')
+    .in('team_id', priorTeams.map(t => t.id))
+  if (tpErr) throw tpErr
+  return [...new Set((tp || []).map(r => r.player_id))]
+}
+
+function buildAttendanceLog(adjustments, nameOf) {
+  const lines = ['# Attendance adjustment', '']
+  if (!adjustments.absent.length) {
+    lines.push('Nobody missed this tournament, so no points moved.', '')
+    return lines.join('\n') + '\n'
+  }
+  lines.push(`Missing a tournament costs ${adjustments.perAbsence} points (never below 0), shared among the players who came.`, '')
+  lines.push('**Absent**')
+  for (const r of adjustments.absent) lines.push(`- ${nameOf[r.playerId] || 'Unknown'}: ${r.delta}`)
+  lines.push('', '**Attendance**')
+  for (const r of adjustments.attendance) lines.push(`- ${nameOf[r.playerId] || 'Unknown'}: +${r.delta}`)
+  lines.push('', '')
+  return lines.join('\n') + '\n'
 }

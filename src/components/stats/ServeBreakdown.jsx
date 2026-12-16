@@ -27,7 +27,7 @@ export default function ServeBreakdown({ pointLog, allIds, t1Ids, getPlayer, hel
   const startTs = pointLog[0]?.timestamp;
 
   return (
-    <div className="mt-3 pt-3 border-t border-line/50">
+    <div>
       <SectionLabelWithHelp helpMode={helpMode} explanation={EXPLANATIONS.serveBreakdown}>
         Serve breakdown
       </SectionLabelWithHelp>
@@ -91,7 +91,7 @@ function PlayerServeRow({ sv, isTeam1, name, photoUrl = null }) {
       <div className="flex-1 min-w-0">
         <span className="text-[14px] font-semibold text-text truncate block mb-1">{name}</span>
         <div className="flex items-center gap-2.5">
-          <span className="text-[14px] text-dim">{sv.count} serves</span>
+          <span className="text-[14px] text-dim">{sv.count} {sv.count === 1 ? "serve" : "serves"}</span>
           {sv.aces > 0 && (
             <span className="flex items-center gap-0.5 text-success text-[14px] font-semibold">
               <Target size={11} />{sv.aces}

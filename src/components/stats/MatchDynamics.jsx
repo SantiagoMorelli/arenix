@@ -37,11 +37,12 @@ export default function MatchDynamics({
 
   const bestStreak = Math.max(s1.bestStreak, s2.bestStreak);
   const streakIsTeam1 = s1.bestStreak >= s2.bestStreak;
-  const streakTeamLabel = tName(streakIsTeam1 ? team1Id : team2Id).split(" ")[0];
+  const streakTeamLabel = tName(streakIsTeam1 ? team1Id : team2Id);
 
   const tiedSubtitle = dynStats.timesTied > 5
     ? "Neck & neck"
-    : dynStats.timesTied >= 2 ? "Some tension" : "One-sided";
+    : dynStats.timesTied >= 2 ? "Some tension"
+    : dynStats.timesTied === 1 ? "Level once" : "One-sided";
 
   const toggle = (key) => setOpen(o => o === key ? null : key);
 

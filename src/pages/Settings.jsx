@@ -10,6 +10,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import DriveConnectionCard from '../components/DriveConnectionCard'
+import { DESK_NARROW } from '../lib/desktop'
 import { updatePassword } from '../services/authService'
 import {
   listAllProfiles,
@@ -113,10 +114,13 @@ export default function Settings() {
   return (
     <div className="screen bg-bg text-text">
 
-      <PageNav onBack={() => navigate(-1)} />
+      {/* Lines PageNav's back button up with the reading column on large screens */}
+      <div className="md:mx-auto md:w-full md:max-w-[680px] lg:max-w-[712px] lg:pt-2">
+        <PageNav onBack={() => navigate(-1)} />
+      </div>
 
       <main className="screen__body">
-        <div className="px-4 pb-10">
+        <div className={`px-4 pb-10 ${DESK_NARROW}`}>
 
           <PageTitle title="Settings" />
 

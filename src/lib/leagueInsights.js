@@ -6,7 +6,7 @@
  * No React, no Supabase. Everything is computed client-side from data the
  * league page already loads.
  */
-import { simulateTournamentElo } from './elo.js'
+import { simulateTournamentElo, adjustmentDeltas } from './elo.js'
 import { computePlayerStats } from './tournamentStats.js'
 
 const BASE_ELO = 1000
@@ -151,6 +151,9 @@ function toEloRow(m) {
  *   snapshots: Array<{ tournamentId, name, date }>,
  *   byPlayer:  Map<playerId, Array<{ tournamentId: string|null, elo: number }>>,
  *   ranks:     Array<Map<playerId, number>>,
+ *   history:   Map<playerId, Array<{ tournamentId, name, date, played: boolean,
+ *                adjustment: number, adjustmentKind: 'absent'|'attendance'|null,
+ *                matches: number }>>,
  * }}
  */
 export function computeEloTimelines(league) {
@@ -166,8 +169,18 @@ export function computeEloTimelines(league) {
 
   const snapshots = []
   const byPlayer  = new Map(players.map(p => [p.id, [{ tournamentId: null, elo: BASE_ELO }]]))
+  const history   = new Map(players.map(p => [p.id, []]))
 
   for (const tournament of processed) {
+    // Attendance adjustment stored at close, applied before the matches
+    const adjustments = tournament.elo_adjustments || null
+    const deltas = adjustmentDeltas(adjustments)
+    const absentIds = new Set((adjustments?.absent || []).map(r => r.playerId))
+    for (const [pid, delta] of deltas) {
+      if (pid in running) running[pid] += delta
+    }
+    const beforeMatches = { ...running }
+
     const { matches, teamPlayers, players: simPlayers } =
       adaptTournamentForElo(tournament, running, names)
     const { finalRatings } = simulateTournamentElo(matches, teamPlayers, simPlayers)
@@ -175,6 +188,22 @@ export function computeEloTimelines(league) {
       if (pid in running) running[pid] = elo
     }
     snapshots.push({ tournamentId: tournament.id, name: tournament.name, date: tournament.date })
+
+    const playedIds = new Set(teamPlayers.map(tp => tp.player_id))
+    for (const p of players) {
+      const played     = playedIds.has(p.id)
+      const adjustment = deltas.get(p.id) || 0
+      if (!played && !adjustment) continue
+      history.get(p.id).push({
+        tournamentId:   tournament.id,
+        name:           tournament.name,
+        date:           tournament.date,
+        played,
+        adjustment,
+        adjustmentKind: adjustment ? (absentIds.has(p.id) ? 'absent' : 'attendance') : null,
+        matches:        played ? running[p.id] - beforeMatches[p.id] : 0,
+      })
+    }
     for (const p of players) {
       byPlayer.get(p.id).push({ tournamentId: tournament.id, elo: running[p.id] })
     }
@@ -197,7 +226,7 @@ export function computeEloTimelines(league) {
     return new Map(sorted.map((p, rank) => [p.id, rank + 1]))
   })
 
-  return { snapshots, byPlayer, ranks }
+  return { snapshots, byPlayer, ranks, history }
 }
 
 /**

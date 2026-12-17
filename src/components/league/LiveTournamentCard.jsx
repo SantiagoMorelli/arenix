@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { calcGroupStandings, roundLabel } from '../../lib/tournament'
 import { describeTeam } from '../../lib/teamDisplay'
+import { LiveMark } from '../home/HomeParts'
 
 const ROUND_ORDER = ['r16', 'quarter', 'semi', 'third_place', 'final']
 const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
@@ -60,8 +61,8 @@ function myLine(t, players, myPlayerId) {
 }
 
 /**
- * A tournament being played now, at the top of the league: a green "Live"
- * mark with the number of teams, the name in Bebas, the stage it's in with
+ * A tournament being played now, in the league: the green "● Live" mark
+ * (same as on the home screen, no border) with the number of teams, the name in Bebas, the stage it's in with
  * matches played, and who the viewer still plays or their place. No date: it's today.
  */
 export default function LiveTournamentCard({ tournament, players = [], myPlayerId = null, onOpen }) {
@@ -73,14 +74,11 @@ export default function LiveTournamentCard({ tournament, players = [], myPlayerI
     <button
       type="button"
       onClick={onOpen}
-      className="w-full bg-surface rounded-[18px] border-2 border-success/60 px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
+      className="w-full bg-surface rounded-[18px] border-0 px-4 py-3 flex items-center gap-3 text-left cursor-pointer active:opacity-80"
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.08em] uppercase">
-          <span className="flex items-center gap-1.5 text-success font-bold">
-            <span className="dot-pulse w-2 h-2 rounded-full bg-success" />
-            Live
-          </span>
+          <LiveMark />
           {teams > 0 && <span className="text-dim truncate">{teams} teams</span>}
         </span>
         <span className="font-display text-[30px] leading-none text-text truncate">{tournament.name}</span>

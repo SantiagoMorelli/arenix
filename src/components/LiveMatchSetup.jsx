@@ -97,12 +97,14 @@ export default function LiveMatchSetup({
       <SetupSection step={1} title="Serving order" hint="Tap the arrow to move a player up.">
         <div className="flex flex-col gap-2 md:flex-row md:gap-3">
           <ServeOrderCard
+            teamNum={1}
             teamName={t1Name}
             order={live.t1ServeOrder}
             playerName={live.playerName}
             onMoveUp={handleMoveUp1}
           />
           <ServeOrderCard
+            teamNum={2}
             teamName={t2Name}
             order={live.t2ServeOrder}
             playerName={live.playerName}
@@ -117,8 +119,8 @@ export default function LiveMatchSetup({
           selected={live.firstServingTeam}
           onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
           options={[
-            { key: 1, label: t1Name, icon: <ServeIcon /> },
-            { key: 2, label: t2Name, icon: <ServeIcon /> },
+            { key: 1, teamNum: 1, label: t1Name, icon: <ServeIcon /> },
+            { key: 2, teamNum: 2, label: t2Name, icon: <ServeIcon /> },
           ]}
         />
       </SetupSection>
@@ -130,8 +132,8 @@ export default function LiveMatchSetup({
             selected={servingTeamSide}
             onSelect={handleSetSide}
             options={[
-              { key: 'left', label: 'Left side' },
-              { key: 'right', label: 'Right side' },
+              { key: 'left', teamNum: live.firstServingTeam, label: 'Left side' },
+              { key: 'right', teamNum: live.firstServingTeam, label: 'Right side' },
             ]}
           />
         </SetupSection>

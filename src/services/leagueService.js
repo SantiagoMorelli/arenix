@@ -20,6 +20,7 @@ function normalizeLeague(row) {
     ownerId:       row.owner_id,
     createdAt:     row.created_at,
     scoringConfig: row.scoring_config ?? null,
+    logoUrl:       row.logo_url ?? null,
     // filled in by getLeagueById with sub-queries:
     players:       row.players     || [],
     tournaments:   row.tournaments || [],
@@ -230,11 +231,14 @@ export async function joinLeague(leagueId) {
  * Used by the Landing page — no auth required.
  */
 export async function getPublicLeagues() {
-  const { data: leagues, error } = await supabase
+  // logo_url is asked for too; until that column exists the list loads without it.
+  const query = select => supabase
     .from('leagues')
-    .select('id, name, location, season, invite_code')
+    .select(select)
     .eq('visibility', 'public')
     .order('created_at', { ascending: false })
+  let { data: leagues, error } = await query('id, name, location, season, invite_code, logo_url')
+  if (error) ({ data: leagues, error } = await query('id, name, location, season, invite_code'))
 
   if (error) throw error
   if (!leagues?.length) return []
@@ -283,6 +287,7 @@ export async function getPublicLeagues() {
     city:        l.location || '',
     season:      l.season,
     inviteCode:  l.invite_code,
+    logoUrl:     l.logo_url ?? null,
     playerCount: playersByLeague[l.id] || 0,
     tournaments: toursByLeague[l.id]   || [],
   }))

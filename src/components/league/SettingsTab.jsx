@@ -16,6 +16,7 @@ import { MarcadorTitle, MarcadorSubHeader, MarcadorEmpty } from '../Marcador'
 import { GroupCard, Row, GroupLabel, Switch } from '../mixto/MixtoParts'
 import ScoringLevelSelect from '../ScoringLevelSelect'
 import DriveSettingsCard from './DriveSettingsCard'
+import LeagueLogoSetting from './LeagueLogoSetting'
 
 // Same words as ScoringLevelSelect, so the row and the sheet agree.
 const SCORING_NAMES = { 1: 'Basic', 2: 'Players', 3: 'Detailed' }
@@ -424,6 +425,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
                 onClick={() => setEditingGeneral(true)}
                 trailing={<RowAction>Edit</RowAction>}
               />
+              <LeagueLogoSetting league={league} refetch={refetch} />
             </GroupCard>
           </section>
 

@@ -27,13 +27,10 @@ import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
 import TournamentHeader from '../components/tournament/TournamentHeader'
 import StandingsTab from '../components/tournament/StandingsTab'
-import MatchesTab from '../components/tournament/MatchesTab'
 import StatsTab from '../components/tournament/StatsTab'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import StartMatchModal from '../components/tournament/StartMatchModal'
-import ChampionCard from '../components/tournament/ChampionCard'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
-import YourNextMatchCard from '../components/tournament/YourNextMatchCard'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
 import TournamentMomentsCard from '../components/tournament/TournamentMomentsCard'
@@ -42,11 +39,9 @@ import { ensureTournamentFolders } from '../services/driveService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import MarcadorGroups from '../components/tournament/MarcadorGroups'
 import MarcadorMatches from '../components/tournament/MarcadorMatches'
-import MarcadorPodium from '../components/tournament/MarcadorPodium'
 import TieBreakerControls from '../components/standings/TieBreakerControls'
 import { MarcadorSubHeader, MarcadorRow, MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
-import { getPodiumTeams } from '../lib/leagueInsights'
 import { getAllMatches } from '../lib/tournament'
 import StatsLoading from '../components/StatsLoading'
 
@@ -69,7 +64,7 @@ export default function TournamentDetail() {
   })
   const [showTieBreak, setShowTieBreak] = useState(false)
   const [tableView, setTableView] = useState('short') // Groups tab: Short / Full
-  const [matchesSubTab, setMatchesSubTab] = useState(location.state?.subTab)
+  const [matchesSubTab] = useState(location.state?.subTab)
   const { showError, showSuccess, showToast } = useToast()
   const isDesktop = useIsDesktop()
 
@@ -363,7 +358,6 @@ export default function TournamentDetail() {
 
   const phoneTab = activeTab === 'stats' || activeTab === 'matches' ? activeTab : 'groups'
   const isDone = tournament.status === 'completed'
-  const hasPodium = !!getPodiumTeams(tournament)?.firstTeamId
   const notStarted = tournament.phase === 'setup' && !tournament.groups?.length && !tournament.matches?.length
 
   const handleDeleteTournament = () => {
@@ -455,6 +449,7 @@ export default function TournamentDetail() {
         loadLeagueWithLogs={loadLogs}
         onBack={() => navigate(`/league/${id}`)}
         isAdmin={isAdmin && !isGuest}
+        isGuest={isGuest}
         onDelete={handleDeleteTournament}
         deleting={deleting}
         onCloseTournament={handleCloseTournament}
@@ -483,9 +478,8 @@ export default function TournamentDetail() {
 
       {isDesktop ? (
         /* ── Laptop / desktop (1024px+), same Marcador pieces as the phone:
-              admin cards, one orange card on top (champions, or your next
-              match), then standings and matches side by side; Stats is the
-              second view. Same state and handlers as the phone layout. ── */
+              admin cards, the results row once finished, then standings and
+              matches side by side; Stats is the second view. Same state and handlers as the phone layout. ── */
         <main ref={bodyRef} className="screen__body pb-10 relative">
           <div className={DESK_COLUMN}>
             {(canScore || isAdmin) && !isGuest && (
@@ -495,12 +489,10 @@ export default function TournamentDetail() {
                 onRecovered={refetch}
               />
             )}
-            {tournament.status === 'completed' && (
-              <ChampionCard
-                tournament={tournament}
-                players={leaguePlayers}
-                onOpenResults={() => setShowTournamentStats(true)}
-              />
+            {isDone && (
+              <div className="px-4 mb-6 lg:max-w-[50%] flex flex-col border-b border-line">
+                <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
+              </div>
             )}
             {isAdmin && !isGuest && (
               <CloseTournamentCard
@@ -509,18 +501,6 @@ export default function TournamentDetail() {
                 closing={closingTournament}
               />
             )}
-            {tournament.status !== 'completed' && tournament.phase !== 'setup' && (
-              <YourNextMatchCard
-                tournament={tournament}
-                players={leaguePlayers}
-                myTeamId={myTeamId}
-                onOpen={m => {
-                  setMatchesSubTab(subTabForMatch(m) || (tournament.groups?.length ? undefined : 'all'))
-                  setActiveTab('matches')
-                }}
-              />
-            )}
-
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
@@ -561,19 +541,21 @@ export default function TournamentDetail() {
                     isAdmin={isGuest ? false : isAdmin}
                     onRenameTeam={handleRenameTeam}
                     isGeneratingKnockout={isGeneratingKnockout}
+                    view={tableView}
+                    onViewChange={setTableView}
                   />
                 </section>
                 <section className="min-w-0">
                   <MarcadorLabel className="text-dim px-4 mb-3">Matches</MarcadorLabel>
-                  <MatchesTab
+                  <MarcadorMatches
                     key={matchesSubTab || 'default'}
                     tournament={tournament}
+                    players={leaguePlayers}
+                    myTeamId={myTeamId}
+                    canScore={canScore && !isLocked && !isGuest}
                     onStartMatch={handleStartMatchClick}
                     onMatchClick={m => setSelectedStatsMatch(m)}
-                    canScore={canScore && !isLocked}
-                    players={leaguePlayers}
-                    initialSubTab={matchesSubTab}
-                    myTeamId={myTeamId}
+                    initialPart={matchesSubTab}
                   />
                 </section>
               </div>
@@ -615,18 +597,14 @@ export default function TournamentDetail() {
               />
             )}
 
-            {/* ── Champions + podium (finished tournament); the card opens
-                  the final standings and awards ── */}
+            {/* ── Finished: the results are one row on top (no big card) ── */}
             {isDone && (
-              <MarcadorPodium
-                tournament={tournament}
-                players={leaguePlayers}
-                onOpenResults={() => setShowTournamentStats(true)}
-              />
+              <div className="px-4 mb-4 flex flex-col border-b border-line">
+                <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
+              </div>
             )}
 
-            {/* ── Final played, Elo not done yet: the close button for admins,
-                  under the champions once the tournament is finished ── */}
+            {/* ── Final played, Elo not done yet: the close button for admins ── */}
             {isAdmin && !isGuest && (
               <CloseTournamentCard
                 tournament={tournament}
@@ -676,20 +654,16 @@ export default function TournamentDetail() {
                     canScore={canScore && !isLocked && !isGuest}
                     onStartMatch={handleStartMatchClick}
                     onMatchClick={m => setSelectedStatsMatch(m)}
+                    initialPart={matchesSubTab}
                   />
                 )}
               </>
             )}
 
-            {/* ── One row for what's left: live stats while it runs; once
-                  finished the champions card opens the full results (awards
-                  and records included), so the row only stays when there is
-                  no champions card ── */}
-            {tournament.phase !== 'setup' && (!isDone || !hasPodium) && (
+            {/* ── Live stats while it runs (finished: the row is on top) ── */}
+            {tournament.phase !== 'setup' && !isDone && (
               <div className="px-4 mt-2 flex flex-col border-b border-line">
-                {isDone
-                  ? <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
-                  : <MarcadorRow label="Stats" aside="Awards and records" onClick={() => setActiveTab('stats')} />}
+                <MarcadorRow label="Stats" aside="Awards and records" onClick={() => setActiveTab('stats')} />
               </div>
             )}
 

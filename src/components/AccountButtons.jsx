@@ -1,69 +1,30 @@
 /**
  * AccountButtons — the signed-in user's notifications bell (with unread
  * badge, panel and live toast) and their avatar linking to /profile.
- * Used in the top bar of the home screen and the league screen, so the
- * bell is reachable wherever the app opens.
+ * Used in the top bar of the home screen; the league and tournament
+ * headers fold the same things into their ⋯ menu (AccountMenu).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext'
-import {
-  getMyNotifications,
-  markAllRead,
-  subscribeToNotifications,
-  isNotifAllowed,
-} from '../services/notificationService'
+import useNotifications from '../hooks/useNotifications'
 import NotificationPanel from './NotificationPanel'
 import NotificationToast from './NotificationToast'
 import { UserAvatar } from './home/HomeParts'
 
 export default function AccountButtons() {
   const navigate = useNavigate()
-  const { session, profile } = useAuth()
-  const isLoggedIn = !!session
-
-  const [showNotifs,    setShowNotifs]    = useState(false)
-  const [notifications, setNotifications] = useState([])
-  const [notifsLoaded,  setNotifsLoaded]  = useState(false)
-  const [toastNotif,    setToastNotif]    = useState(null)
-
-  useEffect(() => {
-    if (!isLoggedIn) return
-    getMyNotifications()
-      .then(setNotifications)
-      .catch(console.error)
-      .finally(() => setNotifsLoaded(true))
-  }, [isLoggedIn])
-
-  useEffect(() => {
-    if (!profile?.id) return
-    const unsubscribe = subscribeToNotifications(profile.id, newNotif => {
-      setNotifications(prev => [newNotif, ...prev])
-      if (isNotifAllowed(newNotif.type, profile?.notification_prefs)) {
-        setToastNotif(newNotif)
-      }
-    })
-    return () => unsubscribe?.()
-  }, [profile?.id, profile?.notification_prefs])
+  const [showNotifs, setShowNotifs] = useState(false)
+  const {
+    isLoggedIn, profile, notifications: visibleNotifs, unread: unreadCount,
+    loaded: notifsLoaded, toast: toastNotif, clearToast, markAll: handleMarkAllRead, markOne: handleRead,
+  } = useNotifications()
 
   if (!isLoggedIn) return null
 
-  const visibleNotifs = notifications.filter(n => isNotifAllowed(n.type, profile?.notification_prefs))
-  const unreadCount   = visibleNotifs.filter(n => !n.read).length
-
-  async function handleMarkAllRead() {
-    await markAllRead()
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
-  }
-
-  function handleRead(id) {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
-  }
-
   return (
     <>
-      <NotificationToast notification={toastNotif} onDismiss={() => setToastNotif(null)} />
+      <NotificationToast notification={toastNotif} onDismiss={clearToast} />
       <NotificationPanel
         isOpen={showNotifs}
         onClose={() => setShowNotifs(false)}

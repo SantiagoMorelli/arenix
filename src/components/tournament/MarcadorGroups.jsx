@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { calcGroupStandings, calcOverallStandings } from '../../lib/tournament'
 import { MarcadorTitle, MarcadorEmpty } from '../Marcador'
 import { MarcadorTable } from './MarcadorParts'
-import StandingsViewBar from './StandingsViewBar'
+import StandingsViewBar, { StandingsKey } from './StandingsViewBar'
 
 /**
  * Groups tab: every group's table once (no matches; those are in the Matches
- * tab). Short shows W and L, Full every column. A round robin without groups
+ * tab). One control above them, "All stats", opens every column and a
+ * legend under the tables; "Fewer stats" goes back to W and L. A round robin without groups
  * shows one table. For the admin: "Generate knockout / final" in orange on
  * top once every match is played; until then a quiet line under the tables
  * says how many matches are left.
@@ -22,7 +23,7 @@ export default function MarcadorGroups({
   view: viewProp,
   onViewChange,
 }) {
-  // Short / Full; the page can hold it so it stays put across tab switches.
+  // short / full; the page can hold it so it stays put across tab switches.
   const [localView, setLocalView] = useState('short')
   const view = viewProp ?? localView
   const setView = onViewChange ?? setLocalView
@@ -84,6 +85,8 @@ export default function MarcadorGroups({
           {table(calcOverallStandings(teams, rrMatches, players, tb))}
         </section>
       )}
+
+      <StandingsKey view={view} cutNote className="px-4 -mt-3 mb-6" />
 
       {showAdvance && !canAdvance && (
         <div className="px-4 mb-6 text-[14px] text-dim">

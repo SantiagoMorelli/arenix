@@ -142,10 +142,12 @@ export function MarcadorEmpty({ title, text, action, className = '' }) {
 
 /**
  * ⋯ menu in the Marcador style: a trigger button and a card of text-only
- * items. items: [{ label, onClick, danger?, disabled?, hidden? }] or the
- * string '-' for a divider. `heading` is an optional small label on top.
+ * items. items: [{ label, onClick, danger?, disabled?, hidden?, badge? }] or
+ * the string '-' for a divider. `heading` is an optional small label on top.
+ * `dot` puts a small orange dot on the trigger (something unread inside);
+ * an item's `badge` is a number shown at its right end.
  */
-export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, align = 'right', className = '' }) {
+export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, align = 'right', dot = false, className = '' }) {
   const [open, setOpen] = useState(false)
   const shown = (items || []).filter(it => it && !it.hidden)
   return (
@@ -154,9 +156,10 @@ export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, alig
         type="button"
         onClick={() => setOpen(v => !v)}
         aria-label={ariaLabel}
-        className="w-11 h-11 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70"
+        className="relative w-11 h-11 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70 lg:hover:bg-alt"
       >
         {trigger || <MoreHorizontal size={22} />}
+        {dot && <span className="absolute top-2 right-1.5 w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-bg" aria-hidden="true" />}
       </button>
       {open && (
         <>
@@ -169,6 +172,7 @@ export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, alig
                   key={it.label}
                   danger={it.danger}
                   disabled={it.disabled}
+                  badge={it.badge}
                   onClick={() => { setOpen(false); it.onClick?.() }}
                 >
                   {it.label}
@@ -191,18 +195,23 @@ export function MarcadorMenuCard({ children, heading, className = '' }) {
   )
 }
 
-/** One text-only menu item. */
-export function MarcadorMenuItem({ children, onClick, danger, disabled }) {
+/** One text-only menu item, with an optional count at its right end. */
+export function MarcadorMenuItem({ children, onClick, danger, disabled, badge }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`w-full min-h-12 px-4 text-left text-[15px] font-semibold bg-transparent border-0 cursor-pointer hover:bg-alt disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`w-full min-h-12 px-4 flex items-center justify-between gap-3 text-left text-[15px] font-semibold bg-transparent border-0 cursor-pointer hover:bg-alt disabled:cursor-not-allowed disabled:opacity-50 ${
         danger ? 'text-error' : disabled ? 'text-dim' : 'text-text'
       }`}
     >
-      {children}
+      <span className="min-w-0">{children}</span>
+      {badge > 0 && (
+        <span className="min-w-[22px] h-[22px] px-1.5 flex items-center justify-center rounded-full bg-accent text-on-accent font-display text-[16px] leading-none pt-px shrink-0">
+          {badge > 9 ? '9+' : badge}
+        </span>
+      )}
     </button>
   )
 }

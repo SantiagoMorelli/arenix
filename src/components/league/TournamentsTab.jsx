@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { getPodiumTeams } from '../../lib/leagueInsights'
 import { describeTeam } from '../../lib/teamDisplay'
 import { MarcadorTitle, MarcadorEmpty } from '../Marcador'
+import { LiveMark } from '../home/HomeParts'
 
 /** "Sat 21 Nov" (with the year when it isn't this year). */
 function formatDate(val) {
@@ -70,8 +71,11 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
         className={`w-full flex items-center gap-3 py-3 bg-transparent border-0 text-left cursor-pointer active:opacity-70 ${i < list.length - 1 ? 'border-b border-line' : ''}`}
       >
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
-            {[date, teams ? `${teams} teams` : null].filter(Boolean).join(' · ')}
+          <span className="flex items-center gap-2 min-w-0">
+            {kind === 'live' && <LiveMark />}
+            <span className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+              {[date, teams ? `${teams} teams` : null].filter(Boolean).join(' · ')}
+            </span>
           </span>
           <span className="font-display text-[26px] leading-none text-text truncate">{t.name}</span>
           {champs && (

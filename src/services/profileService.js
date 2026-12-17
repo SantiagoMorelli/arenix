@@ -60,6 +60,23 @@ export async function uploadAvatar(userId, file) {
 }
 
 /**
+ * Delete the caller's avatar file from Storage, given the public URL saved
+ * on their profile. Best effort: the profile's avatar_url is what the app
+ * shows, so a file that can't be removed (no delete policy, already gone)
+ * is not an error for the caller. Returns { error }.
+ * @param {string} avatarUrl
+ */
+export async function removeAvatarFile(avatarUrl) {
+  const marker = '/object/public/avatars/'
+  const at = avatarUrl ? avatarUrl.indexOf(marker) : -1
+  if (at < 0) return { error: null }
+  const path = decodeURIComponent(avatarUrl.slice(at + marker.length).split('?')[0])
+  if (!path) return { error: null }
+  const { error } = await supabase.storage.from('avatars').remove([path])
+  return { error: error || null }
+}
+
+/**
  * Fetch the combined role/permission/superAdmin data for a user in a league.
  * Used by useLeagueRole.
  *

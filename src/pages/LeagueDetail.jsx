@@ -10,6 +10,7 @@ import LeaguePlayersTab from '../components/LeaguePlayersTab'
 import LeagueStats from '../components/league/LeagueStats'
 import TournamentsTab from '../components/league/TournamentsTab'
 import LeagueOverview from '../components/league/LeagueOverview'
+import LatestTournamentCard from '../components/league/LatestTournamentCard'
 import { MarcadorSubHeader } from '../components/Marcador'
 import SettingsTab from '../components/league/SettingsTab'
 import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
@@ -166,6 +167,7 @@ export default function LeagueDetail() {
   const openTournament = tid => navigate(`/league/${league.id}/tournament/${tid}`)
   const newTournament  = () => navigate(`/league/${league.id}/tournament/new`)
   const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
+  const myPlayerId = !isGuest && profile?.id ? (league.players || []).find(p => p.userId === profile.id)?.id ?? null : null
 
   let headerActions = null
   if (isGuest) {
@@ -293,7 +295,17 @@ export default function LeagueDetail() {
 
       {/* ── Scrollable content ── */}
       <main className="screen__body">
-        {/* ── Home / Stats / Tournaments: pinned like a tournament's tabs ── */}
+        {/* ── Latest tournament on top, then Home / Stats / Tournaments,
+              which stays pinned once the card scrolls away ── */}
+        {effectiveTab === 'home' && (
+          <LatestTournamentCard
+            className="mx-4 mb-4"
+            league={league}
+            liveTournaments={liveTournaments}
+            myPlayerId={myPlayerId}
+            onOpen={openTournament}
+          />
+        )}
         {effectiveTab === 'home' && (
           <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
             <SegmentedTabs
@@ -315,6 +327,7 @@ export default function LeagueDetail() {
               onOpenTournament={openTournament}
               onNewTournament={showAdminNav ? newTournament : undefined}
               liveTournaments={liveTournaments}
+              showLatest={false}
             />
           )}
 

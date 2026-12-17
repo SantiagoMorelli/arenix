@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
-import { MarcadorTitle, MarcadorLabel, MarcadorRow, PlaceChange, MarcadorEmpty } from '../Marcador'
+import { MarcadorTitle, MarcadorLabel, PlaceChange, MarcadorEmpty } from '../Marcador'
 import PlayerStatsSheet from './PlayerStatsSheet'
 import { TournamentRow } from './TournamentsTab'
 
@@ -10,8 +10,8 @@ import { TournamentRow } from './TournamentsTab'
  * what a player opens the league for, in this order: the latest tournament
  * (the one being played now with its ● Live mark, or else the last one
  * played with who won), the next tournament (set up, not started), the
- * ranking (the viewer's row highlighted) and their rivals. Records, stats
- * and the tournament list are one tap away (onOpenView).
+ * ranking (the viewer's row highlighted) and their rivals. Stats and the
+ * tournament list are the league's other tabs.
  */
 
 const TOP = 8
@@ -54,7 +54,6 @@ export default function LeagueOverview({
   isGuest,
   currentUserId,
   onOpenTournament,   // fn(tournamentId)
-  onOpenView,         // fn('stats' | 'tournaments')
   showTournamentsRow = true,
   onNewTournament,    // fn() — admins only; offered when the league has no tournaments
   liveTournaments = [], // tournaments being played now, latest first
@@ -204,17 +203,6 @@ export default function LeagueOverview({
           </div>
         </section>
       )}
-
-      <div className="flex flex-col border-b border-line">
-        <MarcadorRow label="Records & stats" onClick={() => onOpenView('stats')} />
-        {showTournamentsRow && (
-          <MarcadorRow
-            label="Tournaments"
-            aside={(league.tournaments || []).length || null}
-            onClick={() => onOpenView('tournaments')}
-          />
-        )}
-      </div>
 
       <PlayerStatsSheet
         open={!!sheetPlayer}

@@ -1,29 +1,29 @@
 import { useMemo, useState } from 'react'
-import ScreenHeader from './ScreenHeader'
-import { calcOverallStandings } from '../lib/standings'
-import { getAllMatches } from '../lib/tournament'
-import { resolveScoringLevel } from '../lib/scoring'
-import { computePlayerStats, computeMatchRecords } from '../lib/tournamentStats'
-import { Awards, MatchRecords } from './stats/TournamentAwards'
-import TieBreakerControls from './standings/TieBreakerControls'
-import AwardRankingSheet from './stats/AwardRankingSheet'
-import MatchBreakdownSheet from './stats/MatchBreakdownSheet'
-import TeamDetailSheet from './stats/TeamDetailSheet'
-import PlayerTournamentDetailSheet from './stats/PlayerTournamentDetailSheet'
-import { MarcadorTitle } from './Marcador'
-import { MarcadorTable } from './tournament/MarcadorParts'
-import StandingsViewBar, { StandingsKey } from './tournament/StandingsViewBar'
-import StatsLoading from './StatsLoading'
+import { calcOverallStandings } from '../../lib/standings'
+import { getAllMatches } from '../../lib/tournament'
+import { resolveScoringLevel } from '../../lib/scoring'
+import { computePlayerStats, computeMatchRecords } from '../../lib/tournamentStats'
+import { Awards, MatchRecords } from '../stats/TournamentAwards'
+import TieBreakerControls from '../standings/TieBreakerControls'
+import AwardRankingSheet from '../stats/AwardRankingSheet'
+import MatchBreakdownSheet from '../stats/MatchBreakdownSheet'
+import TeamDetailSheet from '../stats/TeamDetailSheet'
+import PlayerTournamentDetailSheet from '../stats/PlayerTournamentDetailSheet'
+import { MarcadorTitle } from '../Marcador'
+import { MarcadorTable } from './MarcadorParts'
+import StandingsViewBar, { StandingsKey } from './StandingsViewBar'
+import StatsLoading from '../StatsLoading'
 
 /**
- * Final standings & awards of a finished tournament, in the Marcador style:
- * the full standings table (All stats / Fewer stats), player awards
- * and match records as short lists. Each row opens its detail sheet.
+ * The Stats tab of a finished tournament, in the Marcador style: the final
+ * standings table (All stats / Fewer stats), player awards and match records
+ * as short lists. Each row opens its detail sheet. While the tournament runs,
+ * the tab shows StatsTab instead.
  */
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function TournamentStatsScreen({ tournament, league, leaguePlayers, onClose, tbOptions, onTbOptionsChange, isAdmin = false, loading = false }) {
+export default function FinalStats({ tournament, league, leaguePlayers, tbOptions, onTbOptionsChange, isAdmin = false, loading = false }) {
   const allMatches = useMemo(() => getAllMatches(tournament), [tournament])
   const playerStats = useMemo(() => computePlayerStats(allMatches), [allMatches])
   const records = useMemo(() => computeMatchRecords(allMatches), [allMatches])
@@ -47,24 +47,11 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
   const standings = calcOverallStandings(tournament.teams, allMatches, leaguePlayers, effectiveTbOptions)
 
   return (
-    <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
-      {/* Header: the same frame as the league and tournament screens */}
-      <ScreenHeader
-        onBack={onClose}
-        backLabel="Back to the tournament"
-        league={league}
-        kicker={tournament.name}
-        title="Final standings"
-        column="w-full md:mx-auto md:max-w-[760px] lg:max-w-[1000px] lg:pt-4"
-      />
-
-      {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto pt-2 pb-8 md:px-[max(0px,calc((100%-760px)/2))] lg:px-[max(1rem,calc((100%-1000px)/2))]">
-
+    <>
         {/* Waiting for the point logs (awards, records, team details) */}
         {loading ? <StatsLoading /> : <>
         <section className="px-4 mb-6">
-          <MarcadorTitle aside="Tap a team for details">Standings</MarcadorTitle>
+          <MarcadorTitle aside="Tap a team for details">Final standings</MarcadorTitle>
           <StandingsViewBar view={view} onChange={setView} />
           <MarcadorTable
             rows={standings}
@@ -103,8 +90,6 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
           />
         </section>
         </>}
-
-      </div>
 
       {/* ── Drill-down sheets ─────────────────────────────────────────────── */}
       <AwardRankingSheet
@@ -153,6 +138,6 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
         allMatches={allMatches}
         scoringLevel={scoringLevel}
       />
-    </div>
+    </>
   )
 }

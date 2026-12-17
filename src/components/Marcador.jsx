@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, ChevronDown, MoreHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, MoreVertical } from 'lucide-react'
 
 /**
  * Marcador style building blocks, shared by the tournament and league
@@ -158,7 +158,7 @@ export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, alig
         aria-label={ariaLabel}
         className="relative w-11 h-11 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70 lg:hover:bg-alt"
       >
-        {trigger || <MoreHorizontal size={22} />}
+        {trigger || <MoreVertical size={22} />}
         {dot && <span className="absolute top-2 right-1.5 w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-bg" aria-hidden="true" />}
       </button>
       {open && (

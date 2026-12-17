@@ -26,17 +26,17 @@ import { DESK, DESK_SPLIT } from '../lib/desktop'
 // Laptops show the tournaments list in a side column, so the main column
 // only switches between the overview and Stats.
 const DESKTOP_LEAGUE_TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'stats',    label: 'Stats'    },
+  { id: 'overview', label: 'Home'  },
+  { id: 'stats',    label: 'Stats' },
 ]
 
-// Phone: the overview is the league's main screen; stats and the tournament
-// list open from its rows.
-const LEAGUE_VIEWS = {
-  overview:    null,
-  stats:       'Records & stats',
-  tournaments: 'Tournaments',
-}
+// Phone: the same tab bar as a tournament, Home / Stats / Tournaments.
+const LEAGUE_TABS = [
+  { id: 'overview',    label: 'Home'        },
+  { id: 'stats',       label: 'Stats'       },
+  { id: 'tournaments', label: 'Tournaments' },
+]
+const LEAGUE_TAB_IDS = LEAGUE_TABS.map(t => t.id)
 
 function isLive(t) {
   return t.status !== 'completed' && ['group', 'knockout', 'freeplay'].includes(t.phase)
@@ -51,7 +51,7 @@ export default function LeagueDetail() {
   // 'tournaments' (one of the league tabs, e.g. after deleting a tournament).
   const stateTab = location.state?.tab
   const [activeTab, setActiveTab] = useState(['players', 'settings'].includes(stateTab) ? stateTab : 'home')
-  const [leagueTab, setLeagueTab] = useState(stateTab in LEAGUE_VIEWS ? stateTab : 'overview')
+  const [leagueTab, setLeagueTab] = useState(LEAGUE_TAB_IDS.includes(stateTab) ? stateTab : 'overview')
   const { showError }        = useToast()
   const isDesktop            = useIsDesktop()
 
@@ -256,7 +256,6 @@ export default function LeagueDetail() {
                       isGuest={isGuest}
                       currentUserId={profile?.id}
                       onOpenTournament={openTournament}
-                      onOpenView={setLeagueTab}
                       showTournamentsRow={false}
                       liveTournaments={liveTournaments}
                     />
@@ -277,13 +276,9 @@ export default function LeagueDetail() {
     )
   }
 
-  // Phone: inside Records & stats or Tournaments the header's back goes to
-  // the league, like the "League" link under it, not straight home.
-  const inSubView = effectiveTab === 'home' && leagueTab !== 'overview'
   const onHeaderBack =
     effectiveTab === 'players' ? () => setActiveTab('settings')
     : effectiveTab === 'settings' ? backToLeague
-    : inSubView ? () => setLeagueTab('overview')
     : () => navigate('/')
 
   return (
@@ -298,38 +293,35 @@ export default function LeagueDetail() {
 
       {/* ── Scrollable content ── */}
       <main className="screen__body">
+        {/* ── Home / Stats / Tournaments: pinned like a tournament's tabs ── */}
+        {effectiveTab === 'home' && (
+          <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
+            <SegmentedTabs
+              className="mx-4"
+              items={LEAGUE_TABS}
+              active={leagueTab}
+              onChange={setLeagueTab}
+            />
+          </div>
+        )}
+
         <div className="px-4 pb-6">
 
           {effectiveTab === 'home' && leagueTab === 'overview' && (
-            <>
-              <LeagueOverview
-                league={league}
-                isGuest={isGuest}
-                currentUserId={profile?.id}
-                onOpenTournament={openTournament}
-                onOpenView={setLeagueTab}
-                onNewTournament={showAdminNav ? newTournament : undefined}
-                liveTournaments={liveTournaments}
-              />
-            </>
-          )}
-
-          {effectiveTab === 'home' && leagueTab !== 'overview' && (
-            <div className="-mx-4">
-              <MarcadorSubHeader
-                backLabel="League"
-                title={LEAGUE_VIEWS[leagueTab]}
-                onBack={() => setLeagueTab('overview')}
-              />
-            </div>
+            <LeagueOverview
+              league={league}
+              isGuest={isGuest}
+              currentUserId={profile?.id}
+              onOpenTournament={openTournament}
+              onNewTournament={showAdminNav ? newTournament : undefined}
+              liveTournaments={liveTournaments}
+            />
           )}
 
           {effectiveTab === 'home' && leagueTab === 'stats' && (
             <LeagueStats league={league} isGuest={isGuest} />
           )}
 
-          {/* Phone: the live cards are only on the overview, so the full list
-              keeps its Live now section. */}
           {effectiveTab === 'home' && leagueTab === 'tournaments' && (
             <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} />
           )}

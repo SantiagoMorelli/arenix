@@ -1,7 +1,7 @@
 import { useState, lazy, Suspense } from 'react'
 import {
   Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User,
-  Undo2, MoreHorizontal, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
+  Undo2, MoreVertical, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
   ChevronRight, Check, Flag, LogOut,
 } from 'lucide-react'
 import { Sheet } from './mixto/MixtoParts'
@@ -511,7 +511,7 @@ function ScoreboardView({
             aria-label="Referee menu"
             className="w-11 h-11 rounded-full bg-surface text-text border-0 cursor-pointer flex items-center justify-center hover:bg-alt"
           >
-            <MoreHorizontal size={22} />
+            <MoreVertical size={22} />
           </button>
         </div>
       </div>

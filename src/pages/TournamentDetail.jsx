@@ -113,15 +113,6 @@ export default function TournamentDetail() {
     () => Boolean(location.state?.showStats),
   )
   const [selectedStatsMatch,  setSelectedStatsMatch]  = useState(null)
-  // A link from the league's Records opens straight on that match's details,
-  // once, as soon as the tournament is loaded.
-  const openMatchId = location.state?.openMatchId || null
-  const [openedMatchId, setOpenedMatchId] = useState(null)
-  if (openMatchId && tournament && openedMatchId !== openMatchId) {
-    setOpenedMatchId(openMatchId)
-    const linked = getAllMatches(tournament).find(m => m.id === openMatchId)
-    if (linked?.played) setSelectedStatsMatch(linked)
-  }
 
   // ── Point logs: the league loads without them; only the views that read
   //    them (stats tab, final standings & awards, match details, the story

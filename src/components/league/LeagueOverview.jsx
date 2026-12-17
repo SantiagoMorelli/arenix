@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
 import { MarcadorTitle, MarcadorLabel, PlaceChange, MarcadorEmpty } from '../Marcador'
 import PlayerStatsSheet from './PlayerStatsSheet'
-import { TournamentRow } from './TournamentsTab'
+import LatestTournamentCard from './LatestTournamentCard'
 
 /**
  * LeagueOverview — the league's main screen in the Marcador style. It shows
@@ -57,6 +57,7 @@ export default function LeagueOverview({
   showTournamentsRow = true,
   onNewTournament,    // fn() — admins only; offered when the league has no tournaments
   liveTournaments = [], // tournaments being played now, latest first
+  showLatest = true,    // phone: the page draws the card above its tabs
 }) {
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [showAll, setShowAll] = useState(false)
@@ -74,10 +75,6 @@ export default function LeagueOverview({
   const me     = !isGuest && currentUserId ? ranked.find(p => p.userId === currentUserId) : null
   const myRank = me ? ranked.indexOf(me) + 1 : null
   const rivals = me ? topRivals(matchIndex.get(me.id), league) : []
-
-  // ── Latest tournament: the live one, or else the last one played ──
-  const lastPlayed = [...(league.tournaments || [])].reverse().find(t => t.status === 'completed')
-  const latest = liveTournaments[0] || lastPlayed || null
 
   // ── Next tournament (only a real one, set up and not started) ──
   const next = (league.tournaments || []).find(t => t.status !== 'completed' && t.phase === 'setup')
@@ -111,15 +108,14 @@ export default function LeagueOverview({
   return (
     <div className="flex flex-col">
       {/* ── Latest tournament: live, or the last one played with its winners ── */}
-      {latest && (
-        <div className="mb-6 bg-surface rounded-[18px] px-4">
-          <TournamentRow
-            tournament={latest}
-            players={league.players || []}
-            myPlayerId={me?.id ?? null}
-            onClick={() => onOpenTournament?.(latest.id)}
-          />
-        </div>
+      {showLatest && (
+        <LatestTournamentCard
+          className="mb-6"
+          league={league}
+          liveTournaments={liveTournaments}
+          myPlayerId={me?.id ?? null}
+          onOpen={onOpenTournament}
+        />
       )}
 
       {/* ── Next tournament: the soonest thing to act on ── */}

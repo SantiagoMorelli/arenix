@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
-import { ListCard, NameRow, LeagueTile } from './HomeParts'
-import { tournamentDisplayStatus } from './homeUtils'
+import { ListCard, LeagueRow, LeagueTile } from './HomeParts'
+import { tournamentDisplayStatus, playersLabel } from './homeUtils'
 import { MarcadorEmpty } from '../Marcador'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 
 /**
  * Search field + list of public leagues (Marcador style). Used by the guest
- * home and the Explore screen. One row per league: a kicker line (LIVE when
- * a tournament is being played, city, players), the name in Bebas and a
+ * home and the Explore screen. One row per league: its avatar, the name in
+ * Bebas, a small line under it ("Tournament live" in green, city, players) and a
  * Join / Joined control for signed-in users (beside the row, never inside
  * its button).
  */
@@ -57,15 +57,15 @@ export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, 
       ) : (
         <ListCard>
           {visible.map(l => {
-            const { isLive, joined, kicker } = describe(l, joinedIds)
+            const { isLive, joined, info } = describe(l, joinedIds)
             const join = joinControl(l, joined, canJoin, onJoin)
             return (
               <div key={l.id} className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
-                  <NameRow
+                  <LeagueRow
+                    league={l}
                     live={isLive}
-                    kicker={kicker}
-                    name={l.name}
+                    info={info}
                     onClick={() => onOpen(l)}
                     trailing={join ? null : undefined}
                   />
@@ -80,15 +80,14 @@ export default function PublicLeagueList({ leagues, joinedIds, canJoin, onJoin, 
   )
 }
 
-/** Live, joined and the kicker line ("Sydney · 24 players") of a league. */
+/** Live, joined and the dim facts under the name ("Sydney · 24 players"). */
 function describe(l, joinedIds) {
   const tournaments = l.tournaments || []
-  const players = l.playerCount > 0 ? `${l.playerCount} ${l.playerCount === 1 ? 'player' : 'players'}` : null
   return {
     tournaments,
     isLive: tournaments.some(t => tournamentDisplayStatus(t) === 'live'),
     joined: !!joinedIds?.has(l.id),
-    kicker: [l.city, players].filter(Boolean).join(' · '),
+    info: [l.city, playersLabel(l.playerCount)].filter(Boolean).join(' · '),
   }
 }
 
@@ -123,7 +122,7 @@ function LeagueGrid({ leagues, joinedIds, canJoin, onJoin, onOpen }) {
   return (
     <div className="grid grid-cols-2 xl:grid-cols-3 gap-3">
       {leagues.map(l => {
-        const { tournaments, isLive, joined, kicker } = describe(l, joinedIds)
+        const { isLive, joined, info } = describe(l, joinedIds)
         return (
           <LeagueTile
             key={l.id}
@@ -131,8 +130,7 @@ function LeagueGrid({ leagues, joinedIds, canJoin, onJoin, onOpen }) {
             live={isLive}
             onClick={() => onOpen(l)}
             aside={joinControl(l, joined, canJoin, onJoin)}
-            subtitle={kicker}
-            meta={tournaments.length ? `${tournaments.length} ${tournaments.length === 1 ? 'tournament' : 'tournaments'}` : null}
+            info={info}
           />
         )
       })}

@@ -34,12 +34,12 @@ import AccountButtons from '../components/AccountButtons'
 import { MarcadorTitle, MarcadorLabel, MarcadorRow, MarcadorEmpty } from '../components/Marcador'
 import { Skeleton } from '../components/ScreenSkeleton'
 import {
-  BrandLockup, ListCard, NameRow, SectionAction, LiveRow, LeagueTile,
+  BrandLockup, ListCard, NameRow, SectionAction, LiveRow, LeagueTile, LeagueRow,
 } from '../components/home/HomeParts'
 import PublicLeagueList from '../components/home/PublicLeagueList'
 import CreateLeagueModal from '../components/home/CreateLeagueModal'
 import JoinConfirmModal from '../components/home/JoinConfirmModal'
-import { formatWhen, liveTournaments, liveLeagueIds } from '../components/home/homeUtils'
+import { formatWhen, liveTournaments, liveLeagueIds, playersLabel } from '../components/home/homeUtils'
 
 // Every member plays, so only the roles that add something are shown.
 const ROLE_LABEL = { admin: 'Admin', scorer: 'Scorer' }
@@ -48,9 +48,9 @@ function openTournament(navigate, t) {
   navigate(`/league/${t.league.id}/tournament/${t.id}`)
 }
 
-/** "Admin · Sydney" (or just "Sydney" for players) — the kicker line of a league row. */
-function leagueKicker(l) {
-  return [ROLE_LABEL[l.myRole], l.location].filter(Boolean).join(' · ')
+/** "Admin · Sydney · 24 players" — the dim facts under a league's name. */
+function leagueInfo(l) {
+  return [ROLE_LABEL[l.myRole], l.location, playersLabel(l.playerCount)].filter(Boolean).join(' · ')
 }
 
 // ── Sections ──────────────────────────────────────────────────────────────────
@@ -111,8 +111,8 @@ function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCre
     body = grid ? (
       <div className={LEAGUE_GRID}>
         {[0, 1, 2].map(i => (
-          <div key={i} className="bg-surface rounded-[18px] p-4 min-h-[128px] flex flex-col justify-between">
-            <Skeleton className="h-3 w-24" />
+          <div key={i} className="bg-surface rounded-[18px] p-4 min-h-[136px] flex flex-col justify-between">
+            <Skeleton className="h-11 w-11" rounded="rounded-full" />
             <Skeleton className="h-7 w-40" />
           </div>
         ))}
@@ -120,9 +120,12 @@ function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCre
     ) : (
       <ListCard>
         {[0, 1].map(i => (
-          <div key={i} className="py-3">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-6 w-44 mt-2" />
+          <div key={i} className="py-3 flex items-center gap-3">
+            <Skeleton className="h-11 w-11 shrink-0" rounded="rounded-full" />
+            <div className="flex-1">
+              <Skeleton className="h-6 w-44" />
+              <Skeleton className="h-3 w-28 mt-2" />
+            </div>
           </div>
         ))}
       </ListCard>
@@ -151,7 +154,7 @@ function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCre
             key={l.id}
             league={l}
             live={liveIds.has(l.id)}
-            subtitle={leagueKicker(l)}
+            info={leagueInfo(l)}
             onClick={() => navigate(`/league/${l.id}`)}
           />
         ))}
@@ -161,11 +164,11 @@ function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCre
     body = (
       <ListCard>
         {leagues.map(l => (
-          <NameRow
+          <LeagueRow
             key={l.id}
+            league={l}
             live={liveIds.has(l.id)}
-            kicker={leagueKicker(l)}
-            name={l.name}
+            info={leagueInfo(l)}
             onClick={() => navigate(`/league/${l.id}`)}
           />
         ))}

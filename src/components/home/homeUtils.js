@@ -11,6 +11,32 @@ export function leagueColor(league) {
   return `oklch(0.58 0.14 ${hueFromString(league?.id || league?.name)})`
 }
 
+/**
+ * A league's own colour for its avatar, always the same for the same league.
+ * Calm hues that read on the light and dark surfaces; no orange, which the
+ * app keeps for qualifiers and the user's own team.
+ */
+const LEAGUE_HUES = [
+  'oklch(0.62 0.11 205)', // teal
+  'oklch(0.62 0.12 150)', // green
+  'oklch(0.60 0.12 255)', // blue
+  'oklch(0.60 0.12 300)', // violet
+  'oklch(0.62 0.12 355)', // rose
+  'oklch(0.62 0.09 95)',  // olive
+]
+
+export function leagueHue(league) {
+  const key = league?.id || league?.name || ''
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0
+  return LEAGUE_HUES[h % LEAGUE_HUES.length]
+}
+
+/** "24 players", or null when the count is unknown or zero. */
+export function playersLabel(n) {
+  return n > 0 ? `${n} ${n === 1 ? 'player' : 'players'}` : null
+}
+
 export function formatWhen(val) {
   if (!val) return ''
   const d = new Date(val)

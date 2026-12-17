@@ -6,7 +6,7 @@
  * <html>, which shifts every `.screen` (and the body) right by its width
  * (see index.css). Hidden on sign-in pages and live scoring, which stay
  * full-screen. Marcador type: nav items keep their icons, leagues are
- * listed by name in Bebas, section labels are kickers.
+ * listed by avatar and name in Bebas, section labels are kickers.
  */
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -14,7 +14,7 @@ import { Home, Compass, Zap, Settings } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 import { getMyLeagues } from '../../services/leagueService'
-import { BrandLockup, UserAvatar } from '../home/HomeParts'
+import { BrandLockup, UserAvatar, LeagueAvatar } from '../home/HomeParts'
 
 /** Routes that keep the whole screen (no side navigation). */
 function isFullScreenRoute(pathname) {
@@ -111,10 +111,11 @@ export default function DesktopSidebar() {
                   type="button"
                   onClick={() => navigate(`/league/${l.id}`)}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full flex items-center h-11 px-3 rounded-[12px] border-0 cursor-pointer text-left transition-colors ${
+                  className={`w-full flex items-center gap-2.5 h-11 px-3 rounded-[12px] border-0 cursor-pointer text-left transition-colors ${
                     active ? 'bg-alt text-accent' : 'bg-transparent text-text hover:bg-alt/60'
                   }`}
                 >
+                  <LeagueAvatar league={l} size={26} />
                   <span className="font-display text-[22px] leading-none pt-0.5 truncate">{l.name}</span>
                 </button>
               )

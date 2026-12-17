@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { hueFromString, leagueColor } from './homeUtils'
+import { hueFromString, leagueColor, leagueHue } from './homeUtils'
 
 /**
  * Pieces of the home and explore screens in the Marcador style: lists of
@@ -54,6 +54,74 @@ export function LeagueBadge({ league, size = 40 }) {
     >
       {letter}
     </span>
+  )
+}
+
+/**
+ * The league's picture until leagues have a logo: a circle in the league's
+ * own colour (always the same for the same league) with its first letter in
+ * Bebas. A light tint behind the letter, so it reads in light and dark mode.
+ */
+export function LeagueAvatar({ league, size = 44 }) {
+  const letter = (league?.name || '?').trim()[0]?.toUpperCase() || '?'
+  const hue = leagueHue(league)
+  return (
+    <span
+      aria-hidden="true"
+      className="flex items-center justify-center shrink-0 rounded-full font-display leading-none"
+      style={{
+        width: size,
+        height: size,
+        background: `color-mix(in oklch, ${hue} 20%, var(--c-surface))`,
+        boxShadow: `inset 0 0 0 1.5px color-mix(in oklch, ${hue} 45%, transparent)`,
+        color: hue,
+        fontSize: Math.round(size * 0.56),
+        paddingTop: Math.round(size * 0.06),
+      }}
+    >
+      {letter}
+    </span>
+  )
+}
+
+/**
+ * The small line under a league's name: "● Tournament live" in green when
+ * one is being played, then the dim facts ("Admin · Sydney · 24 players").
+ */
+export function LeagueLine({ live, info }) {
+  if (!live && !info) return null
+  return (
+    <span className="flex items-center gap-1.5 min-w-0 text-[14px] leading-tight">
+      {live && (
+        <span className="inline-flex items-center gap-1.5 font-semibold text-success shrink-0">
+          <span className="dot-pulse w-[6px] h-[6px] rounded-full bg-success" />
+          Tournament live
+        </span>
+      )}
+      {live && info && <span className="text-dim shrink-0">·</span>}
+      {info && <span className="text-dim truncate">{info}</span>}
+    </span>
+  )
+}
+
+/**
+ * One league in a ListCard: its avatar, the name in Bebas and the small
+ * live line under it. `trailing` replaces the chevron (null for none).
+ */
+export function LeagueRow({ league, live, info, onClick, trailing }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-3 py-3 text-left bg-transparent border-0 cursor-pointer active:opacity-70"
+    >
+      <LeagueAvatar league={league} />
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className="font-display text-[28px] leading-none text-text truncate pt-0.5">{league.name}</span>
+        <LeagueLine live={live} info={info} />
+      </span>
+      {trailing === undefined ? <ChevronRight size={20} className="text-dim shrink-0" /> : trailing}
+    </button>
   )
 }
 
@@ -146,26 +214,23 @@ export function LiveRow({ tournament, onOpen }) {
 }
 
 /**
- * League card for the grids on large screens (home, explore): the kicker
- * line on top, the name in Bebas at the bottom and an optional dim `meta`
- * line. `aside` (a Join control) sits at the top right, outside the card's
- * own button so the two never nest.
+ * League card for the grids on large screens (home, explore): the league's
+ * avatar on top, the name in Bebas at the bottom and the small live line
+ * under it. `aside` (a Join control) sits at the top right, outside the
+ * card's own button so the two never nest.
  */
-export function LeagueTile({ league, subtitle, aside, meta, live, onClick }) {
+export function LeagueTile({ league, info, aside, live, onClick }) {
   return (
     <div className="relative min-w-0">
       <button
         type="button"
         onClick={onClick}
-        className="w-full min-w-0 min-h-[128px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
+        className="w-full min-w-0 min-h-[136px] bg-surface rounded-[18px] p-4 flex flex-col gap-3 text-left border-0 cursor-pointer transition-colors hover:bg-alt/60"
       >
-        <span className={`w-full min-h-8 flex items-center gap-2 min-w-0 ${aside ? 'pr-20' : ''}`}>
-          {live && <LiveMark />}
-          {subtitle && <Kicker>{subtitle}</Kicker>}
-        </span>
+        <LeagueAvatar league={league} size={44} />
         <span className="w-full min-w-0 mt-auto flex flex-col gap-1">
           <span className="font-display text-[30px] leading-none text-text truncate">{league.name}</span>
-          {meta && <span className="text-[14px] text-dim truncate">{meta}</span>}
+          <LeagueLine live={live} info={info} />
         </span>
       </button>
       {aside && <span className="absolute top-2 right-2 flex items-center">{aside}</span>}

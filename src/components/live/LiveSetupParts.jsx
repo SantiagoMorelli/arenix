@@ -15,6 +15,11 @@ const TONE = {
 }
 const toneOf = (tone) => TONE[tone] || TONE.accent
 
+// Team colours, as before the Marcador redesign: Team 1 orange, Team 2 teal.
+const TEAM_TONE = { 1: 'accent', 2: 'free' }
+/** The team's colour when `teamNum` is given, else the screen's tone. */
+const colourOf = (teamNum, tone) => toneOf(TEAM_TONE[teamNum] || tone)
+
 const KICKER = 'text-[12px] font-semibold tracking-[0.08em] uppercase'
 
 /** Page frame: back button, big title, scrolling body and a fixed bottom bar. */
@@ -69,14 +74,15 @@ export function SetupSection({ step, title, hint, done = false, tone = 'accent',
 /**
  * One team's serving order as a list: Bebas place number, the player, and an
  * up arrow on every row but the first. `onSwap` adds a "Swap order" text
- * button next to the team name. (`teamNum` is accepted for older callers.)
+ * button next to the team name. With `teamNum` the card uses that team's
+ * colour (Team 1 orange, Team 2 teal), so each side reads apart.
  */
-export function ServeOrderCard({ teamName, order, playerName, onMoveUp, onSwap, tone = 'accent' }) {
-  const c = toneOf(tone)
+export function ServeOrderCard({ teamNum, teamName, order, playerName, onMoveUp, onSwap, tone = 'accent' }) {
+  const c = colourOf(teamNum, tone)
   return (
     <div className="flex-1 min-w-0 bg-surface rounded-[18px] px-4 pt-3 pb-1">
       <div className="flex items-center gap-3 min-h-9">
-        <span className="flex-1 min-w-0 text-[16px] font-semibold text-text truncate">{teamName}</span>
+        <span className={`flex-1 min-w-0 text-[16px] font-semibold truncate ${teamNum ? c.text : 'text-text'}`}>{teamName}</span>
         {onSwap && order.length > 1 && (
           <button
             type="button"
@@ -115,14 +121,15 @@ export function ServeOrderCard({ teamName, order, playerName, onMoveUp, onSwap, 
 
 /**
  * Two big pill choices side by side (or stacked with `stack`, for long team
- * names). `options` = [{ key, label, icon }]; the selected one fills with the tone
- * colour. `disabled` greys both out.
+ * names). `options` = [{ key, label, icon, teamNum }]; the selected one fills
+ * with its team's colour when `teamNum` is given (Team 1 orange, Team 2 teal),
+ * else with the tone colour. `disabled` greys both out.
  */
 export function ChoicePair({ options, selected, onSelect, tone = 'accent', disabled = false, stack = false }) {
-  const c = toneOf(tone)
   return (
     <div className={`flex gap-2 ${stack ? 'flex-col md:flex-row' : ''}`}>
       {options.map(o => {
+        const c = colourOf(o.teamNum, tone)
         const on = !disabled && selected === o.key
         return (
           <button

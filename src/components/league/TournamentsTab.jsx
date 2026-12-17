@@ -93,7 +93,8 @@ export default function TournamentsTab({ league, isAdmin, isGuest, currentUserId
   const section = (title, list, kind) => list.length > 0 && (
     <section className="mb-6">
       <MarcadorTitle aside={list.length > 1 ? `${list.length}` : null}>{title}</MarcadorTitle>
-      <div className="bg-surface rounded-[18px] px-4">
+      {/* Live gets the same green edge as the live card on the league */}
+      <div className={`bg-surface rounded-[18px] px-4 ${kind === 'live' ? 'border-2 border-success/60' : ''}`}>
         {list.map((t, i) => row(t, i, list, kind))}
       </div>
     </section>

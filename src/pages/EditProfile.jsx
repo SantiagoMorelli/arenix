@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
-import { uploadAvatar } from '../services/profileService'
+import { uploadAvatar, removeAvatarFile } from '../services/profileService'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { PageNav, PageTitle, TextField, BigButton } from '../components/mixto/MixtoParts'
@@ -46,6 +46,7 @@ function EditProfileForm({ profile }) {
   }))
   const [photoFile,    setPhotoFile]    = useState(null)
   const [photoPreview, setPhotoPreview] = useState(() => (profile.avatar_url?.startsWith('http') ? profile.avatar_url : null))
+  const [photoRemoved, setPhotoRemoved] = useState(false) // saved as no photo
   const [saving,       setSaving]       = useState(false)
   const [error,        setError]        = useState(null)
 
@@ -56,6 +57,15 @@ function EditProfileForm({ profile }) {
     if (!file) return
     setPhotoFile(file)
     setPhotoPreview(URL.createObjectURL(file))
+    setPhotoRemoved(false)
+  }
+
+  // Back to the initial: nothing changes until Save.
+  const handleRemovePhoto = () => {
+    setPhotoFile(null)
+    setPhotoPreview(null)
+    setPhotoRemoved(true)
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleSave = async () => {
@@ -69,10 +79,13 @@ function EditProfileForm({ profile }) {
     try {
       let avatarUrl = profile?.avatar_url || null
 
+      const oldAvatarUrl = avatarUrl
       if (photoFile) {
         const { publicUrl, error: uploadErr } = await uploadAvatar(profile.id, photoFile)
         if (uploadErr) throw uploadErr
         avatarUrl = publicUrl
+      } else if (photoRemoved) {
+        avatarUrl = null
       }
 
       const { error: saveErr } = await updateProfile({
@@ -83,6 +96,9 @@ function EditProfileForm({ profile }) {
         avatar_url: avatarUrl,
       })
       if (saveErr) throw saveErr
+
+      // The profile no longer points at the photo; also delete the file.
+      if (photoRemoved && !photoFile && oldAvatarUrl) await removeAvatarFile(oldAvatarUrl)
 
       showSuccess('Profile saved')
       navigate(-1)
@@ -127,6 +143,15 @@ function EditProfileForm({ profile }) {
               >
                 {currentPreview ? 'Change photo' : 'Add a photo'}
               </button>
+              {currentPreview && (
+                <button
+                  type="button"
+                  onClick={handleRemovePhoto}
+                  className="h-11 -mb-2 ml-5 inline-flex items-center bg-transparent border-0 p-0 text-[15px] font-semibold text-error cursor-pointer"
+                >
+                  Remove photo
+                </button>
+              )}
             </div>
             <input
               ref={fileInputRef}

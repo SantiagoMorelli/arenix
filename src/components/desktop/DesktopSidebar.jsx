@@ -14,6 +14,7 @@ import { Home, Compass, Zap, Settings } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
 import { getMyLeagues } from '../../services/leagueService'
+import { FREE_PLAY_ENABLED } from '../../lib/features'
 import { BrandLockup, UserAvatar, LeagueAvatar } from '../home/HomeParts'
 
 /** Routes that keep the whole screen (no side navigation). */
@@ -96,7 +97,7 @@ export default function DesktopSidebar() {
       <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 flex flex-col gap-0.5">
         <NavItem icon={<Home size={19} />}    label="Home"         active={pathname === '/'}                     onClick={() => navigate('/')} />
         <NavItem icon={<Compass size={19} />} label="Explore"      active={pathname.startsWith('/explore')}      onClick={() => navigate('/explore')} />
-        {isLoggedIn && (
+        {isLoggedIn && FREE_PLAY_ENABLED && (
           <NavItem icon={<Zap size={19} />}   label="Free play"    active={pathname.startsWith('/free-play')}    onClick={() => navigate('/free-play')} tone="free" />
         )}
 

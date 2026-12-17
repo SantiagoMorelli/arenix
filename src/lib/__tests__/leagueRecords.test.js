@@ -81,3 +81,31 @@ describe('highlights are about the latest event', () => {
     expect(byId.bestDebut).toMatchObject({ playerName: 'E & F', primary: '1', unit: 'win', note: 'Cup #2' })
   })
 })
+
+describe('last champions while a tournament is live', () => {
+  const done = {
+    id: 'k1', name: 'Cup #1', status: 'completed',
+    teams: [
+      { id: 'x', name: 'Team 1', players: ['a', 'b'] },
+      { id: 'y', name: 'Team 2', players: ['c', 'd'] },
+    ],
+    knockout: { rounds: [{ id: 'final', matches: [
+      m('f1', 'x', 'y', 21, 15, { createdAt: '2026-01-01T00:00:00Z' }),
+    ] }] },
+  }
+  const base = { id: 'L', players: P, tournaments: [done] }
+  const ids = lg => computeLeagueInsights(lg).highlights.map(h => h.id)
+
+  it('shows the last champions when nothing is live', () => {
+    expect(ids(base)).toContain('lastChampions')
+  })
+
+  it('hides them while a tournament is being played', () => {
+    const live = {
+      id: 'k2', name: 'Cup #2', status: 'active', phase: 'group',
+      teams: [{ id: 'z', name: 'Team 1', players: ['e', 'f'] }, { id: 'w', name: 'Team 2', players: ['c', 'd'] }],
+      groups: [{ id: 'g', matches: [{ id: 'q1', team1: 'z', team2: 'w', played: false }] }],
+    }
+    expect(ids({ ...base, tournaments: [done, live] })).not.toContain('lastChampions')
+  })
+})

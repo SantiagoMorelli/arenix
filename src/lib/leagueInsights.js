@@ -509,7 +509,8 @@ function latestCompletedEvent(league) {
  * Leaders and Records). Tiles whose conditions aren't met are omitted, so the
  * result may be empty. In order:
  *   hotHand       top scorer of the tournament being played now (live only)
- *   lastChampions the team that won the latest completed tournament
+ *   lastChampions the team that won the latest completed tournament (hidden
+ *                 while one is live: the league shows the live one instead)
  *   lastMvp       best net points (points − errors) of that tournament
  *   bestDebut     most wins among players whose first event was that one
  *   climbing      biggest ELO gain at the last event
@@ -574,7 +575,7 @@ export function computeStatHighlights(league, { timelines, streaks, champions, m
 
   // Last champions — opens the tournament
   const reigning = champions.reigning
-  if (reigning && last && reigning.tournamentId === last.id) {
+  if (reigning && last && reigning.tournamentId === last.id && live.length === 0) {
     const team = (last.teams || []).find(tm => tm.id === reigning.teamId)
     tiles.push({
       id:           'lastChampions',

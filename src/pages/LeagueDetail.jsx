@@ -7,7 +7,6 @@ import { addPlayer, updatePlayer, deletePlayer } from '../services/playerService
 import { BottomNav } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import LeagueHeader from '../components/league/LeagueHeader'
-import LiveTournamentCard from '../components/league/LiveTournamentCard'
 import LeaguePlayersTab from '../components/LeaguePlayersTab'
 import LeagueStats from '../components/league/LeagueStats'
 import TournamentsTab from '../components/league/TournamentsTab'
@@ -176,7 +175,6 @@ export default function LeagueDetail() {
   const openTournament = tid => navigate(`/league/${league.id}/tournament/${tid}`)
   const newTournament  = () => navigate(`/league/${league.id}/tournament/new`)
   const liveTournaments = (league.tournaments || []).filter(isLive).reverse()
-  const myPlayerId = !isGuest && profile?.id ? (league.players || []).find(p => p.userId === profile.id)?.id ?? null : null
 
   let headerActions = null
   if (isGuest) {
@@ -245,24 +243,12 @@ export default function LeagueDetail() {
                       onOpenTournament={openTournament}
                       onOpenView={setLeagueTab}
                       showTournamentsRow={false}
+                      liveTournaments={liveTournaments}
                     />
                   )}
                 </section>
 
                 <aside className="min-w-0 mt-8 lg:mt-0">
-                  {liveTournaments.length > 0 && (
-                    <div className="mb-5 flex flex-col gap-2">
-                      {liveTournaments.map(t => (
-                        <LiveTournamentCard
-                          key={t.id}
-                          tournament={t}
-                          players={league.players || []}
-                          myPlayerId={myPlayerId}
-                          onOpen={() => openTournament(t.id)}
-                        />
-                      ))}
-                    </div>
-                  )}
                   <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} hideLive />
                 </aside>
               </div>
@@ -311,13 +297,6 @@ export default function LeagueDetail() {
 
           {effectiveTab === 'home' && leagueTab === 'overview' && (
             <>
-              {liveTournaments.length > 0 && (
-                <div className="mb-5 flex flex-col gap-2">
-                  {liveTournaments.map(t => (
-                    <LiveTournamentCard key={t.id} tournament={t} players={league.players || []} myPlayerId={myPlayerId} onOpen={() => openTournament(t.id)} />
-                  ))}
-                </div>
-              )}
               <LeagueOverview
                 league={league}
                 isGuest={isGuest}
@@ -325,6 +304,7 @@ export default function LeagueDetail() {
                 onOpenTournament={openTournament}
                 onOpenView={setLeagueTab}
                 onNewTournament={showAdminNav ? newTournament : undefined}
+                liveTournaments={liveTournaments}
               />
             </>
           )}

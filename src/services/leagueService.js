@@ -42,11 +42,16 @@ export async function getMyLeagues() {
   const userId = session?.user?.id
   if (!userId) return []
 
-  const { data, error } = await supabase
+  // player_count rides along in the same request (no extra trip): it is the
+  // small line under each league's name on Home. If the count is ever
+  // refused, the list still loads without it.
+  const query = select => supabase
     .from('league_member_roles')
-    .select('league_id, role, granted_at, leagues(*)')
+    .select(select)
     .eq('user_id', userId)
     .order('granted_at', { ascending: true })
+  let { data, error } = await query('league_id, role, granted_at, leagues(*, player_count:players(count))')
+  if (error) ({ data, error } = await query('league_id, role, granted_at, leagues(*)'))
 
   if (error) throw error
 
@@ -56,6 +61,7 @@ export async function getMyLeagues() {
     if (!leagueMap.has(row.league_id)) {
       leagueMap.set(row.league_id, {
         ...normalizeLeague(row.leagues),
+        playerCount: row.leagues?.player_count?.[0]?.count ?? null,
         myRole:  row.role,
         myRoles: [row.role],
       })

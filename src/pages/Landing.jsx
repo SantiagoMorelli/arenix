@@ -30,6 +30,7 @@ import { getPublicLeagues, getMyLeagues } from '../services/leagueService'
 import { readMyLeagues, saveMyLeagues, readPublicLeagues, savePublicLeagues } from '../lib/homeCache'
 import { joinLeague } from '../services/inviteService'
 import { getFreePlays } from '../services/freePlayService'
+import { FREE_PLAY_ENABLED } from '../lib/features'
 import AccountButtons from '../components/AccountButtons'
 import { MarcadorTitle, MarcadorLabel, MarcadorRow, MarcadorEmpty } from '../components/Marcador'
 import { Skeleton } from '../components/ScreenSkeleton'
@@ -344,10 +345,12 @@ function LandingContent() {
 
   useEffect(() => {
     if (!userId) return
-    getFreePlays()
-      .then(setFreePlays)
-      .catch(console.error)
-      .finally(() => setFreePlaysLoaded(true))
+    if (FREE_PLAY_ENABLED) {
+      getFreePlays()
+        .then(setFreePlays)
+        .catch(console.error)
+        .finally(() => setFreePlaysLoaded(true))
+    }
     getMyLeagues()
       .then(list => { setMyLeagues(list); saveMyLeagues(userId, list) })
       .catch(err => { console.error(err); setMyLeaguesError(true) })
@@ -491,8 +494,8 @@ function LandingContent() {
                 {myLeaguesSection(true)}
                 {liveReady && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} max={4} />}
               </div>
-              <div className="grid grid-cols-2 gap-6 items-start xl:grid-cols-1 xl:gap-0">
-                <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />
+              <div className={`grid ${FREE_PLAY_ENABLED ? 'grid-cols-2' : 'grid-cols-1'} gap-6 items-start xl:grid-cols-1 xl:gap-0`}>
+                {FREE_PLAY_ENABLED && <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />}
                 {showExploreRow && <ExploreRow publicCount={publicLeagues.length} navigate={navigate} />}
               </div>
             </div>
@@ -506,7 +509,7 @@ function LandingContent() {
             <>
               {myLeaguesSection(false)}
               {liveReady && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} />}
-              <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />
+              {FREE_PLAY_ENABLED && <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />}
               {showExploreRow && <ExploreRow publicCount={publicLeagues.length} navigate={navigate} />}
             </>
           ) : guestLeagues}

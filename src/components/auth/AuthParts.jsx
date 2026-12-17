@@ -11,12 +11,13 @@ import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { BrandLockup, BrandMark } from '../home/HomeParts'
 import { useIsDesktop } from '../../hooks/useMediaQuery'
+import { FREE_PLAY_ENABLED } from '../../lib/features'
 
 const HIGHLIGHTS = [
   { label: 'Scoring',      text: 'Score matches point by point from your phone' },
   { label: 'Leagues',      text: 'Standings, brackets and player stats for your league' },
   { label: 'Free play',    text: 'Quick games with friends, no tournament needed' },
-]
+].filter(h => FREE_PLAY_ENABLED || h.label !== 'Free play')
 
 function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
   return (

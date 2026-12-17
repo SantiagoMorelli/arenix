@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { computeLeagueInsights } from '../../lib/leagueInsights'
 import { rankPlayersByStat } from '../../lib/tournamentStats'
 import { LEAGUE_AWARDS, MIN_TO_SHOW } from './leagueAwards'
@@ -11,6 +12,9 @@ import { useLeagueWithLogs } from '../../hooks/useLeagueLogs'
 import StatsLoading from '../StatsLoading'
 
 const PREVIEW = 4
+
+// "Ana" · "Ana & Luis" · "Ana +2"
+const tiedNames = names => (names.length > 2 ? `${names[0]} +${names.length - 1}` : names.join(' & '))
 
 /** A card of StatRows with a "See all" toggle past PREVIEW rows. */
 function StatList({ title, aside, rows }) {
@@ -38,10 +42,12 @@ function StatList({ title, aside, rows }) {
 
 /**
  * League stats in the Marcador style: highlights, award leaders over every
- * tournament, and all-time records, each as one short list. Tapping a row
- * opens the player, the full award ranking or the match of the record.
+ * tournament, and all-time records, each as one short list. Highlights are
+ * only what happened lately (last event, live event, current streak). Tapping
+ * a row opens the player, the tournament, the award ranking or the match.
  */
 export default function LeagueStats({ league: leanLeague, isGuest }) {
+  const navigate = useNavigate()
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [activeRecord, setActiveRecord] = useState(null) // { match, tournament, title }
   const [activeAward, setActiveAward] = useState(null)
@@ -67,8 +73,11 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
     label: t.label,
     name: t.playerName,
     value: t.primary,
-    note: t.secondary,
-    onClick: () => openPlayer(t.playerId),
+    unit: t.unit,
+    note: t.note,
+    onClick: t.tournamentId
+      ? () => navigate(`/league/${league.id}/tournament/${t.tournamentId}`)
+      : () => openPlayer(t.playerId),
   }))
 
   const leaders = LEAGUE_AWARDS.map(award => {
@@ -90,6 +99,9 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
   }).filter(Boolean)
 
   const rec = insights.records || {}
+  // Most tournaments won, every holder named ("Thomas & Albaro")
+  const titles = insights.champions?.titles || []
+  const topTitles = titles.filter(t => t.titles === titles[0]?.titles)
   const records = [
     rec.biggestBlowout && {
       key: 'blowout',
@@ -114,6 +126,14 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
       value: rec.bestStreak.streak,
       unit: 'wins',
       onClick: () => openPlayer(rec.bestStreak.playerId),
+    },
+    topTitles.length > 0 && {
+      key: 'titles',
+      label: 'Most titles',
+      name: tiedNames(topTitles.map(t => t.name)),
+      value: topTitles[0].titles,
+      unit: topTitles[0].titles === 1 ? 'title' : 'titles',
+      onClick: () => openPlayer(topTitles[0].playerId),
     },
     rec.bestSingleMatch && {
       key: 'single',

@@ -66,3 +66,18 @@ describe('latest event and On fire', () => {
     expect(fire).toBeUndefined()
   })
 })
+
+describe('highlights are about the latest event', () => {
+  const tiles = computeLeagueInsights(league).highlights
+  const byId = Object.fromEntries(tiles.map(t => [t.id, t]))
+
+  it('drops the all-time tiles', () => {
+    expect(byId.bestWinPct).toBeUndefined()
+    expect(byId.pointDiff).toBeUndefined()
+    expect(byId.mostTitles).toBeUndefined()
+  })
+
+  it('names the best debut of the last completed event', () => {
+    expect(byId.bestDebut).toMatchObject({ playerName: 'E & F', primary: '1', unit: 'win', note: 'Cup #2' })
+  })
+})

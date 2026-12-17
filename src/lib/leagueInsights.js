@@ -389,7 +389,7 @@ export function getTournamentPodium(t, leaguePlayers = []) {
  * winner) plus per-player title and podium counts across the league history.
  *
  * @returns {{
- *   reigning: { tournamentId, tournamentName, date, teamName, playerIds, playerNames } | null,
+ *   reigning: { teamId, tournamentId, tournamentName, date, teamName, playerIds, playerNames } | null,
  *   titles:   Array<{ playerId, name, titles, podiums }>,  // titles desc
  * }}
  */
@@ -427,6 +427,7 @@ export function computeChampions(league) {
       const team = teams.find(tm => tm.id === podium.firstTeamId)
       const playerIds = team?.players || []
       reigning = {
+        teamId:         podium.firstTeamId,
         tournamentId:   tournament.id,
         tournamentName: tournament.name,
         date:           tournament.date,
@@ -491,22 +492,42 @@ export function latestEventPlayers(league) {
 }
 
 /**
- * Headline stat tiles for the horizontal highlights strip. Tiles whose
- * conditions aren't met are omitted — the result may be empty. A record held
- * by several players (the usual case: teammates share every match-derived
- * stat) names them all, as "Ana & Luis" or "Ana +2"; `playerId` is the first
- * holder, so tapping the tile opens their card.
- *
- * @returns {Array<{ id, label, playerId, playerName, primary, secondary }>}
+ * The latest completed tournament with a played match (tournaments are in
+ * creation order), or null.
  */
-export function computeStatHighlights(league, { timelines, streaks, champions, pointDiffs, minMatches = 5 }) {
+function latestCompletedEvent(league) {
+  const tournaments = league.tournaments || []
+  for (let i = tournaments.length - 1; i >= 0; i--) {
+    const t = tournaments[i]
+    if (t.status === 'completed' && allTournamentMatches(t).some(m => m.played)) return t
+  }
+  return null
+}
+
+/**
+ * Highlights: what happened lately, never all-time tables (those live in
+ * Leaders and Records). Tiles whose conditions aren't met are omitted, so the
+ * result may be empty. In order:
+ *   hotHand       top scorer of the tournament being played now (live only)
+ *   lastChampions the team that won the latest completed tournament
+ *   lastMvp       best net points (points − errors) of that tournament
+ *   bestDebut     most wins among players whose first event was that one
+ *   climbing      biggest ELO gain at the last event
+ *   onFire        longest active win streak among the latest event's players
+ * A tile held by several players (teammates share every match-derived stat)
+ * names them all, as "Ana & Luis" or "Ana +2"; `playerId` is the first
+ * holder, so tapping it opens their card. `tournamentId` is set on tiles that
+ * open a tournament instead.
+ *
+ * @returns {Array<{ id, label, playerId?, tournamentId?, playerName,
+ *                   primary?, unit?, note? }>}
+ */
+export function computeStatHighlights(league, { timelines, streaks, champions, matchIndex }) {
   const players = league.players || []
   const byId    = new Map(players.map(p => [p.id, p]))
   const tiles   = []
 
-  // Every item sharing the maximum score. Records are usually held by two
-  // players at once: teammates play the exact same matches, so their wins,
-  // win %, streaks and point diff are identical by construction.
+  // Every item sharing the maximum score.
   const topTied = (iterable, score) => {
     let top = []
     let topScore = -Infinity
@@ -518,95 +539,13 @@ export function computeStatHighlights(league, { timelines, streaks, champions, p
     return top
   }
 
-  // "Ana" · "Ana & Luis" · "Ana +2" — names every holder without overflowing
-  // the 124px tile.
+  // "Ana" · "Ana & Luis" · "Ana +2"
   const tiedLabel = (labels) => {
     if (labels.length === 2) return `${labels[0]} & ${labels[1]}`
     if (labels.length > 2)   return `${labels[0]} +${labels.length - 1}`
     return labels[0] || 'Unknown'
   }
-
-  // On fire — longest active win streak (min 2), among the players of the
-  // latest event. A streak from months ago doesn't count once the player
-  // stopped coming: missing an event ends it.
-  const latestPlayers = latestEventPlayers(league)
-  const fire = topTied(
-    [...streaks.entries()].filter(([pid]) => latestPlayers.has(pid)),
-    ([, s]) => s.current
-  )
-  if (fire.length > 0 && fire[0][1].current >= 2) {
-    tiles.push({
-      id:         'onFire',
-      label:      'On fire',
-      playerId:   fire[0][0],
-      playerName: tiedLabel(fire.map(([pid]) => playerLabel(byId.get(pid)))),
-      primary:    `${fire[0][1].current}`,
-      secondary:  'win streak',
-    })
-  }
-
-  // Best win % — players with enough matches
-  const eligible = [...streaks.entries()].filter(([, s]) => s.wins + s.losses >= minMatches)
-  const sharp = topTied(eligible, ([, s]) => s.winPct)
-  if (sharp.length > 0 && sharp[0][1].winPct > 0) {
-    tiles.push({
-      id:         'bestWinPct',
-      label:      'Best win %',
-      playerId:   sharp[0][0],
-      playerName: tiedLabel(sharp.map(([pid]) => playerLabel(byId.get(pid)))),
-      primary:    `${Math.round(sharp[0][1].winPct * 100)}%`,
-      secondary:  `${sharp[0][1].wins}W - ${sharp[0][1].losses}L`,
-    })
-  }
-
-  // Most improved — biggest ELO gain over the last processed tournament
-  if (timelines.snapshots.length >= 2) {
-    const deltas = players.map(p => {
-      const curve = timelines.byPlayer.get(p.id)
-      return { p, delta: curve[curve.length - 1].elo - curve[curve.length - 2].elo }
-    })
-    const climbers = topTied(deltas, d => d.delta)
-    if (climbers.length > 0 && climbers[0].delta > 0) {
-      tiles.push({
-        id:         'mostImproved',
-        label:      'Climbing',
-        playerId:   climbers[0].p.id,
-        playerName: tiedLabel(climbers.map(c => playerLabel(c.p))),
-        primary:    `+${climbers[0].delta}`,
-        secondary:  'ELO last event',
-      })
-    }
-  }
-
-  // Point machine — best cumulative point differential
-  const topDiff = topTied(
-    [...pointDiffs].filter(([, diff]) => diff > 0),
-    ([, diff]) => diff
-  )
-  if (topDiff.length > 0) {
-    tiles.push({
-      id:         'pointDiff',
-      label:      'Point machine',
-      playerId:   topDiff[0][0],
-      playerName: tiedLabel(topDiff.map(([pid]) => playerLabel(byId.get(pid)))),
-      primary:    `+${topDiff[0][1]}`,
-      secondary:  'point diff',
-    })
-  }
-
-  // Most titles — top of the champions wall
-  const champ  = champions.titles[0]
-  const champs = champions.titles.filter(t => t.titles === champ?.titles)
-  if (champ && champ.titles >= 1) {
-    tiles.push({
-      id:         'mostTitles',
-      label:      'Most titles',
-      playerId:   champ.playerId,
-      playerName: tiedLabel(champs.map(t => t.name)),
-      primary:    `${champ.titles}`,
-      secondary:  champ.titles === 1 ? 'tournament won' : 'tournaments won',
-    })
-  }
+  const nameOf = pid => playerLabel(byId.get(pid))
 
   // Hot hand — top scorer of the tournament currently live (min 3 points)
   const live = (league.tournaments || []).filter(
@@ -619,15 +558,113 @@ export function computeStatHighlights(league, { timelines, streaks, champions, p
       ([, s]) => s.points
     )
     if (hot.length > 0 && hot[0][1].points >= 3) {
-      tiles.unshift({
+      tiles.push({
         id:         'hotHand',
         label:      'Hot hand',
         playerId:   hot[0][0],
-        playerName: tiedLabel(hot.map(([pid]) => playerLabel(byId.get(pid)))),
+        playerName: tiedLabel(hot.map(([pid]) => nameOf(pid))),
         primary:    `${hot[0][1].points}`,
-        secondary:  'pts in live event',
+        unit:       'pts',
+        note:       live.length === 1 ? live[0].name : 'Live now',
       })
     }
+  }
+
+  const last = latestCompletedEvent(league)
+
+  // Last champions — opens the tournament
+  const reigning = champions.reigning
+  if (reigning && last && reigning.tournamentId === last.id) {
+    const team = (last.teams || []).find(tm => tm.id === reigning.teamId)
+    tiles.push({
+      id:           'lastChampions',
+      label:        'Last champions',
+      tournamentId: last.id,
+      playerName:   team ? describeTeam(team, players).title : reigning.playerNames,
+      note:         last.name,
+    })
+  }
+
+  if (last) {
+    // MVP of the last event — best net points, needs the point logs
+    const stats = computePlayerStats(allTournamentMatches(last))
+    const mvp = topTied(
+      Object.entries(stats).filter(([pid, st]) => byId.has(pid) && st.net > 0),
+      ([, st]) => st.net
+    )
+    if (mvp.length > 0) {
+      tiles.push({
+        id:         'lastMvp',
+        label:      'Last event MVP',
+        playerId:   mvp[0][0],
+        playerName: tiedLabel(mvp.map(([pid]) => nameOf(pid))),
+        primary:    `+${mvp[0][1].net}`,
+        unit:       'net pts',
+        note:       last.name,
+      })
+    }
+
+    // Best debut — players whose first played event was the last one
+    const debuts = []
+    for (const [pid, entries] of matchIndex) {
+      if (!entries.length || entries[0].tournamentId !== last.id) continue
+      const wins = entries.filter(e => e.tournamentId === last.id && e.won).length
+      debuts.push({ pid, wins, net: stats[pid]?.net ?? 0 })
+    }
+    const rookies = topTied(
+      debuts.filter(d => d.wins > 0),
+      d => d.wins * 1000 + d.net
+    )
+    if (rookies.length > 0) {
+      tiles.push({
+        id:         'bestDebut',
+        label:      'Best debut',
+        playerId:   rookies[0].pid,
+        playerName: tiedLabel(rookies.map(d => nameOf(d.pid))),
+        primary:    `${rookies[0].wins}`,
+        unit:       rookies[0].wins === 1 ? 'win' : 'wins',
+        note:       last.name,
+      })
+    }
+  }
+
+  // Climbing — biggest ELO gain over the last processed tournament
+  if (timelines.snapshots.length >= 2) {
+    const deltas = players.map(p => {
+      const curve = timelines.byPlayer.get(p.id)
+      return { p, delta: curve[curve.length - 1].elo - curve[curve.length - 2].elo }
+    })
+    const climbers = topTied(deltas, d => d.delta)
+    if (climbers.length > 0 && climbers[0].delta > 0) {
+      tiles.push({
+        id:         'climbing',
+        label:      'Climbing',
+        playerId:   climbers[0].p.id,
+        playerName: tiedLabel(climbers.map(c => playerLabel(c.p))),
+        primary:    `+${climbers[0].delta}`,
+        unit:       'elo',
+        note:       timelines.snapshots[timelines.snapshots.length - 1].name,
+      })
+    }
+  }
+
+  // On fire — longest active win streak (min 2), among the players of the
+  // latest event. A streak from months ago doesn't count once the player
+  // stopped coming: missing an event ends it.
+  const latestPlayers = latestEventPlayers(league)
+  const fire = topTied(
+    [...streaks.entries()].filter(([pid]) => latestPlayers.has(pid)),
+    ([, st]) => st.current
+  )
+  if (fire.length > 0 && fire[0][1].current >= 2) {
+    tiles.push({
+      id:         'onFire',
+      label:      'On fire',
+      playerId:   fire[0][0],
+      playerName: tiedLabel(fire.map(([pid]) => nameOf(pid))),
+      primary:    `${fire[0][1].current}`,
+      unit:       'in a row',
+    })
   }
 
   return tiles
@@ -825,8 +862,7 @@ export function computeLeagueInsights(league) {
   const timelines   = computeEloTimelines(league)
   const streaks     = computeStreaks(matchIndex)
   const champions   = computeChampions(league)
-  const pointDiffs  = computePointDiffs(matchIndex)
-  const highlights  = computeStatHighlights(league, { timelines, streaks, champions, pointDiffs })
+  const highlights  = computeStatHighlights(league, { timelines, streaks, champions, matchIndex })
   const leaderStats = computeLeagueLeaderStats(league)
   const records     = computeLeagueRecords(league, streaks)
 

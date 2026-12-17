@@ -4,7 +4,6 @@ import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
 import { addPlayer, updatePlayer, deletePlayer } from '../services/playerService'
-import { BottomNav } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import LeagueHeader from '../components/league/LeagueHeader'
 import LeaguePlayersTab from '../components/LeaguePlayersTab'
@@ -18,19 +17,13 @@ import AccountButtons from '../components/AccountButtons'
 import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
-import { Home, Users, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK, DESK_SPLIT } from '../lib/desktop'
 
-// Bottom nav is admin-only: the league itself (with its Ranking /
-// Tournaments / Stats tabs), Players and Settings. Players and guests only
-// have the league, so they get no bottom nav.
-const ADMIN_NAV_ITEMS = [
-  { id: 'home',     icon: <Home size={20} />,     label: 'League'   },
-  { id: 'players',  icon: <Users size={20} />,    label: 'Players'  },
-  { id: 'settings', icon: <Settings size={20} />, label: 'Settings' },
-]
+// Admins reach Settings from a gear in the header; Players lives inside
+// Settings. The league has no bottom navigation.
 
 // Laptops show the tournaments list in a side column, so the main column
 // only switches between the overview and Stats.
@@ -194,32 +187,65 @@ export default function LeagueDetail() {
     headerActions = (
       <>
         {!roleLoading && !isAdmin && <LeagueHeaderMenu league={league} />}
+        {showAdminNav && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            aria-label="Settings"
+            aria-pressed={effectiveTab !== 'home'}
+            className={`w-11 h-11 flex items-center justify-center rounded-full border-0 cursor-pointer active:opacity-70 ${effectiveTab !== 'home' ? 'bg-accent text-on-accent' : 'bg-surface text-text'}`}
+          >
+            <Settings size={19} />
+          </button>
+        )}
         <AccountButtons />
       </>
     )
   }
 
+  // Settings (gear in the header) and Players inside it, same on phone and
+  // laptop. Settings draws its own "League" back link on its main view.
+  const backToLeague = () => setActiveTab('home')
+  const adminBody = effectiveTab === 'players' ? (
+    <>
+      <div className="-mx-4">
+        <MarcadorSubHeader backLabel="Settings" title="Players" onBack={() => setActiveTab('settings')} />
+      </div>
+      <LeaguePlayersTab
+        league={league}
+        isAdmin={isAdmin}
+        onAdd={handleAddPlayer}
+        onDelete={handleDeletePlayer}
+        onUpdate={handleUpdatePlayer}
+        currentUserId={profile?.id}
+        showTitle={false}
+      />
+    </>
+  ) : effectiveTab === 'settings' ? (
+    <SettingsTab
+      league={league}
+      isAdmin={isAdmin}
+      isSuperAdmin={isSuperAdmin}
+      refetch={refetch}
+      currentUserId={profile?.id}
+      onBack={backToLeague}
+      onOpenPlayers={() => setActiveTab('players')}
+    />
+  ) : null
+
   // ── Laptop / desktop layout (1024px+) ──────────────────────────────────
-  // Same data, state and handlers as the phone layout below. The admin
-  // sections move from the bottom bar to a segmented control in the header,
-  // and the league view shows Ranking / Stats next to the live and past
+  // Same data, state and handlers as the phone layout below. The league
+  // view shows Ranking / Stats next to the live and past
   // tournaments instead of three tabs.
   if (isDesktop) {
     const mainTab = leagueTab === 'stats' ? 'stats' : 'overview'
     return (
       <div className="screen bg-bg text-text">
-        <LeagueHeader league={league} onBack={() => navigate('/')} actions={headerActions} />
-
-        {showAdminNav && (
-          <div className={`${DESK} shrink-0 mb-4`}>
-            <SegmentedTabs
-              className="w-[380px]"
-              items={ADMIN_NAV_ITEMS.map(({ id: itemId, label }) => ({ id: itemId, label }))}
-              active={effectiveTab}
-              onChange={setActiveTab}
-            />
-          </div>
-        )}
+        <LeagueHeader
+          league={league}
+          onBack={effectiveTab === 'players' ? () => setActiveTab('settings') : effectiveTab === 'settings' ? backToLeague : () => navigate('/')}
+          actions={headerActions}
+        />
 
         <main className="screen__body">
           <div className={`${DESK} pb-10`}>
@@ -254,22 +280,7 @@ export default function LeagueDetail() {
               </div>
             )}
 
-            {effectiveTab === 'players' && !isGuest && isAdmin && (
-              <LeaguePlayersTab
-                league={league}
-                isAdmin={isAdmin}
-                onAdd={handleAddPlayer}
-                onDelete={handleDeletePlayer}
-                onUpdate={handleUpdatePlayer}
-                currentUserId={profile?.id}
-              />
-            )}
-
-            {effectiveTab === 'settings' && !isGuest && isAdmin && (
-              <div className="max-w-[720px]">
-                <SettingsTab league={league} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} refetch={refetch} currentUserId={profile?.id} />
-              </div>
-            )}
+            {adminBody && <div className="max-w-[720px]">{adminBody}</div>}
 
           </div>
         </main>
@@ -280,6 +291,11 @@ export default function LeagueDetail() {
   // Phone: inside Records & stats or Tournaments the header's back goes to
   // the league, like the "League" link under it, not straight home.
   const inSubView = effectiveTab === 'home' && leagueTab !== 'overview'
+  const onHeaderBack =
+    effectiveTab === 'players' ? () => setActiveTab('settings')
+    : effectiveTab === 'settings' ? backToLeague
+    : inSubView ? () => setLeagueTab('overview')
+    : () => navigate('/')
 
   return (
     <div className="screen bg-bg text-text">
@@ -287,7 +303,7 @@ export default function LeagueDetail() {
       {/* ── Fixed top header ── */}
       <LeagueHeader
         league={league}
-        onBack={inSubView ? () => setLeagueTab('overview') : () => navigate('/')}
+        onBack={onHeaderBack}
         actions={headerActions}
       />
 
@@ -329,32 +345,10 @@ export default function LeagueDetail() {
             <TournamentsTab league={league} isAdmin={isAdmin} isGuest={isGuest} currentUserId={profile?.id} />
           )}
 
-          {effectiveTab === 'players' && !isGuest && isAdmin && (
-            <LeaguePlayersTab
-              league={league}
-              isAdmin={isAdmin}
-              onAdd={handleAddPlayer}
-              onDelete={handleDeletePlayer}
-              onUpdate={handleUpdatePlayer}
-              currentUserId={profile?.id}
-            />
-          )}
-
-          {effectiveTab === 'settings' && !isGuest && isAdmin && (
-            <SettingsTab league={league} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} refetch={refetch} currentUserId={profile?.id} />
-          )}
+          {adminBody}
 
         </div>
       </main>
-
-      {/* ── Bottom navigation ── */}
-      {showAdminNav && (
-        <BottomNav
-          items={ADMIN_NAV_ITEMS}
-          active={effectiveTab}
-          onChange={setActiveTab}
-        />
-      )}
 
     </div>
   )

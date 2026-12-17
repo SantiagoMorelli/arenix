@@ -274,7 +274,7 @@ function LinkSheet({ player, members, onCancel, onConfirm }) {
  * a guest and the level, with the Elo in big type. A tap opens the player's
  * sheet with every action (edit, link/unlink, profile, remove).
  */
-export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onUpdate }) {
+export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onUpdate, showTitle = true }) {
   const { showSuccess } = useToast()
   const [search,      setSearch]      = useState('')
   const [selectedId,  setSelectedId]  = useState(null)
@@ -332,9 +332,11 @@ export default function LeaguePlayersTab({ league, isAdmin, onAdd, onDelete, onU
 
   return (
     <div className="pt-1">
-      <MarcadorTitle aside={isAdmin && allPlayers.length ? `${linkedCount} of ${allPlayers.length} linked` : null}>
-        Players
-      </MarcadorTitle>
+      {showTitle && (
+        <MarcadorTitle aside={isAdmin && allPlayers.length ? `${linkedCount} of ${allPlayers.length} linked` : null}>
+          Players
+        </MarcadorTitle>
+      )}
 
       {/* Search + Add */}
       <div className="flex gap-2 mb-4">

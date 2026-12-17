@@ -54,8 +54,10 @@ function FieldLabel({ children }) {
  * people get in (links), what the league is (name, place, who can see it),
  * tournament defaults, and leaving or deleting at the very bottom. Editing
  * opens a sheet; every action keeps its old handler, and a failed save says so.
+ * The league opens it from the gear in its header: `onBack` adds the "League"
+ * back link and `onOpenPlayers` the Players row (the player list lives here).
  */
-export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, currentUserId }) {
+export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, currentUserId, onBack, onOpenPlayers }) {
   const navigate                   = useNavigate()
   const { showError, showSuccess } = useToast()
   const [copying,     setCopying]  = useState(false)
@@ -353,13 +355,29 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   const adminCount  = members.filter(m => m.roles.includes('admin')).length
   const scorerCount = members.filter(m => m.permissions?.has('score_match')).length
 
+  const leaguePlayers = league.players || []
+  const linkedPlayers = leaguePlayers.filter(p => p.userId).length
+
   // ── Main settings view ───────────────────────────────────────────────────
   return (
     <div>
-      {/* Members & roles, one tap away — most used, so first */}
+      {onBack && (
+        <div className="-mx-4">
+          <MarcadorSubHeader backLabel="League" title="Settings" onBack={onBack} />
+        </div>
+      )}
+
+      {/* Players and members & roles, one tap away — most used, so first */}
       <section className="mb-6">
         <MarcadorTitle>People</MarcadorTitle>
         <GroupCard>
+          {onOpenPlayers && (
+            <Row
+              label={`Players · ${leaguePlayers.length}`}
+              sublabel={`${linkedPlayers} with an account`}
+              onClick={onOpenPlayers}
+            />
+          )}
           <Row
             label={`Members & roles · ${members.length}`}
             sublabel={`${adminCount} ${adminCount === 1 ? 'admin' : 'admins'} · ${scorerCount} can score`}

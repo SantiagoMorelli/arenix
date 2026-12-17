@@ -21,7 +21,7 @@ import {
 import { createNotification, createNotificationsForLeagueMembers } from '../services/notificationService'
 import { buildKnockout, buildFinalOnly, calcOverallStandings, findUnresolvedTies } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
-import TournamentStatsScreen from '../components/TournamentStatsScreen'
+import FinalStats from '../components/tournament/FinalStats'
 import { ConfirmModal, AppSheet } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
@@ -40,7 +40,7 @@ import ScreenSkeleton from '../components/ScreenSkeleton'
 import MarcadorGroups from '../components/tournament/MarcadorGroups'
 import MarcadorMatches from '../components/tournament/MarcadorMatches'
 import TieBreakerControls from '../components/standings/TieBreakerControls'
-import { MarcadorSubHeader, MarcadorRow, MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
+import { MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { getAllMatches } from '../lib/tournament'
 import StatsLoading from '../components/StatsLoading'
@@ -53,7 +53,7 @@ export default function TournamentDetail() {
   const navigate    = useNavigate()
   const { id, tid } = useParams()
   const location    = useLocation()
-  // Phone: two tabs, 'groups' and 'matches', plus 'stats' behind a row.
+  // Phone: three tabs, 'groups', 'matches' and 'stats'.
   // Coming back from a match reopens Matches.
   const [activeTab, setActiveTab] = useState(() => {
     const st = location.state
@@ -104,15 +104,12 @@ export default function TournamentDetail() {
   }
 
   // ── Overlay state ──────────────────────────────────────────────────────────
-  const [showTournamentStats, setShowTournamentStats] = useState(
-    () => Boolean(location.state?.showStats),
-  )
   const [selectedStatsMatch,  setSelectedStatsMatch]  = useState(null)
 
   // ── Point logs: the league loads without them; only the views that read
-  //    them (stats tab, final standings & awards, match details, the story
-  //    export) fetch this tournament's logs. Groups and matches don't. ──
-  const needLogs = !!tournament && (showTournamentStats || !!selectedStatsMatch || activeTab === 'stats')
+  //    them (the Stats tab, match details, the story export) fetch this
+  //    tournament's logs. Groups and matches don't. ──
+  const needLogs = !!tournament && (!!selectedStatsMatch || activeTab === 'stats')
   const logTournamentIds = useMemo(() => [tid], [tid])
   const { league: logLeague, loadLogs } = useLeagueWithLogs(league, {
     enabled: needLogs,
@@ -159,18 +156,6 @@ export default function TournamentDetail() {
     return () => clearTimeout(tbDebounceRef.current)
   }, [tbOptions, tid])
 
-  // Guard against stale nav state opening the stats overlay on a non-completed tournament.
-  useEffect(() => {
-    if (
-      location.state?.showStats &&
-      tournament &&
-      tournament.status !== 'completed'
-    ) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- closes stats opened by stale navigation state
-      setShowTournamentStats(false)
-    }
-  }, [location.state?.showStats, tournament])
-
   // Switching tabs keeps the cards above in place but brings the tab bar back
   // to the top, so the new tab never opens scrolled halfway down.
   const bodyRef = useRef(null)
@@ -179,7 +164,7 @@ export default function TournamentDetail() {
     const body = bodyRef.current
     const anchor = tabsAnchorRef.current
     if (!body) return
-    // Phone views have no tab bar: each one opens at the top.
+    // No tab bar (not started yet): open at the top.
     if (!anchor) { body.scrollTop = 0; return }
     if (body.scrollTop > anchor.offsetTop) body.scrollTop = anchor.offsetTop
   }, [activeTab])
@@ -357,7 +342,22 @@ export default function TournamentDetail() {
   }
 
   const phoneTab = activeTab === 'stats' || activeTab === 'matches' ? activeTab : 'groups'
-  const isDone = tournament.status === 'completed'
+  const statsBody = !logTournament ? <StatsLoading /> : tournament.status === 'completed' ? (
+    <FinalStats
+      tournament={logTournament}
+      league={logLeague || league}
+      leaguePlayers={leaguePlayers}
+      tbOptions={tbOptions}
+      onTbOptionsChange={setTbOptions}
+      isAdmin={isAdmin && !isGuest}
+    />
+  ) : (
+    <StatsTab
+      tournament={logTournament}
+      players={leaguePlayers}
+      scoringLevel={scoringLevel}
+    />
+  )
   const notStarted = tournament.phase === 'setup' && !tournament.groups?.length && !tournament.matches?.length
 
   const handleDeleteTournament = () => {
@@ -409,20 +409,6 @@ export default function TournamentDetail() {
 
   return (
     <div className="screen bg-bg text-text">
-
-      {/* ── Tournament Stats Full-screen Overlay ── */}
-      {showTournamentStats && (
-        <TournamentStatsScreen
-          tournament={logTournament || tournament}
-          league={logLeague || league}
-          loading={!logTournament}
-          leaguePlayers={leaguePlayers}
-          onClose={() => setShowTournamentStats(false)}
-          tbOptions={tbOptions}
-          onTbOptionsChange={setTbOptions}
-          isAdmin={isAdmin && !isGuest}
-        />
-      )}
 
       {/* ── Match Stats Full-screen Overlay ── */}
       {selectedStatsMatch && (
@@ -489,11 +475,6 @@ export default function TournamentDetail() {
                 onRecovered={refetch}
               />
             )}
-            {isDone && (
-              <div className="px-4 mb-6 lg:max-w-[50%] flex flex-col border-b border-line">
-                <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
-              </div>
-            )}
             {isAdmin && !isGuest && (
               <CloseTournamentCard
                 tournament={tournament}
@@ -515,13 +496,7 @@ export default function TournamentDetail() {
             )}
 
             {activeTab === 'stats' && tournament.phase !== 'setup' ? (
-              logTournament ? (
-                <StatsTab
-                  tournament={logTournament}
-                  players={leaguePlayers}
-                  scoringLevel={scoringLevel}
-                />
-              ) : <StatsLoading />
+              <div className="max-w-[760px]">{statsBody}</div>
             ) : tournament.phase === 'setup' && !tournament.groups?.length && !tournament.matches?.length ? (
               <div className="px-4 mb-6">
                 <MarcadorEmpty title="Not started yet" text="Standings and matches show up here once the tournament starts." />
@@ -575,19 +550,7 @@ export default function TournamentDetail() {
               tab content) so a finished tournament's podium doesn't eat half
               the phone screen. ── */}
         <main ref={bodyRef} className="screen__body pb-6 relative">
-        {phoneTab === 'stats' ? (
-          <>
-            <MarcadorSubHeader backLabel="Back" title="Stats" onBack={() => setActiveTab('groups')} />
-            {logTournament ? (
-              <StatsTab
-                tournament={logTournament}
-                players={leaguePlayers}
-                scoringLevel={scoringLevel}
-              />
-            ) : <StatsLoading />}
-          </>
-        ) : (
-          <>
+        <>
             {/* ── This phone kept points of a finished match (QR hand-off) ── */}
             {(canScore || isAdmin) && !isGuest && (
               <UnsavedPointsCard
@@ -595,13 +558,6 @@ export default function TournamentDetail() {
                 players={leaguePlayers}
                 onRecovered={refetch}
               />
-            )}
-
-            {/* ── Finished: the results are one row on top (no big card) ── */}
-            {isDone && (
-              <div className="px-4 mb-4 flex flex-col border-b border-line">
-                <MarcadorRow label="Final standings & awards" onClick={() => setShowTournamentStats(true)} />
-              </div>
             )}
 
             {/* ── Final played, Elo not done yet: the close button for admins ── */}
@@ -619,7 +575,7 @@ export default function TournamentDetail() {
               </div>
             ) : (
               <>
-                {/* ── Groups / Matches: stay pinned while the page scrolls ── */}
+                {/* ── Groups / Matches / Stats: stay pinned while the page scrolls ── */}
                 <div ref={tabsAnchorRef} />
                 <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
                   <SegmentedTabs
@@ -627,6 +583,7 @@ export default function TournamentDetail() {
                     items={[
                       { id: 'groups',  label: tournament.groups?.length ? 'Groups' : 'Standings' },
                       { id: 'matches', label: 'Matches' },
+                      { id: 'stats',   label: 'Stats' },
                     ]}
                     active={phoneTab}
                     onChange={setActiveTab}
@@ -657,14 +614,8 @@ export default function TournamentDetail() {
                     initialPart={matchesSubTab}
                   />
                 )}
+                {phoneTab === 'stats' && statsBody}
               </>
-            )}
-
-            {/* ── Live stats while it runs (finished: the row is on top) ── */}
-            {tournament.phase !== 'setup' && !isDone && (
-              <div className="px-4 mt-2 flex flex-col border-b border-line">
-                <MarcadorRow label="Stats" aside="Awards and records" onClick={() => setActiveTab('stats')} />
-              </div>
             )}
 
             {/* ── Uploads that don't belong to a match (Drive folders on) ── */}
@@ -673,8 +624,7 @@ export default function TournamentDetail() {
                 <TournamentMomentsCard tournament={tournament} leaguePlayers={leaguePlayers} drive={drive} />
               </div>
             )}
-          </>
-        )}
+        </>
         </main>
         </>
       )}

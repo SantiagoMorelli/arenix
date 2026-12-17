@@ -1,53 +1,40 @@
-import { useState } from 'react'
-import { AppSheet } from '../ui-new'
-import { MarcadorPills } from '../Marcador'
-
-const VIEWS = [
-  { id: 'short', label: 'Short' },
-  { id: 'full', label: 'Full' },
-]
-
-const LEGEND = [
-  ['P', 'Matches played'],
-  ['W', 'Wins'],
-  ['L', 'Losses'],
-  ['PF', 'Points scored'],
-  ['PA', 'Points conceded'],
-  ['+/-', 'Point difference (PF minus PA)'],
-  ['Pts', 'Table points'],
-]
+import { ChevronDown } from 'lucide-react'
+import StandingsLegend from '../stats/StandingsLegend'
 
 /**
- * Short / Full pills for the standings tables, plus "Columns", a sheet that
- * explains every column. Short shows W and L; Full shows every column.
+ * The standings tables' one control, at the right end of a quiet line above
+ * them (where "Columns" used to be): "All stats ⌄" opens every column, and
+ * the legend under the tables explains them; "Fewer stats ⌃" goes back to
+ * the short table (W and L). It replaces the Short / Full pills and the
+ * Columns sheet.
  */
-export default function StandingsViewBar({ view, onChange }) {
-  const [helpOpen, setHelpOpen] = useState(false)
-
+export default function StandingsViewBar({ view, onChange, className = '' }) {
+  const full = view === 'full'
   return (
-    <div className="flex items-center justify-between gap-3 mb-2">
-      <MarcadorPills items={VIEWS} active={view} onChange={onChange} />
+    <div className={`flex justify-end -mt-1 mb-1 ${className}`}>
       <button
         type="button"
-        onClick={() => setHelpOpen(true)}
-        className="h-11 px-1 -mr-1 bg-transparent border-0 text-[14px] font-semibold text-accent cursor-pointer shrink-0"
+        onClick={() => onChange(full ? 'short' : 'full')}
+        aria-expanded={full}
+        className="h-10 -mr-1 px-1 flex items-center gap-1 bg-transparent border-0 text-[14px] font-semibold text-accent cursor-pointer active:opacity-70"
       >
-        Columns
+        {full ? 'Fewer stats' : 'All stats'}
+        <ChevronDown size={18} strokeWidth={2.5} className={`transition-transform ${full ? 'rotate-180' : ''}`} />
       </button>
+    </div>
+  )
+}
 
-      <AppSheet open={helpOpen} onClose={() => setHelpOpen(false)} title="Standings columns">
-        <div className="bg-alt rounded-[18px] px-4">
-          {LEGEND.map(([abbr, text], i) => (
-            <div key={abbr} className={`flex items-center gap-3 min-h-12 ${i < LEGEND.length - 1 ? 'border-b border-line' : ''}`}>
-              <span className="w-12 font-display text-[24px] leading-none text-text">{abbr}</span>
-              <span className="text-[15px] text-dim">{text}</span>
-            </div>
-          ))}
-        </div>
-        <div className="text-[14px] text-dim mt-3">
-          An orange place number means the team goes through.
-        </div>
-      </AppSheet>
+/**
+ * What the columns mean, under the tables while every column shows.
+ * `cutNote` adds what an orange place number means, where there is a cut.
+ */
+export function StandingsKey({ view, cutNote = false, className = '' }) {
+  if (view !== 'full') return null
+  return (
+    <div className={className}>
+      <StandingsLegend bare />
+      {cutNote && <div className="mt-1 text-[13px] text-dim">An orange place number means the team goes through.</div>}
     </div>
   )
 }

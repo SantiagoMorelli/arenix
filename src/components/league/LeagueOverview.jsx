@@ -3,18 +3,17 @@ import { ChevronRight } from 'lucide-react'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
 import { MarcadorTitle, MarcadorLabel, MarcadorRow, PlaceChange, MarcadorEmpty } from '../Marcador'
 import PlayerStatsSheet from './PlayerStatsSheet'
-import LiveTournamentCard from './LiveTournamentCard'
+import { TournamentRow } from './TournamentsTab'
 
 /**
  * LeagueOverview — the league's main screen in the Marcador style. It shows
- * what a player opens the league for, in this order: where they stand and how
- * they moved, the next tournament (soonest thing to act on), the latest
- * tournament (the one being played now, or else who won the last one), the
- * ranking and their rivals. Records, stats and the
- * tournament list are one tap away (onOpenView).
+ * what a player opens the league for, in this order: the latest tournament
+ * (the one being played now with its ● Live mark, or else the last one
+ * played with who won), the next tournament (set up, not started), the
+ * ranking (the viewer's row highlighted) and their rivals. Records, stats
+ * and the tournament list are one tap away (onOpenView).
  */
 
-const HERO_TEXT = 'text-on-accent' // dark text on the orange card, both modes
 const TOP = 8
 
 const nameOf = p => p?.displayName || p?.name || 'Unknown'
@@ -58,7 +57,7 @@ export default function LeagueOverview({
   onOpenView,         // fn('stats' | 'tournaments')
   showTournamentsRow = true,
   onNewTournament,    // fn() — admins only; offered when the league has no tournaments
-  liveTournaments = [], // tournaments being played now; shown in place of the champions
+  liveTournaments = [], // tournaments being played now, latest first
 }) {
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [showAll, setShowAll] = useState(false)
@@ -69,30 +68,17 @@ export default function LeagueOverview({
     [league],
   )
 
-  const { timelines, champions, matchIndex } = insights
+  const { timelines, matchIndex } = insights
   const lastSnapshot = timelines.snapshots[timelines.snapshots.length - 1]
   const moveOf = pid => computeRankMovement(timelines, pid)
 
   const me     = !isGuest && currentUserId ? ranked.find(p => p.userId === currentUserId) : null
   const myRank = me ? ranked.indexOf(me) + 1 : null
-  const myMove = me ? moveOf(me.id) : null
-  const myCurve = me ? timelines.byPlayer.get(me.id) || [] : []
-  const myEloDelta = myCurve.length >= 2
-    ? Math.round(myCurve[myCurve.length - 1].elo - myCurve[myCurve.length - 2].elo)
-    : null
   const rivals = me ? topRivals(matchIndex.get(me.id), league) : []
 
-  // ── Champions ──
-  const reigning = champions.reigning
-  const titlesOf = new Map((champions.titles || []).map(t => [t.playerId, t.titles]))
-  let titlesLine = null
-  if (reigning?.playerIds?.length) {
-    const counts = reigning.playerIds.map(pid => titlesOf.get(pid) || 0)
-    if (counts.every(c => c === 1)) titlesLine = 'First title'
-    else if (counts.every(c => c === counts[0])) titlesLine = `${counts[0]} titles each`
-  }
-
-  const iAmChampion = !!(me && reigning?.playerIds?.includes(me.id))
+  // ── Latest tournament: the live one, or else the last one played ──
+  const lastPlayed = [...(league.tournaments || [])].reverse().find(t => t.status === 'completed')
+  const latest = liveTournaments[0] || lastPlayed || null
 
   // ── Next tournament (only a real one, set up and not started) ──
   const next = (league.tournaments || []).find(t => t.status !== 'completed' && t.phase === 'setup')
@@ -101,14 +87,6 @@ export default function LeagueOverview({
   // ── Ranking rows ──
   const visible = showAll ? ranked : ranked.slice(0, TOP)
   const showMeBelow = !showAll && me && myRank > TOP
-
-  const moveText = () => {
-    if (!myMove || !lastSnapshot) return null
-    const d = myMove.delta
-    const places = d === 0 ? 'Same place' : `${d > 0 ? '▲' : '▼'}${Math.abs(d)} ${Math.abs(d) === 1 ? 'place' : 'places'}`
-    const elo = myEloDelta ? ` (${myEloDelta > 0 ? '+' : ''}${myEloDelta})` : ''
-    return `${places} since ${lastSnapshot.name}${elo}`
-  }
 
   const rankRow = (p, i, extraClass = '') => {
     const isMe = me && p.id === me.id
@@ -133,20 +111,16 @@ export default function LeagueOverview({
 
   return (
     <div className="flex flex-col">
-      {/* ── Where you stand ── */}
-      {me && (
-        <button
-          type="button"
-          onClick={() => setSheetPlayer(me)}
-          className={`mb-6 w-full rounded-[18px] bg-accent ${HERO_TEXT} border-0 px-[18px] pt-4 pb-[18px] flex flex-col gap-1 text-left cursor-pointer active:opacity-90`}
-        >
-          <MarcadorLabel className="font-bold">You</MarcadorLabel>
-          <span className="flex items-baseline gap-3">
-            <span className="font-display text-[56px] leading-none">#{myRank}</span>
-            <span className="font-display text-[30px] leading-none opacity-80">{Math.round(me.elo ?? 1000)} ELO</span>
-          </span>
-          {moveText() && <span className="text-[14px] font-semibold">{moveText()}</span>}
-        </button>
+      {/* ── Latest tournament: live, or the last one played with its winners ── */}
+      {latest && (
+        <div className="mb-6 bg-surface rounded-[18px] px-4">
+          <TournamentRow
+            tournament={latest}
+            players={league.players || []}
+            myPlayerId={me?.id ?? null}
+            onClick={() => onOpenTournament?.(latest.id)}
+          />
+        </div>
       )}
 
       {/* ── Next tournament: the soonest thing to act on ── */}
@@ -182,32 +156,6 @@ export default function LeagueOverview({
             </button>
           )}
         />
-      )}
-
-      {/* ── Latest tournament: the live one, or else the last champions ── */}
-      {liveTournaments.length > 0 && (
-        <div className="mb-6 flex flex-col gap-2">
-          {liveTournaments.map(t => (
-            <LiveTournamentCard
-              key={t.id}
-              tournament={t}
-              players={league.players || []}
-              myPlayerId={me?.id ?? null}
-              onOpen={() => onOpenTournament?.(t.id)}
-            />
-          ))}
-        </div>
-      )}
-      {reigning && liveTournaments.length === 0 && (
-        <button
-          type="button"
-          onClick={() => onOpenTournament?.(reigning.tournamentId)}
-          className="mb-6 w-full rounded-[18px] bg-surface border-0 px-4 py-3.5 flex flex-col gap-1 text-left cursor-pointer active:opacity-90"
-        >
-          <MarcadorLabel className="text-dim">Champions · {reigning.tournamentName}</MarcadorLabel>
-          <span className={`text-[17px] font-bold leading-snug ${iAmChampion ? 'text-accent' : 'text-text'}`}>{reigning.playerNames}</span>
-          {titlesLine && <span className="text-[13px] font-semibold text-dim">{titlesLine}</span>}
-        </button>
       )}
 
       {/* ── Ranking ── */}

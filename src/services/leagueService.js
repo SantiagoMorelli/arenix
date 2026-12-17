@@ -381,7 +381,7 @@ function normalizePlayer(row) {
  * { id, name, date, teamSize, setsPerMatch, phase, status, teams, groups, knockout, matches }
  */
 // Every column normalizeTournament / normalizeMatch read, without the log.
-const MATCH_COLUMNS = 'id, tournament_id, source_type, group_id, knockout_round_id, team1_id, team2_id, score1, score2, winner_id, played, sets, created_at'
+const MATCH_COLUMNS = 'id, tournament_id, source_type, group_id, knockout_round_id, team1_id, team2_id, score1, score2, winner_id, played, sets, created_at, scorer_started_at'
 
 async function normalizeTournament(row, withLogs = false) {
   const tid = row.id
@@ -471,6 +471,7 @@ function normalizeMatch(m) {
     log:       m.log,
     sets:      m.sets,
     createdAt: m.created_at,
+    startedAt: m.scorer_started_at ?? null,
   }
 }
 

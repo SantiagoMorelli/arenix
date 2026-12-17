@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { calcGroupStandings, calcOverallStandings, findUnresolvedTies } from '../../lib/tournament'
 import StandingsTable from './StandingsTable'
-import StandingsViewBar from './StandingsViewBar'
+import StandingsViewBar, { StandingsKey } from './StandingsViewBar'
 import { MarcadorTitle, MarcadorEmpty } from '../Marcador'
 import { useToast } from '../../contexts/ToastContext'
 
@@ -27,7 +27,8 @@ function AdvanceButton({ onClick, ready, busy, label, busyLabel, waitLabel }) {
 
 /**
  * Standings column of the laptop layout, in the Marcador style: every
- * group's table once (or one table for a round robin), Short / Full, and the
+ * group's table once (or one table for a round robin), All stats / Fewer
+ * stats, and the
  * admin's "Generate knockout / final". The knockout itself is in the
  * matches column next to it. Players can rename their team from here.
  */
@@ -43,9 +44,13 @@ export default function StandingsTab({
   isAdmin,
   onRenameTeam,
   isGeneratingKnockout = false,
+  view: viewProp,
+  onViewChange,
 }) {
   const { showToast } = useToast()
-  const [view, setView] = useState('short')
+  const [localView, setLocalView] = useState('short')
+  const view = viewProp ?? localView
+  const setView = onViewChange ?? setLocalView
   const { phase, groups, teams, matches } = tournament
   const hasGroups = (groups || []).length > 0
   const tb = tbOptions || {}
@@ -125,6 +130,8 @@ export default function StandingsTab({
           {table(calcOverallStandings(teams, matches, players, tb), true)}
         </section>
       )}
+
+      <StandingsKey view={view} cutNote className="-mt-3 mb-6" />
 
       {advance && !ready && <div className="mb-6">{advance}</div>}
     </div>

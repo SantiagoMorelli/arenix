@@ -1,5 +1,5 @@
-import { ChevronLeft } from 'lucide-react'
-import { MarcadorMenu } from '../Marcador'
+import ScreenHeader from '../ScreenHeader'
+import AccountMenu from '../AccountMenu'
 import StatusBadge from './StatusBadge'
 import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
 import { fetchTournamentDrive, fetchTournamentClips } from '../../services/driveService'
@@ -15,11 +15,11 @@ async function driveExtras(tournamentId) {
 }
 
 /**
- * The admin's ⋯ menu: text-only items in the Marcador style. Same actions as
- * before: close (or finish) the tournament, tie-break rule, Elo audit, story
- * export, Drive folders and delete.
+ * The admin's items in the header's ⋯ menu: close (or finish) the
+ * tournament, tie-break rule, Elo audit, story export, Drive folders, and
+ * delete (returned apart, it goes last in red).
  */
-function TournamentMenu({ tournament, league, loadLeagueWithLogs, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+function adminItems({ tournament, league, loadLeagueWithLogs, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const fullyDone = isEloProcessed && isCompleted
   const needsRecovery = isEloProcessed && !isCompleted
   const closeLabel = closingTournament ? 'Closing…'
@@ -50,11 +50,8 @@ function TournamentMenu({ tournament, league, loadLeagueWithLogs, onDelete, dele
     }
   }
 
-  return (
-    <MarcadorMenu
-      ariaLabel="Tournament menu"
-      className="-mr-2"
-      items={[
+  return {
+    items: [
         { label: closeLabel, onClick: onCloseTournament, disabled: fullyDone || closingTournament },
         { label: 'Tie-break rule', onClick: onOpenTieBreak, hidden: !onOpenTieBreak },
         { label: 'Download Elo audit', onClick: downloadEloAudit, hidden: !(isEloProcessed && tournament?.elo_log) },
@@ -65,11 +62,11 @@ function TournamentMenu({ tournament, league, loadLeagueWithLogs, onDelete, dele
           disabled: creatingFolders,
           hidden: !(drive?.enabled && onCreateDriveFolders),
         },
-        '-',
-        { label: deleting ? 'Deleting…' : 'Delete tournament', onClick: onDelete, danger: true, disabled: deleting },
-      ]}
-    />
-  )
+    ],
+    dangerItems: [
+      { label: deleting ? 'Deleting…' : 'Delete tournament', onClick: onDelete, danger: true, disabled: deleting },
+    ],
+  }
 }
 
 /** "Sat 21 Nov" from a yyyy-mm-dd date, read as a local day. */
@@ -81,48 +78,31 @@ function shortDate(val) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isAdmin, isGuest = false, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const kicker = [league?.name, shortDate(tournament.date)].filter(Boolean).join(' · ')
+  const admin = isAdmin
+    ? adminItems({
+        tournament, league, loadLeagueWithLogs, onDelete, deleting, onCloseTournament,
+        isEloProcessed: tournament.elo_processed,
+        isCompleted: tournament.status === 'completed',
+        closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak,
+      })
+    : { items: [], dangerItems: [] }
   return (
-    <div className="screen__top px-4 pt-1 pb-3 w-full md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-8 lg:pt-4">
-      {/* Nav row: back on the left, menu on the right */}
-      <div className="flex items-center justify-between h-11">
-        <button
-          onClick={onBack}
-          aria-label="Back to league"
-          className="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text"
-        >
-          <ChevronLeft size={26} strokeWidth={2} />
-        </button>
-        {isAdmin && (
-          <TournamentMenu
-            tournament={tournament}
-            league={league}
-            loadLeagueWithLogs={loadLeagueWithLogs}
-            onDelete={onDelete}
-            deleting={deleting}
-            onCloseTournament={onCloseTournament}
-            isEloProcessed={tournament.elo_processed}
-            isCompleted={tournament.status === 'completed'}
-            closingTournament={closingTournament}
-            drive={drive}
-            onCreateDriveFolders={onCreateDriveFolders}
-            creatingFolders={creatingFolders}
-            onOpenTieBreak={onOpenTieBreak}
-          />
-        )}
-      </div>
-
-      {/* Marcador title: small league · date line, big scoreboard title */}
-      {kicker && (
-        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{kicker}</div>
+    <ScreenHeader
+      onBack={onBack}
+      backLabel="Back to league"
+      league={league}
+      kicker={kicker}
+      title={tournament.name}
+      aside={<StatusBadge tournament={tournament} />}
+      action={!isGuest && (
+        <AccountMenu
+          ariaLabel="Tournament menu"
+          items={admin.items}
+          dangerItems={admin.dangerItems}
+        />
       )}
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="m-0 font-display font-normal text-[44px] leading-none tracking-[0.01em] text-text break-words min-w-0 lg:text-[52px]">
-          {tournament.name}
-        </h1>
-        <StatusBadge tournament={tournament} />
-      </div>
-    </div>
+    />
   )
 }

@@ -13,16 +13,14 @@ import LeagueOverview from '../components/league/LeagueOverview'
 import { MarcadorSubHeader } from '../components/Marcador'
 import SettingsTab from '../components/league/SettingsTab'
 import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
-import AccountButtons from '../components/AccountButtons'
 import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
-import { Settings } from 'lucide-react'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK, DESK_SPLIT } from '../lib/desktop'
 
-// Admins reach Settings from a gear in the header; Players lives inside
+// Admins reach Settings from the header's ⋯ menu; Players lives inside
 // Settings. The league has no bottom navigation.
 
 // Laptops show the tournaments list in a side column, so the main column
@@ -182,28 +180,19 @@ export default function LeagueDetail() {
       </button>
     )
   } else {
-    // Signed in: bell + profile, and for non-admin members the overflow
-    // menu with league info + leave action
+    // Signed in: one ⋯ menu with Notifications, League settings (admins),
+    // the view link, My profile and Leave league (members)
     headerActions = (
-      <>
-        {!roleLoading && !isAdmin && <LeagueHeaderMenu league={league} />}
-        {showAdminNav && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('settings')}
-            aria-label="Settings"
-            aria-pressed={effectiveTab !== 'home'}
-            className={`w-11 h-11 flex items-center justify-center rounded-full border-0 cursor-pointer active:opacity-70 ${effectiveTab !== 'home' ? 'bg-accent text-on-accent' : 'bg-surface text-text'}`}
-          >
-            <Settings size={19} />
-          </button>
-        )}
-        <AccountButtons />
-      </>
+      <LeagueHeaderMenu
+        league={league}
+        isAdmin={showAdminNav}
+        roleLoading={roleLoading}
+        onOpenSettings={() => setActiveTab('settings')}
+      />
     )
   }
 
-  // Settings (gear in the header) and Players inside it, same on phone and
+  // Settings (from the ⋯ menu) and Players inside it, same on phone and
   // laptop. Settings draws its own "League" back link on its main view.
   const backToLeague = () => setActiveTab('home')
   const adminBody = effectiveTab === 'players' ? (

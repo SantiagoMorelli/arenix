@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmModal } from '../ui-new'
-import { MarcadorMenu } from '../Marcador'
+import AccountMenu from '../AccountMenu'
 import { buildViewLink } from '../../services/inviteService'
 import { leaveLeague } from '../../services/leagueService'
 import { useToast } from '../../contexts/ToastContext'
 
 /**
- * ⋯ menu in the league header for logged-in non-admin members (who don't
- * have the Settings tab). Marcador menu: a small heading with what the
- * header doesn't already say (who can see the league, how many members),
- * then text-only items: copy the view link, and leave the league at the
- * bottom in red. Season and location are already in the header.
+ * ⋯ menu in the league header for every signed-in user, the header's only
+ * action: a small heading with what the header doesn't already say (who can
+ * see the league, how many members), then Notifications, League settings
+ * (admins), Copy view link, My profile, and Leave league in red at the
+ * bottom for members. Season and location are already in the header.
  */
-export default function LeagueHeaderMenu({ league }) {
+export default function LeagueHeaderMenu({ league, isAdmin = false, roleLoading = false, onOpenSettings }) {
   const navigate                   = useNavigate()
   const { showError, showSuccess } = useToast()
   const [confirm, setConfirm] = useState(false)
@@ -47,13 +47,15 @@ export default function LeagueHeaderMenu({ league }) {
 
   return (
     <>
-      <MarcadorMenu
-        ariaLabel="League options"
+      <AccountMenu
+        ariaLabel="League menu"
         heading={heading}
         items={[
+          { label: 'League settings', onClick: onOpenSettings, hidden: !(isAdmin && onOpenSettings) },
           { label: 'Copy view link', onClick: handleCopyView },
-          '-',
-          { label: leaving ? 'Leaving…' : 'Leave league', onClick: () => setConfirm(true), danger: true, disabled: leaving },
+        ]}
+        dangerItems={[
+          { label: leaving ? 'Leaving…' : 'Leave league', onClick: () => setConfirm(true), danger: true, disabled: leaving, hidden: isAdmin || roleLoading },
         ]}
       />
 

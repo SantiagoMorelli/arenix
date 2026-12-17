@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import ScreenHeader from './ScreenHeader'
 import { calcOverallStandings } from '../lib/standings'
 import { getAllMatches } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
@@ -11,14 +11,13 @@ import MatchBreakdownSheet from './stats/MatchBreakdownSheet'
 import TeamDetailSheet from './stats/TeamDetailSheet'
 import PlayerTournamentDetailSheet from './stats/PlayerTournamentDetailSheet'
 import { MarcadorTitle } from './Marcador'
-import MarcadorPodium from './tournament/MarcadorPodium'
 import { MarcadorTable } from './tournament/MarcadorParts'
-import StandingsViewBar from './tournament/StandingsViewBar'
+import StandingsViewBar, { StandingsKey } from './tournament/StandingsViewBar'
 import StatsLoading from './StatsLoading'
 
 /**
  * Final standings & awards of a finished tournament, in the Marcador style:
- * the champions card, the full standings table (Short / Full), player awards
+ * the full standings table (All stats / Fewer stats), player awards
  * and match records as short lists. Each row opens its detail sheet.
  */
 
@@ -49,26 +48,21 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
 
   return (
     <div className="absolute inset-0 z-[110] bg-bg flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="px-4 pt-1 pb-3 flex-shrink-0 bg-bg md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-968px)/2))] lg:pt-4">
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-11 -ml-1.5 flex items-center gap-0.5 bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
-        >
-          <ChevronLeft size={20} /> Back
-        </button>
-        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{tournament.name}</div>
-        <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Final standings</h1>
-      </div>
+      {/* Header: the same frame as the league and tournament screens */}
+      <ScreenHeader
+        onBack={onClose}
+        backLabel="Back to the tournament"
+        league={league}
+        kicker={tournament.name}
+        title="Final standings"
+        column="w-full md:mx-auto md:max-w-[760px] lg:max-w-[1000px] lg:pt-4"
+      />
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto pt-2 pb-8 md:px-[max(0px,calc((100%-760px)/2))] lg:px-[max(1rem,calc((100%-1000px)/2))]">
 
         {/* Waiting for the point logs (awards, records, team details) */}
         {loading ? <StatsLoading /> : <>
-        <MarcadorPodium tournament={tournament} players={leaguePlayers} />
-
         <section className="px-4 mb-6">
           <MarcadorTitle aside="Tap a team for details">Standings</MarcadorTitle>
           <StandingsViewBar view={view} onChange={setView} />
@@ -79,6 +73,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
             view={view}
             onRowClick={(_, team) => team && setActiveSheet({ kind: 'team', payload: { team } })}
           />
+          <StandingsKey view={view} className="mt-2" />
           {isAdmin && (
             <div className="mt-3">
               <TieBreakerControls teams={tournament.teams} players={leaguePlayers} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />

@@ -3,12 +3,14 @@ import { ChevronRight } from 'lucide-react'
 import { computeLeagueInsights, computeRankMovement } from '../../lib/leagueInsights'
 import { MarcadorTitle, MarcadorLabel, MarcadorRow, PlaceChange, MarcadorEmpty } from '../Marcador'
 import PlayerStatsSheet from './PlayerStatsSheet'
+import LiveTournamentCard from './LiveTournamentCard'
 
 /**
  * LeagueOverview — the league's main screen in the Marcador style. It shows
  * what a player opens the league for, in this order: where they stand and how
- * they moved, the next tournament (soonest thing to act on), who the
- * champions are, the ranking and their rivals. Records, stats and the
+ * they moved, the next tournament (soonest thing to act on), the latest
+ * tournament (the one being played now, or else who won the last one), the
+ * ranking and their rivals. Records, stats and the
  * tournament list are one tap away (onOpenView).
  */
 
@@ -56,6 +58,7 @@ export default function LeagueOverview({
   onOpenView,         // fn('stats' | 'tournaments')
   showTournamentsRow = true,
   onNewTournament,    // fn() — admins only; offered when the league has no tournaments
+  liveTournaments = [], // tournaments being played now; shown in place of the champions
 }) {
   const [sheetPlayer, setSheetPlayer] = useState(null)
   const [showAll, setShowAll] = useState(false)
@@ -181,8 +184,21 @@ export default function LeagueOverview({
         />
       )}
 
-      {/* ── Champions ── */}
-      {reigning && (
+      {/* ── Latest tournament: the live one, or else the last champions ── */}
+      {liveTournaments.length > 0 && (
+        <div className="mb-6 flex flex-col gap-2">
+          {liveTournaments.map(t => (
+            <LiveTournamentCard
+              key={t.id}
+              tournament={t}
+              players={league.players || []}
+              myPlayerId={me?.id ?? null}
+              onOpen={() => onOpenTournament?.(t.id)}
+            />
+          ))}
+        </div>
+      )}
+      {reigning && liveTournaments.length === 0 && (
         <button
           type="button"
           onClick={() => onOpenTournament?.(reigning.tournamentId)}

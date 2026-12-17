@@ -468,6 +468,29 @@ function entryPointDiff(e) {
 }
 
 /**
+ * Players of the most recent tournament with at least one played match
+ * (tournaments are in creation order). Empty when nothing has been played.
+ * @returns {Set<playerId>}
+ */
+export function latestEventPlayers(league) {
+  const tournaments = league.tournaments || []
+  for (let i = tournaments.length - 1; i >= 0; i--) {
+    const t = tournaments[i]
+    const playedTeamIds = new Set()
+    for (const m of allTournamentMatches(t)) {
+      if (!m.played) continue
+      playedTeamIds.add(m.team1)
+      playedTeamIds.add(m.team2)
+    }
+    if (!playedTeamIds.size) continue
+    return new Set(
+      (t.teams || []).filter(tm => playedTeamIds.has(tm.id)).flatMap(tm => tm.players || [])
+    )
+  }
+  return new Set()
+}
+
+/**
  * Headline stat tiles for the horizontal highlights strip. Tiles whose
  * conditions aren't met are omitted — the result may be empty. A record held
  * by several players (the usual case: teammates share every match-derived
@@ -503,8 +526,14 @@ export function computeStatHighlights(league, { timelines, streaks, champions, p
     return labels[0] || 'Unknown'
   }
 
-  // On fire — longest active win streak (min 2)
-  const fire = topTied(streaks.entries(), ([, s]) => s.current)
+  // On fire — longest active win streak (min 2), among the players of the
+  // latest event. A streak from months ago doesn't count once the player
+  // stopped coming: missing an event ends it.
+  const latestPlayers = latestEventPlayers(league)
+  const fire = topTied(
+    [...streaks.entries()].filter(([pid]) => latestPlayers.has(pid)),
+    ([, s]) => s.current
+  )
   if (fire.length > 0 && fire[0][1].current >= 2) {
     tiles.push({
       id:         'onFire',
@@ -642,11 +671,15 @@ export function computeLeagueLeaderStats(league) {
  * scored by one player in a single match.
  *
  * @returns {{
- *   biggestBlowout: { tournamentId, tournamentName, winnerLabel, loserLabel, winnerScore, loserScore, diff } | null,
- *   closestMatch:   { tournamentId, tournamentName, team1Label, team2Label, score1, score2, diff } | null,
+ *   biggestBlowout: { matchId, tournamentId, tournamentName, winnerLabel, loserLabel, winnerScore, loserScore, diff } | null,
+ *   closestMatch:   { matchId, tournamentId, tournamentName, winnerLabel, loserLabel, winnerScore, loserScore,
+ *                     team1Label, team2Label, score1, score2, diff } | null,
  *   bestStreak:     { playerId, name, streak } | null,
- *   bestSingleMatch:{ playerId, name, points, tournamentId, tournamentName } | null,
+ *   bestSingleMatch:{ matchId, playerId, name, points, opponentLabel, tournamentId, tournamentName } | null,
  * }}
+ *
+ * Team labels follow describeTeam: players' names, never the draw number
+ * ("Ana & Luis", "Ana, Luis +1").
  */
 export function computeLeagueRecords(league, streaks) {
   const players = league.players || []
@@ -660,8 +693,7 @@ export function computeLeagueRecords(league, streaks) {
     const teams = tournament.teams || []
     const teamLabel = (teamId) => {
       const team = teams.find(tm => tm.id === teamId)
-      const names = (team?.players || []).map(nameOf).join(' & ')
-      return names || team?.name || 'Unknown'
+      return team ? describeTeam(team, players).title : 'Unknown'
     }
 
     for (const match of allTournamentMatches(tournament)) {
@@ -669,12 +701,14 @@ export function computeLeagueRecords(league, streaks) {
       const diff = Math.abs((match.score1 || 0) - (match.score2 || 0))
       const winnerIs1 = match.winner === match.team1
 
+      const loserId = winnerIs1 ? match.team2 : match.team1
       if (!biggestBlowout || diff > biggestBlowout.diff) {
         biggestBlowout = {
+          matchId:        match.id,
           tournamentId:   tournament.id,
           tournamentName: tournament.name,
           winnerLabel:    teamLabel(match.winner),
-          loserLabel:     teamLabel(winnerIs1 ? match.team2 : match.team1),
+          loserLabel:     teamLabel(loserId),
           winnerScore:    winnerIs1 ? match.score1 : match.score2,
           loserScore:     winnerIs1 ? match.score2 : match.score1,
           diff,
@@ -682,8 +716,13 @@ export function computeLeagueRecords(league, streaks) {
       }
       if (!closestMatch || diff < closestMatch.diff) {
         closestMatch = {
+          matchId:        match.id,
           tournamentId:   tournament.id,
           tournamentName: tournament.name,
+          winnerLabel:    teamLabel(match.winner),
+          loserLabel:     teamLabel(loserId),
+          winnerScore:    winnerIs1 ? match.score1 : match.score2,
+          loserScore:     winnerIs1 ? match.score2 : match.score1,
           team1Label:     teamLabel(match.team1),
           team2Label:     teamLabel(match.team2),
           score1:         match.score1,
@@ -702,10 +741,13 @@ export function computeLeagueRecords(league, streaks) {
         }
         for (const [pid, points] of Object.entries(perPlayer)) {
           if (!bestSingleMatch || points > bestSingleMatch.points) {
+            const onTeam1 = teams.find(tm => tm.id === match.team1)?.players?.includes(pid)
             bestSingleMatch = {
+              matchId:        match.id,
               playerId:       pid,
               name:           nameOf(pid),
               points,
+              opponentLabel:  teamLabel(onTeam1 ? match.team2 : match.team1),
               tournamentId:   tournament.id,
               tournamentName: tournament.name,
             }

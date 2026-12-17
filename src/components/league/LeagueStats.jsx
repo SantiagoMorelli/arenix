@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { computeLeagueInsights } from '../../lib/leagueInsights'
 import { rankPlayersByStat } from '../../lib/tournamentStats'
 import { LEAGUE_AWARDS, MIN_TO_SHOW } from './leagueAwards'
 import AwardRankingSheet from '../stats/AwardRankingSheet'
 import PlayerStatsSheet from './PlayerStatsSheet'
+import MatchBreakdownSheet from '../stats/MatchBreakdownSheet'
+import { getAllMatches } from '../../lib/tournament'
 import { MarcadorTitle, MarcadorStatRow as StatRow, MarcadorEmpty } from '../Marcador'
 import { useLeagueWithLogs } from '../../hooks/useLeagueLogs'
 import StatsLoading from '../StatsLoading'
@@ -20,7 +21,7 @@ function StatList({ title, aside, rows }) {
     <section className="mb-6">
       <MarcadorTitle aside={aside}>{title}</MarcadorTitle>
       <div className="bg-surface rounded-[18px] px-4">
-        {shown.map(({ key, ...r }, i) => <StatRow key={key} {...r} last={i === shown.length - 1} />)}
+        {shown.map(({ key, ...r }, i) => <StatRow key={key} {...r} unitBelow last={i === shown.length - 1} />)}
       </div>
       {rows.length > PREVIEW && (
         <button
@@ -38,11 +39,11 @@ function StatList({ title, aside, rows }) {
 /**
  * League stats in the Marcador style: highlights, award leaders over every
  * tournament, and all-time records, each as one short list. Tapping a row
- * opens the player, the full award ranking or the tournament.
+ * opens the player, the full award ranking or the match of the record.
  */
 export default function LeagueStats({ league: leanLeague, isGuest }) {
-  const navigate = useNavigate()
   const [sheetPlayer, setSheetPlayer] = useState(null)
+  const [activeRecord, setActiveRecord] = useState(null) // { match, tournament, title }
   const [activeAward, setActiveAward] = useState(null)
 
   // Leaders, records and highlights read the point logs of every tournament
@@ -54,7 +55,12 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
     const p = players.find(pl => pl.id === pid)
     if (p) setSheetPlayer(p)
   }
-  const openTournament = tid => navigate(`/league/${league.id}/tournament/${tid}`)
+  // Opens the match in the same sheet as a match record inside a tournament
+  const openMatch = (tid, matchId, title) => {
+    const tournament = (league.tournaments || []).find(t => t.id === tid)
+    const match = tournament && getAllMatches(tournament).find(m => m.id === matchId)
+    if (match) setActiveRecord({ match, tournament, title })
+  }
 
   const highlights = (insights.highlights || []).map(t => ({
     key: t.id,
@@ -88,18 +94,18 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
     rec.biggestBlowout && {
       key: 'blowout',
       label: 'Biggest blowout',
-      name: `${rec.biggestBlowout.winnerLabel} won`,
+      name: rec.biggestBlowout.winnerLabel,
       value: `${rec.biggestBlowout.winnerScore}–${rec.biggestBlowout.loserScore}`,
-      note: rec.biggestBlowout.tournamentName,
-      onClick: () => openTournament(rec.biggestBlowout.tournamentId),
+      note: `beat ${rec.biggestBlowout.loserLabel} · ${rec.biggestBlowout.tournamentName}`,
+      onClick: () => openMatch(rec.biggestBlowout.tournamentId, rec.biggestBlowout.matchId, 'Biggest blowout'),
     },
     rec.closestMatch && {
       key: 'closest',
       label: 'Closest match',
-      name: `${rec.closestMatch.team1Label} vs ${rec.closestMatch.team2Label}`,
-      value: `${rec.closestMatch.score1}–${rec.closestMatch.score2}`,
-      note: rec.closestMatch.tournamentName,
-      onClick: () => openTournament(rec.closestMatch.tournamentId),
+      name: rec.closestMatch.winnerLabel,
+      value: `${rec.closestMatch.winnerScore}–${rec.closestMatch.loserScore}`,
+      note: `beat ${rec.closestMatch.loserLabel} · ${rec.closestMatch.tournamentName}`,
+      onClick: () => openMatch(rec.closestMatch.tournamentId, rec.closestMatch.matchId, 'Closest match'),
     },
     rec.bestStreak && {
       key: 'streak',
@@ -115,8 +121,8 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
       name: rec.bestSingleMatch.name,
       value: rec.bestSingleMatch.points,
       unit: 'pts',
-      note: rec.bestSingleMatch.tournamentName,
-      onClick: () => openPlayer(rec.bestSingleMatch.playerId),
+      note: `vs ${rec.bestSingleMatch.opponentLabel} · ${rec.bestSingleMatch.tournamentName}`,
+      onClick: () => openMatch(rec.bestSingleMatch.tournamentId, rec.bestSingleMatch.matchId, 'Best single match'),
     },
   ].filter(Boolean)
 
@@ -140,6 +146,15 @@ export default function LeagueStats({ league: leanLeague, isGuest }) {
         valueLabel={activeAward?.award?.valueLabel}
         secondaryLabel={activeAward?.award?.secondaryLabel}
         entries={activeAward?.ranked || []}
+      />
+
+      <MatchBreakdownSheet
+        open={!!activeRecord}
+        onClose={() => setActiveRecord(null)}
+        match={activeRecord?.match}
+        tournament={activeRecord?.tournament}
+        leaguePlayers={players}
+        recordTitle={activeRecord?.title}
       />
 
       <PlayerStatsSheet

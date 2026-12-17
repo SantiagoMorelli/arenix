@@ -10,8 +10,10 @@
  * above; no icon tiles. Guests: the public leagues to explore, with Log in /
  * Sign up in the top bar.
  *
- * The page waits for both lists before showing them, so nothing jumps under
- * the thumb when the live tournaments arrive.
+ * My leagues show as soon as they arrive; the live tournaments come in when
+ * the public list does. Both lists are kept on the phone (lib/homeCache), so
+ * a return to Home paints them at once and refreshes them behind the scenes,
+ * and nothing jumps under the thumb.
  *
  * Laptops (lg, next to the side navigation): the greeting on the left of the
  * top bar, live tournaments, My leagues as a grid of cards and Free play /
@@ -25,6 +27,7 @@ import { DESK } from '../lib/desktop'
 import SplashScreen from '../components/SplashScreen'
 import { useToast } from '../contexts/ToastContext'
 import { getPublicLeagues, getMyLeagues } from '../services/leagueService'
+import { readMyLeagues, saveMyLeagues, readPublicLeagues, savePublicLeagues } from '../lib/homeCache'
 import { joinLeague } from '../services/inviteService'
 import { getFreePlays } from '../services/freePlayService'
 import AccountButtons from '../components/AccountButtons'
@@ -297,19 +300,31 @@ function DesktopTop({ isLoggedIn, firstName }) {
 // ── Landing page ──────────────────────────────────────────────────────────────
 
 export default function Landing() {
+  const { session, loading: authLoading } = useAuth()
+  if (authLoading) return <SplashScreen />
+  // Keyed by account: the saved lists below are read once per user.
+  return <LandingContent key={session?.user?.id ?? 'guest'} />
+}
+
+function LandingContent() {
   const navigate = useNavigate()
-  const { session, profile, loading: authLoading, isSuperAdmin, canCreateLeague } = useAuth()
+  const { session, profile, isSuperAdmin, canCreateLeague } = useAuth()
   const { showError } = useToast()
   const isLoggedIn = !!session
+  const userId = session?.user?.id
   const isDesktop = useIsDesktop()
 
-  const [publicLeagues,    setPublicLeagues]    = useState([])
-  const [publicLoaded,     setPublicLoaded]     = useState(false)
+  // Saved lists paint at once; the fetches below replace them.
+  const [cachedPublic] = useState(readPublicLeagues)
+  const [cachedMine]   = useState(() => readMyLeagues(userId))
+
+  const [publicLeagues,    setPublicLeagues]    = useState(cachedPublic ?? [])
+  const [publicLoaded,     setPublicLoaded]     = useState(!!cachedPublic)
   const [publicError,      setPublicError]      = useState(false)
   const [freePlays,        setFreePlays]        = useState([])
   const [freePlaysLoaded,  setFreePlaysLoaded]  = useState(false)
-  const [myLeagues,        setMyLeagues]        = useState([])
-  const [myLeaguesLoaded,  setMyLeaguesLoaded]  = useState(false)
+  const [myLeagues,        setMyLeagues]        = useState(cachedMine ?? [])
+  const [myLeaguesLoaded,  setMyLeaguesLoaded]  = useState(!!cachedMine)
   const [myLeaguesError,   setMyLeaguesError]   = useState(false)
   // Bumped by Retry to fetch the lists again.
   const [reloadKey,        setReloadKey]        = useState(0)
@@ -319,22 +334,22 @@ export default function Landing() {
 
   useEffect(() => {
     getPublicLeagues()
-      .then(setPublicLeagues)
+      .then(list => { setPublicLeagues(list); savePublicLeagues(list) })
       .catch(err => { console.error(err); setPublicError(true) })
       .finally(() => setPublicLoaded(true))
   }, [reloadKey])
 
   useEffect(() => {
-    if (!isLoggedIn) return
+    if (!userId) return
     getFreePlays()
       .then(setFreePlays)
       .catch(console.error)
       .finally(() => setFreePlaysLoaded(true))
     getMyLeagues()
-      .then(setMyLeagues)
+      .then(list => { setMyLeagues(list); saveMyLeagues(userId, list) })
       .catch(err => { console.error(err); setMyLeaguesError(true) })
       .finally(() => setMyLeaguesLoaded(true))
-  }, [isLoggedIn, reloadKey])
+  }, [userId, reloadKey])
 
   function retry() {
     setPublicError(false)
@@ -348,10 +363,12 @@ export default function Landing() {
   const live = useMemo(() => liveTournaments(publicLeagues, joinedIds), [publicLeagues, joinedIds])
   const liveIds = useMemo(() => liveLeagueIds(publicLeagues), [publicLeagues])
 
-  // Signed in: wait for both lists, then split the live tournaments into the
-  // player's own leagues (on top) and the rest (under My leagues). With no
+  // My leagues show as soon as they are in, without waiting for the public
+  // list. The live tournaments need both lists (to split them into the
+  // player's own leagues, on top, and the rest, under My leagues). With no
   // league yet, every live tournament leads the page.
-  const homeLoading = isLoggedIn && (!myLeaguesLoaded || !publicLoaded)
+  const myLeaguesLoading = isLoggedIn && !myLeaguesLoaded
+  const liveReady = publicLoaded && (!isLoggedIn || myLeaguesLoaded)
   const hasLeagues  = myLeagues.length > 0
   const myLive      = hasLeagues ? live.filter(t => t.joined) : live
   const otherLive   = hasLeagues ? live.filter(t => !t.joined) : []
@@ -360,7 +377,9 @@ export default function Landing() {
   const firstName     = profile?.full_name?.split(' ')[0] || 'there'
 
   function handleLeagueCreated(newLeague) {
-    setMyLeagues(prev => [{ ...newLeague, myRole: 'admin', myRoles: ['admin'] }, ...prev])
+    const next = [{ ...newLeague, myRole: 'admin', myRoles: ['admin'] }, ...myLeagues]
+    setMyLeagues(next)
+    saveMyLeagues(userId, next)
     setShowCreateLeague(false)
     navigate(`/league/${newLeague.id}`)
   }
@@ -371,7 +390,9 @@ export default function Landing() {
     try {
       const { alreadyMember } = await joinLeague(joinPending.id)
       if (!alreadyMember) {
-        setMyLeagues(prev => [...prev, { ...joinPending, location: joinPending.city, myRole: 'member', myRoles: ['member'] }])
+        const next = [...myLeagues, { ...joinPending, location: joinPending.city, myRole: 'member', myRoles: ['member'] }]
+        setMyLeagues(next)
+        saveMyLeagues(userId, next)
       }
       setJoinPending(null)
     } catch (err) {
@@ -382,17 +403,15 @@ export default function Landing() {
     }
   }
 
-  if (authLoading) return <SplashScreen />
-
   // The empty My leagues card already leads to Explore, so no second row then.
-  const showExploreRow = hasLeagues || homeLoading || myLeaguesError
+  const showExploreRow = hasLeagues || myLeaguesLoading || myLeaguesError
 
   function myLeaguesSection(grid) {
     return (
       <MyLeagues
         leagues={myLeagues}
         liveIds={liveIds}
-        loading={homeLoading}
+        loading={myLeaguesLoading}
         error={myLeaguesError}
         onRetry={retry}
         canCreate={canCreate}
@@ -461,13 +480,13 @@ export default function Landing() {
       <main className="screen__body">
         {isDesktop ? (
         <div className={`${DESK} pt-2 pb-10`}>
-          {!homeLoading && <LiveNow items={myLive} navigate={navigate} max={4} />}
+          {liveReady && <LiveNow items={myLive} navigate={navigate} max={4} />}
 
           {isLoggedIn ? (
             <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-8 xl:items-start">
               <div className="min-w-0">
                 {myLeaguesSection(true)}
-                {!homeLoading && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} max={4} />}
+                {liveReady && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} max={4} />}
               </div>
               <div className="grid grid-cols-2 gap-6 items-start xl:grid-cols-1 xl:gap-0">
                 <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />
@@ -478,12 +497,12 @@ export default function Landing() {
         </div>
         ) : (
         <div className="px-4 pt-1 pb-8 md:mx-auto md:max-w-[760px]">
-          {!homeLoading && <LiveNow items={myLive} navigate={navigate} />}
+          {liveReady && <LiveNow items={myLive} navigate={navigate} />}
 
           {isLoggedIn ? (
             <>
               {myLeaguesSection(false)}
-              {!homeLoading && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} />}
+              {liveReady && <LiveNow title="Live in other leagues" items={otherLive} navigate={navigate} />}
               <FreePlay sessions={freePlays} loading={!freePlaysLoaded} navigate={navigate} />
               {showExploreRow && <ExploreRow publicCount={publicLeagues.length} navigate={navigate} />}
             </>

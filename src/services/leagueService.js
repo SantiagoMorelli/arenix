@@ -35,12 +35,17 @@ function normalizeLeague(row) {
  * Multiple role rows per league are collapsed into a single entry.
  */
 export async function getMyLeagues() {
-  const { data: { user } } = await supabase.auth.getUser()
+  // The session stored on the phone is enough to know who is asking: no extra
+  // trip to the auth server (getUser) before the query. The database still
+  // checks the signed token on every request, so this trusts nothing new.
+  const { data: { session } } = await supabase.auth.getSession()
+  const userId = session?.user?.id
+  if (!userId) return []
 
   const { data, error } = await supabase
     .from('league_member_roles')
     .select('league_id, role, granted_at, leagues(*)')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .order('granted_at', { ascending: true })
 
   if (error) throw error

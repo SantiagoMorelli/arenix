@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { hueFromString, leagueColor, leagueHue } from './homeUtils'
 
@@ -58,13 +59,30 @@ export function LeagueBadge({ league, size = 40 }) {
 }
 
 /**
- * The league's picture until leagues have a logo: a circle in the league's
- * own colour (always the same for the same league) with its first letter in
- * Bebas. A light tint behind the letter, so it reads in light and dark mode.
+ * The league's picture: its image (logo) cropped to a circle when the admin
+ * added one in Settings, otherwise a circle in the league's own colour
+ * (always the same for the same league) with its first letter in Bebas. A
+ * light tint behind the letter, so it reads in light and dark mode. An image
+ * that fails to load falls back to the letter.
  */
 export function LeagueAvatar({ league, size = 44 }) {
+  const [broken, setBroken] = useState(null)
   const letter = (league?.name || '?').trim()[0]?.toUpperCase() || '?'
   const hue = leagueHue(league)
+  const logo = league?.logoUrl && broken !== league.logoUrl ? league.logoUrl : null
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        onError={() => setBroken(logo)}
+        className="shrink-0 rounded-full object-cover bg-alt"
+        style={{ width: size, height: size, boxShadow: 'inset 0 0 0 1px var(--c-line)' }}
+      />
+    )
+  }
   return (
     <span
       aria-hidden="true"

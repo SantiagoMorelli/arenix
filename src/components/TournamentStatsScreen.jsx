@@ -18,7 +18,7 @@ import StatsLoading from './StatsLoading'
 
 /**
  * Final standings & awards of a finished tournament, in the Marcador style:
- * the champions card, the full standings table (Short / Full), player awards
+ * the champions card, the full standings table ("See full table" under it), player awards
  * and match records as short lists. Each row opens its detail sheet.
  */
 
@@ -71,7 +71,6 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
 
         <section className="px-4 mb-6">
           <MarcadorTitle aside="Tap a team for details">Standings</MarcadorTitle>
-          <StandingsViewBar view={view} onChange={setView} />
           <MarcadorTable
             rows={standings}
             teams={tournament.teams}
@@ -79,6 +78,7 @@ export default function TournamentStatsScreen({ tournament, league, leaguePlayer
             view={view}
             onRowClick={(_, team) => team && setActiveSheet({ kind: 'team', payload: { team } })}
           />
+          <StandingsViewBar view={view} onChange={setView} className="mt-1" />
           {isAdmin && (
             <div className="mt-3">
               <TieBreakerControls teams={tournament.teams} players={leaguePlayers} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />

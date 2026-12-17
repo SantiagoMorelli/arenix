@@ -27,7 +27,7 @@ function AdvanceButton({ onClick, ready, busy, label, busyLabel, waitLabel }) {
 
 /**
  * Standings column of the laptop layout, in the Marcador style: every
- * group's table once (or one table for a round robin), Short / Full, and the
+ * group's table once (or one table for a round robin), a quiet "See full table" line, and the
  * admin's "Generate knockout / final". The knockout itself is in the
  * matches column next to it. Players can rename their team from here.
  */
@@ -112,8 +112,6 @@ export default function StandingsTab({
     <div className="px-4 flex flex-col">
       {advance && ready && <div className="mb-6">{advance}</div>}
 
-      <StandingsViewBar view={view} onChange={setView} />
-
       {hasGroups ? groups.map((group, i) => (
         <section key={group.id} className="mb-6">
           <MarcadorTitle aside={`${cutNote}${tieNote}`}>{group.name}</MarcadorTitle>
@@ -125,6 +123,8 @@ export default function StandingsTab({
           {table(calcOverallStandings(teams, matches, players, tb), true)}
         </section>
       )}
+
+      <StandingsViewBar view={view} onChange={setView} className="-mt-4 mb-6" />
 
       {advance && !ready && <div className="mb-6">{advance}</div>}
     </div>

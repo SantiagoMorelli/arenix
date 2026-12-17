@@ -6,7 +6,8 @@ import StandingsViewBar from './StandingsViewBar'
 
 /**
  * Groups tab: every group's table once (no matches; those are in the Matches
- * tab). Short shows W and L, Full every column. A round robin without groups
+ * tab). Short shows W and L, Full every column
+ * (a quiet "See full table" line under the tables). A round robin without groups
  * shows one table. For the admin: "Generate knockout / final" in orange on
  * top once every match is played; until then a quiet line under the tables
  * says how many matches are left.
@@ -69,10 +70,6 @@ export default function MarcadorGroups({
         </div>
       )}
 
-      <div className="px-4">
-        <StandingsViewBar view={view} onChange={setView} />
-      </div>
-
       {groups.length > 0 ? groups.map(g => (
         <section key={g.id} className="px-4 mb-6">
           <MarcadorTitle aside={cutNote}>{g.name}</MarcadorTitle>
@@ -84,6 +81,10 @@ export default function MarcadorGroups({
           {table(calcOverallStandings(teams, rrMatches, players, tb))}
         </section>
       )}
+
+      <div className="px-4 -mt-4 mb-6">
+        <StandingsViewBar view={view} onChange={setView} />
+      </div>
 
       {showAdvance && !canAdvance && (
         <div className="px-4 mb-6 text-[14px] text-dim">

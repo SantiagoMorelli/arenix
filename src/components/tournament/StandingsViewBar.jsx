@@ -1,11 +1,5 @@
 import { useState } from 'react'
 import { AppSheet } from '../ui-new'
-import { MarcadorPills } from '../Marcador'
-
-const VIEWS = [
-  { id: 'short', label: 'Short' },
-  { id: 'full', label: 'Full' },
-]
 
 const LEGEND = [
   ['P', 'Matches played'],
@@ -17,20 +11,32 @@ const LEGEND = [
   ['Pts', 'Table points'],
 ]
 
+const LINK = 'h-11 px-1 bg-transparent border-0 text-[14px] font-medium text-dim underline underline-offset-4 decoration-line cursor-pointer shrink-0'
+
 /**
- * Short / Full pills for the standings tables, plus "Columns", a sheet that
- * explains every column. Short shows W and L; Full shows every column.
+ * Quiet line under the standings tables: "See full table" / "Show less"
+ * switches between Short (W and L) and Full (every column), and "Columns"
+ * opens a sheet that explains every column. Plain small text, so it doesn't
+ * compete with the tables.
  */
-export default function StandingsViewBar({ view, onChange }) {
+export default function StandingsViewBar({ view, onChange, className = '' }) {
   const [helpOpen, setHelpOpen] = useState(false)
+  const full = view === 'full'
 
   return (
-    <div className="flex items-center justify-between gap-3 mb-2">
-      <MarcadorPills items={VIEWS} active={view} onChange={onChange} />
+    <div className={`flex items-center justify-between gap-3 ${className}`}>
+      <button
+        type="button"
+        onClick={() => onChange(full ? 'short' : 'full')}
+        aria-pressed={full}
+        className={`${LINK} -ml-1`}
+      >
+        {full ? 'Show less' : 'See full table'}
+      </button>
       <button
         type="button"
         onClick={() => setHelpOpen(true)}
-        className="h-11 px-1 -mr-1 bg-transparent border-0 text-[14px] font-semibold text-accent cursor-pointer shrink-0"
+        className={`${LINK} -mr-1`}
       >
         Columns
       </button>

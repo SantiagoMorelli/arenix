@@ -71,7 +71,12 @@ export function PlaceChange({ delta }) {
  * note and an optional big number. Used for awards, records and highlights.
  * tone="error" paints the number red (for the funny awards).
  */
-export function MarcadorStatRow({ label, name, value, unit, note, last, tone, onClick }) {
+/**
+ * unitBelow puts the unit under the number instead of after it, so the
+ * numbers of a list end on one right edge ("45" over "pts", "12" over
+ * "spikes") instead of moving with the length of each unit.
+ */
+export function MarcadorStatRow({ label, name, value, unit, note, last, tone, onClick, unitBelow = false }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag
@@ -83,12 +88,17 @@ export function MarcadorStatRow({ label, name, value, unit, note, last, tone, on
         <span className="text-[16px] font-semibold text-text truncate">{name}</span>
         {note && <span className="text-[13px] text-dim truncate">{note}</span>}
       </span>
-      {value != null && (
+      {value != null && (unitBelow ? (
+        <span className="shrink-0 min-w-[56px] flex flex-col items-end gap-1">
+          <span className={`font-display text-[30px] leading-none tabular-nums ${tone === 'error' ? 'text-error' : 'text-accent'}`}>{value}</span>
+          {unit && <span className="text-[11px] font-semibold tracking-[0.08em] uppercase text-dim leading-none">{unit}</span>}
+        </span>
+      ) : (
         <span className="shrink-0 flex items-baseline gap-1">
           <span className={`font-display text-[30px] leading-none ${tone === 'error' ? 'text-error' : 'text-accent'}`}>{value}</span>
           {unit && <span className="text-[13px] text-dim">{unit}</span>}
         </span>
-      )}
+      ))}
       {onClick && <ChevronRight size={18} className="text-dim shrink-0" />}
     </Tag>
   )

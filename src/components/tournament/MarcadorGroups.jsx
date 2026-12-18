@@ -86,7 +86,7 @@ export default function MarcadorGroups({
         </section>
       )}
 
-      <StandingsKey view={view} cutNote className="px-4 -mt-3 mb-6" />
+      <StandingsKey view={view} cutNote mine={!!myTeamId && teams.some(t => t.id === myTeamId)} className="px-4 -mt-3 mb-6" />
 
       {showAdvance && !canAdvance && (
         <div className="px-4 mb-6 text-[14px] text-dim">

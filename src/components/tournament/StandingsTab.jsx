@@ -54,6 +54,9 @@ export default function StandingsTab({
   const { phase, groups, teams, matches } = tournament
   const hasGroups = (groups || []).length > 0
   const tb = tbOptions || {}
+  // Whether the viewer has a team here (StandingsTable shades its row)
+  const mine = !!currentUserId && (teams || []).some(t => (t.players || []).some(pid =>
+    players?.find(pl => pl.id === pid)?.userId === currentUserId))
 
   if (phase === 'setup' && !hasGroups && !(matches || []).length) {
     return (
@@ -131,7 +134,7 @@ export default function StandingsTab({
         </section>
       )}
 
-      <StandingsKey view={view} cutNote className="-mt-3 mb-6" />
+      <StandingsKey view={view} cutNote mine={mine} className="-mt-3 mb-6" />
 
       {advance && !ready && <div className="mb-6">{advance}</div>}
     </div>

@@ -416,6 +416,7 @@ export default function TournamentDetail() {
           match={statsMatch}
           loading={!logTournament}
           tournament={tournament}
+          league={league}
           leaguePlayers={leaguePlayers}
           scoringLevel={scoringLevel}
           isAdmin={isAdmin && !isGuest && !isLocked}

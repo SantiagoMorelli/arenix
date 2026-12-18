@@ -257,6 +257,7 @@ export default function Profile() {
     setStatsOverlayMatch({
       match: rawMatch,
       tournament: { ...tour, players: lg.players },
+      league: lg,
       leaguePlayers: lg.players || [],
       leagueId: lg.id,
       tournamentId: tour.id,
@@ -426,6 +427,7 @@ export default function Profile() {
         <MatchStatsOverlay
           match={statsOverlayMatch.match}
           tournament={statsOverlayMatch.tournament}
+          league={statsOverlayMatch.league}
           leaguePlayers={statsOverlayMatch.leaguePlayers}
           isAdmin={false}
           leagueId={statsOverlayMatch.leagueId}

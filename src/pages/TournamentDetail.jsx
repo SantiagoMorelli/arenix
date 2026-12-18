@@ -25,6 +25,7 @@ import FinalStats from '../components/tournament/FinalStats'
 import { ConfirmModal, AppSheet } from '../components/ui-new'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
 import { useToast } from '../contexts/ToastContext'
+import { TeamNumbersProvider } from '../contexts/TeamNumbersContext'
 import TournamentHeader from '../components/tournament/TournamentHeader'
 import StandingsTab from '../components/tournament/StandingsTab'
 import StatsTab from '../components/tournament/StatsTab'
@@ -421,6 +422,7 @@ export default function TournamentDetail() {
   }
 
   return (
+    <TeamNumbersProvider>
     <div className="screen bg-bg text-text">
 
       {/* ── Match Stats Full-screen Overlay ── */}
@@ -449,7 +451,6 @@ export default function TournamentDetail() {
         loadLeagueWithLogs={loadLogs}
         onBack={() => navigate(`/league/${id}`)}
         isAdmin={isAdmin && !isGuest}
-        isGuest={isGuest}
         onDelete={handleDeleteTournament}
         deleting={deleting}
         onCloseTournament={handleCloseTournament}
@@ -691,5 +692,6 @@ export default function TournamentDetail() {
       />
 
     </div>
+    </TeamNumbersProvider>
   )
 }

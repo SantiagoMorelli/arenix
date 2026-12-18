@@ -1,4 +1,6 @@
 import TeamName from '../TeamName'
+import { teamNumberLabel } from '../../lib/teamDisplay'
+import { useTeamNumbers } from '../../contexts/TeamNumbersContext'
 
 /**
  * Scoreboard pieces for the tournament screen (Marcador style): the group
@@ -77,18 +79,25 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
 /**
  * One match as two scoreboard lines (team and score). Played: the winner is
  * bold with an orange score. A match of the viewer's team gets an orange edge.
+ * With team numbers on, "Team 4" shows small under each team's names.
  */
 export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
+  const { show: showNumber } = useTeamNumbers()
   const mine = myTeamId && (match.team1 === myTeamId || match.team2 === myTeamId)
   const line = (teamId, score) => {
     const won = match.played && match.winner === teamId
     const isMe = teamId === myTeamId
+    const d = info(teamId)
+    const number = showNumber && d.names?.length ? teamNumberLabel(d) : null
     return (
       <span className="flex items-center gap-3 min-h-9">
-        <span className={`flex-1 min-w-0 truncate text-[15px] ${
-          isMe ? 'font-bold text-accent' : won ? 'font-bold text-text' : match.played ? 'font-medium text-dim' : 'font-semibold text-text'
-        }`}>
-          {info(teamId).title}
+        <span className="flex-1 min-w-0 flex flex-col">
+          <span className={`truncate text-[15px] ${
+            isMe ? 'font-bold text-accent' : won ? 'font-bold text-text' : match.played ? 'font-medium text-dim' : 'font-semibold text-text'
+          }`}>
+            {d.title}
+          </span>
+          {number && <span className="truncate text-[12px] leading-tight text-dim pb-0.5">{number}</span>}
         </span>
         <span className={`font-display text-[24px] leading-none ${won ? 'text-accent' : 'text-dim'}`}>
           {match.played ? score : ''}

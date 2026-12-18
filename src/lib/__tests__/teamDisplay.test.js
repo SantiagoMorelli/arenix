@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { describeTeam, describeTeamById, teamNumber, teamText } from '../teamDisplay.js'
+import { describeTeam, describeTeamById, teamNumber, teamText, teamNumberLabel, withTeamNumber } from '../teamDisplay.js'
 
 const players = [
   { id: 'a', name: 'Adelaide Smith', nickname: 'Ade' },
@@ -68,5 +68,36 @@ describe('describeTeam', () => {
   it('handles a missing team', () => {
     expect(describeTeamById([], null).title).toBe('TBD')
     expect(teamText([], 'x')).toBe('?')
+  })
+})
+
+describe('withTeamNumber', () => {
+  it('leaves the team as it is while numbers are off', () => {
+    const d = describeTeam({ name: 'Team 4', players: ['a', 'b'] }, players)
+    expect(withTeamNumber(d, false)).toBe(d)
+  })
+
+  it('puts "Team 4" under the names when numbers are on', () => {
+    const d = withTeamNumber(describeTeam({ name: 'Team 4', players: ['a', 'b'] }, players), true)
+    expect(d.title).toBe('Ade & Jackito')
+    expect(d.subtitle).toBe('Team 4')
+    expect(d.text).toBe('Ade & Jackito')
+  })
+
+  it('a chosen name has no number to add', () => {
+    const d = describeTeam({ name: 'Los Pibes', players: ['a', 'b'] }, players)
+    expect(withTeamNumber(d, true).subtitle).toBe('Los Pibes')
+  })
+
+  it('does not repeat the number when it is already the title', () => {
+    const d = describeTeam({ name: 'Team 4', players: ['a', 'b'] }, [])
+    expect(d.title).toBe('Team 4')
+    expect(withTeamNumber(d, true).subtitle).toBe(null)
+  })
+
+  it('labels only teams that have a draw number', () => {
+    expect(teamNumberLabel(describeTeam({ name: 'Team 12', players: ['a'] }, players))).toBe('Team 12')
+    expect(teamNumberLabel(describeTeam({ name: 'Los Pibes', players: ['a'] }, players))).toBe(null)
+    expect(teamNumberLabel(describeTeam(null))).toBe(null)
   })
 })

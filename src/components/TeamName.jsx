@@ -1,8 +1,11 @@
-import { describeTeam } from '../lib/teamDisplay'
+import { describeTeam, withTeamNumber } from '../lib/teamDisplay'
+import { useTeamNumbers } from '../contexts/TeamNumbersContext'
 
 /**
  * TeamName — a team shown the same way everywhere (see lib/teamDisplay):
- * the players' names, with a name the admin chose underneath.
+ * the players' names, with a name the admin chose underneath. On the
+ * tournament screens, a viewer who turned on team numbers also sees the
+ * draw number there ("Team 4").
  *
  * Props:
  *   team / players   the team and the league players, or
@@ -24,7 +27,8 @@ export default function TeamName({
   showSubtitle = true,
   className = '',
 }) {
-  const d = info || describeTeam(team, players)
+  const { show: showNumber } = useTeamNumbers()
+  const d = withTeamNumber(info || describeTeam(team, players), showNumber)
   const center = align === 'center'
   return (
     <div className={`min-w-0 ${center ? 'text-center' : ''} ${className}`}>

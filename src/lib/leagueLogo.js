@@ -15,7 +15,7 @@ const SIZE = 256
 /** True when the database doesn't have the logo column or bucket yet. */
 export function logoNotReady(error) {
   const text = `${error?.code || ''} ${error?.message || ''}`.toLowerCase()
-  return /42703|pgrst204|logo_url|bucket not found/.test(text)
+  return /42703|pgrst204|logo_url|banner_url|bucket not found/.test(text)
 }
 
 /** Centre-crops an image file to a square and returns it as a 256 px WebP (or JPEG) blob. */
@@ -86,6 +86,68 @@ export async function setLeagueLogo(leagueId, file, oldUrl) {
 /** Takes the image off the league (back to the coloured initial). */
 export async function clearLeagueLogo(leagueId, oldUrl) {
   const { error } = await supabase.from('leagues').update({ logo_url: null }).eq('id', leagueId)
+  if (error) throw error
+  if (oldUrl) await removeFile(oldUrl).catch(() => {})
+}
+
+// ── Banner ───────────────────────────────────────────────────────────────────
+// A wide picture shown across the top of the league screen. Kept in the same
+// bucket and league folder as the logo (so the same admin rules apply), not
+// cropped on the phone: only shrunk to at most 1600 px wide, since the screen
+// crops it to fit phones and laptops differently.
+
+const BANNER_MAX_W = 1600
+const BANNER_MAX_H = 1200
+
+/** Shrinks an image file to fit 1600 × 1200 and returns it as WebP (or JPEG). */
+async function bannerImage(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image()
+      i.onload = () => resolve(i)
+      i.onerror = () => reject(new Error('That file is not an image we can read.'))
+      i.src = url
+    })
+    const scale = Math.min(1, BANNER_MAX_W / img.naturalWidth, BANNER_MAX_H / img.naturalHeight)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    const toBlob = type => new Promise(res => canvas.toBlob(res, type, 0.85))
+    const webp = await toBlob('image/webp')
+    if (webp && webp.type === 'image/webp') return { blob: webp, ext: 'webp', type: 'image/webp' }
+    const jpeg = await toBlob('image/jpeg')
+    if (!jpeg) throw new Error('Could not prepare the image.')
+    return { blob: jpeg, ext: 'jpg', type: 'image/jpeg' }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+/**
+ * Uploads a new league banner and saves it on the league. Returns the new
+ * public URL. Throws on failure (check logoNotReady(err) for "not set up").
+ */
+export async function setLeagueBanner(leagueId, file, oldUrl) {
+  const { blob, ext, type } = await bannerImage(file)
+  const path = `${leagueId}/banner-${Date.now()}.${ext}`
+  const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false })
+  if (upErr) throw upErr
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path)
+  const publicUrl = data.publicUrl
+  const { error } = await supabase.from('leagues').update({ banner_url: publicUrl }).eq('id', leagueId)
+  if (error) {
+    await removeFile(publicUrl)
+    throw error
+  }
+  if (oldUrl) await removeFile(oldUrl).catch(() => {})
+  return publicUrl
+}
+
+/** Takes the banner off the league (back to the plain header). */
+export async function clearLeagueBanner(leagueId, oldUrl) {
+  const { error } = await supabase.from('leagues').update({ banner_url: null }).eq('id', leagueId)
   if (error) throw error
   if (oldUrl) await removeFile(oldUrl).catch(() => {})
 }

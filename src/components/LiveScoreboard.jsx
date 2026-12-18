@@ -10,7 +10,8 @@ import MatchFinishedScreen from './MatchFinishedScreen'
 import SetBreakScreen from './live/SetBreakScreen'
 import { POINT_TYPES, ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
-import { describeTeamById } from '../lib/teamDisplay'
+import { describeTeamById, teamLine, withTeamNumber } from '../lib/teamDisplay'
+import { useTeamNumbers } from '../contexts/TeamNumbersContext'
 const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
@@ -185,11 +186,19 @@ function ScoreboardView({
 
   // Teams go by their players' names (lib/teamDisplay). The panels already
   // list the players, so their heading only shows a name the admin chose.
+  // A team of 3+ goes by its own name ("Team 4"); a pair by its players,
+  // with "Team 4" too when this phone turned team numbers on.
+  const { show: showNumbers } = useTeamNumbers()
   const t1Info = describeTeamById(teams, live.team1Id, players)
   const t2Info = describeTeamById(teams, live.team2Id, players)
-  const t1Name = t1Info.text
-  const t2Name = t2Info.text
-  const showPanelHeads = !!(t1Info.subtitle || t2Info.subtitle)
+  const t1Name = teamLine(t1Info, showNumbers)
+  const t2Name = teamLine(t2Info, showNumbers)
+  // Panel heading: the team's name for a team of 3+ (the panel lists the
+  // players), else a name the admin chose and/or the team number.
+  const headOf = (d) => (d.labelled ? d.title : withTeamNumber(d, showNumbers).subtitle)
+  const t1Head = headOf(t1Info)
+  const t2Head = headOf(t2Info)
+  const showPanelHeads = !!(t1Head || t2Head)
 
   const getTeamPlayerNames = (teamId) => {
     const team = teams.find(tm => tm.id === teamId)
@@ -422,7 +431,7 @@ function ScoreboardView({
   const renderPanel = (teamNum, onTap) => {
     const c = teamNum === 1 ? T1 : T2
     const teamId = teamNum === 1 ? live.team1Id : live.team2Id
-    const head = (teamNum === 1 ? t1Info : t2Info).subtitle
+    const head = teamNum === 1 ? t1Head : t2Head
     const score = teamNum === 1 ? live.score1 : live.score2
     const isServing = currentSrv.team === teamNum
     const isLast = live.lastScoringTeam === teamNum

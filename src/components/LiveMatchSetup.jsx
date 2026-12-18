@@ -1,8 +1,9 @@
 /**
  * LiveMatchSetup — the pre-match phase of a live match.
  *
- * Sets for this match (1 or best of 3, the tournament's value marked), serving
- * order, who serves first, sides, and the rotation toggle (teams of 3 or more). Pure UI
+ * Sets for this match (one small line, "Change" opens the choice), serving
+ * order (numbered chips; "Reorder" = tap the players in order), who serves
+ * first, sides, and the rotation toggle (teams of 3 or more). Pure UI
  * over the `live` game state: it holds no data source of its own, so the same
  * screen serves both league matches and device-only local tournaments.
  *
@@ -13,10 +14,11 @@
  */
 import { useState } from 'react'
 import {
-  SetupShell, TeamsLine, SetupSection, ServeOrderCard, ChoicePair, ServeIcon,
+  SetupShell, TeamsLine, SetupSection, ServeOrderPicker, SetsLine, ChoicePair, ServeIcon,
   RotateRow, BatteryTip, StartButton, QuietButton, QrIcon,
 } from './live/LiveSetupParts'
-import { teamText } from '../lib/teamDisplay'
+import { describeTeamById, teamLine } from '../lib/teamDisplay'
+import { useTeamNumbers } from '../contexts/TeamNumbersContext'
 
 const REMINDER_KEY = 'bv_battery_reminder_seen'
 
@@ -36,17 +38,17 @@ export default function LiveMatchSetup({
     localStorage.setItem(REMINDER_KEY, '1')
     setReminderSeen(true)
   }
-  // Teams go by their players' names (lib/teamDisplay), never "Team 7".
+  // Teams as everywhere (lib/teamDisplay): a pair by its players' names,
+  // a team of 3+ by its own name ("Team 4") with the players under it. A
+  // pair gets "· Team 4" too when this phone turned team numbers on.
+  const { show: showNumbers } = useTeamNumbers()
   const nameOf = (pid) => live.playerName(pid)
-  const t1Name = teamText(tournament.teams, live.team1Id, [], { nameOf })
-  const t2Name = teamText(tournament.teams, live.team2Id, [], { nameOf })
-
-  const handleMoveUp1 = (idx) => live.setT1ServeOrder(o => {
-    const n = [...o]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n
-  })
-  const handleMoveUp2 = (idx) => live.setT2ServeOrder(o => {
-    const n = [...o]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n
-  })
+  const t1Info = describeTeamById(tournament.teams, live.team1Id, [], { nameOf })
+  const t2Info = describeTeamById(tournament.teams, live.team2Id, [], { nameOf })
+  const t1Name = teamLine(t1Info, showNumbers)
+  const t2Name = teamLine(t2Info, showNumbers)
+  // Under the name in the serving-order card: the players of a team of 3+.
+  const subOf = (d) => (d.labelled ? d.subtitle : null)
 
   const handleSetSide = (sideStr) => {
     // The serving team's side is what the user picks.
@@ -96,36 +98,30 @@ export default function LiveMatchSetup({
       {/* One-time battery reminder */}
       {!reminderSeen && <BatteryTip onDismiss={dismissReminder} />}
 
-      {/* Sets for this match only; the tournament's value comes marked */}
-      <SetupSection
-        title="Sets"
-        hint={`Tournament default: ${tournamentSets > 1 ? `best of ${tournamentSets}` : '1 set'}`}
-      >
-        <ChoicePair
-          selected={live.setsPerMatch}
-          onSelect={(n) => live.setSetsOverride(n === tournamentSets ? null : n)}
-          options={[
-            { key: 1, label: '1 set' },
-            { key: 3, label: 'Best of 3' },
-          ]}
-        />
-      </SetupSection>
+      {/* Sets for this match: one small line; "Change" opens the choice */}
+      <SetsLine
+        value={live.setsPerMatch}
+        tournamentValue={tournamentSets}
+        onChange={(n) => live.setSetsOverride(n === tournamentSets ? null : n)}
+      />
 
-      <SetupSection step={1} title="Serving order" hint="Tap the arrow to move a player up.">
+      <SetupSection step={1} title="Serving order" hint="Saved from last time. Tap Reorder only if it changed.">
         <div className="flex flex-col gap-2 md:flex-row md:gap-3">
-          <ServeOrderCard
+          <ServeOrderPicker
             teamNum={1}
             teamName={t1Name}
+            subtitle={subOf(t1Info)}
             order={live.t1ServeOrder}
             playerName={live.playerName}
-            onMoveUp={handleMoveUp1}
+            onChange={live.setT1ServeOrder}
           />
-          <ServeOrderCard
+          <ServeOrderPicker
             teamNum={2}
             teamName={t2Name}
+            subtitle={subOf(t2Info)}
             order={live.t2ServeOrder}
             playerName={live.playerName}
-            onMoveUp={handleMoveUp2}
+            onChange={live.setT2ServeOrder}
           />
         </div>
       </SetupSection>

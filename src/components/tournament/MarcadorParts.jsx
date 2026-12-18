@@ -178,9 +178,9 @@ function PlayerLinks({ team, players = [], onPlayerClick, className = '', titleC
   const subtitle = withTeamNumber(d, showNumber).subtitle
   const firstNames = d.large ? shortNames(d.names) : null
   const shown = d.large && firstNames.includes('+') ? 2 : ids.length
-  return (
-    <div className={`min-w-0 ${className}`}>
-      <div className={`truncate leading-snug ${titleClassName}`}>
+  // Teams of 3+: the team's name on top, the player links under it.
+  const links = (
+    <>
         {ids.slice(0, shown).map((pid, k) => (
           <span key={pid}>
             <button
@@ -194,7 +194,19 @@ function PlayerLinks({ team, players = [], onPlayerClick, className = '', titleC
           </span>
         ))}
         {shown < ids.length && <span> +{ids.length - shown}</span>}
+    </>
+  )
+  if (d.labelled) {
+    return (
+      <div className={`min-w-0 ${className}`}>
+        <div className={`truncate leading-snug ${titleClassName}`}>{d.title}</div>
+        <div className={`truncate ${subtitleClassName}`}>{links}</div>
       </div>
+    )
+  }
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className={`truncate leading-snug ${titleClassName}`}>{links}</div>
       {subtitle && <div className={`truncate ${subtitleClassName}`}>{subtitle}</div>}
     </div>
   )

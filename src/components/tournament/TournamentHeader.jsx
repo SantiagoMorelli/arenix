@@ -84,7 +84,7 @@ function shortDate(val) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isGuest = false, onLogin, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const kicker = [league?.name, shortDate(tournament.date)].filter(Boolean).join(' · ')
   const admin = isAdmin
     ? adminItems({
@@ -94,12 +94,32 @@ export default function TournamentHeader({ tournament, league, loadLeagueWithLog
         closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak,
       })
     : { items: [], dangerItems: [] }
-  // Everyone's own view option, guests too: saved on this phone only.
+  // The signed-in user's own view option: saved on this phone only.
   const teamNumbers = useTeamNumbers()
   const viewItems = [{
     label: teamNumbers.show ? 'Hide team numbers' : 'Show team numbers',
     onClick: teamNumbers.toggle,
   }]
+  // Same as the league header: guests get Log in instead of the ⋯ menu (and
+  // nothing on laptops, where the side navigation already has it).
+  const action = isGuest
+    ? (onLogin ? (
+        <button
+          type="button"
+          onClick={onLogin}
+          className="px-4 h-10 rounded-full bg-accent text-on-accent text-[14px] font-semibold border-0 cursor-pointer"
+        >
+          Log in
+        </button>
+      ) : null)
+    : (
+        <AccountMenu
+          ariaLabel="Tournament menu"
+          account={false}
+          items={[...viewItems, ...admin.items]}
+          dangerItems={admin.dangerItems}
+        />
+      )
   return (
     <ScreenHeader
       onBack={onBack}
@@ -108,14 +128,7 @@ export default function TournamentHeader({ tournament, league, loadLeagueWithLog
       kicker={kicker}
       title={tournament.name}
       aside={<StatusBadge tournament={tournament} />}
-      action={
-        <AccountMenu
-          ariaLabel="Tournament menu"
-          account={false}
-          items={[...viewItems, ...admin.items]}
-          dangerItems={admin.dangerItems}
-        />
-      }
+      action={action}
     />
   )
 }

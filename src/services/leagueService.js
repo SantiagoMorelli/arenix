@@ -126,6 +126,50 @@ export async function getLeaguesByUserId(userId) {
  * the same request (the profile stats hooks, which read every log anyway).
  */
 export async function getLeagueById(leagueId, { withLogs = false } = {}) {
+  if (leagueRpcAvailable) {
+    const { data, error } = await supabase.rpc('get_league_full', {
+      p_league_id: leagueId,
+      p_with_logs: withLogs,
+    })
+    if (!error) {
+      if (!data) {
+        const notFound = new Error('League not found')
+        notFound.code = 'LEAGUE_NOT_FOUND'
+        throw notFound
+      }
+      return buildLeague({
+        leagueRow:   data.league,
+        members:     data.members,
+        players:     data.players,
+        permissions: data.permissions,
+        tournaments: (data.tournaments || []).map(t => buildTournament({
+          row:      t.row,
+          teams:    t.teams,
+          groups:   t.groups,
+          koRounds: t.knockout_rounds,
+          matches:  t.matches,
+        })),
+      })
+    }
+    // The SQL that adds get_league_full hasn't run yet: use the old requests
+    // for the rest of this session. Any other error is a real one.
+    if (!isMissingFunction(error)) throw error
+    leagueRpcAvailable = false
+  }
+  return getLeagueByIdRequests(leagueId, { withLogs })
+}
+
+// One request (get_league_full) while the database has it; set to false the
+// first time it's missing, so the app works before that SQL runs.
+let leagueRpcAvailable = true
+
+// PostgREST: function not in its schema cache / Postgres: undefined function.
+function isMissingFunction(error) {
+  return error?.code === 'PGRST202' || error?.code === '42883'
+}
+
+/** The old way: 5 requests, then 4 per tournament. */
+async function getLeagueByIdRequests(leagueId, { withLogs = false } = {}) {
   const [leagueRes, membersRes, playersRes, tournamentsRes, permissionsRes] = await Promise.all([
     supabase.from('leagues').select('*').eq('id', leagueId).single(),
     supabase.from('league_member_roles').select('user_id, role, granted_at, profiles(full_name, avatar_url)').eq('league_id', leagueId),
@@ -136,15 +180,26 @@ export async function getLeagueById(leagueId, { withLogs = false } = {}) {
 
   if (leagueRes.error) throw leagueRes.error
 
-  const players = (playersRes.data || []).map(normalizePlayer)
-
   const tournaments = await Promise.all(
-    (tournamentsRes.data || []).map(t => normalizeTournament(t, withLogs))
+    (tournamentsRes.data || []).map(t => fetchTournament(t, withLogs))
   )
+
+  return buildLeague({
+    leagueRow:   leagueRes.data,
+    members:     membersRes.data,
+    players:     playersRes.data,
+    permissions: permissionsRes.data,
+    tournaments,
+  })
+}
+
+/** The league object the screens use, from raw rows (either way of fetching). */
+function buildLeague({ leagueRow, members: memberRows, players: playerRows, permissions, tournaments }) {
+  const players = (playerRows || []).map(normalizePlayer)
 
   // Collapse multiple role rows per member into one entry with roles array
   const memberMap = new Map()
-  for (const m of membersRes.data || []) {
+  for (const m of memberRows || []) {
     if (!memberMap.has(m.user_id)) {
       memberMap.set(m.user_id, {
         userId:      m.user_id,
@@ -159,13 +214,13 @@ export async function getLeagueById(leagueId, { withLogs = false } = {}) {
       memberMap.get(m.user_id).roles.push(m.role)
     }
   }
-  for (const p of permissionsRes.data || []) {
+  for (const p of permissions || []) {
     memberMap.get(p.user_id)?.permissions.add(p.permission)
   }
   const members = [...memberMap.values()]
 
   return {
-    ...normalizeLeague(leagueRes.data),
+    ...normalizeLeague(leagueRow),
     players,
     tournaments,
     members,
@@ -382,10 +437,11 @@ function normalizePlayer(row) {
  * Build a tournament object that matches the legacy localStorage shape:
  * { id, name, date, teamSize, setsPerMatch, phase, status, teams, groups, knockout, matches }
  */
-// Every column normalizeTournament / normalizeMatch read, without the log.
+// Every column buildTournament / normalizeMatch read, without the log.
+// (get_league_full returns the same columns.)
 const MATCH_COLUMNS = 'id, tournament_id, source_type, group_id, knockout_round_id, team1_id, team2_id, score1, score2, winner_id, played, sets, created_at, scorer_started_at'
 
-async function normalizeTournament(row, withLogs = false) {
+async function fetchTournament(row, withLogs = false) {
   const tid = row.id
 
   const [teamsRes, groupsRes, koRoundsRes, matchesRes] = await Promise.all([
@@ -395,8 +451,18 @@ async function normalizeTournament(row, withLogs = false) {
     supabase.from('matches').select(withLogs ? '*' : MATCH_COLUMNS).eq('tournament_id', tid).order('created_at'),
   ])
 
+  return buildTournament({
+    row,
+    teams:    teamsRes.data,
+    groups:   groupsRes.data,
+    koRounds: koRoundsRes.data,
+    matches:  matchesRes.data,
+  })
+}
+
+function buildTournament({ row, teams: teamRows, groups: groupRows, koRounds, matches }) {
   // Build teams (with player id arrays matching the legacy shape)
-  const teams = (teamsRes.data || []).map(t => ({
+  const teams = (teamRows || []).map(t => ({
     id:         t.id,
     name:       t.name,
     wins:       t.wins,
@@ -406,10 +472,10 @@ async function normalizeTournament(row, withLogs = false) {
     serveOrder: Array.isArray(t.serve_order) ? t.serve_order : [],
   }))
 
-  const allMatches = matchesRes.data || []
+  const allMatches = matches || []
 
   // Build groups
-  const groups = (groupsRes.data || []).map(g => ({
+  const groups = (groupRows || []).map(g => ({
     id:      g.id,
     name:    g.name,
     teamIds: (g.group_teams || []).map(gt => gt.team_id),
@@ -419,7 +485,7 @@ async function normalizeTournament(row, withLogs = false) {
   }))
 
   // Build knockout
-  const rounds = (koRoundsRes.data || []).map(r => ({
+  const rounds = (koRounds || []).map(r => ({
     id:      r.round_key,
     name:    r.name,
     matches: allMatches
@@ -453,10 +519,10 @@ async function normalizeTournament(row, withLogs = false) {
     matches:          fpMatches,
     // Supabase row id of each knockout round (needed for saving match results)
     _knockoutRoundDbIds: Object.fromEntries(
-      (koRoundsRes.data || []).map(r => [r.round_key, r.id])
+      (koRounds || []).map(r => [r.round_key, r.id])
     ),
     _groupDbIds: Object.fromEntries(
-      (groupsRes.data || []).map(g => [g.id, g.id])
+      (groupRows || []).map(g => [g.id, g.id])
     ),
   }
 }

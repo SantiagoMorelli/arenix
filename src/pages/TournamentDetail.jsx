@@ -451,6 +451,8 @@ export default function TournamentDetail() {
         league={league}
         loadLeagueWithLogs={loadLogs}
         onBack={() => navigate(`/league/${id}`)}
+        isGuest={isGuest}
+        onLogin={isDesktop ? undefined : () => navigate(`/login?next=${encodeURIComponent(`/league/${id}/tournament/${tid}`)}`)}
         isAdmin={isAdmin && !isGuest}
         onDelete={handleDeleteTournament}
         deleting={deleting}

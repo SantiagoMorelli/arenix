@@ -69,12 +69,12 @@ export function PlayersRankingTable({ rows, myPlayerId }) {
             key={row.id}
             className={`flex items-center min-h-12 px-2 ${me ? 'bg-alt rounded-[12px]' : ''} ${i < rows.length - 1 ? 'border-b border-line' : ''}`}
           >
-            <span className={`w-8 font-display text-[24px] leading-none ${me || lead ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
-            <span className={`flex-1 min-w-0 truncate text-[16px] py-1.5 pr-1 ${me ? 'font-bold text-accent' : 'font-semibold text-text'}`}>
+            <span className={`w-8 font-display text-[24px] leading-none ${lead ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
+            <span className={`flex-1 min-w-0 truncate text-[16px] py-1.5 pr-1 ${me ? 'font-bold' : 'font-semibold'} text-text`}>
               {row.name}
             </span>
-            <span className={`w-10 text-center font-display text-[26px] leading-none ${me ? 'text-accent' : 'text-text'}`}>{row.wins}</span>
-            <span className={`w-10 text-center font-display text-[26px] leading-none ${me ? 'text-accent' : 'text-dim'}`}>{row.losses}</span>
+            <span className={`w-10 text-center font-display text-[26px] leading-none text-text`}>{row.wins}</span>
+            <span className={`w-10 text-center font-display text-[26px] leading-none text-dim`}>{row.losses}</span>
           </div>
         )
       })}

@@ -48,7 +48,7 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
     <>
       {label}
       {label && status ? ' · ' : ''}
-      {status && <span className={mine ? 'text-accent' : ''}>{status}</span>}
+      {status && <span className={mine ? 'text-text' : ''}>{status}</span>}
     </>
   ) : null
 

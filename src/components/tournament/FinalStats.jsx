@@ -63,7 +63,7 @@ export default function FinalStats({ tournament, league, leaguePlayers, tbOption
             onRowClick={(_, team) => team && setActiveSheet({ kind: 'team', payload: { team } })}
             onPlayerClick={(pid) => setActiveSheet({ kind: 'player', payload: { pid, name: playerNameOf(pid) } })}
           />
-          <StandingsKey view={view} kind="final" hasKnockout={(tournament.knockout?.rounds || []).length > 0} className="mt-2" />
+          <StandingsKey view={view} mine={!!myTeamId} kind="final" hasKnockout={(tournament.knockout?.rounds || []).length > 0} className="mt-2" />
           {isAdmin && (
             <div className="mt-3">
               <TieBreakerControls teams={tournament.teams} players={leaguePlayers} value={effectiveTbOptions} onChange={effectiveOnTbOptionsChange} accent="accent" />

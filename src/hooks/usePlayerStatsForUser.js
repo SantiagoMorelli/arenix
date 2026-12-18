@@ -8,7 +8,7 @@ import { getLeaguesByUserId, getLeagueById } from '../services/leagueService'
 import { getUserProfile } from '../services/profileService'
 import { computeAllPlayerStats } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
-import { calcOverallStandings } from '../lib/standings'
+import { calcFinalStandings } from '../lib/standings'
 import { describeTeam } from '../lib/teamDisplay'
 
 function getAllMatches(tour) {
@@ -49,7 +49,7 @@ function tournamentFinishRank(tour, myTeamId) {
   const allMatches = getAllMatches(tour).filter(m => m.played)
   if (allMatches.length === 0) return null
   try {
-    const standings = calcOverallStandings(tour.teams || [], allMatches)
+    const standings = calcFinalStandings(tour.teams || [], allMatches, tour.knockout?.rounds || [])
     const idx = standings.findIndex(s => s.id === myTeamId)
     return idx >= 0 ? idx + 1 : null
   } catch {

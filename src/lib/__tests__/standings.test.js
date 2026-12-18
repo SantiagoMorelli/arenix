@@ -358,3 +358,61 @@ describe('calcPlayerStandings', () => {
     `)
   })
 })
+
+/* ─── calcFinalStandings (extension) ──────────────────────────────────────── */
+import { calcFinalStandings, knockoutStageKeys } from '../standings.js'
+
+describe('calcFinalStandings', () => {
+  // 6 teams. Groups: G and H go 3-1 but G/H never reach the knockout.
+  const T = ['A', 'B', 'C', 'D', 'G', 'H'].map(id => ({ id, name: id, players: [] }))
+  const m = (team1, score1, score2, team2, played = true) => ({ team1, team2, score1, score2, played })
+  const groups = [
+    m('G', 21, 10, 'A'), m('G', 21, 10, 'B'), m('G', 21, 10, 'E1'), m('C', 21, 19, 'G'),
+    m('H', 21, 10, 'C'), m('H', 21, 10, 'D'), m('H', 21, 10, 'E2'), m('D', 21, 19, 'H'),
+    m('A', 21, 15, 'C'), m('B', 21, 15, 'D'),
+  ]
+  const semis = [m('A', 21, 15, 'C'), m('B', 21, 18, 'D')]
+  const final = m('B', 21, 12, 'A')
+  const rounds = (third) => [
+    { id: 'semi', matches: semis },
+    { id: 'final', matches: [final] },
+    { id: 'third_place', matches: [third] },
+  ]
+  const order = (rows) => rows.map(r => r.id)
+
+  it('puts champion, runner-up and semi losers above group-only teams', () => {
+    const r = rounds(m('C', 0, 0, 'D', false))
+    const rows = calcFinalStandings(T, [...groups, ...semis, final, r[2].matches[0]], r)
+    expect(order(rows).slice(0, 2)).toEqual(['B', 'A'])
+    expect(order(rows).slice(2, 4).sort()).toEqual(['C', 'D'])
+    expect(order(rows).slice(4).sort()).toEqual(['G', 'H'])
+  })
+
+  it('orders semi losers by the usual criteria when no 3rd-place match was played', () => {
+    // C and D: same wins; C has the better point difference.
+    const r = rounds(m('C', 0, 0, 'D', false))
+    const rows = calcFinalStandings(T, [...groups, ...semis, final], r)
+    const cd = order(rows).slice(2, 4)
+    const pd = id => rows.find(x => x.id === id).pd
+    expect(pd(cd[0])).toBeGreaterThanOrEqual(pd(cd[1]))
+  })
+
+  it('lets a played 3rd-place match decide 3rd and 4th', () => {
+    const third = m('D', 21, 5, 'C')
+    const rows = calcFinalStandings(T, [...groups, ...semis, final, third], rounds(third))
+    expect(order(rows).slice(2, 4)).toEqual(['D', 'C'])
+  })
+
+  it('equals calcOverallStandings with no knockout', () => {
+    expect(calcFinalStandings(T, groups, [])).toEqual(calcOverallStandings(T, groups))
+  })
+
+  it('keys quarter-final losers between semi losers and group teams', () => {
+    const keys = knockoutStageKeys([
+      { id: 'quarter', matches: [m('A', 21, 10, 'Q')] },
+      { id: 'semi', matches: [m('A', 21, 10, 'S')] },
+      { id: 'final', matches: [m('A', 0, 0, 'F', false)] },
+    ])
+    expect(keys).toEqual({ A: 1, F: 1, S: 3, Q: 4 })
+  })
+})

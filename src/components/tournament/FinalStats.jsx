@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { calcOverallStandings } from '../../lib/standings'
+import { calcFinalStandings } from '../../lib/standings'
 import { getAllMatches } from '../../lib/tournament'
 import { resolveScoringLevel } from '../../lib/scoring'
 import { computePlayerStats, computeMatchRecords } from '../../lib/tournamentStats'
@@ -23,7 +23,7 @@ import StatsLoading from '../StatsLoading'
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function FinalStats({ tournament, league, leaguePlayers, tbOptions, onTbOptionsChange, isAdmin = false, loading = false }) {
+export default function FinalStats({ tournament, league, leaguePlayers, tbOptions, onTbOptionsChange, isAdmin = false, loading = false, myTeamId = null }) {
   const allMatches = useMemo(() => getAllMatches(tournament), [tournament])
   const playerStats = useMemo(() => computePlayerStats(allMatches), [allMatches])
   const records = useMemo(() => computeMatchRecords(allMatches), [allMatches])
@@ -44,21 +44,24 @@ export default function FinalStats({ tournament, league, leaguePlayers, tbOption
     return p ? (p.displayName || p.nickname || p.name) : 'Player'
   }
 
-  const standings = calcOverallStandings(tournament.teams, allMatches, leaguePlayers, effectiveTbOptions)
+  // Further in the knockout first, then the usual order inside each block
+  const standings = calcFinalStandings(tournament.teams, allMatches, tournament.knockout?.rounds || [], leaguePlayers, effectiveTbOptions)
 
   return (
     <>
         {/* Waiting for the point logs (awards, records, team details) */}
         {loading ? <StatsLoading /> : <>
         <section className="px-4 mb-6">
-          <MarcadorTitle aside="Tap a team for details">Final standings</MarcadorTitle>
+          <MarcadorTitle aside="Tap a team or a name">Final standings</MarcadorTitle>
           <StandingsViewBar view={view} onChange={setView} />
           <MarcadorTable
             rows={standings}
             teams={tournament.teams}
             players={leaguePlayers}
             view={view}
+            myTeamId={myTeamId}
             onRowClick={(_, team) => team && setActiveSheet({ kind: 'team', payload: { team } })}
+            onPlayerClick={(pid) => setActiveSheet({ kind: 'player', payload: { pid, name: playerNameOf(pid) } })}
           />
           <StandingsKey view={view} className="mt-2" />
           {isAdmin && (

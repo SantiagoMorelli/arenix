@@ -14,7 +14,7 @@ import { computeEloTimelines } from '../lib/leagueInsights'
 import { evaluateAchievements } from '../lib/achievements'
 import { computeAllPlayerStats } from '../lib/playerStats'
 import { resolveScoringLevel } from '../lib/scoring'
-import { calcOverallStandings } from '../lib/standings'
+import { calcFinalStandings } from '../lib/standings'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueWithLogs } from '../hooks/useLeagueLogs'
 import { useLeagueRole } from '../hooks/useLeagueRole'
@@ -171,7 +171,7 @@ function buildLeagueBundle(league, player) {
     let finishRank = null
     if (allPlayed.length > 0) {
       try {
-        const standings = calcOverallStandings(tour.teams || [], allPlayed)
+        const standings = calcFinalStandings(tour.teams || [], allPlayed, tour.knockout?.rounds || [])
         const idx = standings.findIndex(s => s.id === myTeam.id)
         finishRank = idx >= 0 ? idx + 1 : null
       } catch { /* ignore */ }

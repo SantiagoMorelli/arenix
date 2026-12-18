@@ -75,6 +75,7 @@ export function Awards({ playerStats, leaguePlayers, scoringLevel, onSelectAward
             name={winner.name}
             value={winner.value}
             unit={award.valueLabel}
+            unitBelow
             tone={award.funny ? 'error' : undefined}
             last={i === cards.length - 1}
             onClick={() => onSelectAward({ award, ranked })}
@@ -135,6 +136,7 @@ export function MatchRecords({ records, tournament, players = [], onSelectRecord
             key={key}
             label={label}
             {...r}
+            unitBelow
             last={i === rows.length - 1}
             onClick={() => onSelectRecord({ match, title: label })}
           />

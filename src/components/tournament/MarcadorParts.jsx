@@ -125,10 +125,15 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
  * their name is bold (no orange, which is the winner's score).
  * info(teamId) may give a numberLabel ("Team 4"), shown small under the names;
  * a team of 3+ shows its name on top and its players small under it.
+ * A best-of-3 match also shows each set's points small before the sets won.
  */
 export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
   const mine = myTeamId && (match.team1 === myTeamId || match.team2 === myTeamId)
+  // Best of 3: each set's points in small digits, as in Match details (the
+  // set's winner in white, the loser in grey); the big number is sets won.
+  const setList = match.played && Array.isArray(match.sets) && match.sets.length > 1 ? match.sets : null
   const line = (teamId, score) => {
+    const side = teamId === match.team1 ? 1 : 2
     const won = match.played && match.winner === teamId
     const isMe = teamId === myTeamId
     const d = info(teamId)
@@ -145,7 +150,16 @@ export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
           </span>
           {number && <span className="truncate text-[12px] leading-tight text-dim pb-0.5">{number}</span>}
         </span>
-        <span className={`font-display text-[24px] leading-none ${won ? 'text-accent' : 'text-dim'}`}>
+        {setList && (
+          <span className="flex gap-1.5 shrink-0" aria-label={`Sets: ${setList.map(st => side === 1 ? st.s1 : st.s2).join(', ')}`}>
+            {setList.map((st, si) => (
+              <span key={si} className={`font-display text-[17px] leading-none w-[18px] text-center ${st.winner === side ? 'text-text' : 'text-dim'}`}>
+                {side === 1 ? st.s1 : st.s2}
+              </span>
+            ))}
+          </span>
+        )}
+        <span className={`font-display text-[24px] leading-none ${setList ? 'w-4 text-right' : ''} ${won ? 'text-accent' : 'text-dim'}`}>
           {match.played ? score : ''}
         </span>
       </span>

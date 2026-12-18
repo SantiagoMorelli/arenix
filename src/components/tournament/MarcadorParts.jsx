@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import TeamName from '../TeamName'
-import { describeTeam, shortNames } from '../../lib/teamDisplay'
+import { describeTeam, shortNames, withTeamNumber } from '../../lib/teamDisplay'
+import { useTeamNumbers } from '../../contexts/TeamNumbersContext'
 
 /**
  * Scoreboard pieces for the tournament screen (Marcador style): the group
@@ -165,11 +166,14 @@ export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
  * opens the team like the rest of the row.
  */
 function PlayerLinks({ team, players = [], onPlayerClick, className = '', titleClassName = '', subtitleClassName = '' }) {
+  const { show: showNumber } = useTeamNumbers()
   const d = describeTeam(team, players)
   const ids = team?.players || []
   if (!d.names.length || d.names.length !== ids.length) {
     return <TeamName info={d} className={className} titleClassName={titleClassName} subtitleClassName={subtitleClassName} />
   }
+  // The admin's name and, if this viewer turned them on, "Team 4".
+  const subtitle = withTeamNumber(d, showNumber).subtitle
   const firstNames = d.large ? shortNames(d.names) : null
   const shown = d.large && firstNames.includes('+') ? 2 : ids.length
   return (
@@ -189,7 +193,7 @@ function PlayerLinks({ team, players = [], onPlayerClick, className = '', titleC
         ))}
         {shown < ids.length && <span> +{ids.length - shown}</span>}
       </div>
-      {d.subtitle && <div className={`truncate ${subtitleClassName}`}>{d.subtitle}</div>}
+      {subtitle && <div className={`truncate ${subtitleClassName}`}>{subtitle}</div>}
     </div>
   )
 }

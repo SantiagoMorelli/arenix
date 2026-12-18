@@ -3,6 +3,7 @@ import AccountMenu from '../AccountMenu'
 import StatusBadge from './StatusBadge'
 import { downloadTournamentStoryExport } from '../../lib/tournamentStoryExport'
 import { fetchTournamentDrive, fetchTournamentClips } from '../../services/driveService'
+import { useTeamNumbers } from '../../contexts/TeamNumbersContext'
 
 /** Drive data is optional: if it can't be read, export without it. */
 async function driveExtras(tournamentId) {
@@ -78,7 +79,7 @@ function shortDate(val) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isAdmin, isGuest = false, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
+export default function TournamentHeader({ tournament, league, loadLeagueWithLogs, onBack, isAdmin, onDelete, deleting, onCloseTournament, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
   const kicker = [league?.name, shortDate(tournament.date)].filter(Boolean).join(' · ')
   const admin = isAdmin
     ? adminItems({
@@ -88,6 +89,12 @@ export default function TournamentHeader({ tournament, league, loadLeagueWithLog
         closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak,
       })
     : { items: [], dangerItems: [] }
+  // Everyone's own view option, guests too: saved on this phone only.
+  const teamNumbers = useTeamNumbers()
+  const viewItems = [{
+    label: teamNumbers.show ? 'Hide team numbers' : 'Show team numbers',
+    onClick: teamNumbers.toggle,
+  }]
   return (
     <ScreenHeader
       onBack={onBack}
@@ -96,13 +103,13 @@ export default function TournamentHeader({ tournament, league, loadLeagueWithLog
       kicker={kicker}
       title={tournament.name}
       aside={<StatusBadge tournament={tournament} />}
-      action={!isGuest && (
+      action={
         <AccountMenu
           ariaLabel="Tournament menu"
-          items={admin.items}
+          items={[...viewItems, ...admin.items]}
           dangerItems={admin.dangerItems}
         />
-      )}
+      }
     />
   )
 }

@@ -49,8 +49,9 @@ export function shortNames(names) {
 
 /**
  * describeTeam(team, players) → {
- *   number    draw number or null (kept for sorting, never shown)
- *   badge     always null: the number is no longer shown
+ *   number    draw number or null (kept for sorting; shown only when the
+ *             viewer turns on team numbers, see withTeamNumber)
+ *   badge     always null: the number is not shown as a badge
  *   title     the main line: the players' names
  *   subtitle  the admin's chosen name under it, or null
  *   names     the players' display names
@@ -108,4 +109,20 @@ export function describeTeamById(teams, id, players = [], options = {}) {
 /** Shortest one-line form, for charts, logs and dialogs. */
 export function teamText(teams, id, players = [], options = {}) {
   return describeTeamById(teams, id, players, options).text
+}
+
+/** "Team 4" for a describeTeam() result that has a draw number, else null. */
+export function teamNumberLabel(d) {
+  return d?.number != null ? `Team ${d.number}` : null
+}
+
+/**
+ * A describeTeam() result with its draw number added to the line under the
+ * names ("Team 4", or "Los Pibes · Team 4"), for viewers who turned team
+ * numbers on. With show false, or no number, it comes back unchanged.
+ */
+export function withTeamNumber(d, show) {
+  const label = show ? teamNumberLabel(d) : null
+  if (!label || !d.names?.length) return d
+  return { ...d, subtitle: d.subtitle ? `${d.subtitle} · ${label}` : label }
 }

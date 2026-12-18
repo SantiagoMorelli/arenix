@@ -3,7 +3,8 @@ import { ChevronRight } from 'lucide-react'
 import { AppSheet } from '../ui-new'
 import { MarcadorFigure } from '../Marcador'
 import { computeTeamTournamentTotals } from '../../lib/tournamentStats'
-import { describeTeam } from '../../lib/teamDisplay'
+import { describeTeam, withTeamNumber } from '../../lib/teamDisplay'
+import { useTeamNumbers } from '../../contexts/TeamNumbersContext'
 
 /**
  * TeamDetailSheet — bottom sheet for one row of the final standings.
@@ -22,6 +23,7 @@ import { describeTeam } from '../../lib/teamDisplay'
 export default function TeamDetailSheet({
   open, onClose, team, allMatches = [], leaguePlayers = [], onSelectPlayer,
 }) {
+  const { show: showNumber } = useTeamNumbers()
   const totals = useMemo(
     () => team ? computeTeamTournamentTotals(team, allMatches, leaguePlayers) : null,
     [team, allMatches, leaguePlayers],
@@ -31,7 +33,7 @@ export default function TeamDetailSheet({
     return <AppSheet open={open} onClose={onClose} />
   }
 
-  const d = describeTeam(team, leaguePlayers)
+  const d = withTeamNumber(describeTeam(team, leaguePlayers), showNumber)
 
   return (
     <AppSheet open={open} onClose={onClose} title={d.title}>

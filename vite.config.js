@@ -29,8 +29,10 @@ export default defineConfig({
         name: 'Arenix',
         short_name: 'Arenix',
         description: 'Beach Volleyball Tournament Manager',
-        theme_color: '#0F1923',
-        background_color: '#0F1923',
+        // Light by default, so the launch screen matches the light splash.
+        // The theme-color meta in index.html follows the dark toggle at runtime.
+        theme_color: '#F5F6F8',
+        background_color: '#F5F6F8',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -57,11 +59,26 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
+            // League logos and banners. Each upload gets a new file name, so a
+            // cached copy never goes stale: serve it straight from the phone.
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'league-images',
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Data: try the network, but on a weak signal show the last copy
+            // after 3 s instead of making the user wait 10.
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/.*/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'supabase-cache',
-              networkTimeoutSeconds: 10,
+              networkTimeoutSeconds: 3,
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 7 },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
         ],

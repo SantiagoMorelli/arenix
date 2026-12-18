@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>try{if(JSON.parse(localStorage.getItem('arenix-dark')))document.documentElement.classList.add('dark')}catch(e){}</script>
+    <meta name="theme-color" content="#F5F6F8" />
+    <script>try{if(JSON.parse(localStorage.getItem('arenix-dark'))){document.documentElement.classList.add('dark');document.querySelector('meta[name="theme-color"]').setAttribute('content','#0F1923')}}catch(e){}</script>
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
@@ -10,7 +11,6 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <meta name="theme-color" content="#0F1923" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Arenix" />
     <meta

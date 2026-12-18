@@ -1,16 +1,22 @@
 import { isDefaultTeamName } from './tournament.js'
 
 /**
- * One rule for showing a team anywhere in the app: by its players' names,
- * never by its draw number ("Team 7"), because in a league of friends people
- * know each other by name.
+ * One rule for showing a team anywhere in the app.
  *
- *   Teams of 2  →  Ade & Jackito
- *   Teams of 3+ →  Ade, Jackito, Mati          (first names)
- *                  Ade, Jackito +2             (when they don't fit one line)
+ *   Teams of 2  →  Ade & Jackito                (players' names; in a league
+ *                                                of friends people know each
+ *                                                other by name)
+ *                  a name the admin chose ("Los Pibes") goes under them, and
+ *                  "Team 7" too for a viewer who turned team numbers on.
  *
- * A name the admin chose ("Los Pibes") goes under the players' names.
- * Only when the players aren't loaded does the team's own name show.
+ *   Teams of 3+ →  Team 4                       (the admin's name, else the
+ *                  Ade, Jackito, Mati, Lu        draw number, on top: with
+ *                                                four names a team is hard to
+ *                                                spot; players underneath,
+ *                                                "Ade, Jackito +2" when long)
+ *                  One line (logs, charts, dialogs): just "Team 4".
+ *
+ * Only when the players aren't loaded does the team's own name show alone.
  */
 
 export function playerDisplayName(p) {
@@ -56,6 +62,7 @@ export function shortNames(names) {
  *   subtitle  the admin's chosen name under it, or null
  *   names     the players' display names
  *   large     3 or more players
+ *   labelled  a team of 3+ shown by its own name ("Team 4"), players under it
  *   text      one line for places with no room for two
  *             ("Ade & Jackito", "Ade & Jackito · Los Pibes")
  *   full      one line with every player's full name, for history lists
@@ -66,7 +73,7 @@ export function shortNames(names) {
  */
 export function describeTeam(team, players = [], options = {}) {
   if (!team) {
-    return { number: null, badge: null, title: 'TBD', subtitle: null, names: [], large: false, text: 'TBD', full: 'TBD' }
+    return { number: null, badge: null, title: 'TBD', subtitle: null, names: [], large: false, labelled: false, text: 'TBD', full: 'TBD' }
   }
   const list = players || []
   const { nameOf } = options
@@ -82,7 +89,23 @@ export function describeTeam(team, players = [], options = {}) {
   const label = custom || team.name || (number != null ? `Team ${number}` : 'Team')
 
   if (!names.length) {
-    return { number, badge: null, title: label, subtitle: null, names, large, text: label, full: label }
+    return { number, badge: null, title: label, subtitle: null, names, large, labelled: false, text: label, full: label }
+  }
+
+  // Teams of 3 or more go by the team's own name when it has one.
+  if (large && (custom || number != null)) {
+    const teamLabel = custom || `Team ${number}`
+    return {
+      number,
+      badge: null,
+      title: teamLabel,
+      subtitle: shortNames(names),
+      names,
+      large,
+      labelled: true,
+      text: teamLabel,
+      full: `${teamLabel} · ${names.join(', ')}`,
+    }
   }
 
   const title = large ? shortNames(names) : names.join(' & ')
@@ -94,6 +117,7 @@ export function describeTeam(team, players = [], options = {}) {
     subtitle: custom,
     names,
     large,
+    labelled: false,
     text: custom ? `${title} · ${custom}` : title,
     full: custom ? `${allNames} · ${custom}` : allNames,
   }
@@ -123,6 +147,17 @@ export function teamNumberLabel(d) {
  */
 export function withTeamNumber(d, show) {
   const label = show ? teamNumberLabel(d) : null
-  if (!label || !d.names?.length) return d
+  // A team of 3+ already shows its name or number on top.
+  if (!label || !d.names?.length || d.labelled) return d
   return { ...d, subtitle: d.subtitle ? `${d.subtitle} · ${label}` : label }
+}
+
+/**
+ * One line for a team on the referee's screens: the same as `text`, plus
+ * "· Team 4" after a pair's names for a viewer who turned team numbers on.
+ */
+export function teamLine(d, show) {
+  if (!d) return '?'
+  if (show && !d.labelled && d.names?.length && d.number != null) return `${d.text} · Team ${d.number}`
+  return d.text
 }

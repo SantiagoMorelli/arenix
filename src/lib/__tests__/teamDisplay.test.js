@@ -33,9 +33,26 @@ describe('describeTeam', () => {
     expect(d.text).toBe('Ade & Jackito · Los Pibes')
   })
 
-  it('teams of 3 or 4 show first names on one line', () => {
+  it('teams of 3 or 4 show the team on top and first names under it', () => {
     const d = describeTeam({ name: 'Team 3', players: ['a', 'b', 'c', 'd'] }, players)
     expect(d.large).toBe(true)
+    expect(d.labelled).toBe(true)
+    expect(d.title).toBe('Team 3')
+    expect(d.subtitle).toBe('Ade, Jackito, Mati, Lu')
+    expect(d.text).toBe('Team 3')
+    expect(d.full).toBe('Team 3 · Ade, Jackito, Mati, Lu')
+  })
+
+  it('a team of 3+ with a chosen name shows that name on top', () => {
+    const d = describeTeam({ name: 'Los Pibes', players: ['a', 'b', 'c'] }, players)
+    expect(d.title).toBe('Los Pibes')
+    expect(d.subtitle).toBe('Ade, Jackito, Mati')
+    expect(withTeamNumber(d, true)).toBe(d)
+  })
+
+  it('a team of 3+ with no name or number keeps the first names', () => {
+    const d = describeTeam({ name: '', players: ['a', 'b', 'c', 'd'] }, players)
+    expect(d.labelled).toBe(false)
     expect(d.title).toBe('Ade, Jackito, Mati, Lu')
     expect(d.subtitle).toBe(null)
     expect(d.text).toBe('Ade, Jackito, Mati, Lu')
@@ -48,8 +65,9 @@ describe('describeTeam', () => {
       { id: 'y', name: 'Guadalupe Ruiz' }, { id: 'z', name: 'Maximiliano Sosa' },
     ]
     const d = describeTeam({ name: 'Team 4', players: ['w', 'x', 'y', 'z'] }, long)
-    expect(d.title).toBe('Laura, Santiago +2')
-    expect(d.full).toBe('Laura Pérez, Santiago Morelli, Guadalupe Ruiz, Maximiliano Sosa')
+    expect(d.title).toBe('Team 4')
+    expect(d.subtitle).toBe('Laura, Santiago +2')
+    expect(d.full).toBe('Team 4 · Laura Pérez, Santiago Morelli, Guadalupe Ruiz, Maximiliano Sosa')
   })
 
   it('falls back to the team name when players are not loaded', () => {

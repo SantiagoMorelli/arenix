@@ -14,8 +14,18 @@ const QRImportModal = lazy(() => import('../components/QRImportModal'))
 import { useToast } from '../contexts/ToastContext'
 import LiveMatchSetup from '../components/LiveMatchSetup'
 import { ResumePrompt, GuardScreen } from '../components/live/LiveSetupParts'
+import { TeamNumbersProvider } from '../contexts/TeamNumbersContext'
 
+// The scoring screens read this phone's "Show team numbers" too.
 export default function LiveMatch() {
+  return (
+    <TeamNumbersProvider>
+      <LiveMatchScreen />
+    </TeamNumbersProvider>
+  )
+}
+
+function LiveMatchScreen() {
   const navigate = useNavigate()
   const { id, tid, mid } = useParams()
   const location = useLocation()

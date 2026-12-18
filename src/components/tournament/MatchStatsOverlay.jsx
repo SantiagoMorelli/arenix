@@ -7,6 +7,7 @@ import MatchClipsButton from './MatchClipsButton'
 import { playersOfMatch } from '../../lib/clipPlayers'
 import EditMatchModal from '../EditMatchModal'
 import StatsLoading from '../StatsLoading'
+import { LeagueAvatar } from '../home/HomeParts'
 
 // The charts (recharts) are big: load them only when a match's stats open.
 const GameStats = lazy(() => import('../GameStats'))
@@ -29,7 +30,8 @@ const STATS_T = {
 
 // loading: the match's point log is still being fetched (stats and the
 // Edit match action, which resumes from the log, wait for it)
-export default function MatchStatsOverlay({ match, tournament, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null, loading = false }) {
+// league: shows its image (or letter circle) beside the title, like the other headers
+export default function MatchStatsOverlay({ match, tournament, league = null, leaguePlayers, isAdmin, leagueId, tournamentId, navigate, onClose, onSaved, scoringLevel = 3, drive = null, loading = false }) {
   const [editingMatch, setEditingMatch] = useState(null)
 
   return (
@@ -62,10 +64,15 @@ export default function MatchStatsOverlay({ match, tournament, leaguePlayers, is
             )}
           </div>
         </div>
-        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
-          {[tournament?.name, match.label].filter(Boolean).join(' · ') || 'Result'}
+        <div className="flex items-center gap-3">
+          {league && <LeagueAvatar league={league} size={60} />}
+          <div className="flex-1 min-w-0">
+            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">
+              {[tournament?.name, match.label].filter(Boolean).join(' · ') || 'Result'}
+            </div>
+            <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Match details</h1>
+          </div>
         </div>
-        <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Match details</h1>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-6 relative md:px-[max(1rem,calc((100%-728px)/2))] lg:px-[max(2rem,calc((100%-880px)/2))]">

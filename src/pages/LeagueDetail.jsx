@@ -5,7 +5,7 @@ import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
 import { addPlayer, updatePlayer, deletePlayer } from '../services/playerService'
 import SegmentedTabs from '../components/tournament/SegmentedTabs'
-import LeagueHeader from '../components/league/LeagueHeader'
+import { LeagueScreen } from '../components/league/LeagueHeader'
 import LeaguePlayersTab from '../components/LeaguePlayersTab'
 import LeagueStats from '../components/league/LeagueStats'
 import TournamentsTab from '../components/league/TournamentsTab'
@@ -231,14 +231,13 @@ export default function LeagueDetail() {
   if (isDesktop) {
     const mainTab = leagueTab === 'stats' ? 'stats' : 'overview'
     return (
-      <div className="screen bg-bg text-text">
-        <LeagueHeader
-          league={league}
-          onBack={effectiveTab === 'players' ? () => setActiveTab('settings') : effectiveTab === 'settings' ? backToLeague : () => navigate('/')}
-          actions={headerActions}
-        />
-
-        <main className="screen__body">
+      <LeagueScreen
+        league={league}
+        onBack={effectiveTab === 'players' ? () => setActiveTab('settings') : effectiveTab === 'settings' ? backToLeague : () => navigate('/')}
+        actions={headerActions}
+        banner={effectiveTab === 'home'}
+        isDesktop
+      >
           <div className={`${DESK} pb-10`}>
 
             {effectiveTab === 'home' && (
@@ -273,8 +272,7 @@ export default function LeagueDetail() {
             {adminBody && <div className="max-w-[720px]">{adminBody}</div>}
 
           </div>
-        </main>
-      </div>
+      </LeagueScreen>
     )
   }
 
@@ -284,17 +282,13 @@ export default function LeagueDetail() {
     : () => navigate('/')
 
   return (
-    <div className="screen bg-bg text-text">
-
-      {/* ── Fixed top header ── */}
-      <LeagueHeader
-        league={league}
-        onBack={onHeaderBack}
-        actions={headerActions}
-      />
-
-      {/* ── Scrollable content ── */}
-      <main className="screen__body">
+    // Fixed top header (or the banner, which scrolls away), then the scrolling content
+    <LeagueScreen
+      league={league}
+      onBack={onHeaderBack}
+      actions={headerActions}
+      banner={effectiveTab === 'home'}
+    >
         {/* ── Latest tournament on top, then Home / Stats / Tournaments,
               which stays pinned once the card scrolls away ── */}
         {effectiveTab === 'home' && (
@@ -307,7 +301,7 @@ export default function LeagueDetail() {
           />
         )}
         {effectiveTab === 'home' && (
-          <div className="sticky top-0 z-20 bg-bg pt-1 pb-4">
+          <div className="sticky z-20 bg-bg pt-1 pb-4" style={{ top: 'var(--stick-top, 0px)' }}>
             <SegmentedTabs
               className="mx-4"
               items={LEAGUE_TABS}
@@ -342,8 +336,6 @@ export default function LeagueDetail() {
           {adminBody}
 
         </div>
-      </main>
-
-    </div>
+    </LeagueScreen>
   )
 }

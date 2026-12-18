@@ -21,6 +21,7 @@ function normalizeLeague(row) {
     createdAt:     row.created_at,
     scoringConfig: row.scoring_config ?? null,
     logoUrl:       row.logo_url ?? null,
+    bannerUrl:     row.banner_url ?? null,
     // filled in by getLeagueById with sub-queries:
     players:       row.players     || [],
     tournaments:   row.tournaments || [],

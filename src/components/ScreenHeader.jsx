@@ -34,18 +34,25 @@ export default function ScreenHeader({ onBack, backLabel = 'Back', league, kicke
         ) : <span />}
         {action && <div className="flex items-center gap-2 shrink-0">{action}</div>}
       </div>
-      <div className="flex items-center gap-3">
-        {league && <LeagueAvatar league={league} size={60} />}
-        <div className="flex-1 min-w-0">
-          {kicker && (
-            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{kicker}</div>
-          )}
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="m-0 min-w-0 font-display font-normal text-[44px] leading-none text-text break-words lg:text-[52px]">
-              {title}
-            </h1>
-            {aside}
-          </div>
+      <ScreenTitle league={league} kicker={kicker} title={title} aside={aside} />
+    </div>
+  )
+}
+
+/** The title block of the header: league image, small uppercase line, big title. */
+export function ScreenTitle({ league, kicker, title, aside }) {
+  return (
+    <div className="flex items-center gap-3">
+      {league && <LeagueAvatar league={league} size={60} />}
+      <div className="flex-1 min-w-0">
+        {kicker && (
+          <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim truncate">{kicker}</div>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="m-0 min-w-0 font-display font-normal text-[44px] leading-none text-text break-words lg:text-[52px]">
+            {title}
+          </h1>
+          {aside}
         </div>
       </div>
     </div>

@@ -16,18 +16,22 @@ import NotificationToast from './NotificationToast'
  *                Notifications
  *   dangerItems  destructive actions (leave, delete), last, under a line
  *   heading      small label on top of the menu
+ *   account      false leaves Notifications and My profile out of this
+ *                menu (the tournament menu); new ones still pop up as a toast
  */
-export default function AccountMenu({ items = [], dangerItems = [], heading, ariaLabel = 'Menu', className = '' }) {
+export default function AccountMenu({ items = [], dangerItems = [], heading, ariaLabel = 'Menu', account = true, className = '' }) {
   const navigate = useNavigate()
   const [showNotifs, setShowNotifs] = useState(false)
   const n = useNotifications()
+  const withAccount = account && n.isLoggedIn
+  const unread = withAccount ? n.unread : 0
 
   const own    = items.filter(it => it && (it === '-' || !it.hidden))
   const danger = dangerItems.filter(it => it && !it.hidden)
   const menu = [
-    ...(n.isLoggedIn ? [{ label: 'Notifications', onClick: () => setShowNotifs(true), badge: n.unread }] : []),
+    ...(withAccount ? [{ label: 'Notifications', onClick: () => setShowNotifs(true), badge: n.unread }] : []),
     ...own,
-    ...(n.isLoggedIn ? [{ label: 'My profile', onClick: () => navigate('/profile') }] : []),
+    ...(withAccount ? [{ label: 'My profile', onClick: () => navigate('/profile') }] : []),
     ...(danger.length ? ['-', ...danger] : []),
   ]
   if (!menu.length) return null
@@ -37,21 +41,23 @@ export default function AccountMenu({ items = [], dangerItems = [], heading, ari
       {n.isLoggedIn && (
         <>
           <NotificationToast notification={n.toast} onDismiss={n.clearToast} />
-          <NotificationPanel
-            isOpen={showNotifs}
-            onClose={() => setShowNotifs(false)}
-            notifications={n.notifications}
-            loading={!n.loaded}
-            onMarkAllRead={n.markAll}
-            onRead={n.markOne}
-          />
+          {withAccount && (
+            <NotificationPanel
+              isOpen={showNotifs}
+              onClose={() => setShowNotifs(false)}
+              notifications={n.notifications}
+              loading={!n.loaded}
+              onMarkAllRead={n.markAll}
+              onRead={n.markOne}
+            />
+          )}
         </>
       )}
       <MarcadorMenu
-        ariaLabel={n.unread > 0 ? `${ariaLabel}, ${n.unread} unread notifications` : ariaLabel}
+        ariaLabel={unread > 0 ? `${ariaLabel}, ${unread} unread notifications` : ariaLabel}
         heading={heading}
         items={menu}
-        dot={n.unread > 0}
+        dot={unread > 0}
         className={`-mr-2 ${className}`}
       />
     </>

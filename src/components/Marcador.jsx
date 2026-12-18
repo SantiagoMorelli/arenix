@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, ChevronDown, MoreVertical } from 'lucide-react'
+import { visibleMenuItems } from '../lib/menuItems'
 
 /**
  * Marcador style building blocks, shared by the tournament and league
@@ -149,12 +150,14 @@ export function MarcadorEmpty({ title, text, action, className = '' }) {
  */
 export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, align = 'right', dot = false, className = '' }) {
   const [open, setOpen] = useState(false)
-  const shown = (items || []).filter(it => it && !it.hidden)
+  const [expanded, setExpanded] = useState(null)
+  const shown = visibleMenuItems(items)
+  const close = () => { setOpen(false); setExpanded(null) }
   return (
     <div className={`relative flex-shrink-0 ${className}`}>
       <button
         type="button"
-        onClick={() => setOpen(v => !v)}
+        onClick={() => (open ? close() : setOpen(true))}
         aria-label={ariaLabel}
         className="relative w-11 h-11 flex items-center justify-center rounded-full text-text cursor-pointer bg-transparent border-0 active:opacity-70 lg:hover:bg-alt"
       >
@@ -163,21 +166,46 @@ export function MarcadorMenu({ items, heading, ariaLabel = 'More', trigger, alig
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-40" onClick={close} />
           <MarcadorMenuCard className={`absolute top-11 z-50 ${align === 'left' ? 'left-0' : 'right-0'}`} heading={heading}>
-            {shown.map((it, i) => it === '-'
-              ? <div key={`d${i}`} className="h-px bg-line" />
-              : (
+            {shown.map((it, i) => {
+              if (it === '-') return <div key={`d${i}`} className="h-px bg-line" />
+              if (it.children) {
+                const isOpen = expanded === it.label
+                return (
+                  <div key={it.label}>
+                    <MarcadorMenuItem
+                      expandable
+                      expanded={isOpen}
+                      onClick={() => setExpanded(isOpen ? null : it.label)}
+                    >
+                      {it.label}
+                    </MarcadorMenuItem>
+                    {isOpen && it.children.map(c => (
+                      <MarcadorMenuItem
+                        key={c.label}
+                        nested
+                        disabled={c.disabled}
+                        onClick={() => { close(); c.onClick?.() }}
+                      >
+                        {c.label}
+                      </MarcadorMenuItem>
+                    ))}
+                  </div>
+                )
+              }
+              return (
                 <MarcadorMenuItem
                   key={it.label}
                   danger={it.danger}
                   disabled={it.disabled}
                   badge={it.badge}
-                  onClick={() => { setOpen(false); it.onClick?.() }}
+                  onClick={() => { close(); it.onClick?.() }}
                 >
                   {it.label}
                 </MarcadorMenuItem>
-              ))}
+              )
+            })}
           </MarcadorMenuCard>
         </>
       )}
@@ -195,14 +223,19 @@ export function MarcadorMenuCard({ children, heading, className = '' }) {
   )
 }
 
-/** One text-only menu item, with an optional count at its right end. */
-export function MarcadorMenuItem({ children, onClick, danger, disabled, badge }) {
+/**
+ * One text-only menu item, with an optional count at its right end. An
+ * expandable item (a group like Download) shows a chevron and opens its
+ * nested items, indented, right under it.
+ */
+export function MarcadorMenuItem({ children, onClick, danger, disabled, badge, expandable, expanded, nested }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`w-full min-h-12 px-4 flex items-center justify-between gap-3 text-left text-[15px] font-semibold bg-transparent border-0 cursor-pointer hover:bg-alt disabled:cursor-not-allowed disabled:opacity-50 ${
+      aria-expanded={expandable ? !!expanded : undefined}
+      className={`w-full min-h-12 ${nested ? 'pl-8 pr-4' : 'px-4'} flex items-center justify-between gap-3 text-left text-[15px] font-semibold bg-transparent border-0 cursor-pointer hover:bg-alt disabled:cursor-not-allowed disabled:opacity-50 ${
         danger ? 'text-error' : disabled ? 'text-dim' : 'text-text'
       }`}
     >
@@ -211,6 +244,9 @@ export function MarcadorMenuItem({ children, onClick, danger, disabled, badge })
         <span className="min-w-[22px] h-[22px] px-1.5 flex items-center justify-center rounded-full bg-accent text-on-accent font-display text-[16px] leading-none pt-px shrink-0">
           {badge > 9 ? '9+' : badge}
         </span>
+      )}
+      {expandable && (
+        <ChevronDown size={18} className={`text-dim shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       )}
     </button>
   )

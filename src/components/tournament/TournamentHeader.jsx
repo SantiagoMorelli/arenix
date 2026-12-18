@@ -17,7 +17,7 @@ async function driveExtras(tournamentId) {
 
 /**
  * The admin's items in the header's ⋯ menu: close (or finish) the
- * tournament, tie-break rule, Elo audit, story export, Drive folders, and
+ * tournament, tie-break rule, Download (Elo audit, story export), Drive folders, and
  * delete (returned apart, it goes last in red).
  */
 function adminItems({ tournament, league, loadLeagueWithLogs, onDelete, deleting, onCloseTournament, isEloProcessed, isCompleted, closingTournament, drive, onCreateDriveFolders, creatingFolders, onOpenTieBreak }) {
@@ -55,8 +55,13 @@ function adminItems({ tournament, league, loadLeagueWithLogs, onDelete, deleting
     items: [
         { label: closeLabel, onClick: onCloseTournament, disabled: fullyDone || closingTournament },
         { label: 'Tie-break rule', onClick: onOpenTieBreak, hidden: !onOpenTieBreak },
-        { label: 'Download Elo audit', onClick: downloadEloAudit, hidden: !(isEloProcessed && tournament?.elo_log) },
-        { label: 'Download story export', onClick: downloadStory, hidden: !(isCompleted && league) },
+        {
+          label: 'Download',
+          children: [
+            { label: 'Elo audit', onClick: downloadEloAudit, hidden: !(isEloProcessed && tournament?.elo_log) },
+            { label: 'Story export', onClick: downloadStory, hidden: !(isCompleted && league) },
+          ],
+        },
         {
           label: creatingFolders ? 'Creating Drive folders…' : 'Create Drive folders',
           onClick: onCreateDriveFolders,
@@ -106,6 +111,7 @@ export default function TournamentHeader({ tournament, league, loadLeagueWithLog
       action={
         <AccountMenu
           ariaLabel="Tournament menu"
+          account={false}
           items={[...viewItems, ...admin.items]}
           dangerItems={admin.dangerItems}
         />

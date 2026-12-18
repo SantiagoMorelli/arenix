@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { hueFromString, leagueColor, leagueHue } from './homeUtils'
+import { ballSeams, seamWidth } from '../../lib/ballMark'
+
+const BALL_R = 14
 
 /**
  * Pieces of the home and explore screens in the Marcador style: lists of
@@ -8,15 +11,18 @@ import { hueFromString, leagueColor, leagueHue } from './homeUtils'
  * name in Bebas, "LIVE" in words, no icon tiles.
  */
 
-/** Arenix logo: the volleyball in its halo. */
+/** Arenix logo: the solid ball of the app icon, its seams cut through. */
 export function BrandMark({ size = 28 }) {
+  const maskId = `ball-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <circle cx="16" cy="16" r="14" fill="color-mix(in srgb, var(--c-accent) 18%, transparent)" />
-      <circle cx="16" cy="16" r="9" fill="none" stroke="var(--c-accent)" strokeWidth="1.8" />
-      <path d="M7 16 Q 16 6 25 16" stroke="var(--c-accent)" strokeWidth="1.8" fill="none" />
-      <path d="M7 16 Q 16 26 25 16" stroke="var(--c-accent)" strokeWidth="1.8" fill="none" />
-      <line x1="16" y1="7" x2="16" y2="25" stroke="var(--c-accent)" strokeWidth="1.8" />
+      <mask id={maskId}>
+        <rect width="32" height="32" fill="#fff" />
+        <g stroke="#000" strokeWidth={seamWidth(BALL_R)} strokeLinecap="round" fill="none">
+          {ballSeams(16, 16, BALL_R).map((d) => <path key={d} d={d} />)}
+        </g>
+      </mask>
+      <circle cx="16" cy="16" r={BALL_R} fill="var(--c-accent)" mask={`url(#${maskId})`} />
     </svg>
   )
 }

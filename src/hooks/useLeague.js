@@ -91,7 +91,6 @@ export function useLeague(leagueId, { refreshOnReturn = true } = {}) {
   useEffect(() => {
     if (!key) return
     if (peekLeague(key)?.fresh) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the league when the screen opens
     fetch()
   }, [key, fetch])
 

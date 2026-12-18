@@ -166,7 +166,6 @@ export default function TournamentDetail() {
     tbDebounceRef.current = setTimeout(flushTbSave, 500)
   }
   // Leaving the screen (or switching tournament) saves a change still waiting.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- flushTbSave only reads refs
   useEffect(() => () => flushTbSave(), [tid])
 
   // Switching tabs keeps the cards above in place but brings the tab bar back

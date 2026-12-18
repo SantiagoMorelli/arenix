@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { rebuildLiveState, hasUnrebuildablePoints, toSavedGame } from "../liveResume";
 import {
   buildMatchStartEntry, buildSetEndEntry, buildSetStartEntry, buildFormatChangeEntry,
-  buildServeCorrectionEntry, buildSideSwitchEntry, switchEveryFor, defaultServeTeamFor,
+  buildServeCorrectionEntry, buildSideSwitchEntry, switchEveryFor, defaultServeTeamFor, buildOrderChangeEntry,
   isStructureEntry, firstSlotOf, buildServeRotation,
 } from "../../hooks/liveGame/serveRotation";
 
@@ -173,6 +173,32 @@ describe("rebuildLiveState", () => {
     expect(r.winner).toBeNull();
     expect(r.betweenSets.nextSetNum).toBe(2);
     expect(r.pauseServeTeam).toBe(1); // team 2 served first in set 1
+  });
+
+  it("a serving order fixed mid-match changes the rotation from there", () => {
+    const log = [
+      start({ setsPerMatch: 1 }),
+      buildOrderChangeEntry({ id: "o", team: 2, order: ["b2", "b1"], serveIndex: 0 }),
+      point({ team: 2, t1: 0, t2: 1, setNum: 1, pointNum: 1, serverTeam: 1, serverPlayerId: "a1", nextServerTeam: 2, nextServerPlayerId: "b2", sideAfter: { t1: "left", t2: "right" } }),
+    ];
+    const r = rebuildLiveState(log);
+    expect(r.t2ServeOrder).toEqual(["b2", "b1"]);
+    expect(r.serveIndex).toBe(1); // b2 is now team 2's first slot
+    expect(r.serverPlayerId).toBe("b2");
+  });
+
+  it("Finish with 1 set closes the break with set 1's winner", () => {
+    const log = [
+      start(),
+      point({ team: 2, t1: 18, t2: 21, setNum: 1, pointNum: 39, serverTeam: 2, nextServerTeam: 2, nextServerPlayerId: "b1" }),
+      buildSetEndEntry({ id: "e1", setNum: 1, winner: 2, s1: 18, s2: 21 }),
+      buildFormatChangeEntry({ id: "f", setsPerMatch: 1 }),
+    ];
+    const r = rebuildLiveState(log);
+    expect(r.setsPerMatch).toBe(1);
+    expect(r.winner).toBe(2);
+    expect(r.betweenSets).toBeNull();
+    expect([r.score1, r.score2]).toEqual([18, 21]);
   });
 
   it("toSavedGame keeps the tournament's sets as no override", () => {

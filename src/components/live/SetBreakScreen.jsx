@@ -27,7 +27,8 @@ function useBreakClock(startedAt) {
  *     it; picked by the referee before the deciding set, a new toss) and the
  *     sides (where the teams finished, "Switch" if they change);
  *   - a 1-minute break clock that runs by itself and never blocks;
- *   - "Undo set point" for a mis-tapped set point, and "Start set N".
+ *   - "Undo set point" for a mis-tapped set point, and "Start set N";
+ *   - before set 2 only, "Finish with 1 set" when the teams don't play on.
  *
  * `T1` / `T2` are the team colours (Team 1 orange, Team 2 teal), `C` the
  * screen's colour (orange in tournaments, cyan in free play).
@@ -177,6 +178,15 @@ export default function SetBreakScreen({ live, t1Name, t2Name, T1, T2, C }) {
         >
           Start set {nextSet}
         </button>
+        {live.canFinishInOne && (
+          <button
+            type="button"
+            onClick={live.finishInOneSet}
+            className="w-full h-12 mt-1.5 bg-transparent border-0 cursor-pointer text-[15px] font-semibold text-dim hover:text-text active:opacity-70"
+          >
+            Finish with 1 set
+          </button>
+        )}
       </div>
     </div>
   )

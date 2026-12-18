@@ -208,6 +208,22 @@ export function useLiveGameScoring({
     openBreak(2, log, 3);
   };
 
+  // ── Finish with 1 set ──────────────────────────────────────────────────────
+  // In the break before set 2 (1-0 in sets), the teams decide not to play on:
+  // the match becomes a one-set match won by set 1's winner. "Play best of 3
+  // instead" on the finished screen turns it back.
+  const canFinishInOne = !!betweenSets && betweenSets.nextSetNum === 2 && sets.length === 1;
+  const finishInOneSet = () => {
+    if (!canFinishInOne) return;
+    const first = sets[0];
+    setSetsOverride(1);
+    setBetweenSets(null);
+    setPauseServeTeam(null);
+    setScore1(first.s1); setScore2(first.s2);
+    setLog(prev => [...prev, buildFormatChangeEntry({ id: uid(), setsPerMatch: 1 })]);
+    setWinner(first.winner);
+  };
+
   // ── First log entry of the match (lets another phone rebuild it) ───────────
   const logMatchStart = ({ t1ServeOrder, t2ServeOrder, serveIndex: si, side: sd, rotateOnFirstPoint: rot, setsPerMatch: spm }) => {
     setLog(prev => [...prev, buildMatchStartEntry({
@@ -513,7 +529,7 @@ export function useLiveGameScoring({
     // Best of 3
     betweenSets, pauseServeTeam, setPauseServeTeam,
     setsOverride, setSetsOverride,
-    matchSets, switchEvery, canExtend,
+    matchSets, switchEvery, canExtend, canFinishInOne,
     // Derived
     serveRotation, currentServer,
     serverTeam: currentServer.team,
@@ -529,7 +545,8 @@ export function useLiveGameScoring({
     confirmPlayer, cancelPlayerSelect, confirmSideChange,
     requestEnd, confirmEnd, cancelEnd, getNextServer,
     changeServer, switchSides,
-    pauseSwitchSides, startNextSet, extendToBestOf3, logMatchStart,
+    pauseSwitchSides, startNextSet, extendToBestOf3, finishInOneSet, logMatchStart,
+    appendLog: (entry) => setLog(prev => [...prev, entry]),
     // Internal helpers exposed for composer
     setServeIndex,
     resetScoring,

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Installed-app icon source (full bleed, no transparency). PNGs come from
+       `npm run generate-pwa-assets` (pwa-assets.config.js). -->
+  <rect width="512" height="512" fill="#0F1923"/>
+  <circle cx="256" cy="256" r="172" fill="#F5A623"/>
+  <g fill="none" stroke="#0F1923" stroke-width="28" stroke-linecap="round">
+    <path d="M256 256Q316.2 170 256 84"/>
+    <path d="M256 256Q151.4 246.9 107 342"/>
+    <path d="M256 256Q300.4 351.1 405 342"/>
+  </g>
+</svg>

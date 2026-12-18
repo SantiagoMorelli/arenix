@@ -6,7 +6,7 @@
  * The setup reads as numbered steps (kicker "Step 1" + Bebas question), each
  * answered with big pills. `tone` is 'accent' (league) or 'free' (free play).
  */
-import { ArrowUp, ArrowLeft, ArrowLeftRight, RotateCcw, QrCode, Volleyball, BatteryMedium } from 'lucide-react'
+import { ArrowUp, ArrowLeft, ArrowLeftRight, RotateCcw, QrCode, Volleyball, BatteryMedium, ChevronLeft, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { PageNav, PageTitle, Switch } from '../mixto/MixtoParts'
 
@@ -23,15 +23,34 @@ const colourOf = (teamNum, tone) => toneOf(TEAM_TONE[teamNum] || tone)
 
 const KICKER = 'text-[12px] font-semibold tracking-[0.08em] uppercase'
 
-/** Page frame: back button, big title, scrolling body and a fixed bottom bar. */
-export function SetupShell({ onBack, title, subtitle, children, bottom }) {
+/**
+ * Page frame: back button, big title, scrolling body and a fixed bottom bar.
+ * `compact` puts a smaller title in the top bar, with `action` (e.g. the sets
+ * chip) at its right, and tightens the body, so a whole setup fits one screen.
+ */
+export function SetupShell({ onBack, title, subtitle, children, bottom, compact = false, action = null }) {
   return (
     <div className="screen bg-bg text-text">
-      <PageNav onBack={onBack} />
+      {compact ? (
+        <div className="screen__top flex items-center gap-1 px-2 py-1.5 bg-bg text-text">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back"
+            className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-transparent border-0 cursor-pointer text-text"
+          >
+            <ChevronLeft size={24} />
+          </button>
+          <h1 className="m-0 flex-1 min-w-0 font-display font-normal text-[28px] leading-none text-text truncate">{title}</h1>
+          {action && <div className="shrink-0 pr-2">{action}</div>}
+        </div>
+      ) : (
+        <PageNav onBack={onBack} />
+      )}
       <main className="screen__body px-4">
-        <div className="max-w-[440px] w-full mx-auto pb-6 md:max-w-[680px] md:pt-4">
-          <PageTitle title={title} subtitle={subtitle} />
-          <div className="flex flex-col gap-7">{children}</div>
+        <div className={`max-w-[440px] w-full mx-auto pb-6 md:max-w-[680px] ${compact ? 'pt-2' : 'md:pt-4'}`}>
+          {!compact && <PageTitle title={title} subtitle={subtitle} />}
+          <div className={`flex flex-col ${compact ? 'gap-3' : 'gap-7'}`}>{children}</div>
         </div>
       </main>
       <div className="screen__bottom px-4 pt-3 pb-4 bg-bg">
@@ -153,12 +172,12 @@ export function ChoicePair({ options, selected, onSelect, tone = 'accent', disab
 export const ServeIcon = () => <Volleyball size={18} className="shrink-0" />
 
 /** Teams of 3 or more: rotate before the first serve. */
-export function RotateRow({ on, onChange, tone = 'accent' }) {
+export function RotateRow({ on, onChange, tone = 'accent', compact = false }) {
   return (
-    <div className="bg-surface rounded-[18px] px-4 py-3 flex items-center gap-4">
+    <div className={`bg-surface flex items-center gap-4 ${compact ? 'rounded-[16px] px-4 py-2 min-h-14' : 'rounded-[18px] px-4 py-3'}`}>
       <div className="flex-1 min-w-0">
-        <div className="text-[16px] font-semibold text-text">Rotate on first point</div>
-        <div className="text-[14px] text-dim mt-0.5">The receiving team rotates before its first serve.</div>
+        <div className={`${compact ? 'text-[15px]' : 'text-[16px]'} font-semibold text-text`}>Rotate on first point</div>
+        {!compact && <div className="text-[14px] text-dim mt-0.5">The receiving team rotates before its first serve.</div>}
       </div>
       <Switch on={on} onChange={onChange} label="Rotate on first point" tone={tone} />
     </div>
@@ -299,7 +318,7 @@ export function GuardScreen({ title, text, backLabel, onBack, tone = 'accent' })
  * one fills in by itself (one tap for a pair, three for a team of 4).
  * `subtitle` goes under the team's name (players of a team of 3+).
  */
-export function ServeOrderPicker({ teamNum, teamName, subtitle, order, playerName, onChange, tone = 'accent' }) {
+export function ServeOrderPicker({ teamNum, teamName, order, playerName, onChange, tone = 'accent' }) {
   const c = colourOf(teamNum, tone)
   const [picking, setPicking] = useState(null) // null | ids tapped so far
   const ordinal = (n) => ['1st', '2nd', '3rd'][n - 1] || `${n}th`
@@ -317,15 +336,13 @@ export function ServeOrderPicker({ teamNum, teamName, subtitle, order, playerNam
   }
 
   return (
-    <div className="flex-1 min-w-0 bg-surface rounded-[18px] pl-4 pr-2 pt-3 pb-3">
+    <div className="flex-1 min-w-0 bg-surface rounded-[16px] pl-4 pr-2 pt-1.5 pb-3">
       <div className="flex items-center gap-2 min-h-11">
         <div className="flex-1 min-w-0">
-          <div className={`font-display text-[24px] leading-none truncate ${c.text}`}>{teamName}</div>
-          {picking ? (
+          <div className={`font-display text-[22px] leading-none truncate ${c.text}`}>{teamName}</div>
+          {picking && (
             <div className={`text-[14px] font-bold mt-1 ${c.text}`}>Tap who serves {ordinal(picking.length + 1)}</div>
-          ) : subtitle ? (
-            <div className="text-[13px] text-dim mt-1 truncate">{subtitle}</div>
-          ) : null}
+          )}
         </div>
         {order.length > 1 && (
           <button
@@ -337,7 +354,7 @@ export function ServeOrderPicker({ teamNum, teamName, subtitle, order, playerNam
           </button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2 mt-2 pr-2">
+      <div className="flex flex-wrap gap-1.5 mt-0.5 pr-2">
         {order.map((pid, idx) => {
           const pickedAt = picking ? picking.indexOf(pid) : idx
           const numbered = pickedAt >= 0
@@ -348,7 +365,7 @@ export function ServeOrderPicker({ teamNum, teamName, subtitle, order, playerNam
               onClick={() => tap(pid)}
               disabled={!picking || numbered}
               aria-label={picking ? `${playerName(pid)}${numbered ? `, serves ${ordinal(pickedAt + 1)}` : ''}` : `${playerName(pid)} serves ${ordinal(idx + 1)}`}
-              className={`min-w-0 h-12 rounded-[14px] px-3 flex items-center gap-2.5 text-[15px] font-bold text-text cursor-pointer disabled:cursor-default ${picking && !numbered ? 'bg-transparent border-2 border-dashed border-line active:bg-alt' : 'bg-alt border-2 border-transparent'}`}
+              className={`min-w-0 max-w-full h-11 rounded-full pl-1 pr-3.5 flex items-center gap-2 text-[15px] font-bold text-text cursor-pointer disabled:cursor-default ${picking && !numbered ? 'bg-transparent border-2 border-dashed border-line active:bg-alt' : 'bg-alt border-2 border-transparent'}`}
             >
               {numbered ? (
                 <span className={`w-[26px] h-[26px] shrink-0 rounded-full ${c.bg} ${c.on} font-display text-[18px] leading-none flex items-center justify-center`}>{pickedAt + 1}</span>
@@ -364,43 +381,44 @@ export function ServeOrderPicker({ teamNum, teamName, subtitle, order, playerNam
   )
 }
 
+const setsLabel = (n) => (n > 1 ? `Best of ${n}` : '1 set')
+
 /**
- * Sets for this match as one small line ("Best of 3 · as the tournament");
- * "Change" opens the choice, for the rare match played another way.
+ * Sets for this match as a small chip for the setup's top bar ("Best of 3 ⌄",
+ * or "1 set · this match" when it differs from the tournament). Tapping it
+ * toggles `open`, which shows SetsPanel at the top of the screen.
  */
-export function SetsLine({ value, tournamentValue, onChange, tone = 'accent' }) {
-  const [open, setOpen] = useState(false)
-  const label = (n) => (n > 1 ? `Best of ${n}` : '1 set')
-  const c = toneOf(tone)
-  if (!open) {
-    return (
-      <div className="flex items-center gap-2 -mt-3">
-        <span className="h-8 px-3 rounded-full bg-surface text-[13px] font-bold text-text inline-flex items-center">{label(value)}</span>
-        <span className="text-[13px] text-dim truncate">{value === tournamentValue ? 'as the tournament' : 'this match only'}</span>
-        <span className="flex-1" />
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="h-11 px-2 shrink-0 bg-transparent border-0 cursor-pointer text-[15px] font-semibold text-dim hover:text-text active:opacity-70"
-        >
-          Change
-        </button>
-      </div>
-    )
-  }
+export function SetsChip({ value, tournamentValue, open, onToggle }) {
   return (
-    <div className="bg-surface rounded-[18px] pl-4 pr-2 py-2 -mt-3">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={`Sets for this match: ${setsLabel(value)}. Change`}
+      className="h-9 pl-3 pr-2 rounded-full bg-surface border-0 cursor-pointer text-[13px] font-bold text-text inline-flex items-center gap-1 whitespace-nowrap hover:bg-alt active:bg-alt"
+    >
+      {setsLabel(value)}{value !== tournamentValue ? ' · this match' : ''}
+      <ChevronDown size={15} className={`shrink-0 text-dim transition-transform ${open ? 'rotate-180' : ''}`} />
+    </button>
+  )
+}
+
+/** The choice behind SetsChip: 1 set or best of 3, the tournament's marked. */
+export function SetsPanel({ value, tournamentValue, onChange, onDone, tone = 'accent' }) {
+  const c = toneOf(tone)
+  return (
+    <div className="bg-surface rounded-[16px] pl-4 pr-2 py-1.5">
       <div className="flex items-center">
         <span className={`${KICKER} text-dim flex-1`}>Sets for this match</span>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={onDone}
           className="h-11 px-2 bg-transparent border-0 cursor-pointer text-[15px] font-semibold text-dim hover:text-text active:opacity-70"
         >
           Done
         </button>
       </div>
-      <div role="radiogroup" aria-label="Sets for this match" className="grid grid-cols-2 gap-1 bg-bg rounded-full p-1 mr-2 mb-1">
+      <div role="radiogroup" aria-label="Sets for this match" className="grid grid-cols-2 gap-1 bg-bg rounded-full p-1 mr-2 mb-1.5">
         {[1, 3].map(n => {
           const on = value === n
           return (
@@ -412,7 +430,48 @@ export function SetsLine({ value, tournamentValue, onChange, tone = 'accent' }) 
               onClick={() => onChange(n)}
               className={`h-10 rounded-full border-0 cursor-pointer text-[15px] font-bold truncate px-2 ${on ? `${c.bg} ${c.on}` : 'bg-transparent text-dim hover:text-text'}`}
             >
-              {label(n)}{n === tournamentValue ? ' · tournament' : ''}
+              {setsLabel(n)}{n === tournamentValue ? ' · tournament' : ''}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One small labelled row with a two-way segmented choice ("Serves first:
+ * Team 4 | Team 7"). `options` = [{ key, label, teamNum }]; the picked one
+ * fills with its team's colour. `sub` is a small coloured line under the
+ * label (whose side it is). `disabled` greys the choice out.
+ */
+export function SegmentRow({ label, sub, subTeamNum, options, selected, onSelect, disabled = false, tone = 'accent' }) {
+  const subC = colourOf(subTeamNum, tone)
+  return (
+    <div className="flex items-center gap-3">
+      <div className="w-[92px] shrink-0 min-w-0">
+        <div className="text-[15px] font-semibold text-text leading-tight">{label}</div>
+        {sub && <div className={`text-[13px] font-semibold truncate mt-0.5 ${subC.text}`}>{sub}</div>}
+      </div>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className={`flex-1 min-w-0 grid grid-cols-2 gap-1 bg-surface rounded-full p-1 ${disabled ? 'opacity-40' : ''}`}
+      >
+        {options.map(o => {
+          const c = colourOf(o.teamNum, tone)
+          const on = !disabled && selected === o.key
+          return (
+            <button
+              key={o.key}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={disabled}
+              onClick={() => onSelect(o.key)}
+              className={`min-w-0 h-11 rounded-full border-0 cursor-pointer text-[15px] font-bold px-2 truncate disabled:cursor-not-allowed ${on ? `${c.bg} ${c.on}` : 'bg-transparent text-dim enabled:hover:text-text enabled:active:bg-alt'}`}
+            >
+              {o.label}
             </button>
           )
         })}

@@ -3,7 +3,8 @@ import { useLiveGameSetup }        from "./liveGame/useLiveGameSetup";
 import { useLiveGameScoring }      from "./liveGame/useLiveGameScoring";
 import { useLiveGameUndo }         from "./liveGame/useLiveGameUndo";
 import { useLiveGamePersistence }  from "./liveGame/useLiveGamePersistence";
-import { buildServeRotation }      from "./liveGame/serveRotation";
+import { buildServeRotation, findServerSlot, buildOrderChangeEntry } from "./liveGame/serveRotation";
+import { uid } from "../lib/utils";
 import { resolveScoringLevel }     from "../lib/scoring";
 
 // ── Public constants & helpers (re-exported so consumers need no changes) ─────
@@ -87,6 +88,14 @@ export function useLiveGame({
     applySnapshot: (snap) => applySnapshotRef.current?.(snap),
   });
 
+  // Every undo step also keeps the serving orders, so undoing a serving-order
+  // fix (or anything before it) puts back the rotation the serve index
+  // belongs to.
+  const pushWithOrders = (snap) => {
+    const { o1, o2 } = setup.resolveServeOrders();
+    undo.pushHistory({ ...snap, t1ServeOrder: [...o1], t2ServeOrder: [...o2] });
+  };
+
   // ── 5. Scoring sub-hook ───────────────────────────────────────────────────
   const scoring = useLiveGameScoring({
     initialPointsToWin: 21,
@@ -98,12 +107,36 @@ export function useLiveGame({
     team1Id: setup.team1Id,
     team2Id: setup.team2Id,
     rotateOnFirstPoint: setup.rotateOnFirstPoint,
-    onBeforeApply: undo.pushHistory,
+    onBeforeApply: pushWithOrders,
     scoringLevel,
   });
 
   // Patch the undo applier now that scoring is available.
-  applySnapshotRef.current = scoring.applySnapshot;
+  applySnapshotRef.current = (snap) => {
+    scoring.applySnapshot(snap);
+    if (Array.isArray(snap.t1ServeOrder) && snap.t1ServeOrder.length) setup.setT1ServeOrder(snap.t1ServeOrder);
+    if (Array.isArray(snap.t2ServeOrder) && snap.t2ServeOrder.length) setup.setT2ServeOrder(snap.t2ServeOrder);
+  };
+
+  // ── Fix a team's serving order during the match (teams of 3+) ─────────────
+  // The player serving now keeps the serve; the new order counts from the
+  // next serve, in this set and the next ones. Points already played keep
+  // who served them. Undo steps back over it like over a point.
+  const fixServeOrder = (team, order) => {
+    const { o1, o2 } = setup.resolveServeOrders();
+    const current = team === 1 ? o1 : o2;
+    if (!Array.isArray(order) || order.length !== current.length) return;
+    if (order.every((p, i) => p === current[i])) return;
+    const n1 = team === 1 ? order : o1;
+    const n2 = team === 2 ? order : o2;
+    const cs = scoring.currentServer;
+    const idx = findServerSlot(buildServeRotation(n1, n2), cs.team, cs.playerId);
+    pushWithOrders(scoring.snapshot());
+    if (team === 1) setup.setT1ServeOrder(order); else setup.setT2ServeOrder(order);
+    const serveIndex = idx >= 0 ? idx : scoring.serveIndex;
+    scoring.setServeIndex(serveIndex);
+    scoring.appendLog(buildOrderChangeEntry({ id: uid(), team, order, serveIndex }));
+  };
 
   // ── 6. startGame wiring ───────────────────────────────────────────────────
   const startGame = () => {
@@ -250,6 +283,8 @@ export function useLiveGame({
     startNextSet:      scoring.startNextSet,
     canExtend:         scoring.canExtend,
     extendToBestOf3:   scoring.extendToBestOf3,
+    canFinishInOne:    scoring.canFinishInOne,
+    finishInOneSet:    scoring.finishInOneSet,
     switchEvery:       scoring.switchEvery,
 
     // Dialogs
@@ -283,6 +318,7 @@ export function useLiveGame({
     getNextServer:       scoring.getNextServer,
     changeServer:        (playerId) => scoring.changeServer(playerId, playerName(playerId)),
     switchSides:         scoring.switchSides,
+    fixServeOrder,
     reset,
     requestUndo:  undo.requestUndo,
     confirmUndo:  undo.confirmUndo,

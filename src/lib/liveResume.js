@@ -31,7 +31,8 @@ export function rebuildLiveState(log) {
   const start = entries.find(e => e.matchStart)?.matchStart;
   if (!start) return null;
 
-  const rotation = buildServeRotation(start.t1ServeOrder || [], start.t2ServeOrder || []);
+  const orders = { 1: [...(start.t1ServeOrder || [])], 2: [...(start.t2ServeOrder || [])] };
+  let rotation = buildServeRotation(orders[1], orders[2]);
   const st = {
     setsPerMatch: start.setsPerMatch || 1,
     pointsToWin: start.pointsToWin || 21,
@@ -59,6 +60,11 @@ export function rebuildLiveState(log) {
       if (st.winner && w1 < need && w2 < need) {
         st.winner = null;
         st.betweenSets = { nextSetNum: st.sets.length + 1, startedAt: e.at || Date.now() };
+      } else if (!st.winner && (w1 >= need || w2 >= need)) {
+        // "Finish with 1 set": the break closes and set 1 decides the match.
+        st.winner = w1 >= need ? 1 : 2;
+        st.betweenSets = null;
+        st.pauseServeTeam = null;
       }
       continue;
     }
@@ -85,6 +91,15 @@ export function rebuildLiveState(log) {
       else {
         st.winner = null;
         st.betweenSets = { nextSetNum: s.setNum + 1, startedAt: e.at || Date.now() };
+      }
+      continue;
+    }
+    if (e.orderChange) {
+      const { team, order, serveIndex } = e.orderChange;
+      if ((team === 1 || team === 2) && Array.isArray(order) && order.length) {
+        orders[team] = [...order];
+        rotation = buildServeRotation(orders[1], orders[2]);
+        if (typeof serveIndex === "number") st.serveIndex = serveIndex;
       }
       continue;
     }
@@ -125,8 +140,8 @@ export function rebuildLiveState(log) {
   const server = rotation[st.serveIndex % rotation.length] || {};
 
   return {
-    t1ServeOrder: [...(start.t1ServeOrder || [])],
-    t2ServeOrder: [...(start.t2ServeOrder || [])],
+    t1ServeOrder: [...orders[1]],
+    t2ServeOrder: [...orders[2]],
     rotateOnFirstPoint: !!start.rotateOnFirstPoint,
     setsPerMatch: st.setsPerMatch,
     score1: st.score1, score2: st.score2,

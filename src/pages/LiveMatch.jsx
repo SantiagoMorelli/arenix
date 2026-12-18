@@ -354,6 +354,7 @@ function LiveMatchScreen() {
       enableQR
       enableBattery
       allowExtend
+      onPersistServeOrder={(teamId, order) => { saveTeamServeOrder(teamId, order).catch(() => {}) }}
       getQRPayload={getQRPayload}
       onQRExportOpen={handleQRExportOpen}
       onQRExportDone={handleQRExportDone}

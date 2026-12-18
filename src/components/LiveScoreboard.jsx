@@ -8,6 +8,7 @@ import { Sheet } from './mixto/MixtoParts'
 import { MarcadorMenuCard, MarcadorMenuItem, MarcadorEmpty } from './Marcador'
 import MatchFinishedScreen from './MatchFinishedScreen'
 import SetBreakScreen from './live/SetBreakScreen'
+import { ServeOrderPicker } from './live/LiveSetupParts'
 import { POINT_TYPES, ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
 import { describeTeamById, teamLine, withTeamNumber } from '../lib/teamDisplay'
@@ -67,6 +68,8 @@ const undoLabelFor = (entry) => (
  *   onQRExportDone       — (onClose) => void  called when user taps Done on QR export modal
  *   enableBattery        — show low-battery banner (tournament only)
  *   allowExtend          — offer "Play best of 3 instead" when a one-set match ends
+ *   onPersistServeOrder  — (teamId, order) => void  save a serving order fixed
+ *                          during the match as the team's default
  *   onLeave              — leave the match screen on purpose (called from the
  *                          "Leave the match?" sheet). Should navigate with
  *                          { replace: true }. Falls back to history.go(-2).
@@ -157,6 +160,7 @@ function ScoreboardView({
   onQRExportDone = null,
   enableBattery = false,
   allowExtend = false,
+  onPersistServeOrder = null,
 }) {
   // Sets for this match: the referee can change them at setup or after set 1.
   const setsPerMatch = live.setsPerMatch ?? setsPerMatchProp
@@ -181,6 +185,7 @@ function ScoreboardView({
   const [showQRExport, setShowQRExport] = useState(false)
   const [showLog, setShowLog] = useState(false)
   const [showChangeServer, setShowChangeServer] = useState(false)
+  const [showFixOrder, setShowFixOrder] = useState(false)
   const [showSwitchSides, setShowSwitchSides] = useState(false)
   const isBatteryLow = enableBattery && battery.supported && !battery.charging && battery.level < 0.20
 
@@ -424,6 +429,8 @@ function ScoreboardView({
     live.serveRotation, currentSrv.team, setUnplayed, [leftTeamNum, rightTeamNum],
   )
   const canChangeServer = !!currentSrv.playerId && changeRoster.length > 1
+  // Teams whose serving order can be fixed during the match (3+ players).
+  const largeTeams = [1, 2].filter(n => teamServeOrder(live.serveRotation, n).length >= 3)
 
   const lastEntry = live.log?.length ? live.log[live.log.length - 1] : null
   const pointCount = (live.log || []).filter(e => e.team).length
@@ -578,7 +585,41 @@ function ScoreboardView({
         bothTeams={setUnplayed}
         servingTeam={currentSrv.team}
         teams={{ 1: { name: t1Name, c: T1 }, 2: { name: t2Name, c: T2 } }}
+        onFixOrder={largeTeams.length ? () => { setShowChangeServer(false); setShowFixOrder(true) } : null}
       />
+
+      {/* Teams of 3+: fix the whole serving order, from the next serve on */}
+      <Sheet open={showFixOrder} title="Serving order" onClose={() => setShowFixOrder(false)}>
+        <p className="m-0 -mt-1 mb-4 text-[15px] text-dim leading-snug">
+          Tap Reorder, then the players in the order they serve. Whoever is serving now keeps the serve; points already played stay as they are.
+        </p>
+        <div className="flex flex-col gap-2.5 mb-4">
+          {largeTeams.map(n => {
+            const d = n === 1 ? t1Info : t2Info
+            return (
+              <ServeOrderPicker
+                key={n}
+                teamNum={n}
+                teamName={n === 1 ? t1Name : t2Name}
+                subtitle={d.labelled ? d.subtitle : null}
+                order={teamServeOrder(live.serveRotation, n)}
+                playerName={live.playerName}
+                onChange={(order) => {
+                  live.fixServeOrder(n, order)
+                  onPersistServeOrder?.(n === 1 ? live.team1Id : live.team2Id, order)
+                }}
+              />
+            )
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowFixOrder(false)}
+          className="w-full h-14 rounded-[16px] bg-surface text-text text-[17px] font-bold border-0 cursor-pointer hover:bg-alt"
+        >
+          Done
+        </button>
+      </Sheet>
 
       <SwitchSidesSheet
         open={showSwitchSides}
@@ -862,7 +903,7 @@ function PickRow({ icon, iconClass = 'text-text', label, desc, danger = false, o
  * team starts the set. The referee picks one and confirms. Points already
  * played are not changed.
  */
-function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, servingTeam, teams }) {
+function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, servingTeam, teams, onFixOrder = null }) {
   const current = live.currentServer.playerId
   const others = roster.filter(r => r.playerId !== current)
   // With only one other choice, it starts selected.
@@ -950,6 +991,15 @@ function ChangeServerSheet({ open, onClose, onConfirm, live, roster, bothTeams, 
       >
         {selected ? `${live.playerName(selected)} serves now` : 'Pick a player'}
       </button>
+      {onFixOrder && (
+        <button
+          type="button"
+          onClick={() => { setPicked(null); onFixOrder() }}
+          className="w-full h-11 mt-2 bg-transparent border-0 cursor-pointer text-[15px] font-semibold text-dim hover:text-text active:opacity-70"
+        >
+          Fix serving order
+        </button>
+      )}
     </Sheet>
   )
 }

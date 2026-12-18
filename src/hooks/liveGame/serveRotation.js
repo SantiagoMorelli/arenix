@@ -211,7 +211,7 @@ export function buildFormatChangeEntry({ id, setsPerMatch }) {
 
 /** True for the match-structure entries above. */
 export function isStructureEntry(entry) {
-  return !!(entry && (entry.matchStart || entry.setStart || entry.setEnd || entry.formatChange));
+  return !!(entry && (entry.matchStart || entry.setStart || entry.setEnd || entry.formatChange || entry.orderChange));
 }
 
 /**
@@ -245,4 +245,20 @@ export function defaultServeTeamFor(log, nextSetNum, setsPerMatch) {
 export function firstSlotOf(rotation, team) {
   const idx = (rotation || []).findIndex(r => r.team === team);
   return idx >= 0 ? idx : 0;
+}
+
+/**
+ * The referee fixed a team's serving order during the match (teams of 3 or
+ * more). `serveIndex` is the rotation slot of the player serving now in the
+ * new rotation, so the serve stays with them and the new order counts from
+ * the next serve. Like the other structure entries it has no `team` key.
+ */
+export function buildOrderChangeEntry({ id, team, order, serveIndex }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: "Serving order fixed",
+    sideChange: false,
+    orderChange: { team, order: [...order], serveIndex },
+  };
 }

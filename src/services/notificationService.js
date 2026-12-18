@@ -135,25 +135,3 @@ export function getNotificationTarget(notif) {
       return null
   }
 }
-
-/**
- * Subscribe to new notifications for a user via Supabase Realtime.
- * Returns an unsubscribe function.
- */
-export function subscribeToNotifications(userId, onNew) {
-  const channel = supabase
-    .channel(`notifications:${userId}`)
-    .on(
-      'postgres_changes',
-      {
-        event:  'INSERT',
-        schema: 'public',
-        table:  'notifications',
-        filter: `user_id=eq.${userId}`,
-      },
-      payload => onNew(payload.new),
-    )
-    .subscribe()
-
-  return () => supabase.removeChannel(channel)
-}

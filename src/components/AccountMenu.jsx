@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import useNotifications from '../hooks/useNotifications'
 import { MarcadorMenu } from './Marcador'
 import NotificationPanel from './NotificationPanel'
-import NotificationToast from './NotificationToast'
 
 /**
  * The one control on the right of a screen header: a ⋯ menu that holds the
@@ -17,7 +16,7 @@ import NotificationToast from './NotificationToast'
  *   dangerItems  destructive actions (leave, delete), last, under a line
  *   heading      small label on top of the menu
  *   account      false leaves Notifications and My profile out of this
- *                menu (the tournament menu); new ones still pop up as a toast
+ *                menu (the tournament menu)
  */
 export default function AccountMenu({ items = [], dangerItems = [], heading, ariaLabel = 'Menu', account = true, className = '' }) {
   const navigate = useNavigate()
@@ -38,20 +37,15 @@ export default function AccountMenu({ items = [], dangerItems = [], heading, ari
 
   return (
     <>
-      {n.isLoggedIn && (
-        <>
-          <NotificationToast notification={n.toast} onDismiss={n.clearToast} />
-          {withAccount && (
-            <NotificationPanel
-              isOpen={showNotifs}
-              onClose={() => setShowNotifs(false)}
-              notifications={n.notifications}
-              loading={!n.loaded}
-              onMarkAllRead={n.markAll}
-              onRead={n.markOne}
-            />
-          )}
-        </>
+      {withAccount && (
+        <NotificationPanel
+          isOpen={showNotifs}
+          onClose={() => setShowNotifs(false)}
+          notifications={n.notifications}
+          loading={!n.loaded}
+          onMarkAllRead={n.markAll}
+          onRead={n.markOne}
+        />
       )}
       <MarcadorMenu
         ariaLabel={unread > 0 ? `${ariaLabel}, ${unread} unread notifications` : ariaLabel}

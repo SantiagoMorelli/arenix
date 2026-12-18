@@ -49,7 +49,11 @@ export function TournamentRow({ tournament: t, players = [], myPlayerId = null, 
   if (kind === 'done') {
     const podium = getPodiumTeams(t)
     const champTeam = (t.teams || []).find(tm => tm.id === podium?.firstTeamId)
-    if (champTeam) champs = describeTeam(champTeam, players).title
+    if (champTeam) {
+      // A team of 3+ goes by its name; add its players so the league knows who.
+      const d = describeTeam(champTeam, players)
+      champs = d.labelled ? `${d.title} · ${d.subtitle}` : d.title
+    }
     if (myPlayerId && podium) {
       const ids = [podium.firstTeamId, podium.secondTeamId, podium.thirdTeamId]
       const idx = ids.findIndex(id => (t.teams || []).find(tm => tm.id === id)?.players?.includes(myPlayerId))

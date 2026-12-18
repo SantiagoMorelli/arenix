@@ -123,7 +123,8 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
  * One match as two scoreboard lines (team and score). Played: the winner is
  * bold with an orange score. A match of the viewer's team is shaded and
  * their name is bold (no orange, which is the winner's score).
- * info(teamId) may give a numberLabel ("Team 4"), shown small under the names.
+ * info(teamId) may give a numberLabel ("Team 4"), shown small under the names;
+ * a team of 3+ shows its name on top and its players small under it.
  */
 export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
   const mine = myTeamId && (match.team1 === myTeamId || match.team2 === myTeamId)
@@ -131,7 +132,9 @@ export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
     const won = match.played && match.winner === teamId
     const isMe = teamId === myTeamId
     const d = info(teamId)
-    const number = d.numberLabel
+    // Second line: the players of a team of 3+ (shown by its name), else
+    // "Team 4" for a viewer who turned team numbers on.
+    const number = d.labelled ? d.subtitle : d.numberLabel
     return (
       <span className="flex items-center gap-3 min-h-9">
         <span className="flex-1 min-w-0 flex flex-col">

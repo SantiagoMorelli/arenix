@@ -1,4 +1,5 @@
-import { describeTeamById } from '../../lib/teamDisplay'
+import { describeTeamById, teamNumberLabel } from '../../lib/teamDisplay'
+import { useTeamNumbers } from '../../contexts/TeamNumbersContext'
 import { MarcadorMatch } from './MarcadorParts'
 import { MarcadorLabel } from '../Marcador'
 
@@ -24,7 +25,13 @@ import { MarcadorLabel } from '../Marcador'
  */
 export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false }) {
   const ready = !m.played && m.team1 && m.team2
-  const info = id => (id ? describeTeamById(teams, id, players) : { title: 'To be decided' })
+  const { show: showNumber } = useTeamNumbers()
+  const info = id => {
+    if (!id) return { title: 'To be decided' }
+    const d = describeTeamById(teams, id, players)
+    // "Team 4" under the names when this viewer turned team numbers on.
+    return { ...d, numberLabel: showNumber && d.names?.length ? teamNumberLabel(d) : null }
+  }
   const mine = ready && !closed && !!myTeamId && (m.team1 === myTeamId || m.team2 === myTeamId)
 
   const status = m.played

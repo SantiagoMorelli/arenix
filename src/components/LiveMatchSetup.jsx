@@ -1,9 +1,10 @@
 /**
- * LiveMatchSetup — the pre-match phase of a live match.
+ * LiveMatchSetup — the pre-match phase of a live match, kept to one screen.
  *
- * Sets for this match (one small line, "Change" opens the choice), serving
- * order (numbered chips; "Reorder" = tap the players in order), who serves
- * first, sides, and the rotation toggle (teams of 3 or more). Pure UI
+ * Top bar: title and the sets chip (opens the choice for this match only).
+ * Then the serving order (one row of numbered chips per team; "Reorder" = tap
+ * the players in order), two small rows for who serves first and the side,
+ * and the rotation toggle (teams of 3 or more). Pure UI
  * over the `live` game state: it holds no data source of its own, so the same
  * screen serves both league matches and device-only local tournaments.
  *
@@ -14,7 +15,7 @@
  */
 import { useState } from 'react'
 import {
-  SetupShell, TeamsLine, SetupSection, ServeOrderPicker, SetsLine, ChoicePair, ServeIcon,
+  SetupShell, ServeOrderPicker, SetsChip, SetsPanel, SegmentRow,
   RotateRow, BatteryTip, StartButton, QuietButton, QrIcon,
 } from './live/LiveSetupParts'
 import { describeTeamById, teamLine } from '../lib/teamDisplay'
@@ -30,6 +31,7 @@ export default function LiveMatchSetup({
   onPersistServeOrder = () => {},
   enableQR = true,
 }) {
+  const [setsOpen, setSetsOpen] = useState(false)
   const [reminderSeen, setReminderSeen] = useState(
     () => !!localStorage.getItem(REMINDER_KEY)
   )
@@ -47,8 +49,6 @@ export default function LiveMatchSetup({
   const t2Info = describeTeamById(tournament.teams, live.team2Id, [], { nameOf })
   const t1Name = teamLine(t1Info, showNumbers)
   const t2Name = teamLine(t2Info, showNumbers)
-  // Under the name in the serving-order card: the players of a team of 3+.
-  const subOf = (d) => (d.labelled ? d.subtitle : null)
 
   const handleSetSide = (sideStr) => {
     // The serving team's side is what the user picks.
@@ -83,9 +83,17 @@ export default function LiveMatchSetup({
 
   return (
     <SetupShell
+      compact
       onBack={onBack}
       title="Match setup"
-      subtitle={<TeamsLine t1Name={t1Name} t2Name={t2Name} />}
+      action={(
+        <SetsChip
+          value={live.setsPerMatch}
+          tournamentValue={tournamentSets}
+          open={setsOpen}
+          onToggle={() => setSetsOpen(o => !o)}
+        />
+      )}
       bottom={(
         <>
           <StartButton onClick={startMatch} disabled={!canStart} />
@@ -95,22 +103,26 @@ export default function LiveMatchSetup({
         </>
       )}
     >
+      {/* Sets for this match, only while the chip is open */}
+      {setsOpen && (
+        <SetsPanel
+          value={live.setsPerMatch}
+          tournamentValue={tournamentSets}
+          onChange={(n) => live.setSetsOverride(n === tournamentSets ? null : n)}
+          onDone={() => setSetsOpen(false)}
+        />
+      )}
+
       {/* One-time battery reminder */}
       {!reminderSeen && <BatteryTip onDismiss={dismissReminder} />}
 
-      {/* Sets for this match: one small line; "Change" opens the choice */}
-      <SetsLine
-        value={live.setsPerMatch}
-        tournamentValue={tournamentSets}
-        onChange={(n) => live.setSetsOverride(n === tournamentSets ? null : n)}
-      />
-
-      <SetupSection step={1} title="Serving order" hint="Saved from last time. Tap Reorder only if it changed.">
+      {/* Serving order: saved from last time, so most matches need no tap */}
+      <div>
+        <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-2 px-1">Serving order</div>
         <div className="flex flex-col gap-2 md:flex-row md:gap-3">
           <ServeOrderPicker
             teamNum={1}
             teamName={t1Name}
-            subtitle={subOf(t1Info)}
             order={live.t1ServeOrder}
             playerName={live.playerName}
             onChange={live.setT1ServeOrder}
@@ -118,43 +130,41 @@ export default function LiveMatchSetup({
           <ServeOrderPicker
             teamNum={2}
             teamName={t2Name}
-            subtitle={subOf(t2Info)}
             order={live.t2ServeOrder}
             playerName={live.playerName}
             onChange={live.setT2ServeOrder}
           />
         </div>
-      </SetupSection>
+      </div>
 
-      <SetupSection step={2} title="Who serves first?" done={live.firstServingTeam != null}>
-        <ChoicePair
-          stack
+      <div className="flex flex-col gap-2.5 pt-1">
+        <SegmentRow
+          label="Serves first"
           selected={live.firstServingTeam}
           onSelect={(n) => { live.setFirstServingTeam(n); live.setT1InitialSide(null) }}
           options={[
-            { key: 1, teamNum: 1, label: t1Name, icon: <ServeIcon /> },
-            { key: 2, teamNum: 2, label: t2Name, icon: <ServeIcon /> },
+            { key: 1, teamNum: 1, label: t1Name },
+            { key: 2, teamNum: 2, label: t2Name },
           ]}
         />
-      </SetupSection>
-
-      {/* Sides — only shown after a serving team is chosen */}
-      {live.firstServingTeam != null && (
-        <SetupSection step={3} title={`${servingName} starts on the…`} done={live.t1InitialSide != null}>
-          <ChoicePair
-            selected={servingTeamSide}
-            onSelect={handleSetSide}
-            options={[
-              { key: 'left', teamNum: live.firstServingTeam, label: 'Left side' },
-              { key: 'right', teamNum: live.firstServingTeam, label: 'Right side' },
-            ]}
-          />
-        </SetupSection>
-      )}
+        {/* The serving team's side; greyed out until a serving team is picked */}
+        <SegmentRow
+          label="Starts on"
+          sub={live.firstServingTeam != null ? servingName : null}
+          subTeamNum={live.firstServingTeam}
+          disabled={live.firstServingTeam == null}
+          selected={servingTeamSide}
+          onSelect={handleSetSide}
+          options={[
+            { key: 'left', teamNum: live.firstServingTeam, label: 'Left' },
+            { key: 'right', teamNum: live.firstServingTeam, label: 'Right' },
+          ]}
+        />
+      </div>
 
       {/* Rotate on first point (teams of 3 or more) */}
       {(live.t1ServeOrder?.length >= 3 || live.t2ServeOrder?.length >= 3) && (
-        <RotateRow on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
+        <RotateRow compact on={live.rotateOnFirstPoint} onChange={live.setRotateOnFirstPoint} />
       )}
     </SetupShell>
   )

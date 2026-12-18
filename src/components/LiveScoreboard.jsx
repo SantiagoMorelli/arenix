@@ -595,13 +595,11 @@ function ScoreboardView({
         </p>
         <div className="flex flex-col gap-2.5 mb-4">
           {largeTeams.map(n => {
-            const d = n === 1 ? t1Info : t2Info
             return (
               <ServeOrderPicker
                 key={n}
                 teamNum={n}
                 teamName={n === 1 ? t1Name : t2Name}
-                subtitle={d.labelled ? d.subtitle : null}
                 order={teamServeOrder(live.serveRotation, n)}
                 playerName={live.playerName}
                 onChange={(order) => {

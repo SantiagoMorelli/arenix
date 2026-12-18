@@ -1,4 +1,4 @@
 {
-  "regions": ["bom1"],
+  "regions": ["syd1"],
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

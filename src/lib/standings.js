@@ -185,6 +185,75 @@ export function calcOverallStandings(teams, matches, players = [], options = {})
   return applyH2HTieBreakers(rows, pool, options)
 }
 
+/* ─── Final standings of a tournament ─────────────────────────────────────── */
+// How far each knockout round goes: a higher number is further.
+const KO_DEPTH = { r16: 1, quarter: 2, semi: 3, third_place: 3, final: 4 }
+
+function koWinner(m) {
+  if (!m?.played) return null
+  if (m.winner) return m.winner
+  if (m.score1 === m.score2) return null
+  return m.score1 > m.score2 ? m.team1 : m.team2
+}
+
+/**
+ * Where each team finished in the knockout, as a sort key (lower = further):
+ *   0 champion · 1 runner-up (both finalists while the final is unplayed)
+ *   2 winner of the 3rd-place match · 3 the other semi-final losers
+ *   4 quarter-final losers · 5 round-of-16 losers · 6 never in the knockout
+ * Returns { [teamId]: key }. Teams missing from the map count as 6.
+ */
+export function knockoutStageKeys(rounds = []) {
+  const reached = {}
+  ;(rounds || []).forEach(r => {
+    const depth = KO_DEPTH[r.id]
+    if (!depth) return
+    ;(r.matches || []).forEach(m => {
+      ;[m.team1, m.team2].forEach(t => {
+        if (t) reached[t] = Math.max(reached[t] ?? 0, depth)
+      })
+    })
+  })
+  const winnerOf = id => koWinner((rounds || []).find(r => r.id === id)?.matches?.[0])
+  const champion = winnerOf('final')
+  const third = winnerOf('third_place')
+  const keys = {}
+  Object.entries(reached).forEach(([t, depth]) => {
+    if (depth === 4) keys[t] = t === champion ? 0 : 1
+    else if (depth === 3) keys[t] = t === third ? 2 : 3
+    else keys[t] = depth === 2 ? 4 : 5
+  })
+  return keys
+}
+
+/**
+ * Final standings of a tournament: the teams that went further in the
+ * knockout come first (champion, runner-up, semi-final losers, …, then the
+ * teams that only played the groups). Inside each of those blocks the usual
+ * order decides: PTS → H2H pts → H2H gd → PD → PF → Wins, then the admin's
+ * tie-breaker. With no knockout this is calcOverallStandings.
+ *   teams   — the tournament's teams
+ *   matches — every match of the tournament (groups + knockout)
+ *   rounds  — tournament.knockout.rounds (may be empty)
+ */
+export function calcFinalStandings(teams, matches, rounds = [], players = [], options = {}) {
+  const overall = calcOverallStandings(teams, matches, players, options)
+  if (!rounds?.length) return overall
+  const keys = knockoutStageKeys(rounds)
+  const blocks = new Map()
+  overall.forEach(row => {
+    const k = keys[row.id] ?? 6
+    if (!blocks.has(k)) blocks.set(k, [])
+    blocks.get(k).push(row)
+  })
+  return [...blocks.keys()]
+    .sort((a, b) => a - b)
+    .flatMap(k => {
+      const block = blocks.get(k).sort((a, b) => b.pts - a.pts)
+      return applyH2HTieBreakers(block, matches || [], options)
+    })
+}
+
 /* ─── Player standings over a flat list of matches ────────────────────────── */
 /**
  * Every player inherits their team's W/L for each match their team played.

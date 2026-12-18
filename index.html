@@ -33,8 +33,7 @@
       .splash__mark{position:relative;width:76px;height:96px;margin-bottom:14px}
       .splash__ball{position:absolute;left:8px;top:0;width:60px;height:60px;animation:sp-bounce 1s cubic-bezier(.5,0,.5,1) infinite;transform-origin:50% 100%}
       .splash__ball svg{width:100%;height:100%;display:block}
-      .splash__ballfill{fill:color-mix(in srgb,var(--sp-ac) 16%,transparent)}
-      .splash__ballspin{stroke:var(--sp-ac);transform-origin:16px 16px;transform-box:view-box;animation:sp-spin 2s linear infinite}
+            .splash__ballspin{fill:var(--sp-ac);transform-origin:50% 50%;animation:sp-spin 2s linear infinite}
       .splash__shadow{position:absolute;left:18px;bottom:2px;width:40px;height:8px;border-radius:50%;
         background:color-mix(in srgb,var(--sp-tx) 22%,transparent);animation:sp-shadow 1s cubic-bezier(.5,0,.5,1) infinite}
       .splash__word{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:40px;line-height:1;letter-spacing:6px;padding-left:6px}
@@ -57,14 +56,9 @@
       <div class="splash" role="status" aria-label="Loading">
         <div class="splash__mark" aria-hidden="true">
           <div class="splash__ball">
-            <svg viewBox="0 0 32 32" fill="none">
-              <circle cx="16" cy="16" r="10" class="splash__ballfill" />
-              <g class="splash__ballspin">
-                <circle cx="16" cy="16" r="10" fill="none" stroke-width="1.8" />
-                <path d="M6 16 Q 16 5 26 16" stroke-width="1.8" fill="none" stroke-linecap="round" />
-                <path d="M6 16 Q 16 27 26 16" stroke-width="1.8" fill="none" stroke-linecap="round" />
-                <line x1="16" y1="6" x2="16" y2="26" stroke-width="1.8" stroke-linecap="round" />
-              </g>
+            <svg viewBox="0 0 32 32" fill="none" class="splash__ballspin">
+              <mask id="sp-seams"><rect width="32" height="32" fill="#fff" /><g stroke="#000" stroke-width="1.63" stroke-linecap="round" fill="none"><path d="M16 16Q19.5 11 16 6" /><path d="M16 16Q9.92 15.47 7.34 21" /><path d="M16 16Q18.58 21.53 24.66 21" /></g></mask>
+              <circle cx="16" cy="16" r="10" mask="url(#sp-seams)" />
             </svg>
           </div>
           <div class="splash__shadow"></div>

@@ -14,7 +14,8 @@
  * Props:
  *   message  string — short status line under the logo (default "Loading…")
  */
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { ballSeams, seamWidth } from '../lib/ballMark'
 
 const BOUNCE_MS = 1000
 
@@ -25,6 +26,7 @@ function pageClock() {
 export default function SplashScreen({ message = 'Loading…' }) {
   // Read the clock once, at mount.
   const [sinceOpen] = useState(pageClock)
+  const maskId = `sp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const delay = { animationDelay: `-${Math.round(sinceOpen % BOUNCE_MS)}ms` }
   // The status line fades in 0.8s after the page opened, not after this
   // mount, so it doesn't blink when one splash replaces another.
@@ -34,14 +36,14 @@ export default function SplashScreen({ message = 'Loading…' }) {
     <div className="splash" role="status" aria-live="polite" aria-label={message}>
       <div className="splash__mark" aria-hidden="true">
         <div className="splash__ball" style={delay}>
-          <svg viewBox="0 0 32 32" fill="none">
-            <circle cx="16" cy="16" r="10" className="splash__ballfill" />
-            <g className="splash__ballspin" style={delay}>
-              <circle cx="16" cy="16" r="10" fill="none" strokeWidth="1.8" />
-              <path d="M6 16 Q 16 5 26 16" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-              <path d="M6 16 Q 16 27 26 16" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-              <line x1="16" y1="6" x2="16" y2="26" strokeWidth="1.8" strokeLinecap="round" />
-            </g>
+          <svg viewBox="0 0 32 32" fill="none" className="splash__ballspin" style={delay}>
+            <mask id={maskId}>
+              <rect width="32" height="32" fill="#fff" />
+              <g stroke="#000" strokeWidth={seamWidth(10)} strokeLinecap="round" fill="none">
+                {ballSeams(16, 16, 10).map((d) => <path key={d} d={d} />)}
+              </g>
+            </mask>
+            <circle cx="16" cy="16" r="10" mask={`url(#${maskId})`} />
           </svg>
         </div>
         <div className="splash__shadow" style={delay} />

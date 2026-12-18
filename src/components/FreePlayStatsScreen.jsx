@@ -8,6 +8,7 @@ import { SectionLabelWithHelp, HelpDiscoveryHint, HelpInlineButton, InfoPanel } 
 import { EXPLANATIONS } from './stats/explanations'
 import { AWARD_TAGLINES } from './stats/awardCopy'
 import StandingsLegend from './stats/StandingsLegend'
+import { rankingOrder } from '../lib/rankingOrder'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { MarcadorList, MarcadorStatRow, MarcadorRow, MarcadorExpandRow, MarcadorFigure, MarcadorEmpty, MarcadorMenu } from './Marcador'
 import { TeamsRankingTable } from './freeplay/RankingTables'
@@ -417,7 +418,7 @@ export default function FreePlayStatsScreen({ session, onClose }) {
                 <>
                   <TeamsRankingTable rows={standings} session={session} myTeamId={myTeamId} full />
                   <div className="mt-3 bg-surface rounded-[18px] overflow-hidden [&>div]:border-t-0">
-                    <StandingsLegend />
+                    <StandingsLegend order={rankingOrder('freeplay')} />
                   </div>
                 </>
               ) : (

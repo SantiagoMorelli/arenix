@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import StandingsLegend from '../stats/StandingsLegend'
+import { rankingOrder } from '../../lib/rankingOrder'
 
 /**
  * The standings tables' one control, at the right end of a quiet line above
@@ -28,12 +29,13 @@ export default function StandingsViewBar({ view, onChange, className = '' }) {
 /**
  * What the columns mean, under the tables while every column shows.
  * `cutNote` adds what an orange place number means, where there is a cut.
+ * `kind` / `hasKnockout` pick what decides the order (lib/rankingOrder).
  */
-export function StandingsKey({ view, cutNote = false, className = '' }) {
+export function StandingsKey({ view, cutNote = false, kind = 'table', hasKnockout = false, className = '' }) {
   if (view !== 'full') return null
   return (
     <div className={className}>
-      <StandingsLegend bare />
+      <StandingsLegend bare order={rankingOrder(kind, { hasKnockout })} />
       {cutNote && <div className="mt-1 text-[13px] text-dim">An orange place number means the team goes through.</div>}
     </div>
   )

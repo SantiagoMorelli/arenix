@@ -44,10 +44,18 @@ const withTimeout = (promise, ms) => Promise.race([
  * "earlier part + own log", and the final save does the same with a fresh read
  * of the server, so the earlier part is never lost or counted twice.
  *
- * @param {{ matchId: string, log: object[], active: boolean }} opts
+ * Resume on another phone: backups carry this phone's id (deviceId). Once
+ * another phone took the match over with "Resume here", the server refuses
+ * this phone's backups and `onMoved(scorerName)` is called once; this phone
+ * stops backing up.
+ *
+ * @param {{ matchId: string, log: object[], active: boolean, deviceId?: string, onMoved?: (name: string|null) => void }} opts
  *   active — true while a game is running on this screen (not finished)
  */
-export function useMatchLogBackup({ matchId, log, active }) {
+export function useMatchLogBackup({ matchId, log, active, deviceId = null, onMoved = null }) {
+  const moved = useRef(false)
+  const onMovedRef = useRef(onMoved)
+  useEffect(() => { onMovedRef.current = onMoved }, [onMoved])
   const logRef = useRef(log)
   useEffect(() => { logRef.current = log }, [log])
 
@@ -106,18 +114,24 @@ export function useMatchLogBackup({ matchId, log, active }) {
 
   const backupOnce = useCallback(async () => {
     try {
+      if (moved.current) return
       const sig = signature(logRef.current)
       if (sig === lastSavedSig.current && !handoffFor()) return
       const toSave = await logToBackup()
       if (toSave === null) return
-      await savePartialMatchLog(matchId, toSave)
+      const res = await savePartialMatchLog(matchId, toSave, deviceId)
+      if (res?.moved) {
+        moved.current = true
+        onMovedRef.current?.(res.scorerName ?? null)
+        return
+      }
       lastSavedSig.current = sig
     } catch (err) {
       // Offline or a hiccup: the next change or the app going to the
       // background tries again.
       console.warn('Point log backup failed:', err?.message || err)
     }
-  }, [matchId, handoffFor, logToBackup])
+  }, [matchId, handoffFor, logToBackup, deviceId])
 
   // One backup at a time; a request that comes in meanwhile runs right after.
   const runBackup = useCallback(() => {

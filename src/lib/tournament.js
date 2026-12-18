@@ -1,5 +1,5 @@
 import { uid } from './utils.js'
-import { applyH2HTieBreakers } from './standings.js'
+import { applyH2HTieBreakers, matchPoints } from './standings.js'
 
 // ─── Basic lookup ──────────────────────────────────────────────────────────────
 export function teamName(teams, id) {
@@ -19,9 +19,9 @@ export function h2hStats(idA, idB, matches) {
     .filter(m => m.played &&
       ((m.team1 === idA && m.team2 === idB) || (m.team1 === idB && m.team2 === idA)))
     .forEach(m => {
-      const [s1, s2] = [m.score1, m.score2]
-      s[m.team1].gd += s1 - s2; s[m.team2].gd += s2 - s1
-      if (s1 > s2) s[m.team1].pts += 1; else s[m.team2].pts += 1 // W=1, L=0
+      const [p1, p2] = matchPoints(m) // points, also for best of 3
+      s[m.team1].gd += p1 - p2; s[m.team2].gd += p2 - p1
+      if (m.score1 > m.score2) s[m.team1].pts += 1; else s[m.team2].pts += 1 // W=1, L=0
     })
   return s
 }
@@ -37,7 +37,8 @@ export function calcStandings(group, options = {}) {
         const isT1 = m.team1 === teamId
         const scored   = isT1 ? m.score1 : m.score2
         const conceded = isT1 ? m.score2 : m.score1
-        pf += scored; pa += conceded
+        const [p1, p2] = matchPoints(m) // points, also for best of 3
+        pf += isT1 ? p1 : p2; pa += isT1 ? p2 : p1
         if (scored > conceded) { mp += 1; wins++ }
         else                   {          losses++ }
       })
@@ -142,8 +143,9 @@ export function calcGroupStandings(group, teams, players = [], options = {}) {
       .forEach(m => {
         const scored   = m.team1 === teamId ? m.score1 : m.score2
         const conceded = m.team1 === teamId ? m.score2 : m.score1
-        pf += scored
-        pa += conceded
+        const [p1, p2] = matchPoints(m) // points, also for best of 3
+        pf += m.team1 === teamId ? p1 : p2
+        pa += m.team1 === teamId ? p2 : p1
         if (scored > conceded) wins++; else losses++
       })
 
@@ -168,8 +170,9 @@ export function calcOverallStandings(teams, matches, players = [], options = {})
       .forEach(m => {
         const scored   = m.team1 === tm.id ? m.score1 : m.score2
         const conceded = m.team1 === tm.id ? m.score2 : m.score1
-        pf += scored
-        pa += conceded
+        const [p1, p2] = matchPoints(m) // points, also for best of 3
+        pf += m.team1 === tm.id ? p1 : p2
+        pa += m.team1 === tm.id ? p2 : p1
         if (scored > conceded) wins++; else losses++
       })
 

@@ -128,6 +128,10 @@ export function useLiveGameSetup({ teams, tournamentMatches, preloadMatchId }) {
     setT2FirstServer(s.t2FirstServer);
     setT1InitialSide(s.t1InitialSide);
     if (s.rotateOnFirstPoint !== undefined) setRotateOnFirstPoint(s.rotateOnFirstPoint);
+    // Serve orders travel with the saved game (and the resume rebuild), so the
+    // rotation is the one the match started with, not today's team default.
+    if (Array.isArray(s.t1ServeOrder) && s.t1ServeOrder.length) setT1ServeOrder(s.t1ServeOrder);
+    if (Array.isArray(s.t2ServeOrder) && s.t2ServeOrder.length) setT2ServeOrder(s.t2ServeOrder);
   };
 
   return {

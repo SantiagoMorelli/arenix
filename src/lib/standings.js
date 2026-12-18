@@ -20,6 +20,22 @@ function playerDisplayName(p) {
   return p.displayName || p.nickname || p.name || 'Unknown'
 }
 
+/**
+ * Points each team scored in a match, for +/- and PF. A best-of-3 match keeps
+ * sets won in score1/score2 (2–1), so its points come from its sets; a
+ * one-set match already keeps points there. This way matches of 1 set and
+ * of 3 sets weigh the same in a table that mixes them.
+ */
+export function matchPoints(m) {
+  if (Array.isArray(m?.sets) && m.sets.length > 1) {
+    return m.sets.reduce(
+      ([a, b], s) => [a + (Number(s?.s1) || 0), b + (Number(s?.s2) || 0)],
+      [0, 0],
+    )
+  }
+  return [m.score1, m.score2]
+}
+
 /* ─── Head-to-head between two teams ──────────────────────────────────────── */
 export function h2hStats(idA, idB, matches) {
   const s = { [idA]: { pts: 0, gd: 0 }, [idB]: { pts: 0, gd: 0 } }
@@ -31,10 +47,10 @@ export function h2hStats(idA, idB, matches) {
           (m.team1 === idB && m.team2 === idA))
     )
     .forEach(m => {
-      const [s1, s2] = [m.score1, m.score2]
-      s[m.team1].gd += s1 - s2
-      s[m.team2].gd += s2 - s1
-      if (s1 > s2) s[m.team1].pts += 1
+      const [p1, p2] = matchPoints(m)
+      s[m.team1].gd += p1 - p2
+      s[m.team2].gd += p2 - p1
+      if (m.score1 > m.score2) s[m.team1].pts += 1
       else s[m.team2].pts += 1
     })
   return s
@@ -55,7 +71,8 @@ export function h2hMiniLeague(tiedIds, matches) {
   ;(matches || [])
     .filter(m => m.played && idSet.has(m.team1) && idSet.has(m.team2))
     .forEach(m => {
-      const diff = m.score1 - m.score2
+      const [p1, p2] = matchPoints(m)
+      const diff = p1 - p2
       stats[m.team1].gd += diff
       stats[m.team2].gd -= diff
       if (m.score1 > m.score2) stats[m.team1].pts += 1
@@ -157,10 +174,11 @@ export function calcOverallStandings(teams, matches, players = [], options = {})
       pool
         .filter(m => m.played && (m.team1 === tm.id || m.team2 === tm.id))
         .forEach(m => {
+          const [p1, p2] = matchPoints(m)
+          pf += m.team1 === tm.id ? p1 : p2
+          pa += m.team1 === tm.id ? p2 : p1
           const scored = m.team1 === tm.id ? m.score1 : m.score2
           const conceded = m.team1 === tm.id ? m.score2 : m.score1
-          pf += scored
-          pa += conceded
           if (scored > conceded) wins++
           else losses++
         })

@@ -149,3 +149,100 @@ export function teamServeOrder(rotation, teamNum) {
     .filter(r => r.team === teamNum && r.playerId)
     .map(r => r.playerId);
 }
+
+// ── Match-structure log entries (best of 3, resume on another phone) ────────
+// Like a serve correction, these have no `team`, `setNum`, `serverPlayerId`
+// or `timestamp`, so stats, ELO and exports never read them as points. They
+// record how the match was set up and where each set starts and ends, so the
+// whole state of a match in progress can be rebuilt from the log alone
+// (lib/liveResume.js), e.g. to resume it on another phone.
+
+/** First entry of a live match: serve orders, who serves, sides, sets. */
+export function buildMatchStartEntry({ id, t1ServeOrder, t2ServeOrder, serveIndex, side, rotateOnFirstPoint, setsPerMatch, pointsToWin }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: "Match started",
+    sideChange: false,
+    matchStart: {
+      t1ServeOrder: [...(t1ServeOrder || [])],
+      t2ServeOrder: [...(t2ServeOrder || [])],
+      serveIndex,
+      side: { ...side },
+      rotateOnFirstPoint: !!rotateOnFirstPoint,
+      setsPerMatch,
+      pointsToWin,
+    },
+  };
+}
+
+/** A set just ended (the match may be over or go on). */
+export function buildSetEndEntry({ id, setNum, winner, s1, s2 }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: `Set ${setNum} · ${Math.max(s1, s2)}–${Math.min(s1, s2)}`,
+    sideChange: false,
+    setEnd: { setNum, winner, s1, s2 },
+  };
+}
+
+/** The referee started the next set after the break. */
+export function buildSetStartEntry({ id, setNum, serveIndex, serveTeam, side, pointsToWin }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: `Set ${setNum} started`,
+    sideChange: false,
+    setStart: { setNum, serveIndex, serveTeam, side: { ...side }, pointsToWin },
+  };
+}
+
+/** A one-set match was turned into best of 3 after its first set. */
+export function buildFormatChangeEntry({ id, setsPerMatch }) {
+  return {
+    id,
+    at: Date.now(),
+    msg: `Best of ${setsPerMatch}`,
+    sideChange: false,
+    formatChange: { setsPerMatch },
+  };
+}
+
+/** True for the match-structure entries above. */
+export function isStructureEntry(entry) {
+  return !!(entry && (entry.matchStart || entry.setStart || entry.setEnd || entry.formatChange));
+}
+
+/**
+ * Points between side switches: every 7 in a set to 21, every 5 in a set to
+ * 15 (the deciding set), as in the FIVB beach rules.
+ */
+export function switchEveryFor(pointsToWin) {
+  return pointsToWin <= 15 ? 5 : 7;
+}
+
+/**
+ * Who serves first in the next set, before the referee changes it. Set 2:
+ * the team that did not serve first in set 1 (the toss loser chooses, and
+ * nearly always takes the serve). The deciding set has a new toss, so there
+ * is no default there: null.
+ *
+ * @param {object[]} log
+ * @param {number} nextSetNum
+ * @param {number} setsPerMatch
+ * @returns {1|2|null}
+ */
+export function defaultServeTeamFor(log, nextSetNum, setsPerMatch) {
+  if (setsPerMatch > 1 && nextSetNum >= setsPerMatch) return null;
+  const prev = nextSetNum - 1;
+  const first = (log || []).find(e => e && e.setNum === prev && e.serverTeam);
+  if (!first) return null;
+  return first.serverTeam === 1 ? 2 : 1;
+}
+
+/** Rotation slot where a team serves first in a set (its first player). */
+export function firstSlotOf(rotation, team) {
+  const idx = (rotation || []).findIndex(r => r.team === team);
+  return idx >= 0 ? idx : 0;
+}

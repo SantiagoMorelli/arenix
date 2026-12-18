@@ -416,3 +416,30 @@ describe('calcFinalStandings', () => {
     expect(keys).toEqual({ A: 1, F: 1, S: 3, Q: 4 })
   })
 })
+
+describe("matchPoints (best of 3 counts points, not sets)", async () => {
+  const { matchPoints, calcOverallStandings } = await import("../standings.js")
+  const { calcGroupStandings } = await import("../tournament.js")
+  it("sums the points of every set of a best-of-3 match", () => {
+    const m = { score1: 2, score2: 1, sets: [{ s1: 21, s2: 18 }, { s1: 19, s2: 21 }, { s1: 15, s2: 10 }] }
+    expect(matchPoints(m)).toEqual([55, 49])
+  })
+  it("keeps score1/score2 for a one-set match", () => {
+    expect(matchPoints({ score1: 21, score2: 17, sets: [{ s1: 21, s2: 17 }] })).toEqual([21, 17])
+    expect(matchPoints({ score1: 21, score2: 17 })).toEqual([21, 17])
+  })
+  it("mixed formats: +/- and PF use points, wins use the result", () => {
+    const teams = [{ id: "A", players: [] }, { id: "B", players: [] }, { id: "C", players: [] }]
+    const matches = [
+      { team1: "A", team2: "B", score1: 2, score2: 1, played: true, sets: [{ s1: 21, s2: 18 }, { s1: 19, s2: 21 }, { s1: 15, s2: 10 }] },
+      { team1: "A", team2: "C", score1: 21, score2: 15, played: true },
+    ]
+    const rows = calcOverallStandings(teams, matches)
+    const a = rows.find(r => r.id === "A")
+    expect(a.wins).toBe(2)
+    expect(a.pf).toBe(55 + 21)
+    expect(a.pd).toBe(6 + 6)
+    const g = calcGroupStandings({ teamIds: ["A", "B", "C"], matches }, teams)
+    expect(g.find(r => r.id === "A").pd).toBe(12)
+  })
+})

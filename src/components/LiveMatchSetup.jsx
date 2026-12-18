@@ -1,7 +1,8 @@
 /**
  * LiveMatchSetup — the pre-match phase of a live match.
  *
- * Serving order, who serves first, sides, and the rotation toggle (teams of 3 or more). Pure UI
+ * Sets for this match (1 or best of 3, the tournament's value marked), serving
+ * order, who serves first, sides, and the rotation toggle (teams of 3 or more). Pure UI
  * over the `live` game state: it holds no data source of its own, so the same
  * screen serves both league matches and device-only local tournaments.
  *
@@ -69,6 +70,7 @@ export default function LiveMatchSetup({
     && live.firstServingTeam != null && live.t1InitialSide != null
 
   const servingName = live.firstServingTeam === 1 ? t1Name : t2Name
+  const tournamentSets = tournament.setsPerMatch || 1
   const startMatch = () => {
     live.setPointsToWin(21)
     live.startGame()
@@ -93,6 +95,21 @@ export default function LiveMatchSetup({
     >
       {/* One-time battery reminder */}
       {!reminderSeen && <BatteryTip onDismiss={dismissReminder} />}
+
+      {/* Sets for this match only; the tournament's value comes marked */}
+      <SetupSection
+        title="Sets"
+        hint={`Tournament default: ${tournamentSets > 1 ? `best of ${tournamentSets}` : '1 set'}`}
+      >
+        <ChoicePair
+          selected={live.setsPerMatch}
+          onSelect={(n) => live.setSetsOverride(n === tournamentSets ? null : n)}
+          options={[
+            { key: 1, label: '1 set' },
+            { key: 3, label: 'Best of 3' },
+          ]}
+        />
+      </SetupSection>
 
       <SetupSection step={1} title="Serving order" hint="Tap the arrow to move a player up.">
         <div className="flex flex-col gap-2 md:flex-row md:gap-3">

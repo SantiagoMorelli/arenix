@@ -7,6 +7,7 @@ import {
 import { Sheet } from './mixto/MixtoParts'
 import { MarcadorMenuCard, MarcadorMenuItem, MarcadorEmpty } from './Marcador'
 import MatchFinishedScreen from './MatchFinishedScreen'
+import SetBreakScreen from './live/SetBreakScreen'
 import { POINT_TYPES, ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
 import { describeTeamById } from '../lib/teamDisplay'
@@ -53,7 +54,7 @@ const undoLabelFor = (entry) => (
  *   live                 — useLiveGame return value
  *   teams                — [{ id, name, players: [playerId, ...] }]
  *   players              — [{ id, name }]
- *   setsPerMatch         — 1 or 3
+ *   setsPerMatch         — 1 or 3 (fallback; the match's own value is live.setsPerMatch)
  *   activeMatchId        — id of the match being scored (enables GameStats Save)
  *   accent               — 'accent' | 'free'  (palette switch)
  *   onSaveResult         — (matchId, s1_sets, s2_sets, winnerTeamId, log, sets) => Promise
@@ -64,6 +65,7 @@ const undoLabelFor = (entry) => (
  *   onQRExportOpen       — () => void  called when the QR export modal opens (upload the log)
  *   onQRExportDone       — (onClose) => void  called when user taps Done on QR export modal
  *   enableBattery        — show low-battery banner (tournament only)
+ *   allowExtend          — offer "Play best of 3 instead" when a one-set match ends
  *   onLeave              — leave the match screen on purpose (called from the
  *                          "Leave the match?" sheet). Should navigate with
  *                          { replace: true }. Falls back to history.go(-2).
@@ -142,7 +144,7 @@ function ScoreboardView({
   live,
   teams,
   players,
-  setsPerMatch = 1,
+  setsPerMatch: setsPerMatchProp = 1,
   activeMatchId,
   accent = 'accent',
   onSaveResult,
@@ -153,7 +155,10 @@ function ScoreboardView({
   onQRExportOpen = null,
   onQRExportDone = null,
   enableBattery = false,
+  allowExtend = false,
 }) {
+  // Sets for this match: the referee can change them at setup or after set 1.
+  const setsPerMatch = live.setsPerMatch ?? setsPerMatchProp
   // ── Palette ──────────────────────────────────────────────────────────────
   // Tailwind tokens: text-accent/bg-accent vs text-free/bg-free.
   // Both colors are first-class theme tokens (see src/index.css).
@@ -332,7 +337,7 @@ function ScoreboardView({
     )
   }
 
-  // ── Side-change overlay (every 7 points) ─────────────────────────────────
+  // ── Side-change overlay (every 7 points, every 5 in the set to 15) ───────
   if (live.pendingSideChange) {
     const played = live.pendingSideChange.newPoints
     return (
@@ -342,7 +347,7 @@ function ScoreboardView({
           <span className={`${KICKER} opacity-80`}>Change ends</span>
           <div className="font-display font-normal text-[88px] leading-none mt-2 lg:text-[120px]">Switch sides</div>
           <div className="text-[18px] font-semibold mt-3">
-            {played ? `${played} points played. Teams change ends every 7.` : 'Teams change ends every 7 points.'}
+            {played ? `${played} points played. Teams change ends every ${live.switchEvery}.` : `Teams change ends every ${live.switchEvery} points.`}
           </div>
         </div>
         <button
@@ -354,6 +359,11 @@ function ScoreboardView({
         </button>
       </div>
     )
+  }
+
+  // ── Break between sets (best of 3) ───────────────────────────────────────
+  if (live.betweenSets) {
+    return <SetBreakScreen live={live} t1Name={t1Name} t2Name={t2Name} T1={T1} T2={T2} C={C} />
   }
 
   // ── Game over — minimal save screen (full stats live on the match card) ──
@@ -383,6 +393,7 @@ function ScoreboardView({
             onConfirmUndo={live.confirmUndo}
             onCancelUndo={live.cancelUndo}
             tone={accent === 'free' ? 'free' : 'accent'}
+            onExtend={allowExtend && live.canExtend ? live.extendToBestOf3 : null}
           />
         </main>
       </div>
@@ -484,7 +495,8 @@ function ScoreboardView({
   }
 
   const setsToWin = Math.ceil(setsPerMatch / 2)
-  const switchIn = live.points > 0 && live.points % 7 !== 0 ? 7 - (live.points % 7) : null
+  const every = live.switchEvery || 7
+  const switchIn = live.points > 0 && live.points % every !== 0 ? every - (live.points % every) : null
 
   return (
     <div className="screen bg-bg text-text select-none">

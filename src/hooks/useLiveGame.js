@@ -109,6 +109,15 @@ export function useLiveGame({
   const startGame = () => {
     const initialServeIndex = setup.startGame(buildServeRotation);
     scoring.setServeIndex(initialServeIndex);
+    // First log entry: how the match was set up, so the match in progress can
+    // be rebuilt from the log alone (resume on another phone).
+    const { o1, o2 } = setup.resolveServeOrders();
+    scoring.logMatchStart({
+      t1ServeOrder: o1, t2ServeOrder: o2,
+      serveIndex: initialServeIndex, side: scoring.side,
+      rotateOnFirstPoint: setup.rotateOnFirstPoint,
+      setsPerMatch: scoring.matchSets,
+    });
   };
 
   // ── 7. Full reset ─────────────────────────────────────────────────────────
@@ -149,6 +158,11 @@ export function useLiveGame({
     sets:          scoring.sets,
     winner:        scoring.winner,
     pointsToWin:   scoring.pointsToWin,
+    betweenSets:   scoring.betweenSets,
+    pauseServeTeam: scoring.pauseServeTeam,
+    setsOverride:  scoring.setsOverride,
+    t1ServeOrder:  setup.t1ServeOrder,
+    t2ServeOrder:  setup.t2ServeOrder,
     history:       undo.history,
   });
 
@@ -162,6 +176,7 @@ export function useLiveGame({
       scoring.score1, scoring.score2, scoring.serveIndex,
       scoring.side, scoring.points, scoring.log,
       scoring.sets, scoring.winner, scoring.pointsToWin,
+      scoring.betweenSets, scoring.pauseServeTeam, scoring.setsOverride,
       undo.history,
     ],
   });
@@ -223,6 +238,19 @@ export function useLiveGame({
     pointsToWin:     scoring.pointsToWin,
     history:         undo.history,
     lastScoringTeam: scoring.lastScoringTeam,
+
+    // Best of 3
+    setsPerMatch:      scoring.matchSets,
+    setsOverride:      scoring.setsOverride,
+    setSetsOverride:   scoring.setSetsOverride,
+    betweenSets:       scoring.betweenSets,
+    pauseServeTeam:    scoring.pauseServeTeam,
+    setPauseServeTeam: scoring.setPauseServeTeam,
+    pauseSwitchSides:  scoring.pauseSwitchSides,
+    startNextSet:      scoring.startNextSet,
+    canExtend:         scoring.canExtend,
+    extendToBestOf3:   scoring.extendToBestOf3,
+    switchEvery:       scoring.switchEvery,
 
     // Dialogs
     pendingSideChange:    scoring.pendingSideChange,

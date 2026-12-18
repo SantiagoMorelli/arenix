@@ -13,6 +13,7 @@ import {
   ensureTournamentCompleted,
   renameTeam,
   fetchMatchScorer,
+  fetchMatchLog,
   claimMatchScorer,
   deleteTournament,
   updateTieBreakerConfig,
@@ -32,6 +33,11 @@ import StatsTab from '../components/tournament/StatsTab'
 import MatchStatsOverlay from '../components/tournament/MatchStatsOverlay'
 import StartMatchModal from '../components/tournament/StartMatchModal'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
+import { rebuildLiveState, hasUnrebuildablePoints, toSavedGame } from '../lib/liveResume'
+import { getDeviceId } from '../lib/deviceId'
+import { SAVE_KEY } from '../hooks/useLiveGame'
+import { clearHandoff } from '../hooks/useMatchLogBackup'
+import { teamText } from '../lib/teamDisplay'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
 import TournamentMomentsCard from '../components/tournament/TournamentMomentsCard'
@@ -138,6 +144,7 @@ export default function TournamentDetail() {
   const [manualScore2,    setManualScore2]    = useState('0')
   const [conflictScorer,  setConflictScorer]  = useState(null)
   const [checkingScorer,  setCheckingScorer]  = useState(false)
+  const [resuming,        setResuming]        = useState(false)
   const [savingScore,     setSavingScore]     = useState(false)
   const [isGeneratingKnockout, setIsGeneratingKnockout] = useState(false)
 
@@ -227,18 +234,60 @@ export default function TournamentDetail() {
     setShowScoreForm(false)
   }
 
+  const goToLiveMatch = (match, extraState = {}) => {
+    navigate(`/league/${id}/tournament/${tid}/match/${match.id}`, {
+      state: { tab: 'matches', subTab: subTabForMatch(match), ...extraState },
+    })
+  }
+
   const handlePlayLive = async () => {
     setCheckingScorer(true)
+    const deviceId = getDeviceId()
     const info = await fetchMatchScorer(selectedMatch.id)
-    setCheckingScorer(false)
-    if (info && !info.played && info.scorerUserId && info.scorerUserId !== profile?.id) {
-      setConflictScorer({ name: info.scorerName || 'Someone' })
+    // Another phone holds the match: another account, or this account on
+    // another phone (told apart by the phone's id once the SQL is run).
+    const otherPhone = info && !info.played && info.scorerUserId && (
+      info.scorerDevice ? info.scorerDevice !== deviceId : info.scorerUserId !== profile?.id
+    )
+    if (otherPhone) {
+      let log = null
+      try { log = await fetchMatchLog(selectedMatch.id) } catch { /* offline: no preview */ }
+      setCheckingScorer(false)
+      setConflictScorer({
+        name: info.scorerName || 'Someone',
+        progress: rebuildLiveState(log),
+        legacy: hasUnrebuildablePoints(log),
+      })
       return
     }
-    claimMatchScorer(selectedMatch.id, profile?.id)
-    navigate(`/league/${id}/tournament/${tid}/match/${selectedMatch.id}`, {
-      state: { tab: 'matches', subTab: subTabForMatch(selectedMatch) },
-    })
+    setCheckingScorer(false)
+    claimMatchScorer(selectedMatch.id, profile?.id, deviceId)
+    goToLiveMatch(selectedMatch)
+  }
+
+  // "Resume here": this phone takes the match over where the log says it is.
+  // The claim moves to this phone first, so the other phone's next backup is
+  // refused and it stops scoring.
+  const handleResumeHere = async () => {
+    const progress = conflictScorer?.progress
+    if (!progress || resuming) return
+    setResuming(true)
+    try {
+      await claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
+      clearHandoff()
+      localStorage.setItem(SAVE_KEY, JSON.stringify(toSavedGame(progress, {
+        matchId: selectedMatch.id,
+        team1Id: selectedMatch.team1,
+        team2Id: selectedMatch.team2,
+        tournamentSets: tournament?.setsPerMatch || 1,
+      })))
+      setConflictScorer(null)
+      goToLiveMatch(selectedMatch, { resume: true })
+    } catch (err) {
+      showError(err, 'Could not resume the match')
+    } finally {
+      setResuming(false)
+    }
   }
 
   const handleSaveManualScore = async () => {
@@ -672,13 +721,17 @@ export default function TournamentDetail() {
       {conflictScorer && (
         <ScorerConflictModal
           scorerName={conflictScorer.name}
+          progress={conflictScorer.progress}
+          legacy={conflictScorer.legacy}
+          t1Name={teamText(tournament?.teams || [], selectedMatch?.team1, [], { nameOf: pid => leaguePlayers.find(p => p.id === pid)?.name || '?' })}
+          t2Name={teamText(tournament?.teams || [], selectedMatch?.team2, [], { nameOf: pid => leaguePlayers.find(p => p.id === pid)?.name || '?' })}
+          resuming={resuming}
           onGoBack={() => setConflictScorer(null)}
+          onResume={handleResumeHere}
           onContinue={() => {
-            claimMatchScorer(selectedMatch.id, profile?.id)
+            claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
             setConflictScorer(null)
-            navigate(`/league/${id}/tournament/${tid}/match/${selectedMatch.id}`, {
-              state: { tab: 'matches', subTab: subTabForMatch(selectedMatch) },
-            })
+            goToLiveMatch(selectedMatch)
           }}
         />
       )}

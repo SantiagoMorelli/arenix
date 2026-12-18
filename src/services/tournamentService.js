@@ -138,10 +138,53 @@ export async function saveMatchResult(matchId, score1, score2, winnerId, log = n
  * @param {string} matchId - Supabase match UUID
  * @param {object[]} log   - point log array so far
  */
-export async function savePartialMatchLog(matchId, log) {
+export async function savePartialMatchLog(matchId, log, deviceId = null) {
+  if (deviceId) {
+    // Only while this phone holds the match: once another phone took it over
+    // ("Resume here"), this phone's late backups must not overwrite its log.
+    const { data, error } = await supabase
+      .from('matches')
+      .update({ log: log || null })
+      .eq('id', matchId)
+      .eq('played', false)
+      .or(`scorer_device.is.null,scorer_device.eq.${deviceId}`)
+      .select('id')
+    if (!error) {
+      if (data && data.length > 0) return { moved: false }
+      const info = await fetchMatchScorer(matchId)
+      const moved = !!(info && !info.played && info.scorerDevice && info.scorerDevice !== deviceId)
+      return { moved, scorerName: info?.scorerName ?? null }
+    }
+    if (!isMissingColumn(error)) throw error
+    // The scorer_device column isn't there yet: back up as before.
+  }
   const { error } = await supabase
     .from('matches')
     .update({ log: log || null })
+    .eq('id', matchId)
+    .eq('played', false)
+  if (error) throw error
+  return { moved: false }
+}
+
+/** True when the database doesn't have a column yet (SQL not run). */
+function isMissingColumn(error) {
+  return !!error && (error.code === '42703' || error.code === 'PGRST204'
+    || /scorer_device/.test(error.message || ''))
+}
+
+/**
+ * Keep the sets finished so far on a match in progress (best of 3), so a
+ * finished set is on the server even if the phone dies. Not shown anywhere
+ * while the match is unplayed; never touches a match that is already played.
+ *
+ * @param {string} matchId
+ * @param {object[]|null} sets  [{ winner, s1, s2 }]
+ */
+export async function saveMatchSetsProgress(matchId, sets) {
+  const { error } = await supabase
+    .from('matches')
+    .update({ sets: sets && sets.length ? sets : null })
     .eq('id', matchId)
     .eq('played', false)
   if (error) throw error
@@ -411,16 +454,21 @@ export async function saveTeamServeOrder(teamId, serveOrder) {
  * Returns null on error so callers can fail silently.
  */
 export async function fetchMatchScorer(matchId) {
-  const { data, error } = await supabase
+  const base = 'scorer_user_id, scorer_started_at, played, profiles!matches_scorer_user_id_fkey(full_name)'
+  let { data, error } = await supabase
     .from('matches')
-    .select('scorer_user_id, scorer_started_at, played, profiles!matches_scorer_user_id_fkey(full_name)')
+    .select(`${base}, scorer_device`)
     .eq('id', matchId)
     .single()
+  if (error && isMissingColumn(error)) {
+    ({ data, error } = await supabase.from('matches').select(base).eq('id', matchId).single())
+  }
   if (error) return null
   return {
     scorerUserId:      data.scorer_user_id,
     scorerName:        data.profiles?.full_name || null,
     scorerStartedAt:   data.scorer_started_at,
+    scorerDevice:      data.scorer_device ?? null,
     played:            data.played,
   }
 }
@@ -429,11 +477,19 @@ export async function fetchMatchScorer(matchId) {
  * Claim scorer slot on a match. Overwrites any existing claim so the
  * latest scorer is always the one recorded.
  */
-export async function claimMatchScorer(matchId, userId) {
+export async function claimMatchScorer(matchId, userId, deviceId = null) {
   if (!matchId || !userId) return
+  const claim = { scorer_user_id: userId, scorer_started_at: new Date().toISOString() }
+  if (deviceId) {
+    const { error } = await supabase
+      .from('matches')
+      .update({ ...claim, scorer_device: deviceId })
+      .eq('id', matchId)
+    if (!error || !isMissingColumn(error)) return
+  }
   await supabase
     .from('matches')
-    .update({ scorer_user_id: userId, scorer_started_at: new Date().toISOString() })
+    .update(claim)
     .eq('id', matchId)
 }
 
@@ -444,10 +500,16 @@ export async function claimMatchScorer(matchId, userId) {
  */
 export async function releaseMatchScorer(matchId) {
   if (!matchId) return
-  await supabase
+  const { error } = await supabase
     .from('matches')
-    .update({ scorer_user_id: null, scorer_started_at: null })
+    .update({ scorer_user_id: null, scorer_started_at: null, scorer_device: null })
     .eq('id', matchId)
+  if (error && isMissingColumn(error)) {
+    await supabase
+      .from('matches')
+      .update({ scorer_user_id: null, scorer_started_at: null })
+      .eq('id', matchId)
+  }
 }
 
 // ─── Admin edit helpers ───────────────────────────────────────────────────────

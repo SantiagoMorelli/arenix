@@ -22,6 +22,7 @@ function normalizeLeague(row) {
     scoringConfig: row.scoring_config ?? null,
     logoUrl:       row.logo_url ?? null,
     bannerUrl:     row.banner_url ?? null,
+    bannerStyle:   row.banner_style === 'compact' ? 'compact' : 'pinned',
     // filled in by getLeagueById with sub-queries:
     players:       row.players     || [],
     tournaments:   row.tournaments || [],

@@ -1,6 +1,6 @@
 /**
  * AccountButtons — the signed-in user's notifications bell (with unread
- * badge, panel and live toast) and their avatar linking to /profile.
+ * badge and panel) and their avatar linking to /profile.
  * Used in the top bar of the home screen; the league and tournament
  * headers fold the same things into their ⋯ menu (AccountMenu).
  */
@@ -9,7 +9,6 @@ import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import useNotifications from '../hooks/useNotifications'
 import NotificationPanel from './NotificationPanel'
-import NotificationToast from './NotificationToast'
 import { UserAvatar } from './home/HomeParts'
 
 export default function AccountButtons() {
@@ -17,14 +16,13 @@ export default function AccountButtons() {
   const [showNotifs, setShowNotifs] = useState(false)
   const {
     isLoggedIn, profile, notifications: visibleNotifs, unread: unreadCount,
-    loaded: notifsLoaded, toast: toastNotif, clearToast, markAll: handleMarkAllRead, markOne: handleRead,
+    loaded: notifsLoaded, markAll: handleMarkAllRead, markOne: handleRead,
   } = useNotifications()
 
   if (!isLoggedIn) return null
 
   return (
     <>
-      <NotificationToast notification={toastNotif} onDismiss={clearToast} />
       <NotificationPanel
         isOpen={showNotifs}
         onClose={() => setShowNotifs(false)}

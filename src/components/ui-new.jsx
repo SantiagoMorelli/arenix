@@ -224,8 +224,7 @@ export function PillTabs({ items, active, onChange, accent = 'accent', className
 
 /* ─── AppToast ────────────────────────────────────────────────────────────── */
 /**
- * Imperative error/success/info toast. Separate from NotificationToast which
- * handles inbound push notifications with tap-to-navigate behaviour.
+ * Imperative error/success/info toast.
  *
  * Props:
  *   toast      { id, variant, title, body? } | null

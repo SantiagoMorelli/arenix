@@ -72,7 +72,7 @@ src/
     ├── PointButtons.jsx, PointLog.jsx, EditMatchModal.jsx
     ├── GameStats.jsx, FreePlayStatsScreen.jsx, TournamentStatsScreen.jsx
     ├── LeaguePlayersTab.jsx
-    ├── NotificationPanel.jsx, NotificationToast.jsx
+    ├── NotificationPanel.jsx
     ├── ProtectedRoute.jsx
     └── QRExportModal.jsx, QRImportModal.jsx
 ```

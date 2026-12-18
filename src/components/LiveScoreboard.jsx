@@ -13,6 +13,7 @@ import { describeTeamById } from '../lib/teamDisplay'
 const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
+import { useDarkScreen } from '../hooks/useDarkScreen'
 import { useBackGuard } from '../hooks/useBackGuard'
 
 // Lucide icon lookup for point types and error subtypes (action-based)
@@ -168,6 +169,7 @@ function ScoreboardView({
   // ── Battery (only when enabled) ──────────────────────────────────────────
   const battery = useBattery()
   useWakeLock()
+  useDarkScreen() // dark while scoring: less battery on OLED screens
   const [batteryBannerDismissed, setBatteryBannerDismissed] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [showQRExport, setShowQRExport] = useState(false)

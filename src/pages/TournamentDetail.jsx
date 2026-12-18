@@ -49,6 +49,8 @@ import StatsLoading from '../components/StatsLoading'
 // column only adds lg:px-4 to line up with the header (lg:px-8).
 const DESK_COLUMN = 'w-full md:mx-auto md:max-w-[760px] lg:max-w-[1200px] lg:px-4'
 
+const DEFAULT_TB = { tieBreakerMode: 'id', seedMap: {}, drawMap: {} }
+
 export default function TournamentDetail() {
   const navigate    = useNavigate()
   const { id, tid } = useParams()
@@ -139,22 +141,32 @@ export default function TournamentDetail() {
   const [isGeneratingKnockout, setIsGeneratingKnockout] = useState(false)
 
   // ── Tie-breaker state (shared across all tournament tabs, persisted to DB) ──
-  const DEFAULT_TB = { tieBreakerMode: 'id', seedMap: {}, drawMap: {} }
-  const [tbOptions, setTbOptions] = useState(
-    () => tournament?.tieBreakerConfig ?? DEFAULT_TB
-  )
-  // Keep a ref so the debounce effect always has the latest tid without re-running
+  // The saved rule comes from the tournament. Only a change the person makes
+  // is kept here and saved (debounced), so opening the screen never writes and
+  // never resets a saved rule back to the default.
+  const [tbEdit, setTbEdit] = useState(null) // { tid, value } after a change
+  const tbOptions = (tbEdit?.tid === tid ? tbEdit.value : null)
+    ?? tournament?.tieBreakerConfig
+    ?? DEFAULT_TB
   const tbDebounceRef = useRef(null)
-  useEffect(() => {
-    if (!tid) return
+  const tbPendingRef = useRef(null)
+  const flushTbSave = () => {
     clearTimeout(tbDebounceRef.current)
-    tbDebounceRef.current = setTimeout(() => {
-      updateTieBreakerConfig(tid, tbOptions).catch(err =>
-        console.error('Failed to save tie-breaker config:', err)
-      )
-    }, 500)
-    return () => clearTimeout(tbDebounceRef.current)
-  }, [tbOptions, tid])
+    const pending = tbPendingRef.current
+    tbPendingRef.current = null
+    if (!pending) return
+    updateTieBreakerConfig(pending.tid, pending.value).catch(err =>
+      console.error('Failed to save tie-breaker config:', err)
+    )
+  }
+  const setTbOptions = (value) => {
+    setTbEdit({ tid, value })
+    tbPendingRef.current = { tid, value }
+    clearTimeout(tbDebounceRef.current)
+    tbDebounceRef.current = setTimeout(flushTbSave, 500)
+  }
+  // Leaving the screen (or switching tournament) saves a change still waiting.
+  useEffect(() => () => flushTbSave(), [tid])
 
   // Switching tabs keeps the cards above in place but brings the tab bar back
   // to the top, so the new tab never opens scrolled halfway down.
@@ -297,8 +309,9 @@ export default function TournamentDetail() {
   const handleGenerateKnockout = async (rowsOrEvent) => {
     if (isGeneratingKnockout) return
     setIsGeneratingKnockout(true)
-    // Flush any pending debounced save so the DB is up-to-date before we read it back
+    // Save the rule now (below) instead of waiting for the debounced save
     clearTimeout(tbDebounceRef.current)
+    tbPendingRef.current = null
     try {
       await updateTieBreakerConfig(tid, tbOptions)
       

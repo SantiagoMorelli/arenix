@@ -34,6 +34,7 @@ const MatchFinishedScreen = ({
   onConfirmUndo,
   onCancelUndo,
   tone = "accent",
+  onExtend = null,
 }) => {
   const getPlayer = id => {
     if (id && id.startsWith("free_")) return { id, name: id.slice(5) };
@@ -207,6 +208,19 @@ const MatchFinishedScreen = ({
           </button>
         );
       })()}
+      {/* One-set match, not saved yet: keep going as best of 3 (set 1 counts) */}
+      {canSave && onExtend && !isSaving && (
+        <>
+          <button
+            type="button"
+            onClick={onExtend}
+            className="w-full h-14 rounded-[16px] bg-surface text-text text-[17px] font-bold border-0 cursor-pointer hover:bg-alt active:bg-alt"
+          >
+            Play best of 3 instead
+          </button>
+          <p className="m-0 mt-2 mb-2.5 text-[13px] text-dim text-center">Set 1 counts. Goes to the break before set 2.</p>
+        </>
+      )}
       {reset && (
         <AppButton variant="accent" onClick={reset} className="h-14 rounded-[16px]">
           New match

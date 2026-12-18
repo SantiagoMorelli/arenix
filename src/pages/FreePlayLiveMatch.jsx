@@ -214,7 +214,7 @@ export default function FreePlayLiveMatch() {
   const handleSaveResult = async (matchId, s1_sets, s2_sets, winnerTeamId, log, sets) => {
     if (isSaving) return
     setIsSaving(true)
-    const isOneSet = setsPerMatch === 1
+    const isOneSet = live.setsPerMatch === 1
     const score1 = isOneSet ? (sets[0]?.s1 ?? live.score1) : s1_sets
     const score2 = isOneSet ? (sets[0]?.s2 ?? live.score2) : s2_sets
     try {

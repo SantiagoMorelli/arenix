@@ -3,8 +3,10 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder } from '../services/tournamentService'
+import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, claimMatchScorer } from '../services/tournamentService'
 import { useMatchLogBackup } from '../hooks/useMatchLogBackup'
+import { useAuth } from '../contexts/AuthContext'
+import { getDeviceId } from '../lib/deviceId'
 import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import LiveScoreboard from '../components/LiveScoreboard'
 import SplashScreen from '../components/SplashScreen'
@@ -18,6 +20,7 @@ export default function LiveMatch() {
   const { id, tid, mid } = useParams()
   const location = useLocation()
   const { showError, showSuccess } = useToast()
+  const { profile } = useAuth()
 
   // No quiet refresh on return here: the match in progress lives on this screen.
   // eslint-disable-next-line no-unused-vars
@@ -63,7 +66,37 @@ export default function LiveMatch() {
 
   // Keeps the point log backed up on the server while scoring, and joins the
   // earlier part of the match when this phone took over by QR.
-  const logBackup = useMatchLogBackup({ matchId: mid, log: live.log, active: live.gameStarted })
+  // Another phone took the match over with "Resume here": this phone stops.
+  const [movedTo, setMovedTo] = useState(null)
+  const logBackup = useMatchLogBackup({
+    matchId: mid, log: live.log, active: live.gameStarted && !movedTo,
+    deviceId: getDeviceId(),
+    onMoved: (name) => setMovedTo({ name: name || 'Someone' }),
+  })
+
+  // Each finished set goes to the match on the server right away (best of 3),
+  // so it isn't lost with the phone. Not shown anywhere until the result is
+  // saved.
+  const lastSetsKey = useRef(null)
+  useEffect(() => {
+    if (!live.gameStarted || movedTo || !mid) return
+    const key = JSON.stringify(live.sets || [])
+    if (lastSetsKey.current === null && key === '[]') { lastSetsKey.current = key; return }
+    if (key === lastSetsKey.current) return
+    lastSetsKey.current = key
+    saveMatchSetsProgress(mid, live.sets).catch(() => { /* next change retries */ })
+  }, [live.sets, live.gameStarted, movedTo, mid])
+
+  // Opened with "Resume here": the rebuilt match is waiting in the saved
+  // game, so open it straight away once the teams are loaded.
+  const resumedOnce = useRef(false)
+  useEffect(() => {
+    if (resumedOnce.current || !location.state?.resume) return
+    if (!live.showRestore || !live.team1Id) return
+    resumedOnce.current = true
+    live.restoreGame()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state, live.showRestore, live.team1Id])
 
   // ── Abort detection: End Match pressed with no points scored ──────────────
   // When pendingEnd transitions true → false while the game is still running
@@ -108,6 +141,9 @@ export default function LiveMatch() {
       sets: live.sets,
       winner: live.winner,
       pointsToWin: live.pointsToWin,
+      betweenSets: live.betweenSets,
+      pauseServeTeam: live.pauseServeTeam,
+      setsOverride: live.setsOverride,
       t1FirstServer: s?.t1FirstServer ?? 0,
       t2FirstServer: s?.t2FirstServer ?? 0,
       t1InitialSide: s?.t1InitialSide ?? live.t1InitialSide,
@@ -136,6 +172,8 @@ export default function LiveMatch() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ ...parsedState, matchId: mid }))
       live.restoreGame()
+      // The match is on this phone now (the other phone's backups stop).
+      claimMatchScorer(mid, profile?.id, getDeviceId()).catch(() => {})
       // From here this phone's log only has its own points; the earlier part
       // is read from the server when backing up and when saving the result.
       logBackup.startImport()
@@ -157,7 +195,7 @@ export default function LiveMatch() {
     if (isSaving) return
     setIsSaving(true)
 
-    const isOneSet = tournament.setsPerMatch === 1
+    const isOneSet = live.setsPerMatch === 1
 
     const finalScore1 = isOneSet ? (live.sets[0]?.s1 ?? live.score1) : s1_sets
     const finalScore2 = isOneSet ? (live.sets[0]?.s2 ?? live.score2) : s2_sets
@@ -246,6 +284,29 @@ export default function LiveMatch() {
     )
   }
 
+  if (movedTo) {
+    return (
+      <GuardScreen
+        title="Match moved to another phone"
+        text={`${movedTo.name} is scoring it now, so this phone stopped.`}
+        backLabel="Back to tournament"
+        onBack={() => {
+          live.reset()
+          logBackup.clear()
+          navigate(`/league/${id}/tournament/${tid}`, {
+            replace: true,
+            state: { tab: 'matches', subTab: getReturnSubTab() },
+          })
+        }}
+      />
+    )
+  }
+
+  // "Resume here" opens the rebuilt match by itself (no resume prompt).
+  if (live.showRestore && location.state?.resume) {
+    return <SplashScreen message="Opening the match…" />
+  }
+
   if (live.showRestore) {
     return (
       <ResumePrompt
@@ -282,6 +343,7 @@ export default function LiveMatch() {
       isSaving={isSaving}
       enableQR
       enableBattery
+      allowExtend
       getQRPayload={getQRPayload}
       onQRExportOpen={handleQRExportOpen}
       onQRExportDone={handleQRExportDone}

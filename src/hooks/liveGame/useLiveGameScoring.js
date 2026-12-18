@@ -4,6 +4,8 @@ import { POINT_TYPES } from "./pointTypes";
 import {
   buildServeRotation, findServerSlot, buildServeCorrectionEntry, streakWith,
   swapSides, buildSideSwitchEntry, isSetUnplayed, changeServerRoster,
+  buildMatchStartEntry, buildSetEndEntry, buildSetStartEntry, buildFormatChangeEntry,
+  switchEveryFor, defaultServeTeamFor, firstSlotOf,
 } from "./serveRotation";
 
 /**
@@ -60,6 +62,20 @@ export function useLiveGameScoring({
   const [pointsToWin, setPointsToWin] = useState(initialPointsToWin);
   const [lastScoringTeam, setLastScoringTeam] = useState(null);
 
+  // ── Best of 3 ──────────────────────────────────────────────────────────────
+  // betweenSets: the break after a set that doesn't end the match
+  //   ({ nextSetNum, startedAt }), null while a set is being played.
+  // pauseServeTeam: who will serve first in the next set (the referee can
+  //   change it during the break; null = still to pick, deciding set).
+  // setsOverride: sets for this match when the referee changed it (setup, or
+  //   "Play best of 3 instead"); null = the tournament's / free play's value.
+  const [betweenSets, setBetweenSets]       = useState(null);
+  const [pauseServeTeam, setPauseServeTeam] = useState(null);
+  const [setsOverride, setSetsOverride]     = useState(null);
+
+  const matchSets = setsOverride ?? (informalMode ? getInformalSets() : setsPerMatch);
+  const switchEvery = switchEveryFor(pointsToWin);
+
   // ── Pending-dialog flags ───────────────────────────────────────────────────
   const [pendingSideChange, setPendingSideChange]     = useState(null);
   const [pendingPoint, setPendingPoint]               = useState(null);
@@ -94,6 +110,7 @@ export function useLiveGameScoring({
   const snapshot = () => ({
     score1, score2, serveIndex, side: { ...side }, points,
     log: [...log], sets: [...sets],
+    pointsToWin, betweenSets, pauseServeTeam, setsOverride,
   });
 
   // ── applySnapshot (used by undo + restore) ─────────────────────────────────
@@ -107,6 +124,9 @@ export function useLiveGameScoring({
     if (snap.sets !== undefined) setSets(snap.sets);
     if (snap.winner !== undefined) setWinner(snap.winner);
     if (snap.pointsToWin !== undefined) setPointsToWin(snap.pointsToWin);
+    setBetweenSets(snap.betweenSets ?? null);
+    setPauseServeTeam(snap.pauseServeTeam ?? null);
+    if (snap.setsOverride !== undefined) setSetsOverride(snap.setsOverride);
     // Reset undo: clear winner when restoring a mid-game state
     if (snap.winner === undefined) setWinner(null);
     setLastScoringTeam(null);
@@ -127,32 +147,73 @@ export function useLiveGameScoring({
     setLastScoringTeam(logEntry.team);
 
     const isWin = (s, opp) => s >= pointsToWin && s - opp >= 2;
-    if (isWin(newS1, newS2)) endSet(1, newS1, newS2, newServeIndex);
-    else if (isWin(newS2, newS1)) endSet(2, newS1, newS2, newServeIndex);
+    if (isWin(newS1, newS2)) endSet(1, newS1, newS2, logEntry);
+    else if (isWin(newS2, newS1)) endSet(2, newS1, newS2, logEntry);
   };
 
   // ── endSet ─────────────────────────────────────────────────────────────────
-  // eslint-disable-next-line no-unused-vars
-  const endSet = (winnerTeam, s1, s2, _si) => {
-    setSets(prevSets => {
-      const newSets = [...prevSets, { winner: winnerTeam, s1, s2 }];
-      const t1Sets = newSets.filter(s => s.winner === 1).length;
-      const t2Sets = newSets.filter(s => s.winner === 2).length;
-      const effectiveSets = informalMode ? getInformalSets() : setsPerMatch;
-      const setsToWin = Math.ceil(effectiveSets / 2);
-      if (t1Sets >= setsToWin) { setWinner(1); return newSets; }
-      if (t2Sets >= setsToWin) { setWinner(2); return newSets; }
-      // Continue: reset set scores
-      setScore1(0); setScore2(0); setPoints(0);
-      setSide({ t1: "left", t2: "right" });
-      const loserTeam = winnerTeam === 1 ? 2 : 1;
-      const rot = buildServeRotation(...Object.values(getRotationInputs()));
-      const firstLoserSlot = rot.findIndex(r => r.team === loserTeam);
-      setServeIndex(firstLoserSlot >= 0 ? firstLoserSlot : 0);
-      setLog(prev => [...prev, { id: uid(), msg: `🏐 SET ${newSets.length} ENDED — New set`, sideChange: false }]);
-      if (newSets.length === effectiveSets - 1) setPointsToWin(15);
-      return newSets;
-    });
+  // Records the set (sets + a setEnd log entry). If the match goes on, the
+  // scoreboard moves to the break between sets: score back to 0-0, the teams
+  // stay on the side where they finished, and the next set's serve is
+  // proposed (set 2: the team that did not serve first in set 1; the
+  // deciding set is a new toss, so the referee picks). startNextSet() then
+  // starts the set.
+  const endSet = (winnerTeam, s1, s2, lastEntry) => {
+    const newSets = [...sets, { winner: winnerTeam, s1, s2 }];
+    setSets(newSets);
+    setLog(prev => [...prev, buildSetEndEntry({ id: uid(), setNum: newSets.length, winner: winnerTeam, s1, s2 })]);
+    const t1Sets = newSets.filter(s => s.winner === 1).length;
+    const t2Sets = newSets.filter(s => s.winner === 2).length;
+    const setsToWin = Math.ceil(matchSets / 2);
+    if (t1Sets >= setsToWin) { setWinner(1); return; }
+    if (t2Sets >= setsToWin) { setWinner(2); return; }
+    openBreak(newSets.length + 1, [...log, lastEntry], matchSets);
+  };
+
+  const openBreak = (nextSetNum, logSoFar, totalSets) => {
+    setScore1(0); setScore2(0); setPoints(0);
+    setBetweenSets({ nextSetNum, startedAt: Date.now() });
+    setPauseServeTeam(defaultServeTeamFor(logSoFar, nextSetNum, totalSets));
+  };
+
+  // ── Break between sets ──────────────────────────────────────────────────────
+  // Changes during the break are not undo steps: "Undo set point" goes back
+  // to before the point that ended the set.
+  const pauseSwitchSides = () => setSide(swapSides(side));
+
+  const startNextSet = () => {
+    if (!betweenSets || !pauseServeTeam) return;
+    const setNum = betweenSets.nextSetNum;
+    const idx = firstSlotOf(serveRotation, pauseServeTeam);
+    const nextPointsToWin = matchSets > 1 && setNum >= matchSets ? 15 : initialPointsToWin;
+    setServeIndex(idx);
+    setPointsToWin(nextPointsToWin);
+    setLog(prev => [...prev, buildSetStartEntry({
+      id: uid(), setNum, serveIndex: idx, serveTeam: pauseServeTeam, side, pointsToWin: nextPointsToWin,
+    })]);
+    setBetweenSets(null);
+    setPauseServeTeam(null);
+    setLastScoringTeam(null);
+  };
+
+  // ── Play best of 3 instead ──────────────────────────────────────────────────
+  // A one-set match whose set just ended, not saved yet, becomes best of 3:
+  // set 1 counts and the break before set 2 opens.
+  const canExtend = !!winner && matchSets === 1 && sets.length === 1;
+  const extendToBestOf3 = () => {
+    if (!canExtend) return;
+    setSetsOverride(3);
+    setWinner(null);
+    setLog(prev => [...prev, buildFormatChangeEntry({ id: uid(), setsPerMatch: 3 })]);
+    openBreak(2, log, 3);
+  };
+
+  // ── First log entry of the match (lets another phone rebuild it) ───────────
+  const logMatchStart = ({ t1ServeOrder, t2ServeOrder, serveIndex: si, side: sd, rotateOnFirstPoint: rot, setsPerMatch: spm }) => {
+    setLog(prev => [...prev, buildMatchStartEntry({
+      id: uid(), t1ServeOrder, t2ServeOrder, serveIndex: si, side: sd,
+      rotateOnFirstPoint: rot, setsPerMatch: spm, pointsToWin: initialPointsToWin,
+    })]);
   };
 
   // ── lastSlotFor ───────────────────────────────────────────────────────────
@@ -244,7 +305,11 @@ export function useLiveGameScoring({
       }
     }
 
-    const isSideChange = newPoints % 7 === 0;
+    const isWinNow = (s, opp) => s >= pointsToWin && s - opp >= 2;
+    const endsSet = isWinNow(newS1, newS2) || isWinNow(newS2, newS1);
+    // Every 7 points (every 5 in the set to 15). Not on the point that ends
+    // the set: the teams stay where they finished, and the break decides.
+    const isSideChange = newPoints % switchEvery === 0 && !endsSet;
     const newSide = isSideChange
       ? { t1: side.t1 === "left" ? "right" : "left", t2: side.t2 === "left" ? "right" : "left" }
       : side;
@@ -266,7 +331,7 @@ export function useLiveGameScoring({
         pointType: ptId, pointTypeLabel: pt.label, pointTypeIcon: pt.icon,
         serverPlayerId: currentServer.playerId, serverTeam: currentServer.team,
         nextServerPlayerId: newServer.playerId, nextServerTeam: newServer.team,
-        sideBeforePoint: { ...side }, sideChange: isSideChange, streak,
+        sideBeforePoint: { ...side }, sideAfter: { ...newSide }, sideChange: isSideChange, streak,
         scoringPlayerId: ptId !== "error" ? playerId : null,
         errorPlayerId:   ptId === "error" ? playerId : null,
         errorType:       ptId === "error" ? errorType : null,
@@ -285,6 +350,7 @@ export function useLiveGameScoring({
         streak,
         serverPlayerId: currentServer.playerId, serverTeam: currentServer.team,
         nextServerPlayerId: newServer.playerId, nextServerTeam: newServer.team,
+        sideAfter: { ...newSide },
         ...(playerId !== null ? { scoringPlayerId: playerId } : {}),
         msg: teamDisplayName + " • " + newS1 + ":" + newS2,
       };
@@ -425,6 +491,7 @@ export function useLiveGameScoring({
     setPendingErrorSubtype(null);
     setPendingPlayerSelect(null); setPendingEnd(false);
     setLastScoringTeam(null);
+    setBetweenSets(null); setPauseServeTeam(null); setSetsOverride(null);
   };
 
   // ── applySavedScoring: restore scoring fields from persisted snapshot ──────
@@ -433,6 +500,9 @@ export function useLiveGameScoring({
     setServeIndex(s.serveIndex); setSide(s.side);
     setPoints(s.points); setLog(s.log); setSets(s.sets);
     setWinner(s.winner); setPointsToWin(s.pointsToWin);
+    setBetweenSets(s.betweenSets ?? null);
+    setPauseServeTeam(s.pauseServeTeam ?? null);
+    setSetsOverride(s.setsOverride ?? null);
   };
 
   return {
@@ -440,6 +510,10 @@ export function useLiveGameScoring({
     score1, score2, serveIndex, side, setSide, points,
     log, logRef, sets, winner, pointsToWin, setPointsToWin,
     lastScoringTeam,
+    // Best of 3
+    betweenSets, pauseServeTeam, setPauseServeTeam,
+    setsOverride, setSetsOverride,
+    matchSets, switchEvery, canExtend,
     // Derived
     serveRotation, currentServer,
     serverTeam: currentServer.team,
@@ -455,6 +529,7 @@ export function useLiveGameScoring({
     confirmPlayer, cancelPlayerSelect, confirmSideChange,
     requestEnd, confirmEnd, cancelEnd, getNextServer,
     changeServer, switchSides,
+    pauseSwitchSides, startNextSet, extendToBestOf3, logMatchStart,
     // Internal helpers exposed for composer
     setServeIndex,
     resetScoring,

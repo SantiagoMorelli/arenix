@@ -363,6 +363,7 @@ export default function TournamentDetail() {
       tbOptions={tbOptions}
       onTbOptionsChange={setTbOptions}
       isAdmin={isAdmin && !isGuest}
+      myTeamId={myTeamId}
     />
   ) : (
     <StatsTab

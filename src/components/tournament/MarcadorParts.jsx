@@ -1,4 +1,6 @@
+import { ChevronRight } from 'lucide-react'
 import TeamName from '../TeamName'
+import { describeTeam, shortNames } from '../../lib/teamDisplay'
 
 /**
  * Scoreboard pieces for the tournament screen (Marcador style): the group
@@ -10,8 +12,11 @@ import TeamName from '../TeamName'
  * Group table with big numbers. view="short": W and L only. view="full":
  * P, W, L, PF, PA, +/- and Pts. The places that go through (cutAfter)
  * show their number in orange.
+ *
+ * onRowClick(row, team) makes each row open its team (a › shows at the end).
+ * onPlayerClick(playerId) also makes each player's name a link of its own.
  */
-export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, view = 'short', onRowClick }) {
+export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, view = 'short', onRowClick, onPlayerClick }) {
   const full = view === 'full'
   const cols = full
     ? [
@@ -35,28 +40,38 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
         <span className={full ? 'w-6' : 'w-8'}>#</span>
         <span className="flex-1">Team</span>
         {cols.map(([h]) => <span key={h} className={`${colW} text-center`}>{h}</span>)}
+        {onRowClick && <span className="w-4" aria-hidden="true" />}
       </div>
       {rows.map((row, i) => {
         const me = row.id === myTeamId
         const team = teams.find(t => t.id === row.id)
         const through = i < cutAfter
-        const Row = onRowClick ? 'button' : 'div'
-        return (
-          <Row
-            key={row.id}
-            {...(onRowClick ? { type: 'button', onClick: () => onRowClick(row, team) } : {})}
-            className={`w-full flex items-center min-h-12 px-2 text-left border-x-0 border-t-0 ${onRowClick ? 'cursor-pointer active:opacity-70' : ''} ${me ? 'bg-alt rounded-[12px]' : 'bg-transparent'} ${
-              i < rows.length - 1 ? 'border-b border-line' : 'border-b-0'
-            }`}
-          >
+        const titleClassName = `${full ? 'text-[14px]' : 'text-[16px]'} ${me ? 'font-bold text-accent' : 'font-semibold text-text'}`
+        const subtitleClassName = `${full ? 'text-[12px]' : 'text-[13px]'} text-dim`
+        const rowClassName = `relative w-full flex items-center min-h-12 px-2 text-left border-x-0 border-t-0 ${onRowClick ? 'cursor-pointer active:opacity-70' : ''} ${me ? 'bg-alt rounded-[12px]' : 'bg-transparent'} ${
+          i < rows.length - 1 ? 'border-b border-line' : 'border-b-0'
+        }`
+        const cells = (
+          <>
             <span className={`${full ? 'w-6 text-[20px]' : 'w-8 text-[24px]'} font-display leading-none ${me || through ? 'text-accent' : 'text-dim'}`}>{i + 1}</span>
-            <TeamName
-              team={team}
-              players={players}
-              className="flex-1 py-1.5 pr-1"
-              titleClassName={`${full ? 'text-[14px]' : 'text-[16px]'} ${me ? 'font-bold text-accent' : 'font-semibold text-text'}`}
-              subtitleClassName={`${full ? 'text-[12px]' : 'text-[13px]'} text-dim`}
-            />
+            {onPlayerClick && team ? (
+              <PlayerLinks
+                team={team}
+                players={players}
+                onPlayerClick={onPlayerClick}
+                className="flex-1 py-1.5 pr-1"
+                titleClassName={titleClassName}
+                subtitleClassName={subtitleClassName}
+              />
+            ) : (
+              <TeamName
+                team={team}
+                players={players}
+                className="flex-1 py-1.5 pr-1"
+                titleClassName={titleClassName}
+                subtitleClassName={subtitleClassName}
+              />
+            )}
             {cols.map(([h, get]) => (
               <span
                 key={h}
@@ -67,6 +82,34 @@ export function MarcadorTable({ rows, teams, players, myTeamId, cutAfter = 0, vi
                 {get(row)}
               </span>
             ))}
+            {onRowClick && <ChevronRight size={16} className="w-4 shrink-0 text-dim" aria-hidden="true" />}
+          </>
+        )
+
+        // Names are links of their own: the team opens from a button behind
+        // the row (a button can't hold other buttons).
+        if (onRowClick && onPlayerClick && team) {
+          return (
+            <div key={row.id} className={rowClassName}>
+              <button
+                type="button"
+                aria-label={`${describeTeam(team, players).text}: team details`}
+                onClick={e => { e.stopPropagation(); onRowClick(row, team) }}
+                className="absolute inset-0 w-full h-full bg-transparent border-0 p-0 cursor-pointer"
+              />
+              <div className="relative flex items-center w-full min-w-0 pointer-events-none">{cells}</div>
+            </div>
+          )
+        }
+
+        const Row = onRowClick ? 'button' : 'div'
+        return (
+          <Row
+            key={row.id}
+            {...(onRowClick ? { type: 'button', onClick: () => onRowClick(row, team) } : {})}
+            className={rowClassName}
+          >
+            {cells}
           </Row>
         )
       })}
@@ -107,5 +150,40 @@ export function MarcadorMatch({ match, info, myTeamId, note, onClick }) {
       {line(match.team1, match.score1)}
       {line(match.team2, match.score2)}
     </button>
+  )
+}
+
+/**
+ * A team's players' names, each one a link to that player (same look as
+ * TeamName). Teams of 3+ that don't fit show "Laura, Santi +2"; the "+2"
+ * opens the team like the rest of the row.
+ */
+function PlayerLinks({ team, players = [], onPlayerClick, className = '', titleClassName = '', subtitleClassName = '' }) {
+  const d = describeTeam(team, players)
+  const ids = team?.players || []
+  if (!d.names.length || d.names.length !== ids.length) {
+    return <TeamName info={d} className={className} titleClassName={titleClassName} subtitleClassName={subtitleClassName} />
+  }
+  const firstNames = d.large ? shortNames(d.names) : null
+  const shown = d.large && firstNames.includes('+') ? 2 : ids.length
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <div className={`truncate leading-snug ${titleClassName}`}>
+        {ids.slice(0, shown).map((pid, k) => (
+          <span key={pid}>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); onPlayerClick(pid) }}
+              className="pointer-events-auto bg-transparent border-0 p-0 m-0 font-[inherit] text-[length:inherit] text-inherit cursor-pointer underline decoration-line decoration-1 underline-offset-[3px] active:opacity-70"
+            >
+              {d.large ? d.names[k].trim().split(/\s+/)[0] : d.names[k]}
+            </button>
+            {k < shown - 1 ? (d.large ? ', ' : ' & ') : ''}
+          </span>
+        ))}
+        {shown < ids.length && <span> +{ids.length - shown}</span>}
+      </div>
+      {d.subtitle && <div className={`truncate ${subtitleClassName}`}>{d.subtitle}</div>}
+    </div>
   )
 }

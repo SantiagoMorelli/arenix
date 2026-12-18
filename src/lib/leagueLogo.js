@@ -15,7 +15,7 @@ const SIZE = 256
 /** True when the database doesn't have the logo column or bucket yet. */
 export function logoNotReady(error) {
   const text = `${error?.code || ''} ${error?.message || ''}`.toLowerCase()
-  return /42703|pgrst204|logo_url|banner_url|bucket not found/.test(text)
+  return /42703|pgrst204|logo_url|banner_url|banner_style|bucket not found/.test(text)
 }
 
 /** Centre-crops an image file to a square and returns it as a 256 px WebP (or JPEG) blob. */
@@ -150,4 +150,15 @@ export async function clearLeagueBanner(leagueId, oldUrl) {
   const { error } = await supabase.from('leagues').update({ banner_url: null }).eq('id', leagueId)
   if (error) throw error
   if (oldUrl) await removeFile(oldUrl).catch(() => {})
+}
+
+/** Banner styles when scrolling: 'pinned' keeps logo + name under the back
+ * button; 'compact' lets them go too and shows the name next to the back arrow. */
+export const BANNER_STYLES = ['pinned', 'compact']
+
+/** Saves how the league header behaves with a banner when you scroll. */
+export async function setLeagueBannerStyle(leagueId, style) {
+  if (!BANNER_STYLES.includes(style)) throw new Error('Unknown banner style')
+  const { error } = await supabase.from('leagues').update({ banner_style: style }).eq('id', leagueId)
+  if (error) throw error
 }

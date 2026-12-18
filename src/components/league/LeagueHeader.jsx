@@ -37,6 +37,7 @@ export function LeagueScreen({ league, onBack, actions, banner = false, isDeskto
         onBack={onBack}
         actions={actions}
         isDesktop={isDesktop}
+        compact={league.bannerStyle === 'compact'}
       >
         {children}
       </LeagueBannerScreen>

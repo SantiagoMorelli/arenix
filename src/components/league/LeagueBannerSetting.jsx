@@ -2,9 +2,15 @@ import { useRef, useState } from 'react'
 import { useToast } from '../../contexts/ToastContext'
 import { AppSheet } from '../ui-new'
 import { Row } from '../mixto/MixtoParts'
-import { setLeagueBanner, clearLeagueBanner, logoNotReady } from '../../lib/leagueLogo'
+import { setLeagueBanner, clearLeagueBanner, setLeagueBannerStyle, logoNotReady } from '../../lib/leagueLogo'
 
 const NOT_READY = 'League banners are not switched on yet.'
+
+// How the header behaves with a banner when you scroll.
+const STYLES = [
+  { id: 'pinned',  label: 'Logo and name', hint: 'Logo and name stay at the top' },
+  { id: 'compact', label: 'Name only',     hint: 'Name shows next to the back arrow' },
+]
 
 /** The banner as a small wide picture (or an empty frame when there is none). */
 function BannerThumb({ url, className = '' }) {
@@ -24,7 +30,7 @@ function BannerThumb({ url, className = '' }) {
 export default function LeagueBannerSetting({ league, refetch }) {
   const { showError, showSuccess } = useToast()
   const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState(null) // 'upload' | 'remove'
+  const [busy, setBusy] = useState(null) // 'upload' | 'remove' | 'style'
   const fileRef = useRef(null)
   const url = league?.bannerUrl || null
 
@@ -45,6 +51,21 @@ export default function LeagueBannerSetting({ league, refetch }) {
     } catch (err) {
       console.error('[league banner]', err)
       showError(null, logoNotReady(err) ? NOT_READY : 'Could not save the banner. Try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function onStyle(style) {
+    if (style === (league?.bannerStyle || 'pinned')) return
+    setBusy('style')
+    try {
+      await setLeagueBannerStyle(league.id, style)
+      await refetch()
+      showSuccess('Saved')
+    } catch (err) {
+      console.error('[league banner style]', err)
+      showError(null, logoNotReady(err) ? NOT_READY : 'Could not save. Try again.')
     } finally {
       setBusy(null)
     }
@@ -81,6 +102,29 @@ export default function LeagueBannerSetting({ league, refetch }) {
             A wide photo, like the beach or the group. It shows across the top of the league and moves away as you scroll. Phones show the middle of it.
           </p>
         </div>
+        {url && (
+          <div className="mt-2">
+            <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim mb-2">When you scroll</div>
+            <div className="grid grid-cols-2 gap-2">
+              {STYLES.map(st => {
+                const on = (league?.bannerStyle || 'pinned') === st.id
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => onStyle(st.id)}
+                    aria-pressed={on}
+                    className={`text-left rounded-[14px] px-3 py-2.5 border-0 cursor-pointer disabled:opacity-50 ${on ? 'bg-accent text-on-accent' : 'bg-alt text-text'}`}
+                  >
+                    <span className="block text-[15px] font-bold">{st.label}</span>
+                    <span className={`block text-[12px] ${on ? 'opacity-90' : 'text-dim'}`}>{st.hint}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
         <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
         <div className="flex flex-col gap-2 mt-4">
           <button

@@ -18,12 +18,17 @@ import { ConfirmModal } from '../components/ui-new'
 import { classifySavedGame } from '../lib/savedGame'
 import { teamText } from '../lib/teamDisplay'
 import { TeamNumbersProvider } from '../contexts/TeamNumbersContext'
+import { useDarkScreen } from '../hooks/useDarkScreen'
 
 // The scoring screens read this phone's "Show team numbers" too.
 export default function LiveMatch() {
   // Keyed by match: going to another match (e.g. "Go to that match") starts
   // the live game state over instead of carrying this one's.
   const { mid } = useParams()
+  // The whole referee flow is dark (Match setup, prompts, scoreboard, set
+  // break, finished screen), like the scoreboard: here, outside the keyed
+  // screen, so it doesn't flash light between steps or matches.
+  useDarkScreen()
   return (
     <TeamNumbersProvider>
       <LiveMatchScreen key={mid} />

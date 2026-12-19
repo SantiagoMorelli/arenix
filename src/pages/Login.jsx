@@ -70,7 +70,12 @@ export default function Login() {
           type="password" required autoComplete="current-password"
           value={password} onChange={e => setPassword(e.target.value)}
         />
-        <div className="mt-2">
+        <div className="-mt-1 text-right">
+          <AuthLink onClick={() => navigate(`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`)}>
+            Forgot password?
+          </AuthLink>
+        </div>
+        <div className="mt-1">
           <AuthPrimaryButton type="submit" disabled={loading}>
             {loading ? 'Logging in…' : 'Log in'}
           </AuthPrimaryButton>

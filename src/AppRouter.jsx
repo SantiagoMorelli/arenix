@@ -1,7 +1,7 @@
 /**
  * AppRouter — top-level route declarations.
  *
- * Public routes:  /login, /signup, /free-play/join/:code,
+ * Public routes:  /login, /signup, /forgot-password, /reset-password, /free-play/join/:code,
  *                 / (Home shows the guest layout when not logged in),
  *                 /league/:id (read-only for guests; private leagues redirect to /login),
  *                 /league/:id/tournament/:tid (read-only for guests)
@@ -33,6 +33,8 @@ import ClipUploadIndicator from './components/ClipUploadIndicator'
 // Kept eager: small, always needed on first paint (auth path)
 import Login  from './pages/Login'
 import Signup from './pages/Signup'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword  from './pages/ResetPassword'
 
 // All other pages are lazy-loaded — each gets its own chunk
 const Home                 = lazy(() => import('./pages/Home'))
@@ -116,6 +118,8 @@ export default function AppRouter() {
           {/* ── Public (no auth required) ── */}
           <Route path="/login"         element={<Login />}         />
           <Route path="/signup"        element={<Signup />}        />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password"  element={<ResetPassword />}  />
 
           {/* ── Semi-public: Home (guest layout when not logged in) ── */}
           <Route element={<MainLayout />}>

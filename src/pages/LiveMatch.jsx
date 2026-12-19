@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { useLeague } from '../hooks/useLeague'
+import { useLeague, refreshLeagueNow } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, claimMatchScorer, releaseUnusedClaim } from '../services/tournamentService'
@@ -36,7 +36,7 @@ function LiveMatchScreen() {
   const { id, tid, mid } = useParams()
   const location = useLocation()
   const { showError, showSuccess } = useToast()
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
 
   // No quiet refresh on return here: the match in progress lives on this screen.
   // eslint-disable-next-line no-unused-vars
@@ -84,11 +84,13 @@ function LiveMatchScreen() {
   // phone's claim and its empty save, and it stops showing as Live. Skipped
   // while this match's own save waits on the Resume prompt (not loaded yet).
   const noPointsRef = useRef(true)
+  const userIdRef = useRef(null)
   useEffect(() => {
     // A save of this match waiting on the prompt counts as points; another
     // match's save (or a mixed-up one) doesn't.
     const ownSaveWaiting = live.showRestore
       && classifySavedGame(loadSaved(), mid, allMatches).kind === 'this'
+    userIdRef.current = session?.user?.id ?? null
     noPointsRef.current = !ownSaveWaiting
       && live.winner == null
       && (live.score1 || 0) === 0
@@ -101,7 +103,13 @@ function LiveMatchScreen() {
     if (saved && saved.matchId === mid) {
       try { localStorage.removeItem(SAVE_KEY) } catch { /* ignored */ }
     }
-    releaseUnusedClaim(mid, getDeviceId()).catch(() => { /* stays claimed; harmless */ })
+    // The tournament page is already fetching while this write runs, so its
+    // copy can still show the match as Live: fetch the league again once the
+    // claim is dropped.
+    const userId = userIdRef.current
+    releaseUnusedClaim(mid, getDeviceId())
+      .then(() => refreshLeagueNow(userId, id))
+      .catch(() => { /* stays claimed; harmless */ })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [isSaving, setIsSaving] = useState(false)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Check } from 'lucide-react'
 import { useLeague } from '../hooks/useLeague'
@@ -6,7 +6,7 @@ import { useLeagueRole } from '../hooks/useLeagueRole'
 import { createTournament, updateTournamentScoringConfig } from '../services/tournamentService'
 import { addPlayer } from '../services/playerService'
 import { createNotificationsForLeagueMembers } from '../services/notificationService'
-import { uid, levelOf, generateRoundRobinSchedule } from '../lib/utils'
+import { uid, levelOf, generateRoundRobinSchedule, nameMatches } from '../lib/utils'
 import {
   buildTeamGroups,
   formatDateDisplay, shortName, genderLabel, getValidGroupOptions, buildPreviewGroups,
@@ -153,6 +153,10 @@ export default function TournamentSetupWizard() {
   const [confirmedAuto,    setConfirmedAuto]    = useState(false)
 
   const [showAddPlayer, setShowAddPlayer] = useState(false)
+  const [addPlayerName, setAddPlayerName] = useState('')  // prefill for New player
+  const [addPlayerKey,  setAddPlayerKey]  = useState(0)   // remounts the sheet so the prefill applies
+  const [playerSearch,  setPlayerSearch]  = useState('')
+  const searchRef = useRef(null)
 
   // Step 2 state
   const [formatMode,      setFormatMode]      = useState('group')
@@ -206,12 +210,30 @@ export default function TournamentSetupWizard() {
   const togglePickedPlayer = pid =>
     setPickedPlayers(prev => prev.includes(pid) ? prev.filter(x => x !== pid) : [...prev, pid])
 
+  // While searching, a pick clears the box and keeps the keyboard up so the
+  // next name can be typed straight away.
+  const pickFromList = pid => {
+    togglePickedPlayer(pid)
+    if (playerSearch) {
+      setPlayerSearch('')
+      searchRef.current?.focus()
+    }
+  }
+
+  // New player starts with whatever is in the search box.
+  const openAddPlayer = () => {
+    setAddPlayerName(playerSearch.trim())
+    setAddPlayerKey(k => k + 1)
+    setShowAddPlayer(true)
+  }
+
   // Returns false on failure so AddPlayerSheet stays open with the name typed.
   async function handleAddPlayer({ name, level, sex }) {
     try {
       const newPlayer = await addPlayer(id, { name, level, sex })
       await refetch()
       setPickedPlayers(prev => [...prev, newPlayer.id])
+      setPlayerSearch('')
       return true
     } catch (err) {
       showError(err, 'Could not add the player. Try again.')
@@ -471,18 +493,19 @@ export default function TournamentSetupWizard() {
             {(() => {
               const allPlayerIds = allPlayers.map(p => p.id)
               const allSelected  = allPlayerIds.length > 0 && pickedPlayers.length === allPlayerIds.length
+              const searching    = playerSearch.trim() !== ''
               return (
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <Kicker>{allPlayerIds.length} {allPlayerIds.length === 1 ? 'player' : 'players'}</Kicker>
                   <div className="flex items-center gap-4 shrink-0">
                     <button
                       type="button"
-                      onClick={() => setShowAddPlayer(true)}
+                      onClick={openAddPlayer}
                       className="h-10 bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
                     >
                       New player
                     </button>
-                    {allPlayerIds.length > 0 && (
+                    {allPlayerIds.length > 0 && !searching && (
                       <button
                         type="button"
                         onClick={() => setPickedPlayers(allSelected ? [] : allPlayerIds)}
@@ -496,17 +519,52 @@ export default function TournamentSetupWizard() {
               )
             })()}
 
-            {allPlayers.length === 0 ? (
-              <MarcadorEmpty title="No players yet" text="Add the first one with New player." />
-            ) : (
+            {allPlayers.length > 0 && (
+              <input
+                ref={searchRef}
+                type="search"
+                value={playerSearch}
+                onChange={e => setPlayerSearch(e.target.value)}
+                placeholder="Search players"
+                aria-label="Search players"
+                enterKeyHint="search"
+                autoComplete="off"
+                className="w-full h-12 bg-surface rounded-[14px] px-4 mb-3 text-[16px] text-text border border-transparent outline-none focus:border-accent placeholder:text-dim/60 transition-colors"
+              />
+            )}
+
+            {(() => {
+              if (allPlayers.length === 0) {
+                return <MarcadorEmpty title="No players yet" text="Add the first one with New player." />
+              }
+              const shownPlayers = allPlayers.filter(p => nameMatches(p.name, playerSearch))
+              if (shownPlayers.length === 0) {
+                return (
+                  <MarcadorEmpty
+                    className="mb-4"
+                    title="No players match"
+                    action={(
+                      <button
+                        type="button"
+                        onClick={openAddPlayer}
+                        className="h-10 bg-transparent border-0 p-0 text-[15px] font-semibold text-accent cursor-pointer"
+                      >
+                        Add “{playerSearch.trim()}” as new player
+                      </button>
+                    )}
+                  />
+                )
+              }
+              return (
               <div className="bg-surface rounded-[18px] px-4 mb-4 md:grid md:grid-cols-2 md:gap-x-8 [&>*:last-child]:border-b-0 md:[&>*:nth-last-child(2):nth-child(odd)]:border-b-0">
-                {allPlayers.map(player => {
+                {shownPlayers.map(player => {
                   const on = pickedPlayers.includes(player.id)
                   return (
                     <button
                       key={player.id}
                       type="button"
-                      onClick={() => togglePickedPlayer(player.id)}
+                      onMouseDown={e => { if (playerSearch) e.preventDefault() }}
+                      onClick={() => pickFromList(player.id)}
                       aria-pressed={on}
                       className="w-full flex items-center gap-3 py-3 bg-transparent border-0 border-b border-line text-left cursor-pointer active:opacity-70"
                     >
@@ -521,8 +579,11 @@ export default function TournamentSetupWizard() {
                   )
                 })}
               </div>
-            )}
+              )
+            })()}
             <AddPlayerSheet
+              key={addPlayerKey}
+              initialName={addPlayerName}
               open={showAddPlayer}
               onClose={() => setShowAddPlayer(false)}
               onAdd={handleAddPlayer}

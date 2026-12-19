@@ -67,9 +67,11 @@ function PillChoice({ options, value, onPick }) {
  * Used from the Players tab and from the new-tournament wizard. Enter on the
  * name adds the player. If onAdd fails (returns false or throws) the sheet
  * stays open with what was typed; the caller shows the error.
+ * initialName fills the name box when the sheet mounts (the wizard remounts it
+ * with a new key each time it opens).
  */
-export default function AddPlayerSheet({ open, onClose, onAdd }) {
-  const [name,   setName]   = useState('')
+export default function AddPlayerSheet({ open, onClose, onAdd, initialName = '' }) {
+  const [name,   setName]   = useState(initialName)
   const [gender, setGender] = useState('')
   const [level,  setLevel]  = useState('beginner')
   const [saving, setSaving] = useState(false)

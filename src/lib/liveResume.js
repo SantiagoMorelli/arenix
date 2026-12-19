@@ -1,9 +1,8 @@
 // Rebuild a live match in progress from its point log, so another phone can
-// resume it without the QR hand-off. Pure: no React, no storage.
+// resume it. Pure: no React, no storage.
 //
 // Works only for logs that start with a `matchStart` entry (matches started
-// after best of 3 landed); for older logs it returns null and the referee
-// uses the QR hand-off as before.
+// after best of 3 landed); for older logs it returns null.
 
 import {
   buildServeRotation, findServerSlot, switchEveryFor, swapSides,

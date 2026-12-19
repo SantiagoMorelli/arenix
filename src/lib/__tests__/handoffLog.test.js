@@ -1,49 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  priorFromRemote, mergeHandoffLog, missingPoints, recoveryMerge, findRecoverableMatches,
+  missingPoints, recoveryMerge, findRecoverableMatches,
 } from '../handoffLog'
 
 const pt = (id, team = 1) => ({ id, team, msg: `point ${id}` })
 const sep = (id) => ({ id, msg: 'SET ENDED' })
 const ids = (log) => log.map(e => e.id)
-
-describe('priorFromRemote', () => {
-  it('keeps every server entry the importer did not create', () => {
-    const remote = [pt('a1'), pt('a2'), pt('b1')]
-    expect(ids(priorFromRemote(remote, ['b1']))).toEqual(['a1', 'a2'])
-  })
-
-  it('drops points the importer created and later undid', () => {
-    // b2 was backed up, then undone locally: it is in ownIds, not in the local log.
-    const remote = [pt('a1'), pt('b1'), pt('b2')]
-    expect(ids(priorFromRemote(remote, ['b1', 'b2']))).toEqual(['a1'])
-  })
-
-  it('returns [] for a missing server log', () => {
-    expect(priorFromRemote(null, [])).toEqual([])
-  })
-})
-
-describe('mergeHandoffLog', () => {
-  it('puts the earlier part first, then the local log', () => {
-    expect(ids(mergeHandoffLog([pt('a1'), pt('a2')], [pt('b1')]))).toEqual(['a1', 'a2', 'b1'])
-  })
-
-  it('never counts an entry twice', () => {
-    expect(ids(mergeHandoffLog([pt('a1'), pt('b1')], [pt('b1'), pt('b2')]))).toEqual(['a1', 'b1', 'b2'])
-  })
-
-  it('handles a hand-off before any point', () => {
-    expect(ids(mergeHandoffLog([], [pt('b1')]))).toEqual(['b1'])
-  })
-
-  it('chains: a third phone gets both earlier parts', () => {
-    // Phone B backed up A + B; phone C took over from B.
-    const remoteAfterB = mergeHandoffLog([pt('a1')], [pt('b1')])
-    const prior = priorFromRemote(remoteAfterB, [])
-    expect(ids(mergeHandoffLog(prior, [pt('c1')]))).toEqual(['a1', 'b1', 'c1'])
-  })
-})
 
 describe('missingPoints', () => {
   it('counts only scoring entries the server log lacks', () => {

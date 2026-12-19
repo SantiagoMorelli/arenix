@@ -37,7 +37,6 @@ import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import { rebuildLiveState, hasUnrebuildablePoints, toSavedGame } from '../lib/liveResume'
 import { getDeviceId } from '../lib/deviceId'
 import { SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { clearHandoff } from '../hooks/useMatchLogBackup'
 import { teamText } from '../lib/teamDisplay'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
@@ -306,7 +305,6 @@ export default function TournamentDetail() {
   /** Put a rebuilt match in this phone's save and open it where it is. */
   const openRebuilt = async (progress) => {
     await claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
-    clearHandoff()
     localStorage.setItem(SAVE_KEY, JSON.stringify(toSavedGame(progress, {
       matchId: selectedMatch.id,
       team1Id: selectedMatch.team1,
@@ -365,7 +363,6 @@ export default function TournamentDetail() {
         try {
           await resetMatchProgress(match.id)
           if (localSaveFor(match)) localStorage.removeItem(SAVE_KEY)
-          clearHandoff()
           await claimMatchScorer(match.id, profile?.id, getDeviceId())
           goToLiveMatch(match)
         } catch (err) {
@@ -720,7 +717,7 @@ export default function TournamentDetail() {
               the phone screen. ── */}
         <main ref={bodyRef} className="screen__body pb-6 relative">
         <>
-            {/* ── This phone kept points of a finished match (QR hand-off) ── */}
+            {/* ── This phone kept points of a finished match (scored offline, then finished on another phone) ── */}
             {(canScore || isAdmin) && !isGuest && (
               <UnsavedPointsCard
                 tournament={tournament}

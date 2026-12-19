@@ -5,16 +5,16 @@ import { getAllMatches } from '../../lib/tournament'
 import { teamText } from '../../lib/teamDisplay'
 import { findRecoverableMatches, recoveryMerge, missingPoints } from '../../lib/handoffLog'
 import { loadSaved, SAVE_KEY } from '../../hooks/useLiveGame'
-import { clearHandoff } from '../../hooks/useMatchLogBackup'
 import { fetchMatchLog, recoverMatchLog } from '../../services/tournamentService'
 import { useToast } from '../../contexts/ToastContext'
 import { useTournamentWithLogs } from '../../hooks/useLeagueLogs'
 
 /**
  * UnsavedPointsCard — shown to scorers and admins on the phone that still
- * holds points of a finished match: typically the phone that handed the match
- * off by QR and died before its points reached the server. One tap adds those
- * points to the finished match, in front of the ones the other phone saved.
+ * holds points of a finished match: typically a phone that scored without
+ * signal while another phone resumed the match from the server and finished
+ * it. One tap adds those points to the finished match, in front of the ones
+ * the other phone saved.
  */
 export default function UnsavedPointsCard({ tournament, players = [], onRecovered }) {
   const { showError, showSuccess } = useToast()
@@ -46,7 +46,6 @@ export default function UnsavedPointsCard({ tournament, players = [], onRecovere
       }
       // The saved game only held this finished match: nothing left to resume.
       try { localStorage.removeItem(SAVE_KEY) } catch { /* ignored */ }
-      clearHandoff()
       setSnapshot(null)
       showSuccess(missing.length
         ? `Added ${missing.length} point${missing.length === 1 ? '' : 's'} to the match`

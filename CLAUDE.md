@@ -13,7 +13,6 @@ Mobile-first PWA used on phones via the browser. Standard React web app, **not**
 - **Fonts:** DM Sans (body/UI) + Bebas Neue (display/scoreboard) — already
   imported in `index.html` and exposed as `font-sans` / `font-display`.
 - **Icons:** Lucide React (`lucide-react`) — mandated by the design handoff.
-- **QR handoff:** `qrcode.react` + `html5-qrcode`
 
 ## Design system
 
@@ -73,8 +72,7 @@ src/
     ├── GameStats.jsx, FreePlayStatsScreen.jsx, TournamentStatsScreen.jsx
     ├── LeaguePlayersTab.jsx
     ├── NotificationPanel.jsx
-    ├── ProtectedRoute.jsx
-    └── QRExportModal.jsx, QRImportModal.jsx
+    └── ProtectedRoute.jsx
 ```
 
 ## Routes

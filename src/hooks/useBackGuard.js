@@ -18,7 +18,7 @@ import { useEffect, useRef } from 'react'
  *      next time the user goes back to it, so one back press = one page.
  *
  * Chrome ignores entries added without a user gesture when going back. The
- * scoreboard is only reached after taps (Start match / Resume / QR import),
+ * scoreboard is only reached after taps (Start match / Resume),
  * and every scoring tap counts as interaction, so the guard entry is honoured.
  *
  * @param {boolean} active   guard only while true

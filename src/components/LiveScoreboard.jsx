@@ -213,7 +213,7 @@ function ScoreboardView({
     const order = [leftNum, leftNum === 1 ? 2 : 1]
     const noPoints = live.score1 === 0 && live.score2 === 0 && live.sets.length === 0
     return (
-      <div className="absolute inset-0 z-50 bg-bg flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] lg:justify-center">
+      <div className="fixed inset-0 z-50 desk-offset bg-bg flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] lg:justify-center">
         <div className="flex-1 flex flex-col justify-center max-w-[440px] w-full mx-auto lg:flex-initial">
           <Flag size={28} className="text-error mb-3" />
           <span className={`${KICKER} text-error`}>End match</span>
@@ -346,7 +346,7 @@ function ScoreboardView({
   if (live.pendingSideChange) {
     const played = live.pendingSideChange.newPoints
     return (
-      <div className={`absolute inset-0 z-50 ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] ${C.on} lg:justify-center`}>
+      <div className={`fixed inset-0 z-50 desk-offset ${C.bg} flex flex-col px-5 pt-[max(48px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] ${C.on} lg:justify-center`}>
         <div className="flex-1 flex flex-col items-center justify-center text-center lg:flex-initial lg:mb-12">
           <ArrowLeftRight size={56} strokeWidth={2.25} className="mb-4" />
           <span className={`${KICKER} opacity-80`}>Change ends</span>
@@ -828,7 +828,7 @@ function LogLine({ entry, live, t1Name, t2Name, toneText = 'text-accent', compac
  */
 function PickOverlay({ eyebrow, title, titleClass = 'text-text', onCancel, center = false, children }) {
   return (
-    <div className="absolute inset-0 z-50 bg-bg flex flex-col px-4 pt-[max(40px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] lg:justify-center">
+    <div className="fixed inset-0 z-50 desk-offset bg-bg flex flex-col px-4 pt-[max(40px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] lg:justify-center">
       <div className="max-w-[440px] w-full mx-auto px-1 pb-5 lg:max-w-[560px]">
         <div className={`${KICKER} text-dim mb-1`}>{eyebrow}</div>
         <h1 className={`m-0 font-display font-normal text-[40px] leading-none break-words ${titleClass}`}>{title}</h1>

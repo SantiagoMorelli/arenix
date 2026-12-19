@@ -38,6 +38,7 @@ import { getDeviceId } from '../lib/deviceId'
 import { SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { teamText } from '../lib/teamDisplay'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
+import AdvanceStageCard from '../components/tournament/AdvanceStageCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
 import TournamentMomentsCard from '../components/tournament/TournamentMomentsCard'
 import { useDriveSettings } from '../hooks/useDriveSettings'
@@ -651,6 +652,13 @@ export default function TournamentDetail() {
                 closing={closingTournament}
               />
             )}
+            {canManage && !isGuest && (
+              <AdvanceStageCard
+                tournament={tournament}
+                onAdvance={handleAdvanceClick}
+                advancing={isGeneratingKnockout}
+              />
+            )}
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
@@ -737,6 +745,13 @@ export default function TournamentDetail() {
                 closing={closingTournament}
               />
             )}
+            {canManage && !isGuest && (
+              <AdvanceStageCard
+                tournament={tournament}
+                onAdvance={handleAdvanceClick}
+                advancing={isGeneratingKnockout}
+              />
+            )}
 
             {notStarted ? (
               <div className="px-4 mb-6">
@@ -767,7 +782,6 @@ export default function TournamentDetail() {
                     myTeamId={myTeamId}
                     canManage={canManage && !isGuest}
                     onAdvance={handleAdvanceClick}
-                    advancing={isGeneratingKnockout}
                     view={tableView}
                     onViewChange={setTableView}
                   />

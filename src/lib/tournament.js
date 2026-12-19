@@ -229,6 +229,23 @@ export function readyToClose(tournament) {
   }
 }
 
+// ─── Ready for the knockout / final? ─────────────────────────────────────────
+/**
+ * Whether a running tournament has played its whole first stage and the next
+ * one isn't made yet: every group match (phase 'group'), or every match of a
+ * round robin (phase freeplay/group/setup), with at least one match.
+ */
+export function readyToAdvance(tournament) {
+  if (!tournament || tournament.status === 'completed') return false
+  const groups = tournament.groups || []
+  const inStage = groups.length
+    ? tournament.phase === 'group'
+    : ['freeplay', 'group', 'setup'].includes(tournament.phase)
+  if (!inStage) return false
+  const stage = groups.length ? groups.flatMap(g => g.matches || []) : (tournament.matches || [])
+  return stage.length > 0 && stage.every(m => m.played)
+}
+
 // ─── Ties that block the next stage ───────────────────────────────────────────
 /**
  * Whether the top 3 of any group (or of the round robin) still has a tie that

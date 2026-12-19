@@ -118,8 +118,6 @@ export default function StandingsTab({
 
   return (
     <div className="px-4 flex flex-col">
-      {advance && ready && <div className="mb-6">{advance}</div>}
-
       <StandingsViewBar view={view} onChange={setView} />
 
       {hasGroups ? groups.map((group, i) => (

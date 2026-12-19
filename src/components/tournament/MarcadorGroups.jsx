@@ -8,9 +8,9 @@ import StandingsViewBar, { StandingsKey } from './StandingsViewBar'
  * Groups tab: every group's table once (no matches; those are in the Matches
  * tab). One control above them, "All stats", opens every column and a
  * legend under the tables; "Fewer stats" goes back to W and L. A round robin without groups
- * shows one table. For the admin: "Generate knockout / final" in orange on
- * top once every match is played; until then a quiet line under the tables
- * says how many matches are left.
+ * shows one table. For the admin, a quiet line under the tables says how many
+ * matches are left; once all are played, "Generate knockout / final" is a
+ * card above the tabs (AdvanceStageCard).
  */
 export default function MarcadorGroups({
   tournament,
@@ -19,7 +19,6 @@ export default function MarcadorGroups({
   myTeamId = null,
   canManage = false,
   onAdvance,
-  advancing = false,
   view: viewProp,
   onViewChange,
 }) {
@@ -57,19 +56,6 @@ export default function MarcadorGroups({
 
   return (
     <div className="flex flex-col">
-      {canAdvance && (
-        <div className="px-4 mb-6">
-          <button
-            type="button"
-            onClick={onAdvance}
-            disabled={advancing}
-            className="w-full h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
-          >
-            {advancing ? 'Generating…' : groups.length ? 'Generate knockout' : 'Generate final (1st vs 2nd)'}
-          </button>
-        </div>
-      )}
-
       <div className="px-4">
         <StandingsViewBar view={view} onChange={setView} />
       </div>

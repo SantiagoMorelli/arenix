@@ -38,7 +38,6 @@ import { rebuildLiveState, hasUnrebuildablePoints, toSavedGame } from '../lib/li
 import { getDeviceId } from '../lib/deviceId'
 import { SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { teamText } from '../lib/teamDisplay'
-import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
 import TournamentMomentsCard from '../components/tournament/TournamentMomentsCard'
 import { useDriveSettings } from '../hooks/useDriveSettings'
@@ -641,13 +640,6 @@ export default function TournamentDetail() {
                 onRecovered={refetch}
               />
             )}
-            {isAdmin && !isGuest && (
-              <CloseTournamentCard
-                tournament={tournament}
-                onClose={handleCloseTournament}
-                closing={closingTournament}
-              />
-            )}
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
@@ -726,14 +718,6 @@ export default function TournamentDetail() {
               />
             )}
 
-            {/* ── Final played, Elo not done yet: the close button for admins ── */}
-            {isAdmin && !isGuest && (
-              <CloseTournamentCard
-                tournament={tournament}
-                onClose={handleCloseTournament}
-                closing={closingTournament}
-              />
-            )}
 
             {notStarted ? (
               <div className="px-4 mb-6">

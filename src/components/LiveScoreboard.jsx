@@ -1,7 +1,7 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState } from 'react'
 import {
   Target, Zap, Shield, Hand, X, Volleyball, HelpCircle, User,
-  Undo2, MoreVertical, QrCode, BatteryLow, ArrowLeftRight, ChevronUp,
+  Undo2, MoreVertical, BatteryLow, ArrowLeftRight, ChevronUp,
   ChevronRight, Check, Flag, LogOut,
 } from 'lucide-react'
 import { Sheet } from './mixto/MixtoParts'
@@ -13,7 +13,6 @@ import { POINT_TYPES, ERROR_SUBTYPES } from '../hooks/liveGame/pointTypes'
 import { teamServeOrder, isSetUnplayed, changeServerRoster } from '../hooks/liveGame/serveRotation'
 import { describeTeamById, teamLine, withTeamNumber } from '../lib/teamDisplay'
 import { useTeamNumbers } from '../contexts/TeamNumbersContext'
-const QRExportModal = lazy(() => import('./QRExportModal'))
 import { useBattery } from '../hooks/useBattery'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useDarkScreen } from '../hooks/useDarkScreen'
@@ -62,10 +61,6 @@ const undoLabelFor = (entry) => (
  *   onSaveResult         — (matchId, s1_sets, s2_sets, winnerTeamId, log, sets) => Promise
  *   onRequestBack        — called when user taps End + reset (tournament navigates back)
  *   isSaving             — bool
- *   enableQR             — show QR export button + overflow menu
- *   getQRPayload         — () => payload for QRExportModal
- *   onQRExportOpen       — () => void  called when the QR export modal opens (upload the log)
- *   onQRExportDone       — (onClose) => void  called when user taps Done on QR export modal
  *   enableBattery        — show low-battery banner (tournament only)
  *   allowExtend          — offer "Play best of 3 instead" when a one-set match ends
  *   onPersistServeOrder  — (teamId, order) => void  save a serving order fixed
@@ -154,10 +149,6 @@ function ScoreboardView({
   onSaveResult,
   onRequestBack,
   isSaving = false,
-  enableQR = false,
-  getQRPayload = null,
-  onQRExportOpen = null,
-  onQRExportDone = null,
   enableBattery = false,
   allowExtend = false,
   onPersistServeOrder = null,
@@ -182,7 +173,6 @@ function ScoreboardView({
   useDarkScreen() // dark while scoring: less battery on OLED screens
   const [batteryBannerDismissed, setBatteryBannerDismissed] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
-  const [showQRExport, setShowQRExport] = useState(false)
   const [showLog, setShowLog] = useState(false)
   const [showChangeServer, setShowChangeServer] = useState(false)
   const [showFixOrder, setShowFixOrder] = useState(false)
@@ -564,14 +554,6 @@ function ScoreboardView({
             <MarcadorMenuItem onClick={() => { setShowMenu(false); setShowSwitchSides(true) }}>
               <ArrowLeftRight size={18} className={`${INLINE_ICON} mr-3 text-dim`} />Switch sides
             </MarcadorMenuItem>
-            {enableQR && (
-              <>
-                <div className="h-px bg-line" />
-                <MarcadorMenuItem onClick={() => { setShowMenu(false); setShowQRExport(true) }}>
-                  <QrCode size={18} className={`${INLINE_ICON} mr-3 text-dim`} />Pass to another phone (QR)
-                </MarcadorMenuItem>
-              </>
-            )}
           </MarcadorMenuCard>
         </>
       )}
@@ -634,17 +616,8 @@ function ScoreboardView({
           <BatteryLow size={20} className="text-error shrink-0" />
           <div className="flex-1 min-w-0">
             <div className={`${KICKER} text-error`}>Low battery · {Math.round(battery.level * 100)}%</div>
-            <div className="text-[14px] font-semibold text-text leading-snug">Pass the match to another phone.</div>
+            <div className="text-[14px] font-semibold text-text leading-snug">If it dies, resume the match on another phone from Matches.</div>
           </div>
-          {enableQR && (
-            <button
-              type="button"
-              onClick={() => setShowQRExport(true)}
-              className="h-11 px-4 text-[15px] font-bold text-white bg-error rounded-full shrink-0 whitespace-nowrap border-0 cursor-pointer"
-            >
-              Pass by QR
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setBatteryBannerDismissed(true)}
@@ -745,18 +718,6 @@ function ScoreboardView({
           )}
         </div>
       </Sheet>
-
-      {/* QR Export overlay */}
-      {enableQR && showQRExport && getQRPayload && (
-        <Suspense fallback={null}>
-          <QRExportModal
-            payload={getQRPayload()}
-            onOpen={onQRExportOpen}
-            onClose={() => setShowQRExport(false)}
-            onDone={onQRExportDone ? (onClose) => { onQRExportDone(onClose); setShowQRExport(false) } : null}
-          />
-        </Suspense>
-      )}
 
       {/* onRequestBack is currently unused by the scoreboard itself; tournament
           and Free Play handle their own "back" via live.requestEnd + their

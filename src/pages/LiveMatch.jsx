@@ -1,16 +1,15 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague, refreshLeagueNow } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, claimMatchScorer, releaseUnusedClaim } from '../services/tournamentService'
+import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, releaseUnusedClaim } from '../services/tournamentService'
 import { useMatchLogBackup } from '../hooks/useMatchLogBackup'
 import { useAuth } from '../contexts/AuthContext'
 import { getDeviceId } from '../lib/deviceId'
 import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import LiveScoreboard from '../components/LiveScoreboard'
 import SplashScreen from '../components/SplashScreen'
-const QRImportModal = lazy(() => import('../components/QRImportModal'))
 import { useToast } from '../contexts/ToastContext'
 import LiveMatchSetup from '../components/LiveMatchSetup'
 import { ResumePrompt, GuardScreen } from '../components/live/LiveSetupParts'
@@ -36,7 +35,7 @@ function LiveMatchScreen() {
   const { id, tid, mid } = useParams()
   const location = useLocation()
   const { showError, showSuccess } = useToast()
-  const { profile, session } = useAuth()
+  const { session } = useAuth()
 
   // No quiet refresh on return here: the match in progress lives on this screen.
   // eslint-disable-next-line no-unused-vars
@@ -77,7 +76,6 @@ function LiveMatchScreen() {
     league,
   })
 
-  const [showQRImport, setShowQRImport] = useState(false)
 
   // Leaving before the first point (setup back, Leave match at 0-0, the back
   // gesture, Back from a prompt): the match isn't in progress, so drop this
@@ -121,8 +119,7 @@ function LiveMatchScreen() {
   }, [])
   const [isSaving, setIsSaving] = useState(false)
 
-  // Keeps the point log backed up on the server while scoring, and joins the
-  // earlier part of the match when this phone took over by QR.
+  // Keeps the point log backed up on the server while scoring.
   // Another phone took the match over with "Resume here": this phone stops.
   const [movedTo, setMovedTo] = useState(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
@@ -168,7 +165,6 @@ function LiveMatchScreen() {
     lastCancelled.current = live.cancelledCount
     // Full reset: clears gameStarted, scores, and the localStorage snapshot.
     live.reset()
-    logBackup.clear()
     // Release the scorer claim so another user can pick up the match.
     releaseMatchScorer(mid).catch(() => {/* fire-and-forget */})
     showSuccess('Match cancelled')
@@ -177,61 +173,6 @@ function LiveMatchScreen() {
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.cancelledCount])
-
-  const getQRPayload = () => {
-    const s = loadSaved()
-    return {
-      team1Id: live.team1Id,
-      team2Id: live.team2Id,
-      gameStarted: true,
-      score1: live.score1,
-      score2: live.score2,
-      serveIndex: live.serveIndex,
-      side: live.side,
-      points: live.points,
-      sets: live.sets,
-      winner: live.winner,
-      pointsToWin: live.pointsToWin,
-      betweenSets: live.betweenSets,
-      pauseServeTeam: live.pauseServeTeam,
-      setsOverride: live.setsOverride,
-      t1FirstServer: s?.t1FirstServer ?? 0,
-      t2FirstServer: s?.t2FirstServer ?? 0,
-      t1InitialSide: s?.t1InitialSide ?? live.t1InitialSide,
-      t1ServeOrder: live.t1ServeOrder,
-      t2ServeOrder: live.t2ServeOrder,
-      // matchId lets the importer device fetch the exporter's partial log
-      // from Supabase after the match ends and merge it into the full log.
-      matchId: mid,
-      log: [],
-      history: [],
-    }
-  }
-
-  // The hand-off QR just opened: upload the point log now, before the other
-  // phone scans, so it is on the server even if this phone dies right after.
-  const handleQRExportOpen = () => { logBackup.flush() }
-
-  // Called when the exporter taps "Done" on the QR modal: one more upload in
-  // case anything changed since the QR opened.
-  const handleQRExportDone = (onClose) => {
-    logBackup.flush()
-    onClose()
-  }
-
-  const handleQRImport = (parsedState) => {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...parsedState, matchId: mid }))
-      live.restoreGame()
-      // The match is on this phone now (the other phone's backups stop).
-      claimMatchScorer(mid, profile?.id, getDeviceId()).catch(() => {})
-      // From here this phone's log only has its own points; the earlier part
-      // is read from the server when backing up and when saving the result.
-      logBackup.startImport()
-    // eslint-disable-next-line no-empty
-    } catch {}
-    setShowQRImport(false)
-  }
 
   // Start game automatically if preloaded correctly
   // REMOVED AUTO START - We want the Setup Screen to show.
@@ -251,17 +192,8 @@ function LiveMatchScreen() {
     const finalScore1 = isOneSet ? (live.sets[0]?.s1 ?? live.score1) : s1_sets
     const finalScore2 = isOneSet ? (live.sets[0]?.s2 ?? live.score2) : s2_sets
 
-    // If this phone took over by QR, put the earlier part of the match (read
-    // fresh from the server, or the last good copy when offline) in front.
-    let mergedLog = log
     try {
-      mergedLog = await logBackup.finalLog(log || [])
-    } catch {
-      // Non-fatal: save with this phone's log only.
-    }
-
-    try {
-      await supabaseSaveMatchResult(matchId, finalScore1, finalScore2, winnerTeamId, mergedLog, sets)
+      await supabaseSaveMatchResult(matchId, finalScore1, finalScore2, winnerTeamId, log, sets)
 
       if (tournament?.knockout) {
         const isFinal = tournament.knockout.rounds.some(
@@ -296,7 +228,6 @@ function LiveMatchScreen() {
     }
 
     try { localStorage.removeItem(SAVE_KEY) } catch { /* ignored */ }
-    logBackup.clear()
     navigate(`/league/${id}/tournament/${tid}`, {
       state: { tab: 'matches', subTab: getReturnSubTab() },
     })
@@ -325,15 +256,7 @@ function LiveMatchScreen() {
     return <GuardScreen title="Match not found" />
   }
 
-  // ── Modals / Overlays ──
-
-  if (showQRImport) {
-    return (
-      <Suspense fallback={null}>
-        <QRImportModal onImport={handleQRImport} onClose={() => setShowQRImport(false)} />
-      </Suspense>
-    )
-  }
+  // ── Overlays ──
 
   if (movedTo) {
     return (
@@ -343,8 +266,7 @@ function LiveMatchScreen() {
         backLabel="Back to tournament"
         onBack={() => {
           live.reset()
-          logBackup.clear()
-          navigate(`/league/${id}/tournament/${tid}`, {
+                navigate(`/league/${id}/tournament/${tid}`, {
             replace: true,
             state: { tab: 'matches', subTab: getReturnSubTab() },
           })
@@ -378,7 +300,6 @@ function LiveMatchScreen() {
             ? 'A match ended on this phone and its result isn’t saved yet.'
             : 'You have an unfinished live match saved.'}
           onResume={live.restoreGame}
-          onScanQR={() => setShowQRImport(true)}
           onDiscard={() => setConfirmDiscard(true)}
         />
       )
@@ -423,7 +344,7 @@ function LiveMatchScreen() {
             ? 'It ended but the result isn’t saved. Discarding erases it from this phone.'
             : 'The score saved on this phone is erased. This can’t be undone.'}
           confirmLabel="Discard"
-          onConfirm={() => { setConfirmDiscard(false); live.discardSaved(); logBackup.clear() }}
+          onConfirm={() => { setConfirmDiscard(false); live.discardSaved() }}
           onCancel={() => setConfirmDiscard(false)}
         />
       </>
@@ -436,7 +357,6 @@ function LiveMatchScreen() {
         live={live}
         tournament={tournament}
         onBack={() => navigate(`/league/${id}/tournament/${tid}`, { state: { tab: 'matches', subTab: getReturnSubTab() } })}
-        onScanQR={() => setShowQRImport(true)}
         onPersistServeOrder={(teamId, order) => { saveTeamServeOrder(teamId, order).catch(() => {}) }}
       />
     )
@@ -453,13 +373,9 @@ function LiveMatchScreen() {
       accent="accent"
       onSaveResult={handleSaveResult}
       isSaving={isSaving}
-      enableQR
       enableBattery
       allowExtend
       onPersistServeOrder={(teamId, order) => { saveTeamServeOrder(teamId, order).catch(() => {}) }}
-      getQRPayload={getQRPayload}
-      onQRExportOpen={handleQRExportOpen}
-      onQRExportDone={handleQRExportDone}
       onLeave={() => navigate(`/league/${id}/tournament/${tid}`, {
         replace: true,
         state: { tab: 'matches', subTab: getReturnSubTab() },

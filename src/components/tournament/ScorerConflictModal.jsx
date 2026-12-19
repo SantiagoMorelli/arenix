@@ -79,7 +79,7 @@ export default function ScorerConflictModal({
         </div>
         {!legacy && (
           <p className="m-0 mt-3.5 text-[13px] text-dim text-center leading-snug">
-            The other phone stops scoring. No signal? Pass it by QR from that phone.
+            The other phone stops scoring.
           </p>
         )}
       </div>

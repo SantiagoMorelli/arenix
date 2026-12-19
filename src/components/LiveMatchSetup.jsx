@@ -16,7 +16,7 @@
 import { useState } from 'react'
 import {
   SetupShell, ServeOrderPicker, SetsChip, SetsPanel, SegmentRow,
-  RotateRow, BatteryTip, StartButton, QuietButton, QrIcon,
+  RotateRow, BatteryTip, StartButton,
 } from './live/LiveSetupParts'
 import { describeTeamById, teamLine } from '../lib/teamDisplay'
 import { useTeamNumbers } from '../contexts/TeamNumbersContext'
@@ -27,9 +27,7 @@ export default function LiveMatchSetup({
   live,
   tournament,
   onBack,
-  onScanQR,
   onPersistServeOrder = () => {},
-  enableQR = true,
 }) {
   const [setsOpen, setSetsOpen] = useState(false)
   const [reminderSeen, setReminderSeen] = useState(
@@ -94,14 +92,7 @@ export default function LiveMatchSetup({
           onToggle={() => setSetsOpen(o => !o)}
         />
       )}
-      bottom={(
-        <>
-          <StartButton onClick={startMatch} disabled={!canStart} />
-          {enableQR && (
-            <QuietButton onClick={onScanQR}><QrIcon /> Resume from a QR</QuietButton>
-          )}
-        </>
-      )}
+      bottom={<StartButton onClick={startMatch} disabled={!canStart} />}
     >
       {/* Sets for this match, only while the chip is open */}
       {setsOpen && (

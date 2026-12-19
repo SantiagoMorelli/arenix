@@ -6,7 +6,7 @@
  * The setup reads as numbered steps (kicker "Step 1" + Bebas question), each
  * answered with big pills. `tone` is 'accent' (league) or 'free' (free play).
  */
-import { ArrowUp, ArrowLeft, ArrowLeftRight, RotateCcw, QrCode, Volleyball, BatteryMedium, ChevronLeft, ChevronDown } from 'lucide-react'
+import { ArrowUp, ArrowLeft, ArrowLeftRight, RotateCcw, Volleyball, BatteryMedium, ChevronLeft, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { PageNav, PageTitle, Switch } from '../mixto/MixtoParts'
 
@@ -192,7 +192,7 @@ export function BatteryTip({ onDismiss }) {
         <BatteryMedium size={16} className="shrink-0" /> Before you start
       </div>
       <div className="text-[15px] text-text leading-snug mt-1">
-        Charge your phone before scoring. If it runs out, pass the match to another phone with a QR.
+        Charge your phone before scoring. If it runs out, resume the match on another phone from Matches.
       </div>
       <button
         type="button"
@@ -228,28 +228,13 @@ export function StartButton({ onClick, disabled, tone = 'accent', missing }) {
   )
 }
 
-/** Quiet text button under the start button. */
-export function QuietButton({ onClick, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full h-11 text-[15px] font-semibold text-dim bg-transparent border-0 cursor-pointer flex items-center justify-center gap-2 active:text-text hover:text-text"
-    >
-      {children}
-    </button>
-  )
-}
-
-export const QrIcon = () => <QrCode size={17} />
-
 /**
- * "Resume match?" screen for an unfinished saved match. `onScanQR` is
- * optional (league matches only). Without `onResume` only Discard (and
- * `onBack`, if given) show; title and labels can be changed.
+ * "Resume match?" screen for an unfinished saved match. Without `onResume`
+ * only Discard (and `onBack`, if given) show; title and labels can be
+ * changed.
  */
 export function ResumePrompt({
-  message, onResume, onScanQR, onDiscard, onBack, tone = 'accent',
+  message, onResume, onDiscard, onBack, tone = 'accent',
   title = 'Resume match?', resumeLabel = 'Resume match', discardLabel = 'Discard and start new',
 }) {
   const c = toneOf(tone)
@@ -269,15 +254,6 @@ export function ResumePrompt({
                 className={`w-full h-14 rounded-[16px] text-[17px] font-bold border-0 cursor-pointer hover:opacity-90 ${c.bg} ${c.on}`}
               >
                 {resumeLabel}
-              </button>
-            )}
-            {onScanQR && (
-              <button
-                type="button"
-                onClick={onScanQR}
-                className="w-full h-12 rounded-[14px] bg-surface text-text text-[16px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-2 hover:bg-alt"
-              >
-                <QrCode size={18} /> Scan a QR instead
               </button>
             )}
             <button

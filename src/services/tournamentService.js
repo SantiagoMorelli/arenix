@@ -130,8 +130,8 @@ export async function saveMatchResult(matchId, score1, score2, winnerId, log = n
 
 /**
  * Back up the point log of a match in progress, without marking it played.
- * The scoring phone calls this every few points, when the QR hand-off opens
- * and when the app goes to the background, so a phone that dies loses at most
+ * The scoring phone calls this a few seconds after each point, when it leaves
+ * the match and when the app goes to the background, so a phone that dies loses at most
  * the last few seconds. Never touches a match that is already played, so a
  * late backup from the old phone can't overwrite the finished log.
  *
@@ -191,8 +191,9 @@ export async function saveMatchSetsProgress(matchId, sets) {
 }
 
 /**
- * Replace the point log of a finished match. Used when a phone adds the
- * points it kept from before a QR hand-off. Only touches a played match.
+ * Replace the point log of a finished match. Used when a phone adds points
+ * it kept (scored without signal) to a match another phone finished. Only
+ * touches a played match.
  *
  * @param {string} matchId - Supabase match UUID
  * @param {object[]} log   - the full merged point log

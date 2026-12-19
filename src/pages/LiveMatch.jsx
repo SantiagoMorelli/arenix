@@ -3,12 +3,11 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague, refreshLeagueNow } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, saveTeamServeOrder, saveMatchSetsProgress, releaseUnusedClaim, fetchMatchScorer } from '../services/tournamentService'
+import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, saveTeamServeOrder, saveMatchSetsProgress, releaseUnusedClaim, fetchMatchScorer } from '../services/tournamentService'
 import { scorerMovedAway } from '../lib/tournament'
 import { useMatchLogBackup } from '../hooks/useMatchLogBackup'
 import { useAuth } from '../contexts/AuthContext'
 import { getDeviceId } from '../lib/deviceId'
-import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import LiveScoreboard from '../components/LiveScoreboard'
 import SplashScreen from '../components/SplashScreen'
 import { useToast } from '../contexts/ToastContext'
@@ -238,19 +237,10 @@ function LiveMatchScreen() {
         )
 
         if (isFinal) {
-          // Bracket advancement and tournament completion must be awaited for the
-          // final so the status is committed before we navigate back to the podium.
+          // Saving the final doesn't close the tournament: the admin closes
+          // it (Ready to close card or ⋯ menu), so a 3rd-place match can
+          // still be played after the final.
           await advanceKnockoutAfterMatch(matchId, winnerTeamId, tournament.knockout)
-          const match = tournament.knockout.rounds.find(r => r.id === 'final').matches.find(m => m.id === matchId)
-          const runnerUpId = match.team1 === winnerTeamId ? match.team2 : match.team1
-          await completeTournament(tid, winnerTeamId, runnerUpId)
-          createNotificationsForLeagueMembers(
-            id,
-            'tournament_finished',
-            '🏆 Tournament finished!',
-            `${tournament.name} has ended`,
-            { leagueId: id, tournamentId: tid },
-          ).catch(err => console.error('Failed to send tournament-finished notifications:', err))
         } else {
           // For non-final matches, bracket advancement is fire-and-forget.
           advanceKnockoutAfterMatch(matchId, winnerTeamId, tournament.knockout)

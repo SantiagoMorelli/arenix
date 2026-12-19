@@ -151,34 +151,24 @@ function LiveMatchScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state, live.showRestore, live.team1Id])
 
-  // ── Abort detection: End Match pressed with no points scored ──────────────
-  // When pendingEnd transitions true → false while the game is still running
-  // (gameStarted=true, no winner, no score), confirmEnd took the zero-score
-  // early-return path. We need to navigate away ourselves.
-  const prevPendingEnd = useRef(false)
+  // ── Abort: End match confirmed with no points scored ─────────────────────
+  // confirmEnd cancels the match and bumps cancelledCount; "Keep scoring"
+  // only closes the confirm, so it never lands here.
+  const lastCancelled = useRef(live.cancelledCount)
   useEffect(() => {
-    const wasEnding = prevPendingEnd.current
-    prevPendingEnd.current = live.pendingEnd
-    if (
-      wasEnding &&
-      !live.pendingEnd &&
-      live.gameStarted &&
-      live.winner == null &&
-      live.score1 === 0 &&
-      live.score2 === 0 &&
-      live.sets.length === 0
-    ) {
-      // Full reset: clears gameStarted, scores, and the localStorage snapshot.
-      live.reset()
-      logBackup.clear()
-      // Release the scorer claim so another user can pick up the match.
-      releaseMatchScorer(mid).catch(() => {/* fire-and-forget */})
-      showSuccess('Match cancelled')
-      navigate(`/league/${id}/tournament/${tid}`, {
-        state: { tab: 'matches', subTab: getReturnSubTab() },
-      })
-    }
-  }, [live.pendingEnd])
+    if (live.cancelledCount === lastCancelled.current) return
+    lastCancelled.current = live.cancelledCount
+    // Full reset: clears gameStarted, scores, and the localStorage snapshot.
+    live.reset()
+    logBackup.clear()
+    // Release the scorer claim so another user can pick up the match.
+    releaseMatchScorer(mid).catch(() => {/* fire-and-forget */})
+    showSuccess('Match cancelled')
+    navigate(`/league/${id}/tournament/${tid}`, {
+      state: { tab: 'matches', subTab: getReturnSubTab() },
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.cancelledCount])
 
   const getQRPayload = () => {
     const s = loadSaved()

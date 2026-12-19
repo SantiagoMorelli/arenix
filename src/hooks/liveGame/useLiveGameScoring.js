@@ -82,6 +82,9 @@ export function useLiveGameScoring({
   const [pendingErrorSubtype, setPendingErrorSubtype] = useState(null);
   const [pendingPlayerSelect, setPendingPlayerSelect] = useState(null);
   const [pendingEnd, setPendingEnd]                   = useState(false);
+  // Bumped when End match is confirmed with no points (the match is
+  // cancelled), so the page can tell that apart from "Keep scoring".
+  const [cancelledCount, setCancelledCount]           = useState(0);
 
   // ── Log scroll ref ─────────────────────────────────────────────────────────
   const logRef = useRef(null);
@@ -484,7 +487,9 @@ export function useLiveGameScoring({
   const confirmEnd = () => {
     setPendingEnd(false);
     if (score1 === 0 && score2 === 0 && sets.length === 0) {
-      resetScoring(); return;
+      resetScoring();
+      setCancelledCount(n => n + 1);
+      return;
     }
     let finalSets = [...sets];
     if (score1 > 0 || score2 > 0) {
@@ -540,6 +545,7 @@ export function useLiveGameScoring({
     pendingErrorSubtype,
     pendingPlayerSelect,
     pendingEnd,
+    cancelledCount,
     // Actions
     addPoint, confirmPointType, confirmErrorSubtype, cancelErrorSubtype,
     confirmPlayer, cancelPlayerSelect, confirmSideChange,

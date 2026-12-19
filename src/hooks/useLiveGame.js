@@ -295,6 +295,7 @@ export function useLiveGame({
     pendingErrorSubtype:  scoring.pendingErrorSubtype,
     pendingPlayerSelect:  scoring.pendingPlayerSelect,
     pendingEnd:           scoring.pendingEnd,
+    cancelledCount:       scoring.cancelledCount,
 
     // Scoring level (resolved from tournament + league; 1 | 2 | 3)
     scoringLevel,

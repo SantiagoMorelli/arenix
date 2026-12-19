@@ -512,6 +512,37 @@ export async function releaseMatchScorer(matchId) {
   }
 }
 
+/**
+ * Drop a claim nobody used: this phone opened Play live, then went back from
+ * the setup screen before the first point. Only clears the claim while it is
+ * this phone's and the match has no point log, so a match in progress (here
+ * or on another phone) keeps showing as live.
+ */
+export async function releaseUnusedClaim(matchId, deviceId) {
+  if (!matchId || !deviceId) return
+  const { error } = await supabase
+    .from('matches')
+    .update({ scorer_user_id: null, scorer_started_at: null, scorer_device: null })
+    .eq('id', matchId)
+    .eq('played', false)
+    .eq('scorer_device', deviceId)
+    .is('log', null)
+  if (error && !isMissingColumn(error)) throw error
+}
+
+/**
+ * "Start over" on a match in progress: wipe the point log and the sets kept
+ * so far, so nobody can resume the old score. Never touches a played match.
+ */
+export async function resetMatchProgress(matchId) {
+  const { error } = await supabase
+    .from('matches')
+    .update({ log: null, sets: null })
+    .eq('id', matchId)
+    .eq('played', false)
+  if (error) throw error
+}
+
 // ─── Admin edit helpers ───────────────────────────────────────────────────────
 
 async function reverseMatchStats(matchId) {

@@ -219,3 +219,14 @@ export function saveMatchResult(tour, matchId, score1, score2, winnerTeamId, log
 
   return updated;
 }
+
+/** Lower-case and drop accents, so "José" and "jose" compare equal. */
+export function foldText(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+}
+
+/** True when the name contains the query, ignoring case and accents. An empty query matches all. */
+export function nameMatches(name, query) {
+  const q = foldText(query)
+  return !q || foldText(name).includes(q)
+}

@@ -39,3 +39,12 @@ export function signInWithGoogle({ redirectTo }) {
 export function updatePassword(newPassword) {
   return supabase.auth.updateUser({ password: newPassword })
 }
+
+/**
+ * Email a password-reset link. The link opens `redirectTo` with a recovery
+ * session, where the user picks a new password.
+ * Returns the raw Supabase { data, error } shape.
+ */
+export function sendPasswordReset({ email, redirectTo }) {
+  return supabase.auth.resetPasswordForEmail(email, { redirectTo })
+}

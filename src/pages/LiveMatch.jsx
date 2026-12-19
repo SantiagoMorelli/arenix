@@ -78,6 +78,32 @@ function LiveMatchScreen() {
   })
 
   const [showQRImport, setShowQRImport] = useState(false)
+
+  // Leaving before the first point (setup back, Leave match at 0-0, the back
+  // gesture, Back from a prompt): the match isn't in progress, so drop this
+  // phone's claim and its empty save, and it stops showing as Live. Skipped
+  // while this match's own save waits on the Resume prompt (not loaded yet).
+  const noPointsRef = useRef(true)
+  useEffect(() => {
+    // A save of this match waiting on the prompt counts as points; another
+    // match's save (or a mixed-up one) doesn't.
+    const ownSaveWaiting = live.showRestore
+      && classifySavedGame(loadSaved(), mid, allMatches).kind === 'this'
+    noPointsRef.current = !ownSaveWaiting
+      && live.winner == null
+      && (live.score1 || 0) === 0
+      && (live.score2 || 0) === 0
+      && (live.sets?.length || 0) === 0
+  })
+  useEffect(() => () => {
+    if (!noPointsRef.current) return
+    const saved = loadSaved()
+    if (saved && saved.matchId === mid) {
+      try { localStorage.removeItem(SAVE_KEY) } catch { /* ignored */ }
+    }
+    releaseUnusedClaim(mid, getDeviceId()).catch(() => { /* stays claimed; harmless */ })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [isSaving, setIsSaving] = useState(false)
 
   // Keeps the point log backed up on the server while scoring, and joins the
@@ -403,12 +429,7 @@ function LiveMatchScreen() {
       <LiveMatchSetup
         live={live}
         tournament={tournament}
-        onBack={() => {
-          // Back before the first point: the match isn't in progress, so it
-          // shouldn't show as live in Matches.
-          releaseUnusedClaim(mid, getDeviceId()).catch(() => { /* stays claimed; harmless */ })
-          navigate(`/league/${id}/tournament/${tid}`, { state: { tab: 'matches', subTab: getReturnSubTab() } })
-        }}
+        onBack={() => navigate(`/league/${id}/tournament/${tid}`, { state: { tab: 'matches', subTab: getReturnSubTab() } })}
         onScanQR={() => setShowQRImport(true)}
         onPersistServeOrder={(teamId, order) => { saveTeamServeOrder(teamId, order).catch(() => {}) }}
       />

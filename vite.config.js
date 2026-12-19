@@ -26,8 +26,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Arenix',
-        short_name: 'Arenix',
+        name: 'Sandnet',
+        short_name: 'Sandnet',
         description: 'Beach Volleyball Tournament Manager',
         // Light by default, so the launch screen matches the light splash.
         // The theme-color meta in index.html follows the dark toggle at runtime.

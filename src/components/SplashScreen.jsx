@@ -48,7 +48,7 @@ export default function SplashScreen({ message = 'Loading…' }) {
         </div>
         <div className="splash__shadow" style={delay} />
       </div>
-      <div className="splash__word">ARENIX</div>
+      <div className="splash__word">SANDNET</div>
       <div className="splash__tag">Beach volley, scored live</div>
       <div className="splash__msg" style={msgDelay}>{message}</div>
     </div>

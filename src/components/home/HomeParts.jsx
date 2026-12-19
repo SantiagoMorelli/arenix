@@ -11,7 +11,7 @@ const BALL_R = 14
  * name in Bebas, "LIVE" in words, no icon tiles.
  */
 
-/** Arenix logo: the solid ball of the app icon, its seams cut through. */
+/** Sandnet logo: the solid ball of the app icon, its seams cut through. */
 export function BrandMark({ size = 28 }) {
   const maskId = `ball-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   return (
@@ -27,12 +27,12 @@ export function BrandMark({ size = 28 }) {
   )
 }
 
-/** Logo + ARENIX wordmark, for the top-left of home. */
+/** Logo + SANDNET wordmark, for the top-left of home. */
 export function BrandLockup() {
   return (
     <div className="flex items-center gap-2">
       <BrandMark size={28} />
-      <span className="font-display text-[26px] leading-none text-text tracking-[2px] pt-0.5">ARENIX</span>
+      <span className="font-display text-[26px] leading-none text-text tracking-[2px] pt-0.5">SANDNET</span>
     </div>
   )
 }

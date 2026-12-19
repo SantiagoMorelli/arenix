@@ -14,7 +14,7 @@ function KeepAwake() {
 /**
  * App-wide companion of the clip upload queue:
  *   • keeps the screen on while something is uploading
- *   • asks before closing or reloading Arenix mid-upload
+ *   • asks before closing or reloading Sandnet mid-upload
  *   • when no clips sheet is open, a small pill shows the progress in words
  *     (or a stopped upload, in red) and opens the list of uploads with Retry
  */
@@ -79,7 +79,7 @@ export default function ClipUploadIndicator() {
             ? <ClipUploadRows uploads={uploads} showMatch={(u) => u.label} />
             : <div className="bg-alt rounded-[18px] px-4 py-4 text-[15px] text-dim">No uploads left.</div>}
           <div className="text-[13px] text-dim">
-            Uploads keep going while Arenix is open, and pause if you close it or lock the phone.
+            Uploads keep going while Sandnet is open, and pause if you close it or lock the phone.
           </div>
         </div>
       </AppSheet>

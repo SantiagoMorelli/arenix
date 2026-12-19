@@ -240,7 +240,7 @@ export default function ClipsSheet({ open, onClose, title, label, target, tourna
               </AppButton>
             </div>
             <div className="text-[13px] text-dim">
-              You can pick several. Uploads go on after you close this, while Arenix stays open.
+              You can pick several. Uploads go on after you close this, while Sandnet stays open.
             </div>
           </>
         )}

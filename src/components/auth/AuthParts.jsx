@@ -5,7 +5,7 @@
  * Show / Hide word so people can check what they typed on a phone.
  *
  * Laptops (no side navigation on these pages): two halves, the brand and
- * what Arenix does on the left, the form centred on the right.
+ * what Sandnet does on the left, the form centred on the right.
  */
 import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
@@ -43,7 +43,7 @@ function DesktopAuthScreen({ title, subtitle, onBack, children, footer }) {
               ))}
             </ul>
           </div>
-          <div className="relative text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Arenix · beach volleyball leagues and tournaments</div>
+          <div className="relative text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Sandnet · beach volleyball leagues and tournaments</div>
         </aside>
 
         <main className="min-h-0 overflow-y-auto flex flex-col">

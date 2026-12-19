@@ -10,7 +10,7 @@ export function buildMatchCoachExport(match, tournament, allPlayerIds, s1, s2, t
   const lines = [];
   const today = new Date().toISOString().slice(0, 10);
 
-  lines.push('=== Arenix Match Stats — coaching export ===');
+  lines.push('=== Sandnet Match Stats — coaching export ===');
   lines.push(`Generated: ${today}`);
   if (tournament) lines.push(`Tournament: ${tournament.name}`);
   lines.push('');

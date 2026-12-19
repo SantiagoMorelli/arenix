@@ -513,20 +513,20 @@ export async function releaseMatchScorer(matchId) {
 }
 
 /**
- * Drop a claim nobody used: this phone opened Play live, then went back from
- * the setup screen before the first point. Only clears the claim while it is
- * this phone's and the match has no point log, so a match in progress (here
- * or on another phone) keeps showing as live.
+ * Drop a claim nobody used: this phone left the match (setup screen, Leave
+ * match, back gesture) before the first point. The caller only calls it when
+ * this phone has no point scored. Clears the claim, and the log that holds
+ * only the match start, while the claim is still this phone's; a match that
+ * another phone took over is left alone.
  */
 export async function releaseUnusedClaim(matchId, deviceId) {
   if (!matchId || !deviceId) return
   const { error } = await supabase
     .from('matches')
-    .update({ scorer_user_id: null, scorer_started_at: null, scorer_device: null })
+    .update({ scorer_user_id: null, scorer_started_at: null, scorer_device: null, log: null, sets: null })
     .eq('id', matchId)
     .eq('played', false)
     .eq('scorer_device', deviceId)
-    .is('log', null)
   if (error && !isMissingColumn(error)) throw error
 }
 

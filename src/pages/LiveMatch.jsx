@@ -3,7 +3,8 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague, refreshLeagueNow } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, releaseUnusedClaim } from '../services/tournamentService'
+import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, saveTeamServeOrder, saveMatchSetsProgress, releaseUnusedClaim, fetchMatchScorer } from '../services/tournamentService'
+import { scorerMovedAway } from '../lib/tournament'
 import { useMatchLogBackup } from '../hooks/useMatchLogBackup'
 import { useAuth } from '../contexts/AuthContext'
 import { getDeviceId } from '../lib/deviceId'
@@ -135,6 +136,19 @@ function LiveMatchScreen() {
   })
   useEffect(() => { flushRef.current = logBackup.flush })
 
+  // This phone only learns that the match moved when a backup is refused, so
+  // End match asks the server first: if another phone took the match over
+  // (or it was already finished), show that instead of ending it here.
+  const movedFromInfo = (info) => setMovedTo({ name: info.scorerName || 'Someone', finished: !!info.played, ended: true })
+  useEffect(() => {
+    if (!live.pendingEnd || movedTo || !mid) return
+    let alive = true
+    fetchMatchScorer(mid).then(info => {
+      if (alive && scorerMovedAway(info, getDeviceId())) movedFromInfo(info)
+    }).catch(() => { /* no signal: the save below checks again */ })
+    return () => { alive = false }
+  }, [live.pendingEnd, movedTo, mid])
+
   // Each finished set goes to the match on the server right away (best of 3),
   // so it isn't lost with the phone. Not shown anywhere until the result is
   // saved.
@@ -168,14 +182,25 @@ function LiveMatchScreen() {
   useEffect(() => {
     if (live.cancelledCount === lastCancelled.current) return
     lastCancelled.current = live.cancelledCount
-    // Full reset: clears gameStarted, scores, and the localStorage snapshot.
-    live.reset()
-    // Release the scorer claim so another user can pick up the match.
-    releaseMatchScorer(mid).catch(() => {/* fire-and-forget */})
-    showSuccess('Match cancelled')
-    navigate(`/league/${id}/tournament/${tid}`, {
-      state: { tab: 'matches', subTab: getReturnSubTab() },
-    })
+    const deviceId = getDeviceId()
+    let alive = true
+    ;(async () => {
+      // Another phone may be scoring it now: then cancel nothing here, and
+      // leave its claim alone.
+      const info = await fetchMatchScorer(mid).catch(() => null)
+      if (!alive) return
+      if (scorerMovedAway(info, deviceId)) { movedFromInfo(info); return }
+      // Full reset: clears gameStarted, scores, and the localStorage snapshot.
+      live.reset()
+      // Drop this phone's claim so another user can pick up the match. Only
+      // while the claim is still this phone's.
+      releaseUnusedClaim(mid, deviceId).catch(() => {/* fire-and-forget */})
+      showSuccess('Match cancelled')
+      navigate(`/league/${id}/tournament/${tid}`, {
+        state: { tab: 'matches', subTab: getReturnSubTab() },
+      })
+    })()
+    return () => { alive = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.cancelledCount])
 
@@ -198,7 +223,14 @@ function LiveMatchScreen() {
     const finalScore2 = isOneSet ? (live.sets[0]?.s2 ?? live.score2) : s2_sets
 
     try {
-      await supabaseSaveMatchResult(matchId, finalScore1, finalScore2, winnerTeamId, log, sets)
+      // Saved only while the match is still this phone's (not taken over
+      // with "Resume here", not finished elsewhere).
+      const res = await supabaseSaveMatchResult(matchId, finalScore1, finalScore2, winnerTeamId, log, sets, getDeviceId())
+      if (res?.moved) {
+        setIsSaving(false)
+        setMovedTo({ name: res.scorerName || 'Someone', finished: !!res.finished, ended: true })
+        return
+      }
 
       if (tournament?.knockout) {
         const isFinal = tournament.knockout.rounds.some(
@@ -266,8 +298,10 @@ function LiveMatchScreen() {
   if (movedTo) {
     return (
       <GuardScreen
-        title="Match moved to another phone"
-        text={`${movedTo.name} is scoring it now, so this phone stopped.`}
+        title={movedTo.finished ? 'Match already finished' : 'Match moved to another phone'}
+        text={movedTo.finished
+          ? `${movedTo.name} finished it on another phone. Nothing from this phone was saved.`
+          : `${movedTo.name} is scoring it now, so this phone stopped.${movedTo.ended ? ' The match wasn’t ended here.' : ''}`}
         backLabel="Back to tournament"
         onBack={() => {
           live.reset()

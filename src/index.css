@@ -98,13 +98,6 @@
 
 /* ─── Base styles ───────────────────────────────────────────────────────────── */
 
-/* The page behind every screen takes the theme's background, so the
-   browser's top bar (iPhone status bar, Safari's tinted edge) and any
-   overscroll match the screen instead of showing white. */
-html {
-  background-color: var(--c-bg);
-}
-
 body {
   font-family: var(--font-sans);
 }

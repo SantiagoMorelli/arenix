@@ -3,6 +3,7 @@
  */
 import { supabase } from '../lib/supabase'
 import { simulateTournamentElo, computeAbsenceAdjustments, adjustmentDeltas } from '../lib/elo'
+import { scorerMovedAway } from '../lib/tournament'
 
 /**
  * Create a tournament with its teams and group/match structure.
@@ -106,26 +107,57 @@ export async function createTournament(leagueId, payload) {
  * @param {string} winnerId - Supabase team UUID
  * @param {object[]} log - point log array
  * @param {object[]} sets - sets array
+ * @param {string} [deviceId] - the scoring phone (live match). When given,
+ *   the result is only saved while the match is unplayed and still this
+ *   phone's; otherwise nothing is written and { moved: true } comes back.
+ * @returns {Promise<{ moved: boolean, finished?: boolean, scorerName?: string|null }>}
  */
-export async function saveMatchResult(matchId, score1, score2, winnerId, log = null, sets = null) {
+export async function saveMatchResult(matchId, score1, score2, winnerId, log = null, sets = null, deviceId = null) {
   // Single round-trip: persist the match result.
   // Team and player win/loss/points counters are no longer maintained here —
   // they are computed on the fly from match logs wherever they are displayed
   // (LeagueDetail leaderboard, Profile leagues tab). Tournament-winner bonus
   // points (+2/+1) are still written by completeTournament().
+  const result = {
+    score1,
+    score2,
+    winner_id: winnerId,
+    played:    true,
+    log:       log  || null,
+    sets:      sets || null,
+  }
+
+  if (deviceId) {
+    // From the live scoreboard: a phone that lost the match to another one
+    // ("Resume here") must not save its old score over the new scorer's.
+    const { data, error } = await supabase
+      .from('matches')
+      .update(result)
+      .eq('id', matchId)
+      .eq('played', false)
+      .or(`scorer_device.is.null,scorer_device.eq.${deviceId}`)
+      .select('id')
+    if (!error) {
+      if (data && data.length > 0) return { moved: false }
+      const info = await fetchMatchScorer(matchId)
+      // This phone's own save went through before (answer lost on the way).
+      if (info && info.played && info.scorerDevice === deviceId) return { moved: false }
+      if (scorerMovedAway(info, deviceId)) {
+        return { moved: true, finished: !!info.played, scorerName: info.scorerName ?? null }
+      }
+      throw new Error('The result wasn’t saved. Try again.')
+    }
+    if (!isMissingColumn(error)) throw error
+    // The scorer_device column isn't there yet: save as before.
+  }
+
   const { error } = await supabase
     .from('matches')
-    .update({
-      score1,
-      score2,
-      winner_id: winnerId,
-      played:    true,
-      log:       log  || null,
-      sets:      sets || null,
-    })
+    .update(result)
     .eq('id', matchId)
 
   if (error) throw error
+  return { moved: false }
 }
 
 /**

@@ -61,7 +61,7 @@ export default function SetBreakScreen({ live, t1Name, t2Name, T1, T2, C }) {
   const clock = left > 0 ? `0:${String(left).padStart(2, '0')}` : 'over'
 
   return (
-    <div className="absolute inset-0 z-50 bg-bg text-text flex flex-col px-5 pt-[max(40px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] lg:justify-center">
+    <div className="fixed inset-0 z-50 desk-offset bg-bg text-text flex flex-col px-5 pt-[max(40px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] lg:justify-center">
       <div className="flex-1 flex flex-col max-w-[440px] w-full mx-auto lg:flex-initial">
         {/* Undo a mis-tapped set point · break clock */}
         {live.pendingUndo ? (

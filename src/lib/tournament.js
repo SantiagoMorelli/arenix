@@ -263,3 +263,15 @@ export function findUnresolvedTies(tournament, players = [], options = {}) {
 export function isMatchLive(match) {
   return !!match && !match.played && !!match.startedAt
 }
+
+/**
+ * True when the match on the server is no longer this phone's to finish:
+ * another phone took it over ("Resume here"), or it is already played
+ * (finished on another phone, or its score entered by hand). `info` is what
+ * fetchMatchScorer returns; null (couldn't check) counts as not moved.
+ */
+export function scorerMovedAway(info, deviceId) {
+  if (!info || !deviceId) return false
+  if (info.played) return info.scorerDevice !== deviceId
+  return !!info.scorerDevice && info.scorerDevice !== deviceId
+}

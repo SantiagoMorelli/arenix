@@ -5,7 +5,6 @@ import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { createTournament, updateTournamentScoringConfig } from '../services/tournamentService'
 import { addPlayer } from '../services/playerService'
-import { createNotificationsForLeagueMembers } from '../services/notificationService'
 import { uid, levelOf, generateRoundRobinSchedule, nameMatches } from '../lib/utils'
 import {
   buildTeamGroups,
@@ -322,14 +321,6 @@ export default function TournamentSetupWizard() {
       if (scoringLevel !== null) {
         await updateTournamentScoringConfig(tournament.id, { level: scoringLevel })
       }
-
-      await createNotificationsForLeagueMembers(
-        id,
-        'tournament_started',
-        '🏐 Tournament started!',
-        `${name.trim()} is now live`,
-        { leagueId: id, tournamentId: tournament.id },
-      )
 
       navigate(`/league/${id}/tournament/${tournament.id}`)
     } catch (err) {

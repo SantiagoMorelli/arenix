@@ -2,7 +2,6 @@
  * freePlayService — Supabase calls for free play sessions.
  */
 import { supabase } from '../lib/supabase'
-import { createNotification } from './notificationService'
 
 // ── Permission helpers ────────────────────────────────────────────────────────
 
@@ -269,7 +268,7 @@ export async function deleteFreePlay(id) {
 
 // ── Players ───────────────────────────────────────────────────────────────────
 
-export async function addFreePlayPlayer(freePlayId, { name, leaguePlayerId = null, freePlayName, suppressNotify = false }) {
+export async function addFreePlayPlayer(freePlayId, { name, leaguePlayerId = null }) {
   const { data, error } = await supabase
     .from('free_play_players')
     .insert({
@@ -282,11 +281,6 @@ export async function addFreePlayPlayer(freePlayId, { name, leaguePlayerId = nul
     .single()
 
   if (error) throw error
-
-  // Notify the added league player (non-blocking) unless caller suppresses it
-  if (!suppressNotify && leaguePlayerId) {
-    notifyOneLeaguePlayerAdded(freePlayId, freePlayName, leaguePlayerId).catch(console.error)
-  }
 
   return {
     id:             data.id,
@@ -437,86 +431,4 @@ export function generateFreePlayInviteLink(freePlayIdOrSession) {
   }
   // Legacy: called with just an id string (invite_code not known)
   return `${window.location.origin}/free-play/${freePlayIdOrSession}/join`
-}
-
-// ── Notifications ─────────────────────────────────────────────────────────────
-
-/**
- * Notify a single league player that they were added to a Free Play session.
- * Used when adding one player at a time from the session page.
- * Resolves the player's user_id from the players table.
- */
-async function notifyOneLeaguePlayerAdded(freePlayId, freePlayName, leaguePlayerId) {
-  // Resolve session name if not supplied
-  let sessionName = freePlayName
-  if (!sessionName) {
-    const { data } = await supabase
-      .from('free_plays')
-      .select('name')
-      .eq('id', freePlayId)
-      .single()
-    sessionName = data?.name || 'a session'
-  }
-
-  // Get the user_id linked to this league player
-  const { data: player } = await supabase
-    .from('players')
-    .select('user_id')
-    .eq('id', leaguePlayerId)
-    .single()
-
-  if (!player?.user_id) return
-
-  // Don't notify the person who triggered the add (the current auth user)
-  const { data: { user } } = await supabase.auth.getUser()
-  if (player.user_id === user?.id) return
-
-  await createNotification(
-    player.user_id,
-    'free_play_added',
-    'Added to a Free Play session',
-    `You were added to "${sessionName}". Tap to view.`,
-    { freePlayId },
-  )
-}
-
-/**
- * Batch-notify multiple league players that they were added to a Free Play session.
- * Used at the end of the creation wizard, after all players have been inserted.
- *
- * @param {{ id: string, name: string }} freePlay - the created session
- * @param {string[]} leaguePlayerIds - array of league player IDs (players.id) to notify
- * @param {string|null} excludeUserId - creator's user_id; will be excluded
- */
-export async function notifyPlayersAddedToFreePlay(freePlay, leaguePlayerIds, excludeUserId) {
-  if (!leaguePlayerIds?.length) return
-
-  // Fetch user_ids for each league player
-  const { data: rows, error } = await supabase
-    .from('players')
-    .select('user_id')
-    .in('id', leaguePlayerIds)
-
-  if (error) { console.error('notifyPlayersAddedToFreePlay fetch:', error); return }
-
-  // Deduplicate, drop nulls, drop creator
-  const userIds = [...new Set(
-    (rows || [])
-      .map(r => r.user_id)
-      .filter(uid => uid && uid !== excludeUserId),
-  )]
-
-  if (userIds.length === 0) return
-
-  const { error: insertError } = await supabase
-    .from('notifications')
-    .insert(userIds.map(user_id => ({
-      user_id,
-      type:  'free_play_added',
-      title: 'Added to a Free Play session',
-      body:  `You were added to "${freePlay.name}". Tap to view.`,
-      data:  { freePlayId: freePlay.id },
-    })))
-
-  if (insertError) console.error('notifyPlayersAddedToFreePlay insert:', insertError)
 }

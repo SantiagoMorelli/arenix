@@ -14,7 +14,6 @@ import LatestTournamentCard from '../components/league/LatestTournamentCard'
 import { MarcadorSubHeader } from '../components/Marcador'
 import SettingsTab from '../components/league/SettingsTab'
 import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
-import { createNotification } from '../services/notificationService'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
 import ScreenSkeleton from '../components/ScreenSkeleton'
@@ -99,31 +98,8 @@ export default function LeagueDetail() {
   }
 
   async function handleUpdatePlayer(playerId, updates) {
-    const leagueName = league?.name || 'a league'
-    const leagueId   = league?.id
-    // Capture current userId before the update (needed for unlink notification)
-    const currentUserId = (league?.players || []).find(p => p.id === playerId)?.userId ?? null
-
     try {
       await updatePlayer(playerId, updates)
-
-      if (updates.userId) {
-        await createNotification(
-          updates.userId,
-          'profile_linked',
-          'You were added to a league',
-          `Your profile was linked in ${leagueName}`,
-          { leagueId },
-        )
-      } else if ('userId' in updates && updates.userId === null && currentUserId) {
-        await createNotification(
-          currentUserId,
-          'profile_unlinked',
-          'Profile unlinked',
-          `Your profile was unlinked from ${leagueName}`,
-          { leagueId },
-        )
-      }
 
       refetch()
       return true
@@ -182,7 +158,7 @@ export default function LeagueDetail() {
       </button>
     )
   } else {
-    // Signed in: one ⋯ menu with Notifications, League settings (admins),
+    // Signed in: one ⋯ menu with League settings (admins),
     // the view link, My profile and Leave league (members)
     headerActions = (
       <LeagueHeaderMenu

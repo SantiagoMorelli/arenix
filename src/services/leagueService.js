@@ -261,7 +261,7 @@ export async function createLeague({ name, location = '', visibility = 'public',
 
 /**
  * Join a public league as a regular member.
- * Prefer inviteService.joinLeague for the full flow (admin notification, etc.).
+ * Prefer inviteService.joinLeague for the full flow (roles and permissions).
  */
 export async function joinLeague(leagueId) {
   const { data: { user } } = await supabase.auth.getUser()

@@ -5,9 +5,7 @@ import {
   createFreePlay,
   addFreePlayPlayer,
   createFreePlayTeam,
-  notifyPlayersAddedToFreePlay,
 } from '../services/freePlayService'
-import { useAuth } from '../contexts/AuthContext'
 import { getMyLeagues } from '../services/leagueService'
 import { getLeaguePlayers } from '../services/playerService'
 import { ConfirmModal } from '../components/ui-new'
@@ -51,7 +49,6 @@ function tempKey(prefix = 'k') {
 export default function FreePlayWizard() {
   const navigate = useNavigate()
   const { showError } = useToast()
-  const { session: authSession } = useAuth()
   const totalSteps = STEPS.length
 
   // Global wizard state
@@ -200,14 +197,11 @@ export default function FreePlayWizard() {
       const session = await createFreePlay(name.trim(), leagueId || null)
 
       // 2) Add players sequentially, mapping temp keys → real IDs
-      //    suppressNotify = true here; we'll batch-notify once at the end
       const keyToId = new Map()
       for (const p of players) {
         const saved = await addFreePlayPlayer(session.id, {
           name:           p.name,
           leaguePlayerId: p.leaguePlayerId,
-          freePlayName:   session.name,
-          suppressNotify: true,
         })
         keyToId.set(p.key, saved.id)
       }
@@ -218,17 +212,7 @@ export default function FreePlayWizard() {
         await createFreePlayTeam(session.id, t.name, realIds)
       }
 
-      // 4) Batch-notify all league-linked players that were added
-      //    (non-blocking — don't fail the wizard if this errors)
-      const leaguePlayerIds = players
-        .map(p => p.leaguePlayerId)
-        .filter(Boolean)
-      if (leaguePlayerIds.length > 0) {
-        const userId = authSession?.user?.id
-        notifyPlayersAddedToFreePlay(session, leaguePlayerIds, userId).catch(console.error)
-      }
-
-      // 5) Go to Matches tab
+      // 4) Go to Matches tab
       navigate(`/free-play/${session.id}`, { state: { tab: 'matches' } })
     } catch (err) {
       console.error(err)
@@ -309,11 +293,6 @@ export default function FreePlayWizard() {
                   onChange={setLeagueId}
                   className="flex-wrap [&>button]:h-11"
                 />
-                {leagueId && (
-                  <p className="m-0 mt-1 text-[14px] text-dim">
-                    League players you add get a notification. Guests can still join.
-                  </p>
-                )}
               </div>
             )}
           </div>

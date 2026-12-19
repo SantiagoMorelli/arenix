@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getLeagueByInviteCode, joinLeague } from '../services/inviteService'
-import { createNotification } from '../services/notificationService'
-import { useAuth } from '../contexts/AuthContext'
 import SplashScreen from '../components/SplashScreen'
 import { PageNav, BigButton } from '../components/mixto/MixtoParts'
 import { DESK_NARROW } from '../lib/desktop'
@@ -37,7 +35,6 @@ function StateScreen({ kicker, tone, title, body, action, onBack }) {
 export default function JoinLeague() {
   const navigate     = useNavigate()
   const { code }     = useParams()
-  const { session }  = useAuth()
 
   const [league, setLeague]   = useState(null)
   const [status, setStatus]   = useState(() => (code ? 'loading' : 'not_found')) // loading | found | not_found | load_error | joining | done | error
@@ -67,16 +64,6 @@ export default function JoinLeague() {
         setMessage("You're already a member")
       } else {
         setMessage("You're in")
-        const userId = session?.user?.id
-        if (userId) {
-          await createNotification(
-            userId,
-            'league_welcome',
-            'Welcome to the league! 🏐',
-            `You joined ${league.name} · Season ${league.season}`,
-            { leagueId: league.id },
-          )
-        }
       }
       setStatus('done')
     } catch (err) {

@@ -13,9 +13,16 @@
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Sandnet" />
+    <!-- Solid status bar (not black-translucent): from iOS 26 the iPhone puts
+         its own light blur over a translucent bar in home-screen apps, which
+         showed as a white band over dark screens. A solid bar sits above the
+         page and takes the theme-color, which follows light/dark and turns
+         dark on the referee screens (src/lib/pwaTuneup.js). iOS reads this
+         when the app is added to the Home Screen: re-add the app to pick it
+         up. -->
     <meta
       name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
+      content="default"
     />
     <title>Sandnet</title>
     <!-- Fonts are served from the app itself (public/fonts, @font-face in

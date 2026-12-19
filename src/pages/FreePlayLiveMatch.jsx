@@ -188,25 +188,18 @@ export default function FreePlayLiveMatch() {
     if (t2) live.setT2ServeOrder(t2.serveOrder?.length ? t2.serveOrder : (t2.playerIds || []))
   }, [session])
 
-  // ── Abort detection: End Match pressed with no points scored ──────────────
-  const prevPendingEnd = useRef(false)
+  // ── Abort: End match confirmed with no points scored ─────────────────────
+  // confirmEnd cancels the match and bumps cancelledCount; "Keep scoring"
+  // only closes the confirm, so it never lands here.
+  const lastCancelled = useRef(live.cancelledCount)
   useEffect(() => {
-    const wasEnding = prevPendingEnd.current
-    prevPendingEnd.current = live.pendingEnd
-    if (
-      wasEnding &&
-      !live.pendingEnd &&
-      live.gameStarted &&
-      live.winner == null &&
-      live.score1 === 0 &&
-      live.score2 === 0 &&
-      live.sets.length === 0
-    ) {
-      live.reset()
-      showSuccess('Match cancelled')
-      navigate(`/free-play/${id}`)
-    }
-  }, [live.pendingEnd])
+    if (live.cancelledCount === lastCancelled.current) return
+    lastCancelled.current = live.cancelledCount
+    live.reset()
+    showSuccess('Match cancelled')
+    navigate(`/free-play/${id}`)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.cancelledCount])
 
   // ── Save handler (called by GameStats inside LiveScoreboard) ─────────────
   // GameStats invokes onSaveResult(matchId, s1_sets, s2_sets, winnerTeamId, log, sets).

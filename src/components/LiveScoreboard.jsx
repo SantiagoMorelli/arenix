@@ -221,9 +221,7 @@ function ScoreboardView({
           <p className="m-0 mt-2 text-[16px] text-dim leading-snug">
             {noPoints
               ? 'No points have been played, so the match is cancelled.'
-              : onLeaveMatch
-                ? 'This score is saved as the final result. Leave match keeps it open to resume later.'
-                : 'This score is saved as the final result.'}
+              : 'This score is saved as the final result.'}
           </p>
           {!noPoints && (
             <div className="bg-surface rounded-[18px] px-4 pt-3 pb-1 mt-6">
@@ -253,7 +251,7 @@ function ScoreboardView({
           <button
             type="button"
             onClick={() => { live.cancelEnd(); onLeaveMatch() }}
-            className="max-w-[440px] w-full mx-auto h-14 mt-2 rounded-[16px] bg-transparent text-text text-[17px] font-semibold border-0 cursor-pointer flex items-center justify-center gap-2 hover:bg-surface"
+            className="max-w-[440px] w-full mx-auto h-14 mt-2 rounded-[16px] bg-surface text-error text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt hover:bg-alt"
           >
             <LogOut size={20} /> Leave match
           </button>

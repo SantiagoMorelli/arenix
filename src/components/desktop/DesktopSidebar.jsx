@@ -89,7 +89,7 @@ export default function DesktopSidebar() {
         type="button"
         onClick={() => navigate('/')}
         className="h-[72px] px-5 flex items-center bg-transparent border-0 cursor-pointer shrink-0"
-        aria-label="Arenix home"
+        aria-label="Sandnet home"
       >
         <BrandLockup />
       </button>

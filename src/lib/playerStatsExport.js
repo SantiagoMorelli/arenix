@@ -41,7 +41,7 @@ export function buildCoachExport(profile, stats, recentMatches = []) {
   const lines = []
   const today = new Date().toISOString().slice(0, 10)
 
-  lines.push('=== Arenix Player Profile — coaching export ===')
+  lines.push('=== Sandnet Player Profile — coaching export ===')
   lines.push(`Generated: ${today}`)
   lines.push('')
 

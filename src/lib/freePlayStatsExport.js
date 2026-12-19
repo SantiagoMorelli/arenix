@@ -6,7 +6,7 @@ export function buildFreePlaySessionExport(session, playerRanking, standings, al
   const lines = []
   const today = new Date().toISOString().slice(0, 10)
 
-  lines.push('=== Arenix Free Play Stats — coaching export ===')
+  lines.push('=== Sandnet Free Play Stats — coaching export ===')
   lines.push(`Generated: ${today}`)
   lines.push(`Session: ${session.name || 'Unnamed Session'}`)
   lines.push(`Matches played: ${allMatches.filter(m => m.played).length}`)

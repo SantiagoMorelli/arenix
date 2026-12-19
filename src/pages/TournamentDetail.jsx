@@ -51,6 +51,7 @@ import TieBreakerControls from '../components/standings/TieBreakerControls'
 import { MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { getAllMatches, isMatchLive } from '../lib/tournament'
+import { savedGameFits } from '../lib/savedGame'
 import StatsLoading from '../components/StatsLoading'
 
 // Page column on laptops. The tab components carry their own px-4, so the
@@ -230,7 +231,7 @@ export default function TournamentDetail() {
   /** The game saved on this phone, when it is this match's. */
   const localSaveFor = (match) => {
     const saved = loadSaved()
-    return saved && saved.matchId === match.id && saved.gameStarted ? saved : null
+    return saved && saved.gameStarted && savedGameFits(saved, match) ? saved : null
   }
 
   /** Where a live match stands: this phone's save first, else the server's log. */

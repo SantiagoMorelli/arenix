@@ -245,9 +245,13 @@ export const QrIcon = () => <QrCode size={17} />
 
 /**
  * "Resume match?" screen for an unfinished saved match. `onScanQR` is
- * optional (league matches only).
+ * optional (league matches only). Without `onResume` only Discard (and
+ * `onBack`, if given) show; title and labels can be changed.
  */
-export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'accent' }) {
+export function ResumePrompt({
+  message, onResume, onScanQR, onDiscard, onBack, tone = 'accent',
+  title = 'Resume match?', resumeLabel = 'Resume match', discardLabel = 'Discard and start new',
+}) {
   const c = toneOf(tone)
   return (
     <div className="screen bg-bg text-text">
@@ -255,16 +259,18 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
         <div className="max-w-[440px] w-full mx-auto py-8">
           <RotateCcw size={28} className={`${c.text} mb-3`} />
           <div className={`${KICKER} text-dim mb-1`}>Saved on this phone</div>
-          <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">Resume match?</h1>
+          <h1 className="m-0 font-display font-normal text-[40px] leading-none text-text">{title}</h1>
           <p className="m-0 mt-2 text-[16px] text-dim leading-snug">{message}</p>
           <div className="flex flex-col gap-2 mt-8">
-            <button
-              type="button"
-              onClick={onResume}
-              className={`w-full h-14 rounded-[16px] text-[17px] font-bold border-0 cursor-pointer hover:opacity-90 ${c.bg} ${c.on}`}
-            >
-              Resume match
-            </button>
+            {onResume && (
+              <button
+                type="button"
+                onClick={onResume}
+                className={`w-full h-14 rounded-[16px] text-[17px] font-bold border-0 cursor-pointer hover:opacity-90 ${c.bg} ${c.on}`}
+              >
+                {resumeLabel}
+              </button>
+            )}
             {onScanQR && (
               <button
                 type="button"
@@ -279,8 +285,17 @@ export function ResumePrompt({ message, onResume, onScanQR, onDiscard, tone = 'a
               onClick={onDiscard}
               className="w-full h-12 rounded-[14px] bg-transparent text-error text-[16px] font-semibold border-0 cursor-pointer mt-2 hover:bg-error/10"
             >
-              Discard and start new
+              {discardLabel}
             </button>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="w-full h-12 rounded-[14px] bg-transparent text-dim text-[16px] font-semibold border-0 cursor-pointer hover:bg-surface"
+              >
+                Back to tournament
+              </button>
+            )}
           </div>
         </div>
       </main>

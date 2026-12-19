@@ -15,13 +15,18 @@ import { useToast } from '../contexts/ToastContext'
 import LiveMatchSetup from '../components/LiveMatchSetup'
 import { ResumePrompt, GuardScreen } from '../components/live/LiveSetupParts'
 import { ConfirmModal } from '../components/ui-new'
+import { classifySavedGame } from '../lib/savedGame'
+import { teamText } from '../lib/teamDisplay'
 import { TeamNumbersProvider } from '../contexts/TeamNumbersContext'
 
 // The scoring screens read this phone's "Show team numbers" too.
 export default function LiveMatch() {
+  // Keyed by match: going to another match (e.g. "Go to that match") starts
+  // the live game state over instead of carrying this one's.
+  const { mid } = useParams()
   return (
     <TeamNumbersProvider>
-      <LiveMatchScreen />
+      <LiveMatchScreen key={mid} />
     </TeamNumbersProvider>
   )
 }
@@ -105,6 +110,8 @@ function LiveMatchScreen() {
   useEffect(() => {
     if (resumedOnce.current || !location.state?.resume) return
     if (!live.showRestore || !live.team1Id) return
+    // Only this match's own save; anything else gets the prompt below.
+    if (classifySavedGame(loadSaved(), mid, allMatches).kind !== 'this') return
     resumedOnce.current = true
     live.restoreGame()
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -315,15 +322,25 @@ function LiveMatchScreen() {
   }
 
   // "Resume here" opens the rebuilt match by itself (no resume prompt).
-  if (live.showRestore && location.state?.resume) {
+  const savedKind = live.showRestore ? classifySavedGame(loadSaved(), mid, allMatches) : { kind: 'none' }
+
+  if (live.showRestore && savedKind.kind === 'this' && location.state?.resume) {
     return <SplashScreen message="Opening the match…" />
   }
 
   if (live.showRestore) {
     const saved = loadSaved()
     const ended = saved?.winner != null
-    return (
-      <>
+    const nameOf = pid => league?.players?.find(p => p.id === pid)?.name || '?'
+    const savedScore = saved
+      ? [...(saved.sets || []).map(st => `${st.s1}–${st.s2}`), ended ? null : `${saved.score1 ?? 0}–${saved.score2 ?? 0}`].filter(Boolean).join(' · ')
+      : ''
+    const backToTournament = () => navigate(`/league/${id}/tournament/${tid}`, {
+      replace: true, state: { tab: 'matches', subTab: getReturnSubTab() },
+    })
+    let prompt
+    if (savedKind.kind === 'this') {
+      prompt = (
         <ResumePrompt
           message={ended
             ? 'A match ended on this phone and its result isn’t saved yet.'
@@ -332,6 +349,41 @@ function LiveMatchScreen() {
           onScanQR={() => setShowQRImport(true)}
           onDiscard={() => setConfirmDiscard(true)}
         />
+      )
+    } else if (savedKind.kind === 'other') {
+      // Another match is open on this phone: never load it into this one.
+      const o = savedKind.match
+      const names = `${teamText(tournament.teams || [], o.team1, [], { nameOf })} vs ${teamText(tournament.teams || [], o.team2, [], { nameOf })}`
+      prompt = (
+        <ResumePrompt
+          title="Another match is open"
+          message={`${names}${savedScore ? ` · ${savedScore}` : ''}${ended ? ' · ended, not saved' : ''}. Go back to it, or discard it to start this match.`}
+          resumeLabel="Go to that match"
+          onResume={() => navigate(`/league/${id}/tournament/${tid}/match/${o.id}`, {
+            replace: true, state: { tab: 'matches', resume: true },
+          })}
+          discardLabel="Discard it"
+          onDiscard={() => setConfirmDiscard(true)}
+          onBack={backToTournament}
+        />
+      )
+    } else {
+      // The saved game doesn't line up with any open match here (an old or
+      // mixed-up save): it can only be discarded. Backed-up points stay on
+      // the server and can be resumed from Matches.
+      prompt = (
+        <ResumePrompt
+          title="Saved match doesn’t fit"
+          message="This phone kept a match that doesn’t match any open match here. Discard it to start this one. Points already backed up stay on the server."
+          discardLabel="Discard it"
+          onDiscard={() => setConfirmDiscard(true)}
+          onBack={backToTournament}
+        />
+      )
+    }
+    return (
+      <>
+        {prompt}
         <ConfirmModal
           open={confirmDiscard}
           title="Discard the match?"

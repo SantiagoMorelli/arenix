@@ -24,10 +24,23 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { getLeagueById } from '../services/leagueService'
 import { useAuth } from '../contexts/AuthContext'
 import {
-  leagueCacheKey, peekLeague, loadLeague, subscribeLeague, dropLeague,
+  leagueCacheKey, peekLeague, loadLeague, subscribeLeague, dropLeague, noteDatabaseWrite,
 } from '../lib/leagueCache'
 
 const RETURN_REFRESH_MS = 30_000
+
+/**
+ * Fetch the league again after a write that finished after the screens last
+ * fetched it, and hand the new copy to every screen showing it. Used when a
+ * write may still be in flight while the next screen loads (leaving a match
+ * drops its claim while the tournament page is already fetching).
+ */
+export function refreshLeagueNow(userId, leagueId) {
+  if (!leagueId) return Promise.resolve()
+  noteDatabaseWrite() // the copy in flight, if any, was read before this write
+  const key = leagueCacheKey(userId, leagueId)
+  return loadLeague(key, () => getLeagueById(leagueId)).catch(() => { /* next refresh catches up */ })
+}
 
 // The league is gone, or this person can no longer see it.
 const isNotFound = err => err?.code === 'PGRST116' || err?.code === 'LEAGUE_NOT_FOUND'

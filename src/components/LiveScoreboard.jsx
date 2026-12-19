@@ -104,7 +104,7 @@ export default function LiveScoreboard(props) {
 
   return (
     <>
-      <ScoreboardView {...props} onRequestLeave={() => setShowLeave(true)} />
+      <ScoreboardView {...props} onLeaveMatch={leave} />
       <Sheet open={showLeave} title="Leave the match?" onClose={keepScoring}>
         <p className="m-0 -mt-1 mb-5 text-[15px] text-dim leading-snug">
           The score stays saved on this phone, so you can resume it later.
@@ -152,7 +152,7 @@ function ScoreboardView({
   enableBattery = false,
   allowExtend = false,
   onPersistServeOrder = null,
-  onRequestLeave = null,
+  onLeaveMatch = null,
 }) {
   // Sets for this match: the referee can change them at setup or after set 1.
   const setsPerMatch = live.setsPerMatch ?? setsPerMatchProp
@@ -245,6 +245,17 @@ function ScoreboardView({
             End match
           </button>
         </div>
+        {/* Leave without ending: the match stays open (same as the "Leave
+            the match?" sheet). With no points there is nothing to keep. */}
+        {!noPoints && onLeaveMatch && (
+          <button
+            type="button"
+            onClick={() => { live.cancelEnd(); onLeaveMatch() }}
+            className="max-w-[440px] w-full mx-auto h-14 mt-2 rounded-[16px] bg-surface text-error text-[17px] font-bold border-0 cursor-pointer flex items-center justify-center gap-2 active:bg-alt hover:bg-alt"
+          >
+            <LogOut size={20} /> Leave match
+          </button>
+        )}
       </div>
     )
   }
@@ -507,8 +518,7 @@ function ScoreboardView({
 
   return (
     <div className="screen bg-bg text-text select-none">
-      {/* Header: End · set · Leave + menu. Leave opens the "Leave the
-          match?" sheet: leaving keeps the match open, End finishes it. */}
+      {/* Header: End · set · menu */}
       <div className="screen__top grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 bg-bg lg:w-full lg:max-w-[1200px] lg:mx-auto lg:px-6">
         <div className="flex justify-start">
           <button
@@ -526,16 +536,7 @@ function ScoreboardView({
             {setsPerMatch > 1 && <> · <span className="whitespace-nowrap">Best of {setsPerMatch}</span></>}
           </div>
         </div>
-        <div className="flex justify-end gap-1.5">
-          {onRequestLeave && (
-            <button
-              type="button"
-              onClick={onRequestLeave}
-              className="h-11 px-3 rounded-full bg-surface text-text text-[14px] font-bold border-0 cursor-pointer flex items-center gap-1 hover:bg-alt"
-            >
-              <LogOut size={16} /> Leave
-            </button>
-          )}
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={() => setShowMenu(v => !v)}

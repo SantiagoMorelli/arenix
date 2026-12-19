@@ -504,6 +504,11 @@ export default function TournamentDetail() {
   }
 
   const phoneTab = activeTab === 'stats' || activeTab === 'matches' ? activeTab : 'groups'
+  // Once the knockout exists, Matches opens on it (also right after
+  // "Generate knockout", and over a group remembered from an earlier match).
+  // Keying the list by it reopens the list there when the knockout appears.
+  const knockoutStarted = (tournament.knockout?.rounds || []).some(r => (r.matches || []).length)
+  const matchesPart = knockoutStarted ? 'knockout' : matchesSubTab
   const statsBody = !logTournament ? <StatsLoading /> : tournament.status === 'completed' ? (
     <FinalStats
       tournament={logTournament}
@@ -689,14 +694,14 @@ export default function TournamentDetail() {
                 <section className="min-w-0">
                   <MarcadorLabel className="text-dim px-4 mb-3">Matches</MarcadorLabel>
                   <MarcadorMatches
-                    key={matchesSubTab || 'default'}
+                    key={matchesPart || 'default'}
                     tournament={tournament}
                     players={leaguePlayers}
                     myTeamId={myTeamId}
                     canScore={canScore && !isLocked && !isGuest}
                     onStartMatch={handleStartMatchClick}
                     onMatchClick={m => setSelectedStatsMatch(m)}
-                    initialPart={matchesSubTab}
+                    initialPart={matchesPart}
                   />
                 </section>
               </div>
@@ -771,13 +776,14 @@ export default function TournamentDetail() {
                 )}
                 {phoneTab === 'matches' && (
                   <MarcadorMatches
+                    key={matchesPart || 'default'}
                     tournament={tournament}
                     players={leaguePlayers}
                     myTeamId={myTeamId}
                     canScore={canScore && !isLocked && !isGuest}
                     onStartMatch={handleStartMatchClick}
                     onMatchClick={m => setSelectedStatsMatch(m)}
-                    initialPart={matchesSubTab}
+                    initialPart={matchesPart}
                   />
                 )}
                 {phoneTab === 'stats' && statsBody}

@@ -209,32 +209,24 @@ export function roundLabel(id) {
 
 // ─── Ready to close? ─────────────────────────────────────────────────────────
 /**
- * Whether a running tournament has finished its games and only needs closing:
- * the knockout final is played, or (with no knockout) every match is played.
+ * Whether a running tournament has finished its games and only needs closing.
+ * Only once the knockout final is played: never during the group stage or a
+ * round robin, where the knockout (or the final) is still to be generated.
  * Returns { ready, thirdPending } — thirdPending when a 3rd-place match with
- * both teams set is still unplayed.
+ * both teams set is still unplayed (close now, or play it first). Once that
+ * match is played too, it is plainly ready again.
  */
 export function readyToClose(tournament) {
-  if (!tournament || tournament.status === 'completed' || tournament.phase === 'setup') {
-    return { ready: false, thirdPending: false }
-  }
+  const no = { ready: false, thirdPending: false }
+  if (!tournament || tournament.status === 'completed' || tournament.phase === 'setup') return no
   const rounds = tournament.knockout?.rounds || []
-  if (rounds.length) {
-    const final = rounds.find(r => r.id === 'final')?.matches?.[0]
-    const third = rounds.find(r => r.id === 'third_place')?.matches?.[0]
-    return {
-      ready: !!final?.played,
-      thirdPending: !!(third && third.team1 && third.team2 && !third.played),
-    }
+  const final = rounds.find(r => r.id === 'final')?.matches?.[0]
+  if (!final?.played) return no
+  const third = rounds.find(r => r.id === 'third_place')?.matches?.[0]
+  return {
+    ready: true,
+    thirdPending: !!(third && third.team1 && third.team2 && !third.played),
   }
-  // A free-play style tournament adds games as it goes: "all played" says
-  // nothing there, so only the ⋯ menu closes it.
-  if (tournament.phase === 'freeplay') return { ready: false, thirdPending: false }
-  const all = [
-    ...(tournament.matches || []),
-    ...(tournament.groups || []).flatMap(g => g.matches || []),
-  ]
-  return { ready: all.length > 0 && all.every(m => m.played), thirdPending: false }
 }
 
 // ─── Ties that block the next stage ───────────────────────────────────────────

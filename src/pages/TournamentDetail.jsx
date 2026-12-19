@@ -19,7 +19,6 @@ import {
   updateTieBreakerConfig,
   processTournamentElo
 } from '../services/tournamentService'
-import { createNotification, createNotificationsForLeagueMembers } from '../services/notificationService'
 import { buildKnockout, buildFinalOnly, calcOverallStandings, findUnresolvedTies } from '../lib/tournament'
 import { resolveScoringLevel } from '../lib/scoring'
 import FinalStats from '../components/tournament/FinalStats'
@@ -401,33 +400,6 @@ export default function TournamentDetail() {
     try {
       await supabaseSaveMatchResult(selectedMatch.id, s1, s2, winnerId)
 
-      const team1 = tournament.teams?.find(t => t.id === selectedMatch.team1)
-      const team2 = tournament.teams?.find(t => t.id === selectedMatch.team2)
-      const t1Name = team1?.name || 'Team 1'
-      const t2Name = team2?.name || 'Team 2'
-      const playerUserIds = [
-        ...(team1?.players || []),
-        ...(team2?.players || []),
-      ]
-        .map(pid => leaguePlayers.find(p => p.id === pid)?.userId)
-        .filter(Boolean)
-      const uniqueUserIds = [...new Set(playerUserIds)]
-      await Promise.all(
-        uniqueUserIds.map(userId => {
-          const myTeam = (team1?.players || []).includes(
-            leaguePlayers.find(p => p.userId === userId)?.id
-          ) ? team1 : team2
-          const won = myTeam?.id === winnerId
-          return createNotification(
-            userId,
-            'match_result',
-            won ? 'You won!' : 'Match result',
-            `${t1Name} ${s1} – ${s2} ${t2Name}`,
-            { matchId: selectedMatch.id, tournamentId: tid, leagueId: id },
-          )
-        })
-      )
-
       // Saving the final doesn't close the tournament: the admin closes it
       // (Ready to close card or ⋯ menu), so a 3rd-place match can still be
       // played after the final.
@@ -550,16 +522,7 @@ export default function TournamentDetail() {
         try {
           setClosingTournament(true)
           // The tournament only ends here (saving the final leaves it open).
-          const justFinished = await ensureTournamentCompleted(tournament.id)
-          if (justFinished) {
-            createNotificationsForLeagueMembers(
-              id,
-              'tournament_finished',
-              'Tournament finished',
-              `${tournament.name} has ended`,
-              { leagueId: id, tournamentId: tid },
-            ).catch(err => console.error('Failed to send tournament-finished notifications:', err))
-          }
+          await ensureTournamentCompleted(tournament.id)
           if (!tournament.elo_processed) {
             await processTournamentElo(tournament.id)
           }

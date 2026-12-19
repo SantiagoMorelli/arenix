@@ -1,34 +1,26 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import useNotifications from '../hooks/useNotifications'
+import { useAuth } from '../contexts/AuthContext'
 import { MarcadorMenu } from './Marcador'
-import NotificationPanel from './NotificationPanel'
 
 /**
  * The one control on the right of a screen header: a ⋯ menu that holds the
- * screen's own actions plus the user's Notifications (with the unread count;
- * an orange dot on the ⋯ while any are unread) and Profile. It replaces the
- * separate gear, bell and avatar buttons, so every header has the same
- * single action on the right.
+ * screen's own actions plus My profile. It replaces the separate gear and
+ * avatar buttons, so every header has the same single action on the right.
  *
- *   items        the screen's own actions (MarcadorMenu items), shown after
- *                Notifications
+ *   items        the screen's own actions (MarcadorMenu items)
  *   dangerItems  destructive actions (leave, delete), last, under a line
  *   heading      small label on top of the menu
- *   account      false leaves Notifications and My profile out of this
- *                menu (the tournament menu)
+ *   account      false leaves My profile out of this menu (the tournament
+ *                menu)
  */
 export default function AccountMenu({ items = [], dangerItems = [], heading, ariaLabel = 'Menu', account = true, className = '' }) {
   const navigate = useNavigate()
-  const [showNotifs, setShowNotifs] = useState(false)
-  const n = useNotifications()
-  const withAccount = account && n.isLoggedIn
-  const unread = withAccount ? n.unread : 0
+  const { session } = useAuth()
+  const withAccount = account && !!session
 
   const own    = items.filter(it => it && (it === '-' || !it.hidden))
   const danger = dangerItems.filter(it => it && !it.hidden)
   const menu = [
-    ...(withAccount ? [{ label: 'Notifications', onClick: () => setShowNotifs(true), badge: n.unread }] : []),
     ...own,
     ...(withAccount ? [{ label: 'My profile', onClick: () => navigate('/profile') }] : []),
     ...(danger.length ? ['-', ...danger] : []),
@@ -36,24 +28,11 @@ export default function AccountMenu({ items = [], dangerItems = [], heading, ari
   if (!menu.length) return null
 
   return (
-    <>
-      {withAccount && (
-        <NotificationPanel
-          isOpen={showNotifs}
-          onClose={() => setShowNotifs(false)}
-          notifications={n.notifications}
-          loading={!n.loaded}
-          onMarkAllRead={n.markAll}
-          onRead={n.markOne}
-        />
-      )}
-      <MarcadorMenu
-        ariaLabel={unread > 0 ? `${ariaLabel}, ${unread} unread notifications` : ariaLabel}
-        heading={heading}
-        items={menu}
-        dot={unread > 0}
-        className={`-mr-2 ${className}`}
-      />
-    </>
+    <MarcadorMenu
+      ariaLabel={ariaLabel}
+      heading={heading}
+      items={menu}
+      className={`-mr-2 ${className}`}
+    />
   )
 }

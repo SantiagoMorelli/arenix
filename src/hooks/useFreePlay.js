@@ -83,7 +83,6 @@ export function useFreePlay(id) {
     const player = await addFreePlayPlayer(id, {
       name,
       leaguePlayerId,
-      freePlayName: session?.name,
     })
     setSession(s => s ? { ...s, players: [...s.players, player] } : s)
     return player

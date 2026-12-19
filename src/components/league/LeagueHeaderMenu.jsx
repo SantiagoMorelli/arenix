@@ -9,7 +9,7 @@ import { useToast } from '../../contexts/ToastContext'
 /**
  * ⋯ menu in the league header for every signed-in user, the header's only
  * action: a small heading with what the header doesn't already say (who can
- * see the league, how many members), then Notifications, League settings
+ * see the league, how many members), then League settings
  * (admins), Copy view link, My profile, and Leave league in red at the
  * bottom for members. Season and location are already in the header.
  */

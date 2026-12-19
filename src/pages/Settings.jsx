@@ -17,35 +17,16 @@ import {
   deleteOwnAccount,
 } from '../services/profileService'
 
-const DEFAULT_NOTIF_PREFS = { match_reminders: true, tournament_updates: true, league_invites: true }
-
 // ─── Settings page ────────────────────────────────────────────────────────────
 export default function Settings() {
   const navigate = useNavigate()
-  const { signOut, profile, isSuperAdmin, session, updateProfile } = useAuth()
+  const { signOut, profile, isSuperAdmin, session } = useAuth()
   const { showError } = useToast()
   const [isDark, setIsDark] = useLocalStorage("arenix-dark", false);
   // null until the list arrives (super admins only)
   const [usersData, setAllUsers] = useState(null)
   const allUsers = usersData || []
   const loadingUsers = isSuperAdmin && usersData === null
-
-  // Local edits win over the stored prefs until the profile catches up.
-  const [prefOverride, setPrefOverride] = useState(null)
-  const notifPrefs = prefOverride ?? { ...DEFAULT_NOTIF_PREFS, ...(profile?.notification_prefs || {}) }
-
-  const toggleNotifPref = (key) => {
-    const prev = notifPrefs
-    const next = { ...notifPrefs, [key]: !notifPrefs[key] }
-    setPrefOverride(next) // immediate visual update
-    // Persist async; if it fails, say so and put the switch back.
-    updateProfile({ notification_prefs: next }).then(({ error } = {}) => {
-      if (!error) return
-      console.error('Failed to save notification settings:', error)
-      showError(error, "Couldn't save that setting")
-      setPrefOverride(prev)
-    })
-  }
 
   // Fetch users if superadmin
   useEffect(() => {
@@ -137,21 +118,6 @@ export default function Settings() {
               label="Change password"
               onClick={() => { setPwdForm({ newPwd: '', confirmPwd: '', error: '', success: false, loading: false }); setShowChangePwd(true) }}
             />
-          </GroupCard>
-
-          <GroupLabel>Notifications</GroupLabel>
-          <GroupCard className="mb-6">
-            {[
-              ['match_reminders', 'Match reminders'],
-              ['tournament_updates', 'Tournament updates'],
-              ['league_invites', 'League invites'],
-            ].map(([key, label]) => (
-              <Row
-                key={key}
-                label={label}
-                trailing={<Switch on={notifPrefs[key]} onChange={() => toggleNotifPref(key)} label={label} />}
-              />
-            ))}
           </GroupCard>
 
           <GroupLabel>Appearance</GroupLabel>

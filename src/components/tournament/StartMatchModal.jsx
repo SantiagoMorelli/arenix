@@ -8,6 +8,11 @@ import { playersOfMatch } from '../../lib/clipPlayers'
  * Sheet a scorer opens on an unplayed match: the two teams as a scoreboard,
  * then Play live (main), Enter score, and Clips for admins and camera
  * operators. "Enter score" turns the sheet into the final-score form.
+ *
+ * On a match being scored live (`live`) it is "Match in progress": the score
+ * so far, Resume match (main), Clips, and a small Start over that's only
+ * there while the match has no winner (it asks first). A match that ended
+ * but wasn't saved only offers Resume, which opens its Save result screen.
  */
 export default function StartMatchModal({
   match,
@@ -19,6 +24,11 @@ export default function StartMatchModal({
   checkingScorer,
   savingScore,
   onPlayLive,
+  live = false,
+  liveProgress = null,
+  liveLoading = false,
+  onResume,
+  onStartOver,
   onShowScoreForm,
   onScore1Change,
   onScore2Change,
@@ -36,8 +46,40 @@ export default function StartMatchModal({
   const cantSave = savingScore || !manualScore1 || !manualScore2 || parseInt(manualScore1) === parseInt(manualScore2)
 
   return (
-    <Sheet open title={showScoreForm ? 'Final score' : 'Start match'} onClose={onClose}>
-      {!showScoreForm ? (
+    <Sheet open title={live ? 'Match in progress' : showScoreForm ? 'Final score' : 'Start match'} onClose={onClose}>
+      {live ? (
+        <div className="flex flex-col gap-2">
+          <div className="bg-surface rounded-[18px] px-4 py-1 mb-2">
+            {match.label && (
+              <span className="block pt-2.5 text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">{match.label}</span>
+            )}
+            <TeamName info={d1} className="py-2.5 border-b border-line" titleClassName="text-[17px] font-semibold text-text" subtitleClassName="text-[14px] text-dim" />
+            <TeamName info={d2} className="py-2.5" titleClassName="text-[17px] font-semibold text-text" subtitleClassName="text-[14px] text-dim" />
+            <ProgressLine progress={liveProgress} loading={liveLoading} />
+          </div>
+          <BigButton onClick={onResume} disabled={checkingScorer}>
+            {checkingScorer ? 'Opening…' : 'Resume match'}
+          </BigButton>
+          <MatchClipsButton
+            match={match}
+            drive={drive}
+            title={`${d1.text} vs ${d2.text}`}
+            tournament={tournament}
+            leaguePlayers={leaguePlayers}
+            players={playersOfMatch(tournament, leaguePlayers, match)}
+          />
+          {!liveLoading && liveProgress?.winner == null && (
+            <button
+              type="button"
+              onClick={onStartOver}
+              disabled={checkingScorer}
+              className="h-11 mt-1 bg-transparent border-0 text-[15px] font-semibold text-error cursor-pointer disabled:opacity-50"
+            >
+              Start over
+            </button>
+          )}
+        </div>
+      ) : !showScoreForm ? (
         <div className="flex flex-col gap-2">
           <div className="bg-surface rounded-[18px] px-4 py-1 mb-2">
             {match.label && (
@@ -82,6 +124,28 @@ export default function StartMatchModal({
         </div>
       )}
     </Sheet>
+  )
+}
+
+/**
+ * Where a live match stands, in one line under the teams: each finished set,
+ * then the set being played ("Now 3–5"), or "Ended · not saved".
+ */
+function ProgressLine({ progress, loading }) {
+  let text = null
+  if (loading) text = 'Loading the score…'
+  else if (progress) {
+    const sets = (progress.sets || []).map(st => `${st.s1}–${st.s2}`)
+    if (progress.winner != null) text = [...sets, 'Ended · not saved'].join(' · ')
+    else if (progress.betweenSets) text = [...sets, 'Set break'].join(' · ')
+    else text = [...sets, `Now ${progress.score1 ?? 0}–${progress.score2 ?? 0}`].join(' · ')
+  }
+  if (!text) return null
+  return (
+    <div className="py-2.5 border-t border-line text-[14px] font-semibold text-success flex items-center gap-1.5">
+      <span className="w-1.5 h-1.5 rounded-full bg-success dot-pulse shrink-0" />
+      <span className="truncate">{text}</span>
+    </div>
   )
 }
 

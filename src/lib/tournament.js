@@ -254,3 +254,12 @@ export function findUnresolvedTies(tournament, players = [], options = {}) {
   }
   return { hasTie: unresolved(calcOverallStandings(teams, matches, players, options)), groupNames: [] }
 }
+
+/**
+ * A match someone started scoring live and hasn't saved: a scorer claimed it
+ * (Play live) and it isn't played yet. Going back from the setup screen or
+ * cancelling at 0-0 drops the claim, so an untouched match never looks live.
+ */
+export function isMatchLive(match) {
+  return !!match && !match.played && !!match.startedAt
+}

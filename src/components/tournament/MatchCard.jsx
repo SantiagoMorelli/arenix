@@ -2,6 +2,7 @@ import { describeTeamById, teamNumberLabel } from '../../lib/teamDisplay'
 import { useTeamNumbers } from '../../contexts/TeamNumbersContext'
 import { MarcadorMatch } from './MarcadorParts'
 import { MarcadorLabel } from '../Marcador'
+import { isMatchLive } from '../../lib/tournament'
 
 /**
  * MatchCard — one tournament match (pending or played) as a Marcador
@@ -22,6 +23,8 @@ import { MarcadorLabel } from '../Marcador'
  * Matches have no fixed order: the list is only a suggestion and each referee
  * starts whichever match the teams are free for. So a pending match never says
  * "next"; the viewer's own pending matches just say "Your match" in orange.
+ * A match being scored live (claimed, not saved) says "Live" with the green
+ * dot; a tap on it opens the "Match in progress" sheet.
  */
 export default function MatchCard({ match: m, label, teams = [], players = [], onStart, onClick, myTeamId = null, closed = false }) {
   const ready = !m.played && m.team1 && m.team2
@@ -33,6 +36,7 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
     return { ...d, numberLabel: showNumber && d.names?.length ? teamNumberLabel(d) : null }
   }
   const mine = ready && !closed && !!myTeamId && (m.team1 === myTeamId || m.team2 === myTeamId)
+  const live = ready && !closed && isMatchLive(m)
 
   const status = m.played
     ? null
@@ -40,9 +44,16 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
       ? 'Not played'
       : !ready
         ? 'Waiting'
-        : mine
-          ? 'Your match'
-          : null
+        : live
+          ? (
+            <span className="text-success inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-success dot-pulse" />
+              {mine ? 'Live · Your match' : 'Live'}
+            </span>
+          )
+          : mine
+            ? 'Your match'
+            : null
 
   const note = (label || status) ? (
     <>
@@ -62,11 +73,16 @@ export default function MatchCard({ match: m, label, teams = [], players = [], o
 }
 
 /**
- * One list of matches: the ones still to play first (in the suggested order,
- * which referees don't have to follow), then the played ones.
+ * One list of matches: the ones still to play first (live ones on top, then
+ * the suggested order, which referees don't have to follow), then the played
+ * ones.
  */
 export function MatchList({ matches = [], myTeamId = null, ...card }) {
+  // Live ones first, then the rest in the suggested order (stable sort).
   const toPlay = matches.filter(m => !m.played)
+    .map((m, i) => ({ m, i, live: isMatchLive(m) }))
+    .sort((a, b) => (b.live - a.live) || (a.i - b.i))
+    .map(x => x.m)
   const played = matches.filter(m => m.played)
   const both = toPlay.length > 0 && played.length > 0
   const rows = ms => ms.map(m => <MatchCard key={m.id} match={m} myTeamId={myTeamId} {...card} />)

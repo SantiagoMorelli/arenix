@@ -3,7 +3,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useLiveGame, SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
-import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, claimMatchScorer } from '../services/tournamentService'
+import { saveMatchResult as supabaseSaveMatchResult, advanceKnockoutAfterMatch, completeTournament, releaseMatchScorer, saveTeamServeOrder, saveMatchSetsProgress, claimMatchScorer, releaseUnusedClaim } from '../services/tournamentService'
 import { useMatchLogBackup } from '../hooks/useMatchLogBackup'
 import { useAuth } from '../contexts/AuthContext'
 import { getDeviceId } from '../lib/deviceId'
@@ -14,6 +14,7 @@ const QRImportModal = lazy(() => import('../components/QRImportModal'))
 import { useToast } from '../contexts/ToastContext'
 import LiveMatchSetup from '../components/LiveMatchSetup'
 import { ResumePrompt, GuardScreen } from '../components/live/LiveSetupParts'
+import { ConfirmModal } from '../components/ui-new'
 import { TeamNumbersProvider } from '../contexts/TeamNumbersContext'
 
 // The scoring screens read this phone's "Show team numbers" too.
@@ -78,6 +79,7 @@ function LiveMatchScreen() {
   // earlier part of the match when this phone took over by QR.
   // Another phone took the match over with "Resume here": this phone stops.
   const [movedTo, setMovedTo] = useState(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const logBackup = useMatchLogBackup({
     matchId: mid, log: live.log, active: live.gameStarted && !movedTo,
     deviceId: getDeviceId(),
@@ -318,13 +320,29 @@ function LiveMatchScreen() {
   }
 
   if (live.showRestore) {
+    const saved = loadSaved()
+    const ended = saved?.winner != null
     return (
-      <ResumePrompt
-        message="You have an unfinished live match saved."
-        onResume={live.restoreGame}
-        onScanQR={() => setShowQRImport(true)}
-        onDiscard={() => { live.discardSaved(); logBackup.clear() }}
-      />
+      <>
+        <ResumePrompt
+          message={ended
+            ? 'A match ended on this phone and its result isn’t saved yet.'
+            : 'You have an unfinished live match saved.'}
+          onResume={live.restoreGame}
+          onScanQR={() => setShowQRImport(true)}
+          onDiscard={() => setConfirmDiscard(true)}
+        />
+        <ConfirmModal
+          open={confirmDiscard}
+          title="Discard the match?"
+          message={ended
+            ? 'It ended but the result isn’t saved. Discarding erases it from this phone.'
+            : 'The score saved on this phone is erased. This can’t be undone.'}
+          confirmLabel="Discard"
+          onConfirm={() => { setConfirmDiscard(false); live.discardSaved(); logBackup.clear() }}
+          onCancel={() => setConfirmDiscard(false)}
+        />
+      </>
     )
   }
 
@@ -333,7 +351,12 @@ function LiveMatchScreen() {
       <LiveMatchSetup
         live={live}
         tournament={tournament}
-        onBack={() => navigate(`/league/${id}/tournament/${tid}`, { state: { tab: 'matches', subTab: getReturnSubTab() } })}
+        onBack={() => {
+          // Back before the first point: the match isn't in progress, so it
+          // shouldn't show as live in Matches.
+          releaseUnusedClaim(mid, getDeviceId()).catch(() => { /* stays claimed; harmless */ })
+          navigate(`/league/${id}/tournament/${tid}`, { state: { tab: 'matches', subTab: getReturnSubTab() } })
+        }}
         onScanQR={() => setShowQRImport(true)}
         onPersistServeOrder={(teamId, order) => { saveTeamServeOrder(teamId, order).catch(() => {}) }}
       />

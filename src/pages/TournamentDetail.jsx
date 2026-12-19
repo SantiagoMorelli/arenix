@@ -15,6 +15,7 @@ import {
   fetchMatchScorer,
   fetchMatchLog,
   claimMatchScorer,
+  resetMatchProgress,
   deleteTournament,
   updateTieBreakerConfig,
   processTournamentElo
@@ -35,7 +36,7 @@ import StartMatchModal from '../components/tournament/StartMatchModal'
 import ScorerConflictModal from '../components/tournament/ScorerConflictModal'
 import { rebuildLiveState, hasUnrebuildablePoints, toSavedGame } from '../lib/liveResume'
 import { getDeviceId } from '../lib/deviceId'
-import { SAVE_KEY } from '../hooks/useLiveGame'
+import { SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { clearHandoff } from '../hooks/useMatchLogBackup'
 import { teamText } from '../lib/teamDisplay'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
@@ -49,7 +50,7 @@ import MarcadorMatches from '../components/tournament/MarcadorMatches'
 import TieBreakerControls from '../components/standings/TieBreakerControls'
 import { MarcadorLabel, MarcadorEmpty } from '../components/Marcador'
 import { useIsDesktop } from '../hooks/useMediaQuery'
-import { getAllMatches } from '../lib/tournament'
+import { getAllMatches, isMatchLive } from '../lib/tournament'
 import StatsLoading from '../components/StatsLoading'
 
 // Page column on laptops. The tab components carry their own px-4, so the
@@ -145,6 +146,10 @@ export default function TournamentDetail() {
   const [conflictScorer,  setConflictScorer]  = useState(null)
   const [checkingScorer,  setCheckingScorer]  = useState(false)
   const [resuming,        setResuming]        = useState(false)
+  // Score so far of a live match, for the "Match in progress" sheet:
+  // { loading } while it loads, then { progress } (null if it can't be read).
+  const [liveState,       setLiveState]       = useState(null)
+  const liveForMatch = useRef(null)
   const [savingScore,     setSavingScore]     = useState(false)
   const [isGeneratingKnockout, setIsGeneratingKnockout] = useState(false)
 
@@ -222,16 +227,40 @@ export default function TournamentDetail() {
     refetch()
   }
 
+  /** The game saved on this phone, when it is this match's. */
+  const localSaveFor = (match) => {
+    const saved = loadSaved()
+    return saved && saved.matchId === match.id && saved.gameStarted ? saved : null
+  }
+
+  /** Where a live match stands: this phone's save first, else the server's log. */
+  const readLiveProgress = async (match) => {
+    const local = localSaveFor(match)
+    if (local) return { progress: local, local: true }
+    const log = await fetchMatchLog(match.id)
+    return { progress: rebuildLiveState(log), local: false, legacy: hasUnrebuildablePoints(log) }
+  }
+
   const handleStartMatchClick = (match) => {
     setSelectedMatch(match)
     setShowScoreForm(false)
     setManualScore1('0')
     setManualScore2('0')
+    setLiveState(null)
+    liveForMatch.current = match.id
+    if (isMatchLive(match)) {
+      setLiveState({ loading: true })
+      readLiveProgress(match)
+        .then(r => { if (liveForMatch.current === match.id) setLiveState({ progress: r.progress }) })
+        .catch(() => { if (liveForMatch.current === match.id) setLiveState({ progress: null }) })
+    }
   }
 
   const handleCloseModal = () => {
     setSelectedMatch(null)
     setShowScoreForm(false)
+    setLiveState(null)
+    liveForMatch.current = null
   }
 
   const goToLiveMatch = (match, extraState = {}) => {
@@ -240,29 +269,109 @@ export default function TournamentDetail() {
     })
   }
 
+  /**
+   * When another phone holds the match (another account, or this account on
+   * another phone, told apart by the phone's id), show who and where the
+   * match is, with "Resume here". Returns true when it did, or 'played' when
+   * the match was saved meanwhile.
+   */
+  const showOtherPhone = async () => {
+    const info = await fetchMatchScorer(selectedMatch.id)
+    if (info?.played) return 'played'
+    const otherPhone = info && !info.played && info.scorerUserId && (
+      info.scorerDevice ? info.scorerDevice !== getDeviceId() : info.scorerUserId !== profile?.id
+    )
+    if (!otherPhone) return false
+    let log = null
+    try { log = await fetchMatchLog(selectedMatch.id) } catch { /* offline: no preview */ }
+    setConflictScorer({
+      name: info.scorerName || 'Someone',
+      progress: rebuildLiveState(log),
+      legacy: hasUnrebuildablePoints(log),
+    })
+    return true
+  }
+
   const handlePlayLive = async () => {
     setCheckingScorer(true)
-    const deviceId = getDeviceId()
-    const info = await fetchMatchScorer(selectedMatch.id)
-    // Another phone holds the match: another account, or this account on
-    // another phone (told apart by the phone's id once the SQL is run).
-    const otherPhone = info && !info.played && info.scorerUserId && (
-      info.scorerDevice ? info.scorerDevice !== deviceId : info.scorerUserId !== profile?.id
-    )
-    if (otherPhone) {
-      let log = null
-      try { log = await fetchMatchLog(selectedMatch.id) } catch { /* offline: no preview */ }
-      setCheckingScorer(false)
-      setConflictScorer({
-        name: info.scorerName || 'Someone',
-        progress: rebuildLiveState(log),
-        legacy: hasUnrebuildablePoints(log),
-      })
-      return
-    }
+    const held = await showOtherPhone()
     setCheckingScorer(false)
-    claimMatchScorer(selectedMatch.id, profile?.id, deviceId)
+    if (held === 'played') { handleCloseModal(); refetch(); return }
+    if (held) return
+    claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
     goToLiveMatch(selectedMatch)
+  }
+
+  /** Put a rebuilt match in this phone's save and open it where it is. */
+  const openRebuilt = async (progress) => {
+    await claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
+    clearHandoff()
+    localStorage.setItem(SAVE_KEY, JSON.stringify(toSavedGame(progress, {
+      matchId: selectedMatch.id,
+      team1Id: selectedMatch.team1,
+      team2Id: selectedMatch.team2,
+      tournamentSets: tournament?.setsPerMatch || 1,
+    })))
+    goToLiveMatch(selectedMatch, { resume: true })
+  }
+
+  // "Resume match" on a live match: on another phone → the usual warning with
+  // "Resume here"; saved on this phone → straight back in; else rebuilt from
+  // the server's log. A finished, unsaved match opens on its Save result screen.
+  const handleResumeLive = async () => {
+    if (checkingScorer) return
+    setCheckingScorer(true)
+    try {
+      const held = await showOtherPhone()
+      if (held === 'played') {
+        showToast({ variant: 'info', title: 'This match was already saved' })
+        handleCloseModal()
+        refetch()
+        return
+      }
+      if (held) return
+      if (localSaveFor(selectedMatch)) {
+        await claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
+        goToLiveMatch(selectedMatch, { resume: true })
+        return
+      }
+      const { progress } = await readLiveProgress(selectedMatch)
+      if (progress) {
+        await openRebuilt(progress)
+        return
+      }
+      claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
+      goToLiveMatch(selectedMatch)
+    } catch (err) {
+      showError(err, 'Could not open the match')
+    } finally {
+      setCheckingScorer(false)
+    }
+  }
+
+  // "Start over": erase the score so far (server and this phone) and open
+  // the match setup from 0-0. Only offered before the match has a winner.
+  const handleStartOver = () => {
+    const match = selectedMatch
+    setConfirmModal({
+      open: true,
+      title: 'Start over?',
+      message: 'The score so far is erased and the match starts again from 0–0. This can’t be undone.',
+      confirmLabel: 'Start over',
+      confirmVariant: 'error',
+      onConfirm: async () => {
+        setConfirmModal(m => ({ ...m, open: false }))
+        try {
+          await resetMatchProgress(match.id)
+          if (localSaveFor(match)) localStorage.removeItem(SAVE_KEY)
+          clearHandoff()
+          await claimMatchScorer(match.id, profile?.id, getDeviceId())
+          goToLiveMatch(match)
+        } catch (err) {
+          showError(err, 'Could not start the match over')
+        }
+      },
+    })
   }
 
   // "Resume here": this phone takes the match over where the log says it is.
@@ -273,16 +382,8 @@ export default function TournamentDetail() {
     if (!progress || resuming) return
     setResuming(true)
     try {
-      await claimMatchScorer(selectedMatch.id, profile?.id, getDeviceId())
-      clearHandoff()
-      localStorage.setItem(SAVE_KEY, JSON.stringify(toSavedGame(progress, {
-        matchId: selectedMatch.id,
-        team1Id: selectedMatch.team1,
-        team2Id: selectedMatch.team2,
-        tournamentSets: tournament?.setsPerMatch || 1,
-      })))
+      await openRebuilt(progress)
       setConflictScorer(null)
-      goToLiveMatch(selectedMatch, { resume: true })
     } catch (err) {
       showError(err, 'Could not resume the match')
     } finally {
@@ -707,6 +808,11 @@ export default function TournamentDetail() {
           manualScore2={manualScore2}
           checkingScorer={checkingScorer}
           savingScore={savingScore}
+          live={!!liveState}
+          liveProgress={liveState?.progress ?? null}
+          liveLoading={!!liveState?.loading}
+          onResume={handleResumeLive}
+          onStartOver={handleStartOver}
           onPlayLive={handlePlayLive}
           onShowScoreForm={(show = true) => setShowScoreForm(show)}
           onScore1Change={setManualScore1}

@@ -9,7 +9,6 @@ import {
   saveKnockoutRounds,
   updateTournamentPhase,
   advanceKnockoutAfterMatch,
-  completeTournament,
   ensureTournamentCompleted,
   renameTeam,
   fetchMatchScorer,
@@ -428,22 +427,11 @@ export default function TournamentDetail() {
         })
       )
 
+      // Saving the final doesn't close the tournament: the admin closes it
+      // (Ready to close card or ⋯ menu), so a 3rd-place match can still be
+      // played after the final.
       if (tournament.knockout) {
         await advanceKnockoutAfterMatch(selectedMatch.id, winnerId, tournament.knockout)
-        const isFinal = tournament.knockout.rounds.some(
-          r => r.id === 'final' && r.matches.some(m => m.id === selectedMatch.id)
-        )
-        if (isFinal) {
-          const runnerUpId = selectedMatch.team1 === winnerId ? selectedMatch.team2 : selectedMatch.team1
-          await completeTournament(tid, winnerId, runnerUpId)
-          await createNotificationsForLeagueMembers(
-            id,
-            'tournament_finished',
-            'Tournament finished',
-            `${tournament.name} has ended`,
-            { leagueId: id, tournamentId: tid },
-          )
-        }
       }
       handleCloseModal()
       refetch()
@@ -560,7 +548,17 @@ export default function TournamentDetail() {
         setConfirmModal(m => ({ ...m, open: false }))
         try {
           setClosingTournament(true)
-          await ensureTournamentCompleted(tournament.id)
+          // The tournament only ends here (saving the final leaves it open).
+          const justFinished = await ensureTournamentCompleted(tournament.id)
+          if (justFinished) {
+            createNotificationsForLeagueMembers(
+              id,
+              'tournament_finished',
+              'Tournament finished',
+              `${tournament.name} has ended`,
+              { leagueId: id, tournamentId: tid },
+            ).catch(err => console.error('Failed to send tournament-finished notifications:', err))
+          }
           if (!tournament.elo_processed) {
             await processTournamentElo(tournament.id)
           }

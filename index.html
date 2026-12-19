@@ -30,38 +30,48 @@
         background:radial-gradient(120% 70% at 50% 38%,color-mix(in srgb,var(--sp-ac) 14%,var(--sp-bg)) 0%,var(--sp-bg) 62%);
         color:var(--sp-tx);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
       html.dark .splash{--sp-bg:#0F1923;--sp-ac:#F5A623;--sp-tx:#E8ECF1;--sp-dm:#7A8EA0}
-      .splash__mark{position:relative;width:76px;height:96px;margin-bottom:14px}
-      .splash__ball{position:absolute;left:8px;top:0;width:60px;height:60px;animation:sp-bounce 1s cubic-bezier(.5,0,.5,1) infinite;transform-origin:50% 100%}
+      /* Sunset: the ball rises from behind the net tape and sets behind it again, like the logo. */
+      .splash__mark{position:relative;width:160px;height:110px;margin-bottom:14px}
+      .splash__glow{position:absolute;left:50%;top:70px;width:220px;height:140px;margin:-70px 0 0 -110px;border-radius:50%;
+        background:radial-gradient(closest-side,color-mix(in srgb,var(--sp-ac) 45%,transparent),transparent);animation:sp-glow 1.6s ease-in-out infinite}
+      .splash__sky{position:absolute;left:0;right:0;top:0;height:70px;overflow:hidden}
+      .splash__ball{position:absolute;left:58px;top:0;width:44px;height:44px;animation:sp-rise 1.6s ease-in-out infinite}
       .splash__ball svg{width:100%;height:100%;display:block}
-            .splash__ballspin{fill:var(--sp-ac);transform-origin:50% 50%;animation:sp-spin 2s linear infinite}
-      .splash__shadow{position:absolute;left:18px;bottom:2px;width:40px;height:8px;border-radius:50%;
-        background:color-mix(in srgb,var(--sp-tx) 22%,transparent);animation:sp-shadow 1s cubic-bezier(.5,0,.5,1) infinite}
+      .splash__ballspin{fill:var(--sp-ac);transform-origin:50% 50%;animation:sp-spin 3.2s linear infinite}
+      .splash__net{position:absolute;left:6px;right:6px;top:69px;height:4px;border-radius:2px;background:var(--sp-tx)}
+      .splash__glint{position:absolute;left:50%;height:3px;border-radius:2px;background:var(--sp-ac);opacity:.35;animation:sp-glint 1.6s ease-in-out infinite}
+      .splash__glint--1{top:80px;width:50px;margin-left:-25px}
+      .splash__glint--2{top:88px;width:34px;margin-left:-17px}
+      .splash__glint--3{top:96px;width:20px;margin-left:-10px}
       .splash__word{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;font-size:40px;line-height:1;letter-spacing:6px;padding-left:6px}
       .splash__tag{margin-top:6px;font-size:14px;font-weight:500;color:var(--sp-dm)}
       .splash__msg{position:absolute;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--sp-dm);
         opacity:0;animation:sp-fade .4s ease-out .8s forwards}
-      @keyframes sp-bounce{
-        0%,100%{transform:translateY(32px) scale(1.08,.9)}
-        12%{transform:translateY(26px) scale(1,1)}
-        50%{transform:translateY(0) scale(.98,1.02)}
-        88%{transform:translateY(26px) scale(1,1)}}
-      @keyframes sp-shadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.55);opacity:.35}}
+      @keyframes sp-rise{0%,100%{transform:translateY(48px)}50%{transform:translateY(2px)}}
+      @keyframes sp-glow{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+      @keyframes sp-glint{0%,100%{opacity:.45}50%{opacity:.12}}
       @keyframes sp-spin{to{transform:rotate(360deg)}}
       @keyframes sp-fade{to{opacity:1}}
-      @media (prefers-reduced-motion:reduce){.splash__ball,.splash__ballspin,.splash__shadow{animation:none}.splash__ball{transform:translateY(26px)}.splash__msg{animation:none;opacity:1}}
+      @media (prefers-reduced-motion:reduce){.splash__ball,.splash__ballspin,.splash__glow,.splash__glint{animation:none}.splash__ball{transform:translateY(30px)}.splash__msg{animation:none;opacity:1}}
     </style>
   </head>
   <body>
     <div id="root">
       <div class="splash" role="status" aria-label="Loading">
         <div class="splash__mark" aria-hidden="true">
-          <div class="splash__ball">
-            <svg viewBox="0 0 32 32" fill="none" class="splash__ballspin">
-              <mask id="sp-seams"><rect width="32" height="32" fill="#fff" /><g stroke="#000" stroke-width="1.63" stroke-linecap="round" fill="none"><path d="M16 16Q19.5 11 16 6" /><path d="M16 16Q9.92 15.47 7.34 21" /><path d="M16 16Q18.58 21.53 24.66 21" /></g></mask>
-              <circle cx="16" cy="16" r="10" mask="url(#sp-seams)" />
-            </svg>
+          <div class="splash__glow"></div>
+          <div class="splash__sky">
+            <div class="splash__ball">
+              <svg viewBox="0 0 32 32" fill="none" class="splash__ballspin">
+                <mask id="sp-seams"><rect width="32" height="32" fill="#fff" /><g stroke="#000" stroke-width="1.63" stroke-linecap="round" fill="none"><path d="M16 16Q19.5 11 16 6" /><path d="M16 16Q9.92 15.47 7.34 21" /><path d="M16 16Q18.58 21.53 24.66 21" /></g></mask>
+                <circle cx="16" cy="16" r="10" mask="url(#sp-seams)" />
+              </svg>
+            </div>
           </div>
-          <div class="splash__shadow"></div>
+          <div class="splash__net"></div>
+          <div class="splash__glint splash__glint--1"></div>
+          <div class="splash__glint splash__glint--2"></div>
+          <div class="splash__glint splash__glint--3"></div>
         </div>
         <div class="splash__word">SANDNET</div>
         <div class="splash__tag">Beach volley, scored live</div>

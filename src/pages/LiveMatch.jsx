@@ -85,6 +85,7 @@ function LiveMatchScreen() {
   // while this match's own save waits on the Resume prompt (not loaded yet).
   const noPointsRef = useRef(true)
   const userIdRef = useRef(null)
+  const flushRef = useRef(null) // logBackup.flush, set once logBackup exists
   useEffect(() => {
     // A save of this match waiting on the prompt counts as points; another
     // match's save (or a mixed-up one) doesn't.
@@ -98,7 +99,13 @@ function LiveMatchScreen() {
       && (live.sets?.length || 0) === 0
   })
   useEffect(() => () => {
-    if (!noPointsRef.current) return
+    if (!noPointsRef.current) {
+      // Leaving with points (Leave match, the back gesture): back up the
+      // point log now instead of dropping the backup still waiting its few
+      // seconds, so another phone can resume from the latest point.
+      flushRef.current?.()
+      return
+    }
     const saved = loadSaved()
     if (saved && saved.matchId === mid) {
       try { localStorage.removeItem(SAVE_KEY) } catch { /* ignored */ }
@@ -124,6 +131,7 @@ function LiveMatchScreen() {
     deviceId: getDeviceId(),
     onMoved: (name) => setMovedTo({ name: name || 'Someone' }),
   })
+  useEffect(() => { flushRef.current = logBackup.flush })
 
   // Each finished set goes to the match on the server right away (best of 3),
   // so it isn't lost with the phone. Not shown anywhere until the result is

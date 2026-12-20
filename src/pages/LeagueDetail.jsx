@@ -224,6 +224,12 @@ export default function LeagueDetail() {
             {effectiveTab === 'home' && (
               <div className={DESK_SPLIT}>
                 <section className="min-w-0">
+                  <FindMePrompt
+                    league={league}
+                    userId={profile?.id}
+                    isAdmin={showAdminNav}
+                    onOpenSettings={() => setActiveTab('settings')}
+                  />
                   <SegmentedTabs
                     className="mb-5 max-w-[320px]"
                     items={DESKTOP_LEAGUE_TABS}
@@ -233,13 +239,6 @@ export default function LeagueDetail() {
                   {mainTab === 'stats' ? (
                     <LeagueStats league={league} isGuest={isGuest} />
                   ) : (
-                    <>
-                    <FindMePrompt
-                      league={league}
-                      userId={profile?.id}
-                      isAdmin={showAdminNav}
-                      onOpenSettings={() => setActiveTab('settings')}
-                    />
                     <LeagueOverview
                       league={league}
                       isGuest={isGuest}
@@ -248,7 +247,6 @@ export default function LeagueDetail() {
                       showTournamentsRow={false}
                       liveTournaments={liveTournaments}
                     />
-                    </>
                   )}
                 </section>
 
@@ -289,6 +287,18 @@ export default function LeagueDetail() {
             onOpen={openTournament}
           />
         )}
+        {/* Notices ("Find your player", player requests) sit above the
+            Home / Stats / Tournaments tabs, next to the latest tournament,
+            so they show on every tab. */}
+        {effectiveTab === 'home' && (
+          <FindMePrompt
+            className="mx-4 mb-4"
+            league={league}
+            userId={profile?.id}
+            isAdmin={showAdminNav}
+            onOpenSettings={() => setActiveTab('settings')}
+          />
+        )}
         {effectiveTab === 'home' && (
           <div className="sticky z-20 bg-bg pt-1 pb-4" style={{ top: 'var(--stick-top, 0px)' }}>
             <SegmentedTabs
@@ -302,14 +312,6 @@ export default function LeagueDetail() {
 
         <div className="px-4 pb-6">
 
-          {effectiveTab === 'home' && leagueTab === 'overview' && (
-            <FindMePrompt
-              league={league}
-              userId={profile?.id}
-              isAdmin={showAdminNav}
-              onOpenSettings={() => setActiveTab('settings')}
-            />
-          )}
           {effectiveTab === 'home' && leagueTab === 'overview' && (
             <LeagueOverview
               league={league}

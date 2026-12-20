@@ -70,3 +70,26 @@ export async function decideClaim(claimId, accept) {
   if (error) throw friendly(error)
   return data
 }
+
+/**
+ * "I don't play in this league" (supabase/migrations/20261220010000_league_non_players.sql).
+ * Resolves to false until that SQL is applied, so the card keeps showing.
+ */
+export async function getNotPlaying(leagueId, userId) {
+  if (!leagueId || !userId) return false
+  const { data, error } = await supabase
+    .from('league_non_players')
+    .select('league_id')
+    .eq('league_id', leagueId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (missing(error)) return false
+  if (error) throw friendly(error)
+  return !!data
+}
+
+/** Marks (or unmarks) the signed-in member as not playing in the league. */
+export async function setNotPlaying(leagueId, notPlaying) {
+  const { error } = await supabase.rpc('set_league_not_playing', { p_league_id: leagueId, p_not_playing: !!notPlaying })
+  if (error) throw friendly(error)
+}

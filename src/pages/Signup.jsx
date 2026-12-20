@@ -1,13 +1,19 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { signUp } from '../services/authService'
 import { useAuth } from '../contexts/AuthContext'
+import { safeNextPath } from '../lib/pendingInvite'
 import {
   AuthScreen, AuthError, AuthField, AuthPrimaryButton, AuthLink,
 } from '../components/auth/AuthParts'
 
 export default function Signup() {
   const navigate    = useNavigate()
+  const [params]   = useSearchParams()
+  // Where they were headed (an invite link), kept through sign up and the
+  // confirmation email.
+  const nextPath  = safeNextPath(params.get('next'))
+  const loginPath = nextPath === '/' ? '/login' : `/login?next=${encodeURIComponent(nextPath)}`
   const { session } = useAuth()
 
   const [name, setName]         = useState('')
@@ -18,14 +24,14 @@ export default function Signup() {
   const [loading, setLoading]   = useState(false)
 
   useEffect(() => {
-    if (session) navigate('/', { replace: true })
-  }, [session, navigate])
+    if (session) navigate(nextPath, { replace: true })
+  }, [session, nextPath, navigate])
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
-    const { error } = await signUp({ email, password, fullName: name })
+    const { error } = await signUp({ email, password, fullName: name, emailRedirectTo: window.location.origin + nextPath })
     setLoading(false)
     if (error) { setError(error.message); return }
     setDone(true)
@@ -40,7 +46,7 @@ export default function Signup() {
           <span className="text-[14px] text-dim">Open it to activate your account. Not there? Check spam.</span>
         </div>
         <div className="mt-6">
-          <AuthPrimaryButton type="button" onClick={() => navigate('/login')}>Back to log in</AuthPrimaryButton>
+          <AuthPrimaryButton type="button" onClick={() => navigate(loginPath)}>Back to log in</AuthPrimaryButton>
         </div>
       </AuthScreen>
     )
@@ -51,7 +57,7 @@ export default function Signup() {
       title="Create account"
       subtitle="Join leagues and follow your stats."
       onBack={() => navigate('/')}
-      footer={<>Already have an account? <AuthLink onClick={() => navigate('/login')}>Log in</AuthLink></>}
+      footer={<>Already have an account? <AuthLink onClick={() => navigate(loginPath)}>Log in</AuthLink></>}
     >
       <AuthError>{error}</AuthError>
 

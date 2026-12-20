@@ -12,11 +12,15 @@ export function signInWithPassword({ email, password }) {
  * Sign up a new user.
  * Returns the raw Supabase { data, error } shape.
  */
-export function signUp({ email, password, fullName }) {
+export function signUp({ email, password, fullName, emailRedirectTo }) {
   return supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: { full_name: fullName },
+      // Where the confirmation email's link lands (e.g. back on an invite).
+      ...(emailRedirectTo ? { emailRedirectTo } : {}),
+    },
   })
 }
 

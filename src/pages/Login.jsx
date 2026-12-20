@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { signInWithPassword, signInWithGoogle } from '../services/authService'
 import { useAuth } from '../contexts/AuthContext'
+import { safeNextPath } from '../lib/pendingInvite'
 import {
   AuthScreen, AuthError, AuthField, AuthPrimaryButton, AuthLink, OrDivider, GoogleButton,
 } from '../components/auth/AuthParts'
@@ -22,7 +23,15 @@ export default function Login() {
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
 
-  const nextPath = params.get('next') || '/'
+  const nextPath = safeNextPath(params.get('next'))
+  const nextQuery = nextPath === '/' ? '' : `next=${encodeURIComponent(nextPath)}`
+  const forgotQuery = (mail) => {
+    const q = new URLSearchParams()
+    if (mail) q.set('email', mail)
+    if (nextPath !== '/') q.set('next', nextPath)
+    const str = q.toString()
+    return str ? `?${str}` : ''
+  }
 
   // Already logged in → redirect immediately
   useEffect(() => {
@@ -51,7 +60,7 @@ export default function Login() {
     <AuthScreen
       title="Log in"
       onBack={() => navigate('/')}
-      footer={<>No account? <AuthLink onClick={() => navigate('/signup')}>Sign up</AuthLink></>}
+      footer={<>No account? <AuthLink onClick={() => navigate(`/signup${nextQuery ? `?${nextQuery}` : ''}`)}>Sign up</AuthLink></>}
     >
       <AuthError>{error}</AuthError>
 
@@ -71,7 +80,7 @@ export default function Login() {
           value={password} onChange={e => setPassword(e.target.value)}
         />
         <div className="-mt-1 text-right">
-          <AuthLink onClick={() => navigate(`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`)}>
+          <AuthLink onClick={() => navigate(`/forgot-password${forgotQuery(email)}`)}>
             Forgot password?
           </AuthLink>
         </div>

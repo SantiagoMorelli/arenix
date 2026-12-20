@@ -13,6 +13,7 @@ import LeagueOverview from '../components/league/LeagueOverview'
 import LatestTournamentCard from '../components/league/LatestTournamentCard'
 import { MarcadorSubHeader } from '../components/Marcador'
 import SettingsTab from '../components/league/SettingsTab'
+import FindMePrompt from '../components/league/FindMePrompt'
 import LeagueHeaderMenu from '../components/league/LeagueHeaderMenu'
 import { clearLastLeague } from '../lib/lastLeague'
 import { useToast } from '../contexts/ToastContext'
@@ -228,6 +229,13 @@ export default function LeagueDetail() {
                   {mainTab === 'stats' ? (
                     <LeagueStats league={league} isGuest={isGuest} />
                   ) : (
+                    <>
+                    <FindMePrompt
+                      league={league}
+                      userId={profile?.id}
+                      isAdmin={showAdminNav}
+                      onOpenSettings={() => setActiveTab('settings')}
+                    />
                     <LeagueOverview
                       league={league}
                       isGuest={isGuest}
@@ -236,6 +244,7 @@ export default function LeagueDetail() {
                       showTournamentsRow={false}
                       liveTournaments={liveTournaments}
                     />
+                    </>
                   )}
                 </section>
 
@@ -289,6 +298,14 @@ export default function LeagueDetail() {
 
         <div className="px-4 pb-6">
 
+          {effectiveTab === 'home' && leagueTab === 'overview' && (
+            <FindMePrompt
+              league={league}
+              userId={profile?.id}
+              isAdmin={showAdminNav}
+              onOpenSettings={() => setActiveTab('settings')}
+            />
+          )}
           {effectiveTab === 'home' && leagueTab === 'overview' && (
             <LeagueOverview
               league={league}

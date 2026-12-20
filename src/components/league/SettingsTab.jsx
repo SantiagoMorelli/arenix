@@ -18,6 +18,7 @@ import ScoringLevelSelect from '../ScoringLevelSelect'
 import DriveSettingsCard from './DriveSettingsCard'
 import LeagueLogoSetting from './LeagueLogoSetting'
 import LeagueBannerSetting from './LeagueBannerSetting'
+import PlayerRequestsCard from './PlayerRequestsCard'
 
 // Same words as ScoringLevelSelect, so the row and the sheet agree.
 const SCORING_NAMES = { 1: 'Basic', 2: 'Players', 3: 'Detailed' }
@@ -368,6 +369,9 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
           <MarcadorSubHeader backLabel="League" title="Settings" onBack={onBack} />
         </div>
       )}
+
+      {/* "That's me" requests waiting for an admin, before anything else */}
+      {canManage && <PlayerRequestsCard league={league} refetch={refetch} />}
 
       {/* Players and members & roles, one tap away — most used, so first */}
       <section className="mb-6">

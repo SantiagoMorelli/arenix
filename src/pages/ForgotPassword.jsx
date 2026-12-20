@@ -30,7 +30,7 @@ export default function ForgotPassword() {
     const address = email.trim()
     const { error } = await sendPasswordReset({
       email: address,
-      redirectTo: resetRedirectUrl(window.location.origin),
+      redirectTo: resetRedirectUrl(window.location.origin, nextPath),
     })
     setLoading(false)
     if (error) { setError(friendlyResetError(error.message)); return }

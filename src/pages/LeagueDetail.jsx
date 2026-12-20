@@ -20,6 +20,7 @@ import { useToast } from '../contexts/ToastContext'
 import ScreenSkeleton from '../components/ScreenSkeleton'
 import { useIsDesktop } from '../hooks/useMediaQuery'
 import { DESK, DESK_SPLIT } from '../lib/desktop'
+import { invitePath, savePendingInvite } from '../lib/pendingInvite'
 
 // Admins reach Settings from the header's ⋯ menu; Players lives inside
 // Settings. The league has no bottom navigation.
@@ -62,10 +63,13 @@ export default function LeagueDetail() {
 
   const isGuest = !session
 
-  // Redirect guests who land on a private league to login with ?next=
+  // Redirect guests who land on a private league to login. With its invite
+  // code they come back to the invite screen (from any browser), else here.
   useEffect(() => {
     if (!loading && !error && league && isGuest && league.visibility !== 'public') {
-      navigate(`/login?next=/league/${id}`, { replace: true })
+      const join = invitePath(league.inviteCode)
+      if (join) savePendingInvite(league.inviteCode)
+      navigate(`/login?next=${encodeURIComponent(join || `/league/${id}`)}`, { replace: true })
     }
   }, [loading, error, league, isGuest, id, navigate])
 

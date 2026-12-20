@@ -6,6 +6,14 @@ describe('resetRedirectUrl', () => {
     expect(resetRedirectUrl('https://sandnet.app')).toBe('https://sandnet.app/reset-password')
     expect(resetRedirectUrl('https://sandnet.app/')).toBe('https://sandnet.app/reset-password')
   })
+  it('carries where they were headed (an invite) as ?next=', () => {
+    expect(resetRedirectUrl('https://sandnet.app', '/join/AB12')).toBe('https://sandnet.app/reset-password?next=%2Fjoin%2FAB12')
+  })
+  it('leaves next out when it is home or not a path', () => {
+    expect(resetRedirectUrl('https://sandnet.app', '/')).toBe('https://sandnet.app/reset-password')
+    expect(resetRedirectUrl('https://sandnet.app', undefined)).toBe('https://sandnet.app/reset-password')
+    expect(resetRedirectUrl('https://sandnet.app', 'https://evil.com')).toBe('https://sandnet.app/reset-password')
+  })
 })
 
 describe('recoveryLinkProblem', () => {

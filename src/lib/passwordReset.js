@@ -3,9 +3,16 @@
 
 export const MIN_PASSWORD_LENGTH = 8
 
-/** Where the reset email sends people back to, on the current address. */
-export function resetRedirectUrl(origin) {
-  return `${String(origin || '').replace(/\/+$/, '')}/reset-password`
+/**
+ * Where the reset email sends people back to, on the current address. Where
+ * they were headed (an invite, "/join/AB12") rides along as ?next=, so the
+ * link takes them there even when it opens in another browser.
+ */
+export function resetRedirectUrl(origin, next) {
+  const base = `${String(origin || '').replace(/\/+$/, '')}/reset-password`
+  return typeof next === 'string' && next.startsWith('/') && next !== '/'
+    ? `${base}?next=${encodeURIComponent(next)}`
+    : base
 }
 
 /**

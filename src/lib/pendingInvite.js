@@ -18,6 +18,28 @@ function store(storage) {
   try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null }
 }
 
+/** The invite screen for a code ("/join/AB12CD"), or null for an odd code. */
+export function invitePath(code) {
+  return CODE_RE.test(code || '') ? `/join/${encodeURIComponent(code)}` : null
+}
+
+/**
+ * Where a league link (/league/view/<code>) goes once the league is known.
+ * A private league is an invite for anyone outside it, so they go to the
+ * invite screen: a guest logs in or signs up with next=/join/<code>, which
+ * rides in the confirmation email's link and works in any browser (the
+ * invite is also kept on the phone). A member, or a public league, goes
+ * straight to the league.
+ *   → { to, saveInvite }
+ */
+export function leagueLinkTarget({ code, leagueId, visibility, signedIn, isMember }) {
+  const join = invitePath(code)
+  if (visibility === 'public' || !join) return { to: `/league/${leagueId}`, saveInvite: false }
+  if (!signedIn) return { to: `/login?next=${encodeURIComponent(join)}`, saveInvite: true }
+  if (isMember) return { to: `/league/${leagueId}`, saveInvite: false }
+  return { to: join, saveInvite: false }
+}
+
 /** The invite code in a path like /join/AB12CD, or null. */
 export function inviteCodeFromPath(path) {
   const m = /^\/join\/([^/?#]+)/.exec(path || '')

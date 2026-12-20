@@ -6,12 +6,16 @@
  *
  * Behaviour:
  *  - Public league  → redirect to /league/:id (LeagueDetail handles guest mode)
- *  - Private league → redirect to /login?next=/league/view/:code
+ *  - Private league, guest → /login?next=/join/:code (the invite rides in the
+ *    confirmation email's link, so it works in any browser)
+ *  - Private league, signed in but not a member → /join/:code
+ *  - Private league, member → /league/:id
  *  - Not found      → friendly error screen
  */
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { getLeagueIdByInviteCode } from '../services/inviteService'
+import { useParams, useNavigate } from 'react-router-dom'
+import { getLeagueIdByInviteCode, isLeagueMember } from '../services/inviteService'
+import { leagueLinkTarget, savePendingInvite } from '../lib/pendingInvite'
 import { useAuth } from '../contexts/AuthContext'
 import SplashScreen from '../components/SplashScreen'
 import { BigButton } from '../components/mixto/MixtoParts'
@@ -19,7 +23,6 @@ import { BigButton } from '../components/mixto/MixtoParts'
 export default function LeaguePublicView() {
   const { code }    = useParams()
   const navigate    = useNavigate()
-  const location    = useLocation()
   const { session, loading: authLoading } = useAuth()
 
   // If there's no code at all, show error immediately (no effect needed)
@@ -54,20 +57,23 @@ export default function LeaguePublicView() {
       }
 
       const { id, visibility } = result
-
-      if (visibility !== 'public' && !session) {
-        // Private league — guest must log in first; after login land back here
-        navigate(`/login?next=${encodeURIComponent(location.pathname)}`, { replace: true })
-        return
+      const userId = session?.user?.id
+      let isMember = false
+      if (userId && visibility !== 'public') {
+        try { isMember = await isLeagueMember(id, userId) } catch { isMember = false }
+        if (cancelled) return
       }
 
-      // Public league (or user is authenticated) → go straight to league detail
-      navigate(`/league/${id}`, { replace: true })
+      const { to, saveInvite } = leagueLinkTarget({
+        code: code.toUpperCase(), leagueId: id, visibility, signedIn: !!userId, isMember,
+      })
+      if (saveInvite) savePendingInvite(code.toUpperCase())
+      navigate(to, { replace: true })
     }
 
     resolve()
     return () => { cancelled = true }
-  }, [code, authLoading, session, navigate, location.pathname, error])
+  }, [code, authLoading, session, navigate, error])
 
   // Error state
   if (error) {

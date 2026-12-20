@@ -44,6 +44,21 @@ export async function getLeagueIdByInviteCode(code) {
 }
 
 /**
+ * True when the user already belongs to the league (any role), or is a
+ * superadmin, who can open every league. Used by league links to decide
+ * between the league and its invite screen.
+ */
+export async function isLeagueMember(leagueId, userId) {
+  if (!leagueId || !userId) return false
+  const [{ data: role }, { data: profile }] = await Promise.all([
+    supabase.from('league_member_roles').select('role')
+      .eq('league_id', leagueId).eq('user_id', userId).limit(1).maybeSingle(),
+    supabase.from('profiles').select('is_super_admin').eq('id', userId).maybeSingle(),
+  ])
+  return !!role || !!profile?.is_super_admin
+}
+
+/**
  * Join a league as 'player' (default role for invite links).
  * Safely handles the case where the user is already a member.
  */

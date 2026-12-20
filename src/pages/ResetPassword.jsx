@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { updatePassword } from '../services/authService'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
+import { safeNextPath } from '../lib/pendingInvite'
 import { recoveryLinkProblem, newPasswordProblem, friendlyResetError, MIN_PASSWORD_LENGTH } from '../lib/passwordReset'
 import {
   AuthScreen, AuthError, AuthField, AuthPrimaryButton, AuthLink,
@@ -18,6 +19,9 @@ const LINK_WAIT_MS = 4000
  */
 export default function ResetPassword() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  // Where they were headed (an invite), carried in the email's link.
+  const nextPath = safeNextPath(params.get('next'))
   const { session, loading: authLoading } = useAuth()
   const { showSuccess } = useToast()
 
@@ -44,7 +48,7 @@ export default function ResetPassword() {
     setSaving(false)
     if (error) { setError(friendlyResetError(error.message)); return }
     showSuccess?.('Password updated')
-    navigate('/', { replace: true })
+    navigate(nextPath, { replace: true })
   }
 
   const askAgain = () => navigate('/forgot-password', { replace: true })

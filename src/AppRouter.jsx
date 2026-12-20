@@ -29,6 +29,7 @@ import LeagueLayout   from './layouts/LeagueLayout'
 import SplashScreen from './components/SplashScreen'
 import DesktopSidebar from './components/desktop/DesktopSidebar'
 import ClipUploadIndicator from './components/ClipUploadIndicator'
+import PendingInviteRedirect from './components/PendingInviteRedirect'
 
 // Kept eager: small, always needed on first paint (auth path)
 import Login  from './pages/Login'
@@ -112,6 +113,8 @@ export default function AppRouter() {
       <DesktopSidebar />
       {/* Clip uploads keep running across screens; shows their progress */}
       <ClipUploadIndicator />
+      {/* Back to an invite opened before signing in (lib/pendingInvite) */}
+      <PendingInviteRedirect />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
 

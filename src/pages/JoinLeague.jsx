@@ -4,6 +4,7 @@ import { getLeagueByInviteCode, joinLeague } from '../services/inviteService'
 import SplashScreen from '../components/SplashScreen'
 import { PageNav, BigButton } from '../components/mixto/MixtoParts'
 import { DESK_NARROW } from '../lib/desktop'
+import { clearPendingInvite } from '../lib/pendingInvite'
 
 // Lines PageNav's back button up with the reading column on large screens
 const NAV_COLUMN = 'md:mx-auto md:w-full md:max-w-[680px] lg:max-w-[712px] lg:pt-2'
@@ -41,6 +42,9 @@ export default function JoinLeague() {
   const [message, setMessage] = useState('')
   // Bumped by "Try again" when the invite couldn't be read (no signal).
   const [attempt, setAttempt] = useState(0)
+
+  // The invite reached its screen: nothing left to bring them back to.
+  useEffect(() => { clearPendingInvite() }, [])
 
   useEffect(() => {
     if (!code) return

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { safeNextPath } from '../lib/pendingInvite'
 import { sendPasswordReset } from '../services/authService'
 import { resetRedirectUrl, friendlyResetError } from '../lib/passwordReset'
 import {
@@ -14,6 +15,8 @@ import {
 export default function ForgotPassword() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const nextPath = safeNextPath(params.get('next'))
+  const loginPath = nextPath === '/' ? '/login' : `/login?next=${encodeURIComponent(nextPath)}`
 
   const [email, setEmail]     = useState(params.get('email') || '')
   const [error, setError]     = useState('')
@@ -34,14 +37,14 @@ export default function ForgotPassword() {
     setSentTo(address)
   }
 
-  const backToLogin = <AuthLink onClick={() => navigate('/login')}>Back to log in</AuthLink>
+  const backToLogin = <AuthLink onClick={() => navigate(loginPath)}>Back to log in</AuthLink>
 
   if (sentTo) {
     return (
       <AuthScreen
         title="Check your email"
         subtitle={`If ${sentTo} has an account, we sent it a link to set a new password.`}
-        onBack={() => navigate('/login')}
+        onBack={() => navigate(loginPath)}
         footer={backToLogin}
       >
         <p className="m-0 text-[15px] text-dim leading-relaxed">
@@ -56,7 +59,7 @@ export default function ForgotPassword() {
     <AuthScreen
       title="Forgot password"
       subtitle="We'll email you a link to set a new one."
-      onBack={() => navigate('/login')}
+      onBack={() => navigate(loginPath)}
       footer={backToLogin}
     >
       <AuthError>{error}</AuthError>

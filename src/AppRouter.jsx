@@ -55,6 +55,7 @@ const FreePlayJoin         = lazy(() => import('./pages/FreePlayJoin'))
 const LeaguePublicView     = lazy(() => import('./pages/LeaguePublicView'))
 const PlayerProfile        = lazy(() => import('./pages/PlayerProfile'))
 const Explore              = lazy(() => import('./pages/Explore'))
+const FindMyPlayer         = lazy(() => import('./pages/FindMyPlayer'))
 
 // ── Suspense fallback ──────────────────────────────────────────────────────────
 function RouteFallback() {
@@ -163,6 +164,8 @@ export default function AppRouter() {
             <Route path="tournament/:tid"       element={<TournamentDetail />} />
             <Route path="tournament/:tid/match/:mid" element={<ProtectedRoute><LiveMatch /></ProtectedRoute>} />
             <Route path="player/:pid"               element={<ProtectedRoute><PlayerProfile /></ProtectedRoute>} />
+            {/* "Are you one of these?": find or add yourself after joining */}
+            <Route path="me"                        element={<ProtectedRoute><FindMyPlayer /></ProtectedRoute>} />
           </Route>
 
         </Routes>

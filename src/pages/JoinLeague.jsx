@@ -64,12 +64,9 @@ export default function JoinLeague() {
     setStatus('joining')
     try {
       const { alreadyMember } = await joinLeague(league.id)
-      if (alreadyMember) {
-        setMessage("You're already a member")
-      } else {
-        setMessage("You're in")
-      }
-      setStatus('done')
+      // Next: "Are you one of these?" (pick or add their player). That
+      // screen goes straight on to the league when there's nothing to pick.
+      navigate(`/league/${league.id}/me`, { replace: true, state: { justJoined: !alreadyMember } })
     } catch (err) {
       setMessage(err.message || 'Failed to join. Please try again.')
       setStatus('error')

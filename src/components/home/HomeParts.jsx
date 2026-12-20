@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { hueFromString, leagueColor, leagueHue } from './homeUtils'
 import { ballSeams, seamWidth } from '../../lib/ballMark'
+import { profilePhotoUrl } from '../../lib/profilePhoto'
 
 const BALL_R = 14
 
@@ -37,7 +38,19 @@ export function BrandLockup() {
   )
 }
 
-export function UserAvatar({ name, userId, size = 38 }) {
+export function UserAvatar({ name, userId, photoUrl, size = 38 }) {
+  // The profile photo when the account has one, otherwise the initials.
+  const photo = profilePhotoUrl(photoUrl)
+  if (photo) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        className="rounded-full object-cover shrink-0"
+        style={{ width: size, height: size }}
+      />
+    )
+  }
   const initials = (name || '?')
     .split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('')
   const hue = hueFromString(userId || name || '')

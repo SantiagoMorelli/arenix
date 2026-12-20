@@ -8,47 +8,68 @@
 <meta name="supported-color-schemes" content="light dark">
 <title>Reset your Sandnet password</title>
 <style>
+  @font-face { font-family:'Bebas Neue'; font-style:normal; font-weight:400; src:url(https://sandnet.app/fonts/bebas-neue-latin.woff2) format('woff2'); }
+  @font-face { font-family:'DM Sans'; font-style:normal; font-weight:300 700; src:url(https://sandnet.app/fonts/dm-sans-latin.woff2) format('woff2'); }
   body { margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; }
-  a { text-decoration:none; }
-  @media (max-width:600px) {
-    .sn-card { padding:28px 22px !important; }
-    .sn-title { font-size:30px !important; line-height:32px !important; }
-  }
   @media (prefers-color-scheme: dark) {
     .sn-bg { background:#0F1923 !important; }
-    .sn-card { background:#1A2734 !important; }
-    .sn-title, .sn-text, .sn-text strong { color:#FFFFFF !important; }
-    .sn-muted { color:#8A9BAC !important; }
+    .sn-surface { background:#1A2734 !important; }
+    .sn-text { color:#E8ECF1 !important; }
+    .sn-dim { color:#8A9BAC !important; }
+    .sn-line { border-color:#2A3A4A !important; }
+    .sn-btn { background:#F5A623 !important; }
+    .sn-btn a { color:#0F1923 !important; }
     .sn-link { color:#F5A623 !important; }
-    .sn-line { border-color:#243447 !important; }
+    .sn-ball-light { display:none !important; }
+    .sn-ball-dark { display:inline-block !important; }
   }
-  [data-ogsc] .sn-card { background:#1A2734 !important; }
-  [data-ogsc] .sn-title, [data-ogsc] .sn-text { color:#FFFFFF !important; }
-  [data-ogsc] .sn-muted { color:#8A9BAC !important; }
+  [data-ogsc] .sn-text { color:#E8ECF1 !important; }
+  [data-ogsc] .sn-dim { color:#8A9BAC !important; }
 </style>
 </head>
-<body class="sn-bg" style="margin:0;padding:0;background:#F3E6CC;">
+<body class="sn-bg" style="margin:0;padding:0;background:#F5F6F8;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Choose a new password in one tap.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
-<table role="presentation" class="sn-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3E6CC;">
-  <tr><td align="center" style="padding:28px 12px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
-      <tr><td align="center" bgcolor="#0F1923" style="background:#0F1923;border-radius:18px 18px 0 0;padding:28px 24px 22px;">
-        <a href="https://sandnet.app" style="text-decoration:none;"><img src="https://sandnet.app/email/sandnet-logo.png" width="190" height="147" alt="Sandnet" style="display:block;width:190px;height:auto;border:0;outline:none;color:#FFFFFF;font-family:'Bebas Neue',Impact,'Arial Narrow Bold','Helvetica Neue',Arial,sans-serif;font-size:36px;"></a>
+<table role="presentation" class="sn-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F6F8;">
+  <tr><td align="center" style="padding:24px 20px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:440px;">
+      <tr><td style="padding:0 0 28px;">
+        <a href="https://sandnet.app" style="text-decoration:none;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="padding-right:8px;vertical-align:middle;line-height:0;"><img class="sn-ball-light" src="https://sandnet.app/email/ball-light.png" width="28" height="28" alt="" style="display:inline-block;width:28px;height:28px;border:0;"><img class="sn-ball-dark" src="https://sandnet.app/email/ball-dark.png" width="28" height="28" alt="" style="display:none;width:28px;height:28px;border:0;mso-hide:all;"></td>
+            <td class="sn-text" style="vertical-align:middle;font-family:'Bebas Neue',Oswald,Impact,'Arial Narrow Bold','Helvetica Neue',sans-serif;font-size:26px;line-height:28px;letter-spacing:2px;color:#1A1D23;padding-top:2px;">SANDNET</td>
+          </tr></table>
+        </a>
       </td></tr>
-      <tr><td class="sn-card" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:0 0 18px 18px;padding:36px 36px 32px;">
-        <h1 class="sn-title" style="margin:0 0 18px;font-family:'Bebas Neue',Impact,'Arial Narrow Bold','Helvetica Neue',Arial,sans-serif;font-weight:400;font-size:34px;line-height:36px;letter-spacing:0.5px;text-transform:uppercase;color:#0F1923;">New password, coming up</h1>
-        <p class="sn-text" style="margin:0 0 16px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#1A1D23;">{{ if .Data.full_name }}Hi {{ .Data.full_name }},{{ else }}Hi there,{{ end }}</p><p class="sn-text" style="margin:0 0 16px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#1A1D23;">Someone (hopefully you) asked to reset the password for <strong>{{ .Email }}</strong>. Tap the button to choose a new one.</p>
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 28px;">
-          <tr><td align="center" bgcolor="#F5A623" style="background:#F5A623;border-radius:999px;">
-            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 34px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#0F1923;text-decoration:none;border-radius:999px;">Choose a new password</a>
-          </td></tr>
+      <tr><td>
+        <h1 class="sn-text" style="margin:0;font-family:'Bebas Neue',Oswald,Impact,'Arial Narrow Bold','Helvetica Neue',sans-serif;font-weight:400;font-size:40px;line-height:40px;color:#1A1D23;">Reset your password</h1>
+        <p class="sn-dim" style="margin:8px 0 0;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#5F6773;">{{ if .Data.full_name }}Hi {{ .Data.full_name }}, t{{ else }}T{{ end }}ap the button to choose a new password.</p>
+      </td></tr>
+      <tr><td style="padding-top:28px;">
+        <table role="presentation" class="sn-surface" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;border-radius:14px;">
+            <tr><td class="sn-line" style="padding:12px 16px;">
+              <div class="sn-dim" style="font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.96px;text-transform:uppercase;color:#5F6773;">Email</div>
+              <div class="sn-text" style="margin-top:4px;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:22px;color:#1A1D23;word-break:break-all;">{{ .Email }}</div>
+            </td></tr>
         </table>
-        <p class="sn-muted" style="margin:0 0 6px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6B7A8A;">Button not working? Copy this link into your browser:</p>
-        <p style="margin:0 0 24px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;word-break:break-all;"><a class="sn-link" href="{{ .ConfirmationURL }}" style="color:#B45F06;text-decoration:underline;">{{ .ConfirmationURL }}</a></p>
-        <p class="sn-muted sn-line" style="margin:0;padding-top:18px;border-top:1px solid #EFE6D4;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6B7A8A;">Didn't ask for this? Ignore this email and your password stays the same.</p>
       </td></tr>
-      <tr><td align="center" style="padding:20px 12px 0;">
-        <p class="sn-muted" style="margin:0;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#8A7A5C;">Sandnet &middot; Beach volleyball leagues and tournaments<br><a class="sn-link" href="https://sandnet.app" style="color:#B45F06;text-decoration:none;">sandnet.app</a></p>
+      <tr><td style="padding-top:16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td class="sn-btn" align="center" bgcolor="#D97706" style="background:#D97706;border-radius:14px;">
+            <a href="{{ .ConfirmationURL }}" style="display:block;padding:14px 16px;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:700;color:#1A1D23;text-decoration:none;border-radius:14px;">Choose a new password</a>
+          </td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding-top:24px;">
+        <p class="sn-dim" style="margin:0;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#5F6773;">Didn't ask for this? Ignore this email and your password stays the same.</p>
+      </td></tr>
+      <tr><td class="sn-line" style="padding-top:20px;margin-top:20px;">
+        <div class="sn-line" style="border-top:1px solid #E2E5EB;padding-top:20px;">
+          <div class="sn-dim" style="font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.96px;text-transform:uppercase;color:#5F6773;">Button not working?</div>
+          <p style="margin:6px 0 0;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;word-break:break-all;"><a class="sn-link" href="{{ .ConfirmationURL }}" style="color:#D97706;font-weight:600;text-decoration:none;">{{ .ConfirmationURL }}</a></p>
+        </div>
+      </td></tr>
+      <tr><td style="padding-top:28px;">
+        <div class="sn-dim" style="font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.96px;text-transform:uppercase;color:#5F6773;">Sandnet &middot; beach volleyball leagues and tournaments</div>
       </td></tr>
     </table>
   </td></tr>

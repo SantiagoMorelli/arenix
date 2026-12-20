@@ -1,0 +1,27 @@
+[
+  {
+    "key": "confirm",
+    "name": "Confirm signup",
+    "subject": "Confirm your email for Sandnet"
+  },
+  {
+    "key": "invite",
+    "name": "Invite user",
+    "subject": "You're invited to Sandnet"
+  },
+  {
+    "key": "magic",
+    "name": "Magic link",
+    "subject": "Your Sandnet sign-in link"
+  },
+  {
+    "key": "email_change",
+    "name": "Change email address",
+    "subject": "Confirm your new email for Sandnet"
+  },
+  {
+    "key": "recovery",
+    "name": "Reset password",
+    "subject": "Reset your Sandnet password"
+  }
+]

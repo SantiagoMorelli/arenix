@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Confirm your new email for Sandnet</title>
+<style>
+  body { margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; }
+  a { text-decoration:none; }
+  @media (max-width:600px) {
+    .sn-card { padding:28px 22px !important; }
+    .sn-title { font-size:30px !important; line-height:32px !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .sn-bg { background:#0F1923 !important; }
+    .sn-card { background:#1A2734 !important; }
+    .sn-title, .sn-text, .sn-text strong { color:#FFFFFF !important; }
+    .sn-muted { color:#8A9BAC !important; }
+    .sn-link { color:#F5A623 !important; }
+    .sn-line { border-color:#243447 !important; }
+  }
+  [data-ogsc] .sn-card { background:#1A2734 !important; }
+  [data-ogsc] .sn-title, [data-ogsc] .sn-text { color:#FFFFFF !important; }
+  [data-ogsc] .sn-muted { color:#8A9BAC !important; }
+</style>
+</head>
+<body class="sn-bg" style="margin:0;padding:0;background:#F3E6CC;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">One tap to confirm your new email.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" class="sn-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3E6CC;">
+  <tr><td align="center" style="padding:28px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+      <tr><td align="center" bgcolor="#0F1923" style="background:#0F1923;border-radius:18px 18px 0 0;padding:28px 24px 22px;">
+        <a href="https://sandnet.app" style="text-decoration:none;"><img src="https://sandnet.app/email/sandnet-logo.png" width="190" height="147" alt="Sandnet" style="display:block;width:190px;height:auto;border:0;outline:none;color:#FFFFFF;font-family:'Bebas Neue',Impact,'Arial Narrow Bold','Helvetica Neue',Arial,sans-serif;font-size:36px;"></a>
+      </td></tr>
+      <tr><td class="sn-card" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:0 0 18px 18px;padding:36px 36px 32px;">
+        <h1 class="sn-title" style="margin:0 0 18px;font-family:'Bebas Neue',Impact,'Arial Narrow Bold','Helvetica Neue',Arial,sans-serif;font-weight:400;font-size:34px;line-height:36px;letter-spacing:0.5px;text-transform:uppercase;color:#0F1923;">New email? Let's confirm</h1>
+        <p class="sn-text" style="margin:0 0 16px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#1A1D23;">{{ if .Data.full_name }}Hi {{ .Data.full_name }},{{ else }}Hi there,{{ end }}</p><p class="sn-text" style="margin:0 0 16px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#1A1D23;">You asked to change your Sandnet email from <strong>{{ .Email }}</strong> to <strong>{{ .NewEmail }}</strong>. Tap the button to confirm it.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 28px;">
+          <tr><td align="center" bgcolor="#F5A623" style="background:#F5A623;border-radius:999px;">
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 34px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#0F1923;text-decoration:none;border-radius:999px;">Confirm new email</a>
+          </td></tr>
+        </table>
+        <p class="sn-muted" style="margin:0 0 6px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6B7A8A;">Button not working? Copy this link into your browser:</p>
+        <p style="margin:0 0 24px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;word-break:break-all;"><a class="sn-link" href="{{ .ConfirmationURL }}" style="color:#B45F06;text-decoration:underline;">{{ .ConfirmationURL }}</a></p>
+        <p class="sn-muted sn-line" style="margin:0;padding-top:18px;border-top:1px solid #EFE6D4;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6B7A8A;">Didn't ask for this? Ignore this email and nothing changes.</p>
+      </td></tr>
+      <tr><td align="center" style="padding:20px 12px 0;">
+        <p class="sn-muted" style="margin:0;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#8A7A5C;">Sandnet &middot; Beach volleyball leagues and tournaments<br><a class="sn-link" href="https://sandnet.app" style="color:#B45F06;text-decoration:none;">sandnet.app</a></p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

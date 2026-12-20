@@ -135,7 +135,7 @@ export default function DesktopSidebar() {
                 pathname === '/profile' ? 'bg-alt' : 'bg-transparent hover:bg-alt/60'
               }`}
             >
-              <UserAvatar name={profile?.full_name} userId={profile?.id} size={32} />
+              <UserAvatar name={profile?.full_name} userId={profile?.id} photoUrl={profile?.avatar_url} size={32} />
               <span className="min-w-0">
                 <span className="block text-[15px] font-semibold text-text truncate">{firstName}</span>
                 <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Profile</span>

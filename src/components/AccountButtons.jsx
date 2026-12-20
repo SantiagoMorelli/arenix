@@ -16,7 +16,7 @@ export default function AccountButtons() {
   return (
     <div className="flex items-center gap-2">
       <button onClick={() => navigate('/profile')} className="bg-transparent border-0 p-0 cursor-pointer active:opacity-70" aria-label="Profile">
-        <UserAvatar name={profile?.full_name} userId={profile?.id} size={44} />
+        <UserAvatar name={profile?.full_name} userId={profile?.id} photoUrl={profile?.avatar_url} size={44} />
       </button>
     </div>
   )

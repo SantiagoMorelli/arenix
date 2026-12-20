@@ -10,6 +10,7 @@ import { AppSheet } from '../ui-new'
 import EloSparkline from '../league/EloSparkline'
 import { PROFILE_EXPLANATIONS, EXPLANATION_ORDER } from './profileExplanations'
 import { PCT, formatShortDate, moveLine } from './profileUtils'
+import { profilePhotoUrl } from '../../lib/profilePhoto'
 
 const HERO_TEXT = 'text-[#0F1923]' // dark text on the orange card, both modes
 
@@ -63,7 +64,7 @@ export function NavTextButton({ children, onClick }) {
 }
 
 function Avatar({ profile, name, size = 64 }) {
-  const avatarUrl = profile?.avatar_url?.startsWith('http') ? profile.avatar_url : null
+  const avatarUrl = profilePhotoUrl(profile?.avatar_url)
   if (avatarUrl) {
     return <img src={avatarUrl} alt="" className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
   }

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   inviteCodeFromPath, savePendingInvite, getPendingInvite, clearPendingInvite,
-  safeNextPath, PENDING_INVITE_MAX_AGE_MS,
+  safeNextPath, PENDING_INVITE_MAX_AGE_MS, invitePath, leagueLinkTarget,
 } from '../pendingInvite'
 
 function memoryStorage() {
@@ -73,5 +73,39 @@ describe('safeNextPath', () => {
     expect(safeNextPath('')).toBe('/')
     expect(safeNextPath(null)).toBe('/')
     expect(safeNextPath('/a\nb')).toBe('/')
+  })
+})
+
+describe('invitePath', () => {
+  it('builds the invite screen path for a good code', () => {
+    expect(invitePath('F3D0E106')).toBe('/join/F3D0E106')
+  })
+  it('is null for an odd code', () => {
+    expect(invitePath('')).toBeNull()
+    expect(invitePath('a b')).toBeNull()
+    expect(invitePath(undefined)).toBeNull()
+  })
+})
+
+describe('leagueLinkTarget', () => {
+  const base = { code: 'F3D0E106', leagueId: 'L1' }
+  it('opens a public league straight away, signed in or not', () => {
+    expect(leagueLinkTarget({ ...base, visibility: 'public', signedIn: false })).toEqual({ to: '/league/L1', saveInvite: false })
+    expect(leagueLinkTarget({ ...base, visibility: 'public', signedIn: true })).toEqual({ to: '/league/L1', saveInvite: false })
+  })
+  it('sends a guest on a private league to log in, coming back to the invite', () => {
+    const t = leagueLinkTarget({ ...base, visibility: 'private', signedIn: false })
+    expect(t).toEqual({ to: '/login?next=%2Fjoin%2FF3D0E106', saveInvite: true })
+    // The next path survives Login/Signup and becomes the email's link.
+    expect(safeNextPath(decodeURIComponent(t.to.split('next=')[1]))).toBe('/join/F3D0E106')
+  })
+  it('sends a signed-in outsider of a private league to the invite screen', () => {
+    expect(leagueLinkTarget({ ...base, visibility: 'private', signedIn: true, isMember: false })).toEqual({ to: '/join/F3D0E106', saveInvite: false })
+  })
+  it('opens a private league for its members', () => {
+    expect(leagueLinkTarget({ ...base, visibility: 'private', signedIn: true, isMember: true })).toEqual({ to: '/league/L1', saveInvite: false })
+  })
+  it('falls back to the league when the code is odd', () => {
+    expect(leagueLinkTarget({ ...base, code: 'a b', visibility: 'private', signedIn: false })).toEqual({ to: '/league/L1', saveInvite: false })
   })
 })

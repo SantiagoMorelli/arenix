@@ -20,7 +20,7 @@ import SplashScreen from '../components/SplashScreen'
 import { PageNav, BigButton, Sheet, TextField, GroupCard, Row } from '../components/mixto/MixtoParts'
 import { DESK_NARROW } from '../lib/desktop'
 import { playerClaimState, filterClaimable, cleanOwnPlayerName, OWN_PLAYER_NAME_MAX } from '../lib/playerClaims'
-import { getMyClaims, claimPlayer, createOwnPlayer, cancelClaim } from '../services/playerClaimService'
+import { getMyClaims, claimPlayer, createOwnPlayer, cancelClaim, setNotPlaying } from '../services/playerClaimService'
 
 const NAV_COLUMN = 'md:mx-auto md:w-full md:max-w-[680px] lg:max-w-[712px] lg:pt-2'
 const SEARCH_FROM = 8 // show the search box from this many players
@@ -104,6 +104,7 @@ export default function FindMyPlayer() {
     setBusy(true)
     try {
       await claimPlayer(picked.id)
+      clearNotPlaying()
       setPicked(null)
       await loadClaims()
       showSuccess('Request sent')
@@ -120,12 +121,30 @@ export default function FindMyPlayer() {
     setBusy(true)
     try {
       await createOwnPlayer(id, name)
+      clearNotPlaying()
       setAddOpen(false)
       await refreshAll()
       showSuccess(`You're in as ${name}`)
     } catch (err) {
       showError(err)
     } finally {
+      setBusy(false)
+    }
+  }
+
+  // Picking a player undoes an earlier "I don't play here" (best effort).
+  function clearNotPlaying() {
+    setNotPlaying(id, false).catch(() => {})
+  }
+
+  async function dontPlay() {
+    setBusy(true)
+    try {
+      await setNotPlaying(id, true)
+      showSuccess("Got it, you don't play here")
+      goLeague()
+    } catch (err) {
+      showError(err)
       setBusy(false)
     }
   }
@@ -215,6 +234,7 @@ export default function FindMyPlayer() {
 
       <div className="flex flex-col gap-2">
         <BigButton variant="soft" onClick={openAdd}>I&apos;m not on the list</BigButton>
+        <BigButton variant="soft" onClick={dontPlay} disabled={busy}>I don&apos;t play in this league</BigButton>
         <button
           type="button"
           onClick={goLeague}

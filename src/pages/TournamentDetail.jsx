@@ -37,6 +37,8 @@ import { getDeviceId } from '../lib/deviceId'
 import { SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { teamText } from '../lib/teamDisplay'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
+import MyPerformancePrompt from '../components/tournament/MyPerformancePrompt'
+import { myPerformancePlayer } from '../lib/myPerformance'
 import AdvanceStageCard from '../components/tournament/AdvanceStageCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
 import TournamentMomentsCard from '../components/tournament/TournamentMomentsCard'
@@ -94,6 +96,21 @@ export default function TournamentDetail() {
   const myTeamId = myPlayerId
     ? (tournament?.teams || []).find(t => (t.players || []).includes(myPlayerId))?.id || null
     : null
+
+  // Closed tournament they played in: "Your performance" opens Stats with
+  // their sheet in Final standings. n makes each tap a new request.
+  const myPerfPlayerId = myPerformancePlayer(tournament, myPlayerId)
+  const [focusPlayer, setFocusPlayer] = useState(null)
+  const openMyPerformance = () => {
+    setFocusPlayer(f => ({ pid: myPerfPlayerId, n: (f?.n || 0) + 1 }))
+    setActiveTab('stats')
+  }
+  // Picking a tab by hand drops that request, so coming back to Stats later
+  // doesn't open the sheet again.
+  const changeTab = (tab) => {
+    setFocusPlayer(null)
+    setActiveTab(tab)
+  }
 
   // ── Google Drive (folders + match clips); null = off ─────────────────────
   const { settings: driveSettings } = useDriveSettings(id, { skip: isGuest })
@@ -479,6 +496,7 @@ export default function TournamentDetail() {
       onTbOptionsChange={setTbOptions}
       isAdmin={isAdmin && !isGuest}
       myTeamId={myTeamId}
+      focusPlayer={focusPlayer}
     />
   ) : (
     <StatsTab
@@ -622,6 +640,7 @@ export default function TournamentDetail() {
                 advancing={isGeneratingKnockout}
               />
             )}
+            {myPerfPlayerId && <MyPerformancePrompt onOpen={openMyPerformance} />}
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
@@ -631,7 +650,7 @@ export default function TournamentDetail() {
                   { id: 'stats',    label: 'Stats' },
                 ]}
                 active={activeTab === 'stats' ? 'stats' : 'overview'}
-                onChange={tab => setActiveTab(tab === 'stats' ? 'stats' : 'standings')}
+                onChange={tab => changeTab(tab === 'stats' ? 'stats' : 'standings')}
               />
             )}
 
@@ -716,6 +735,9 @@ export default function TournamentDetail() {
               />
             )}
 
+            {/* ── Closed tournament they played in: their own stats ── */}
+            {myPerfPlayerId && <MyPerformancePrompt onOpen={openMyPerformance} />}
+
             {notStarted ? (
               <div className="px-4 mb-6">
                 <MarcadorEmpty title="Not started yet" text="Groups and matches show up here once the tournament starts." />
@@ -733,7 +755,7 @@ export default function TournamentDetail() {
                       { id: 'stats',   label: 'Stats' },
                     ]}
                     active={phoneTab}
-                    onChange={setActiveTab}
+                    onChange={changeTab}
                   />
                 </div>
 

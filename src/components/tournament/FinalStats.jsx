@@ -23,7 +23,7 @@ import StatsLoading from '../StatsLoading'
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function FinalStats({ tournament, league, leaguePlayers, tbOptions, onTbOptionsChange, isAdmin = false, loading = false, myTeamId = null }) {
+export default function FinalStats({ tournament, league, leaguePlayers, tbOptions, onTbOptionsChange, isAdmin = false, loading = false, myTeamId = null, focusPlayer = null }) {
   const allMatches = useMemo(() => getAllMatches(tournament), [tournament])
   const playerStats = useMemo(() => computePlayerStats(allMatches), [allMatches])
   const records = useMemo(() => computeMatchRecords(allMatches), [allMatches])
@@ -35,14 +35,22 @@ export default function FinalStats({ tournament, league, leaguePlayers, tbOption
   const effectiveTbOptions = tbOptions ?? localTbOptions
   const effectiveOnTbOptionsChange = onTbOptionsChange ?? setLocalTbOptions
 
-  const [activeSheet, setActiveSheet] = useState(null)
-  const [view, setView] = useState('short')
-  const closeSheet = () => setActiveSheet(null)
-
   const playerNameOf = (pid) => {
     const p = leaguePlayers.find(x => x.id === pid)
     return p ? (p.displayName || p.nickname || p.name) : 'Player'
   }
+
+  // focusPlayer ({ pid, n }) comes from the "Your performance" notice: each
+  // new request opens that player's sheet, also on the first render.
+  const playerSheet = (pid) => ({ kind: 'player', payload: { pid, name: playerNameOf(pid) } })
+  const [activeSheet, setActiveSheet] = useState(() => (focusPlayer?.pid ? playerSheet(focusPlayer.pid) : null))
+  const [seenFocus, setSeenFocus] = useState(focusPlayer)
+  if (focusPlayer !== seenFocus) {
+    setSeenFocus(focusPlayer)
+    if (focusPlayer?.pid) setActiveSheet(playerSheet(focusPlayer.pid))
+  }
+  const [view, setView] = useState('short')
+  const closeSheet = () => setActiveSheet(null)
 
   // Further in the knockout first, then the usual order inside each block
   const standings = calcFinalStandings(tournament.teams, allMatches, tournament.knockout?.rounds || [], leaguePlayers, effectiveTbOptions)
@@ -61,7 +69,7 @@ export default function FinalStats({ tournament, league, leaguePlayers, tbOption
             view={view}
             myTeamId={myTeamId}
             onRowClick={(_, team) => team && setActiveSheet({ kind: 'team', payload: { team } })}
-            onPlayerClick={(pid) => setActiveSheet({ kind: 'player', payload: { pid, name: playerNameOf(pid) } })}
+            onPlayerClick={(pid) => setActiveSheet(playerSheet(pid))}
           />
           <StandingsKey view={view} mine={!!myTeamId} kind="final" hasKnockout={(tournament.knockout?.rounds || []).length > 0} className="mt-2" />
           {isAdmin && (

@@ -15,12 +15,20 @@ import JoinConfirmModal from '../components/home/JoinConfirmModal'
 import { Skeleton } from '../components/ScreenSkeleton'
 import { MarcadorEmpty } from '../components/Marcador'
 import { DESK } from '../lib/desktop'
+import { usePageMeta } from '../hooks/usePageMeta'
+
+const EXPLORE_META = {
+  title: 'Beach volleyball leagues',
+  description: 'Public beach volleyball leagues on Sandnet: live tournaments, results, standings and league rankings. No account needed to follow along.',
+  path: '/explore',
+}
 
 export default function Explore() {
   const navigate = useNavigate()
   const { session } = useAuth()
   const { showError, showSuccess } = useToast()
   const isLoggedIn = !!session
+  usePageMeta(EXPLORE_META)
 
   const [leagues,     setLeagues]     = useState(null)
   const [loadFailed,  setLoadFailed]  = useState(false)

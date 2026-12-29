@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
+import { usePageMeta } from '../hooks/usePageMeta'
+import { tournamentMeta } from '../lib/seo'
 import { useLeagueWithLogs } from '../hooks/useLeagueLogs'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
@@ -83,6 +85,7 @@ export default function TournamentDetail() {
   const { canScore, canManage, isAdmin } = useLeagueRole(id)
   const { session, profile } = useAuth()
   const tournament    = league?.tournaments?.find(t => t.id === tid) || null
+  usePageMeta(tournamentMeta(league, tournament))
   const leaguePlayers = league?.players || []
   const scoringLevel = resolveScoringLevel(tournament, league)
 

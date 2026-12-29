@@ -24,7 +24,25 @@
       name="apple-mobile-web-app-status-bar-style"
       content="default"
     />
-    <title>Sandnet</title>
+    <title>Sandnet · Beach volleyball tournaments, scored live</title>
+    <!-- Defaults for search and link previews. Public screens replace the
+         title, description and canonical URL (src/hooks/usePageMeta.js);
+         link previews only ever see these. The landing page for new
+         visitors is public/landing.html (served at "/" by middleware.js). -->
+    <meta name="description" content="Run beach volleyball tournaments and leagues from your phone: team draw, groups and finals, live scoring, standings, stats and a league ranking. Free." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sandnet" />
+    <meta property="og:title" content="Sandnet · Beach volleyball tournaments, scored live" />
+    <meta property="og:description" content="Run beach volleyball tournaments and leagues from your phone: team draw, groups and finals, live scoring, standings, stats and a league ranking. Free." />
+    <meta property="og:image" content="https://sandnet.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sandnet: your beach day, scored." />
+    <meta property="og:locale" content="en_AU" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sandnet · Beach volleyball tournaments, scored live" />
+    <meta name="twitter:description" content="Run beach volleyball tournaments and leagues from your phone: team draw, groups and finals, live scoring, standings, stats and a league ranking. Free." />
+    <meta name="twitter:image" content="https://sandnet.app/og-image.png" />
     <!-- Fonts are served from the app itself (public/fonts, @font-face in
          src/index.css): no Google round trip, and they work offline. -->
     <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />

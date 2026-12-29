@@ -1,3 +1,4 @@
+import { usePageMeta } from '../hooks/usePageMeta'
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { signInWithPassword, signInWithGoogle } from '../services/authService'
@@ -13,7 +14,10 @@ const FRIENDLY_ERRORS = {
   'Email not confirmed': 'Confirm your email first: open the link we sent you.',
 }
 
+const PAGE_META = { title: 'Log in', description: 'Log in to Sandnet to run your beach volleyball league, score matches and follow your stats.', path: '/login' }
+
 export default function Login() {
+  usePageMeta(PAGE_META)
   const navigate       = useNavigate()
   const [params]       = useSearchParams()
   const { session }    = useAuth()

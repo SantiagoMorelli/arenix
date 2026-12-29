@@ -1,3 +1,4 @@
+import { usePageMeta } from '../hooks/usePageMeta'
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { signUp } from '../services/authService'
@@ -7,7 +8,10 @@ import {
   AuthScreen, AuthError, AuthField, AuthPrimaryButton, AuthLink,
 } from '../components/auth/AuthParts'
 
+const PAGE_META = { title: 'Sign up', description: 'Create a free Sandnet account to start a beach volleyball league, run tournaments and score matches live.', path: '/signup' }
+
 export default function Signup() {
+  usePageMeta(PAGE_META)
   const navigate    = useNavigate()
   const [params]   = useSearchParams()
   // Where they were headed (an invite link), kept through sign up and the

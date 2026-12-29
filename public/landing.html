@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Landing page for new visitors and search engines. middleware.js serves
+     it at "/" to browsers that haven't opened the app yet; everyone else
+     gets the app. Plain HTML on purpose: readable without JavaScript. -->
+<title>Sandnet · Beach volleyball tournaments, scored live</title>
+<meta name="description" content="Run beach volleyball tournaments and leagues from your phone. Sandnet makes the teams, groups and finals, lets referees score every point live, and shows players results, standings, stats and a league ranking. Free.">
+<link rel="canonical" href="https://sandnet.app/">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1923" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sandnet">
+<meta property="og:url" content="https://sandnet.app/">
+<meta property="og:title" content="Sandnet · Beach volleyball tournaments, scored live">
+<meta property="og:description" content="Teams, groups and finals, live scoring, standings, stats and a league ranking. All from your phone, free.">
+<meta property="og:image" content="https://sandnet.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sandnet: your beach day, scored.">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sandnet · Beach volleyball tournaments, scored live">
+<meta name="twitter:description" content="Teams, groups and finals, live scoring, standings, stats and a league ranking. All from your phone, free.">
+<meta name="twitter:image" content="https://sandnet.app/og-image.png">
+<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://sandnet.app/#org",
+      "name": "Sandnet",
+      "url": "https://sandnet.app/",
+      "logo": "https://sandnet.app/pwa-512x512.png",
+      "email": "hello@sandnet.app",
+      "areaServed": "Sydney, Australia"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://sandnet.app/#website",
+      "name": "Sandnet",
+      "url": "https://sandnet.app/",
+      "publisher": { "@id": "https://sandnet.app/#org" },
+      "inLanguage": "en-AU"
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Sandnet",
+      "url": "https://sandnet.app/",
+      "description": "Beach volleyball tournament and league manager: team draw, groups and knockout finals, live point-by-point scoring, standings, stats, MVP and a league ranking.",
+      "applicationCategory": "SportsApplication",
+      "operatingSystem": "Any (web browser, installable on iPhone and Android)",
+      "browserRequirements": "Requires JavaScript",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" },
+      "publisher": { "@id": "https://sandnet.app/#org" }
+    }
+  ]
+}
+</script>
+<style>
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:300 700;font-display:swap;src:url(/fonts/dm-sans-latin.woff2) format('woff2')}
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/bebas-neue-latin.woff2) format('woff2')}
+:root{--bg:#F5F6F8;--surface:#FFFFFF;--alt:#EDF0F4;--accent:#E8850C;--on-accent:#FFFFFF;--ok:#16A34A;--text:#1A1D23;--dim:#6B7280;--line:#E2E5EB;
+  --display:'Bebas Neue',Impact,'Arial Narrow',sans-serif;--sans:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1923;--surface:#1A2734;--alt:#243447;--accent:#F5A623;--on-accent:#0F1923;--ok:#2ECC71;--text:#E8ECF1;--dim:#7A8EA0;--line:#2A3A4A}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.55}
+a{color:inherit}
+img,svg{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1;margin:0;letter-spacing:.01em}
+h1{font-size:clamp(46px,11vw,84px)}
+h2{font-size:clamp(36px,7vw,52px);margin-bottom:12px}
+h3{font-size:26px;margin-bottom:6px}
+p{margin:0 0 12px}
+.dim{color:var(--dim)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 24px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid transparent}
+.btn--primary{background:var(--accent);color:var(--on-accent)}
+.btn--ghost{background:var(--surface);color:var(--text);border-color:var(--line)}
+.btn:active{opacity:.8}
+
+/* Top bar */
+.top{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:34px;height:34px}
+.brand span{font-family:var(--display);font-size:30px;letter-spacing:.12em;padding-top:3px}
+.top nav{display:flex;gap:4px;align-items:center}
+.top nav a{font-weight:600;font-size:15px;text-decoration:none;padding:10px 12px;border-radius:999px}
+.top nav a.cta{background:var(--accent);color:var(--on-accent);padding:10px 18px}
+
+/* Hero */
+.hero{padding:28px 0 48px;display:grid;gap:36px;align-items:center}
+.hero__lead{font-size:18px;color:var(--dim);max-width:34em;margin-top:16px}
+.hero__ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.hero__note{font-size:14px;color:var(--dim);margin-top:14px}
+@media (min-width:880px){.hero{grid-template-columns:1.15fr .85fr;padding:56px 0 72px}}
+
+/* App preview (a drawing of the app's screens, not a screenshot) */
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:18px;max-width:360px;margin:0 auto;width:100%;box-shadow:0 24px 60px -30px rgba(15,25,35,.35)}
+.phone__kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.phone__title{font-family:var(--display);font-size:32px;line-height:1;margin:2px 0 14px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.score{background:var(--alt);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.score__row{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.score__team{font-weight:700;font-size:16px}
+.score__pts{font-family:var(--display);font-size:46px;line-height:1}
+.score__pts--lead{color:var(--accent)}
+.score__meta{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:6px}
+.table{width:100%;border-collapse:collapse;font-size:14px}
+.table th{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.table td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.table td.n{font-family:var(--display);font-size:20px;width:26px;color:var(--dim)}
+.table td.r,.table th.r{text-align:right}
+.table tr:last-child td{border-bottom:0}
+
+/* Sections */
+section.block{padding:56px 0;border-top:1px solid var(--line)}
+.grid3{display:grid;gap:16px;margin-top:24px}
+.grid2{display:grid;gap:16px;margin-top:24px}
+@media (min-width:760px){.grid3{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+.card p{color:var(--dim);margin:0}
+.step{font-family:var(--display);font-size:44px;line-height:1;color:var(--accent);margin-bottom:6px}
+.role{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.feature h3{font-size:24px}
+.feature svg{width:28px;height:28px;margin-bottom:12px;color:var(--accent)}
+
+/* FAQ */
+.faq{margin-top:20px;max-width:760px}
+.faq details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px;margin-bottom:10px}
+.faq summary{cursor:pointer;list-style:none;font-weight:700;padding:16px 0;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--accent)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--dim);padding-bottom:16px;margin:0}
+
+/* Closing call and footer */
+.closing{text-align:center;padding:64px 0}
+.closing .hero__ctas{justify-content:center}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;font-size:14px;color:var(--dim)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand" href="/" aria-label="Sandnet home">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0F1923"/><circle cx="256" cy="256" r="172" fill="#F5A623"/><g fill="none" stroke="#0F1923" stroke-width="28" stroke-linecap="round"><path d="M256 256Q316.2 170 256 84"/><path d="M256 256Q151.4 246.9 107 342"/><path d="M256 256Q300.4 351.1 405 342"/></g></svg>
+    <span>SANDNET</span>
+  </a>
+  <nav aria-label="Account">
+    <a href="/login">Log in</a>
+    <a class="cta" href="/signup">Sign up</a>
+  </nav>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <p class="kicker">Beach volleyball tournaments and leagues</p>
+      <h1>Run your beach volleyball tournament from your phone</h1>
+      <p class="hero__lead">Sandnet makes the teams, the groups and the finals. Referees score every point live on their phone, and players follow the results, the standings and their stats as they happen.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--primary" href="/explore">See live tournaments</a>
+        <a class="btn btn--ghost" href="/signup">Start a league</a>
+      </div>
+      <p class="hero__note">Free. Nobody needs an account to follow a tournament.</p>
+    </div>
+
+    <div class="phone" role="img" aria-label="Drawing of Sandnet on a phone: a live match on court A, 18 to 16 in set 2, above the group standings.">
+      <div class="phone__kicker">Good Vibes #4 · Bondi Beach</div>
+      <div class="phone__title">Group A</div>
+      <div class="score">
+        <div class="score__meta"><span class="live">LIVE</span><span>Court A · Set 2</span></div>
+        <div class="score__row"><span class="score__team">Team 3</span><span class="score__pts score__pts--lead">18</span></div>
+        <div class="score__row"><span class="score__team">Team 7</span><span class="score__pts">16</span></div>
+      </div>
+      <table class="table">
+        <thead><tr><th></th><th>Team</th><th class="r">W</th><th class="r">Pts</th></tr></thead>
+        <tbody>
+          <tr><td class="n">1</td><td>Team 3</td><td class="r">2</td><td class="r">+14</td></tr>
+          <tr><td class="n">2</td><td>Team 7</td><td class="r">2</td><td class="r">+9</td></tr>
+          <tr><td class="n">3</td><td>Team 1</td><td class="r">1</td><td class="r">−3</td></tr>
+          <tr><td class="n">4</td><td>Team 9</td><td class="r">0</td><td class="r">−20</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <section class="block" id="how-it-works">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>From the draw to the final, in three steps</h2>
+      <div class="grid3">
+        <div class="card">
+          <div class="step">1</div>
+          <div class="role">Organisers</div>
+          <h3>Set up the day</h3>
+          <p>Create a league, add your players and start a tournament. Sandnet draws the teams at random or balanced by level or by men and women, splits them into groups and lines up the knockout finals.</p>
+        </div>
+        <div class="card">
+          <div class="step">2</div>
+          <div class="role">Referees</div>
+          <h3>Score every point</h3>
+          <p>Any referee picks a match and scores it on their phone, point by point. Sandnet keeps track of the serve, the sets and the side changes, and a wrong tap is one undo away.</p>
+        </div>
+        <div class="card">
+          <div class="step">3</div>
+          <div class="role">Players</div>
+          <h3>Follow it live</h3>
+          <p>Scores, group tables and the bracket update as each point is played. After the final, everyone gets the results, their stats, the MVP and their new place in the league ranking.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <p class="kicker">What you get</p>
+      <h2>Everything a beach tournament needs</h2>
+      <div class="grid3">
+        <div class="card feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+          <h3>Team draw</h3>
+          <p>Random teams, or balanced by level and mixed by sex. Shuffle again until it feels fair.</p>
+        </div>
+        <div class="card feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
+          <h3>Groups and finals</h3>
+          <p>Round robin groups, then knockout rounds. One set or best of three, your call.</p>
+        </div>
+        <div class="card feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+          <h3>Live scoring</h3>
+          <p>Several courts at once, each with its own referee. Scores reach every phone as they happen.</p>
+        </div>
+        <div class="card feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <h3>League ranking</h3>
+          <p>A rating that moves with every tournament and rewards the players who keep showing up.</p>
+        </div>
+        <div class="card feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <h3>Stats and MVP</h3>
+          <p>Points won, aces and streaks for every player, and an MVP decided by the numbers, not a vote.</p>
+        </div>
+        <div class="card feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+          <h3>Made for the beach</h3>
+          <p>Big buttons and big numbers, light and dark modes, and it keeps working on a weak signal. Add it to your home screen like an app.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="faq">
+    <div class="wrap">
+      <p class="kicker">Questions</p>
+      <h2>Good to know</h2>
+      <div class="faq">
+        <details>
+          <summary>Is Sandnet free?</summary>
+          <p>Yes. Creating a league, running tournaments and scoring matches costs nothing.</p>
+        </details>
+        <details>
+          <summary>Do players need to download an app or make an account?</summary>
+          <p>No. Sandnet runs in the phone's browser, and anyone with the link can follow a public tournament. Organisers and referees sign up to run and score matches. You can add Sandnet to your home screen if you want it one tap away.</p>
+        </details>
+        <details>
+          <summary>What tournament formats does it support?</summary>
+          <p>Teams of two or more, round robin groups followed by knockout rounds, and matches of one set or best of three. Teams can be drawn at random, balanced by level or mixed by sex.</p>
+        </details>
+        <details>
+          <summary>Can several matches be scored at the same time?</summary>
+          <p>Yes. Each court can have its own referee scoring on their own phone, and the match list is only a suggested order: referees start whichever match is ready.</p>
+        </details>
+        <details>
+          <summary>How does the league ranking work?</summary>
+          <p>Each player has a rating that goes up or down with their results at every tournament. Missing a tournament costs a few points, which go to the players who were there, so regulars rise above someone who played once.</p>
+        </details>
+        <details>
+          <summary>Where is Sandnet played?</summary>
+          <p>Sandnet started on Bondi Beach in Sydney, where it runs the local beach volleyball leagues. It works for any beach, court or club.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <h2>Your beach day, scored.</h2>
+      <p class="dim">See a tournament live, or set up your own league in a few minutes.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--primary" href="/explore">See live tournaments</a>
+        <a class="btn btn--ghost" href="/signup">Start a league</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Sandnet · Made on Bondi Beach, Sydney</span>
+    <span><a href="/explore">Leagues</a> · <a href="/privacy.html">Privacy</a> · <a href="mailto:hello@sandnet.app">hello@sandnet.app</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

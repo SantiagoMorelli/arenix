@@ -1,0 +1,16 @@
+# Sandnet: public leagues and tournaments are open to search engines.
+User-agent: *
+Allow: /
+# Server endpoints and personal or sign-in screens: nothing to index.
+Disallow: /api/
+Disallow: /settings
+Disallow: /profile
+Disallow: /edit-profile
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /free-play
+Disallow: /join/
+Disallow: /league/view/
+Disallow: /*/match/
+
+Sitemap: https://sandnet.app/sitemap.xml

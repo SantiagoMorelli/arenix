@@ -28,7 +28,7 @@ export default defineConfig({
       manifest: {
         name: 'Sandnet',
         short_name: 'Sandnet',
-        description: 'Beach Volleyball Tournament Manager',
+        description: 'Run beach volleyball tournaments and leagues from your phone: live scoring, standings and stats.',
         // Light by default, so the launch screen matches the light splash.
         // The theme-color meta in index.html follows the dark toggle at runtime.
         theme_color: '#F5F6F8',
@@ -52,8 +52,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Let the server handle full-page visits to /api (OAuth callbacks) and
-        // static pages; otherwise the SPA fallback swallows them.
-        navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/],
+        // static pages (privacy, landing, sitemap); otherwise the SPA fallback
+        // swallows them.
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/, /^\/landing\.html$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,

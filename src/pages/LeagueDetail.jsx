@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useLeague } from '../hooks/useLeague'
+import { usePageMeta } from '../hooks/usePageMeta'
+import { leagueMeta } from '../lib/seo'
 import { useLeagueRole } from '../hooks/useLeagueRole'
 import { useAuth } from '../contexts/AuthContext'
 import { addPlayer, updatePlayer, deletePlayer } from '../services/playerService'
@@ -58,6 +60,7 @@ export default function LeagueDetail() {
   const isDesktop            = useIsDesktop()
 
   const { league, loading, error, refetch } = useLeague(id)
+  usePageMeta(leagueMeta(league))
   const { isAdmin, isSuperAdmin, loading: roleLoading } = useLeagueRole(id)
   const { session, profile }                 = useAuth()
 

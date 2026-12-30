@@ -1,7 +1,9 @@
 /**
  * Explore — all public leagues with search, reached from home (Marcador
  * style: kicker + Bebas title, one list of leagues with names in Bebas).
- * Signed-in users can join a league from its row.
+ * Signed-in users can join a league from its row. Visitors get the brand and
+ * Log in / Sign up in the top bar, as on Home (they often arrive from the
+ * landing page and never see Home).
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -11,6 +13,7 @@ import { useToast } from '../contexts/ToastContext'
 import { getPublicLeagues, getMyLeagues } from '../services/leagueService'
 import { joinLeague } from '../services/inviteService'
 import PublicLeagueList from '../components/home/PublicLeagueList'
+import { BrandLockup } from '../components/home/HomeParts'
 import JoinConfirmModal from '../components/home/JoinConfirmModal'
 import { Skeleton } from '../components/ScreenSkeleton'
 import { MarcadorEmpty } from '../components/Marcador'
@@ -83,15 +86,43 @@ export default function Explore() {
         />
       )}
       <div className={`screen__top px-4 pt-1 pb-3 ${DESK} lg:pt-3 lg:pb-4`}>
-        <div className="flex items-center h-11 lg:hidden">
-          <button
-            onClick={() => navigate('/')}
-            aria-label="Back"
-            className="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text md:rounded-full hover:bg-alt/60"
-          >
-            <ChevronLeft size={26} strokeWidth={2} />
-          </button>
-        </div>
+        {isLoggedIn ? (
+          <div className="flex items-center h-11 lg:hidden">
+            <button
+              onClick={() => navigate('/')}
+              aria-label="Back"
+              className="w-11 h-11 -ml-2.5 flex items-center justify-center cursor-pointer bg-transparent border-0 text-text md:rounded-full hover:bg-alt/60"
+            >
+              <ChevronLeft size={26} strokeWidth={2} />
+            </button>
+          </div>
+        ) : (
+          // Visitors (often straight from the landing page) see the brand and
+          // how to get in, as on Home. Laptops have them in the side navigation.
+          <div className="flex items-center justify-between h-12 mb-2 lg:hidden">
+            <button
+              onClick={() => navigate('/')}
+              aria-label="Sandnet home"
+              className="bg-transparent border-0 p-0 cursor-pointer active:opacity-70"
+            >
+              <BrandLockup />
+            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => navigate('/login')}
+                className="px-3 h-11 text-[15px] font-semibold text-text bg-transparent border-0 cursor-pointer active:opacity-70"
+              >
+                Log in
+              </button>
+              <button
+                onClick={() => navigate('/signup')}
+                className="px-5 h-11 rounded-full text-[15px] font-semibold text-on-accent bg-accent border-0 cursor-pointer active:opacity-80"
+              >
+                Sign up
+              </button>
+            </div>
+          </div>
+        )}
         <div className="text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">
           {leagues?.length ? `${leagues.length} public ${leagues.length === 1 ? 'league' : 'leagues'}` : 'Public leagues'}
         </div>

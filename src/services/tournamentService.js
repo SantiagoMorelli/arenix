@@ -6,6 +6,22 @@ import { simulateTournamentElo, computeAbsenceAdjustments, adjustmentDeltas } fr
 import { scorerMovedAway } from '../lib/tournament'
 
 /**
+ * How many more tournaments this league can create (its owner's free cap).
+ * Returns a number, or null when unlimited (or when it can't be checked;
+ * the database still enforces the cap on insert).
+ */
+export async function getTournamentsLeft(leagueId) {
+  const { data, error } = await supabase.rpc('tournaments_left', { p_league_id: leagueId })
+  if (error) return null
+  return typeof data === 'number' ? data : null
+}
+
+/** True when an insert was refused because the free tournament cap is used up. */
+export function isTournamentLimitError(err) {
+  return String(err?.message || '').includes('tournament_limit_reached')
+}
+
+/**
  * Create a tournament with its teams and group/match structure.
  *
  * @param {string} leagueId

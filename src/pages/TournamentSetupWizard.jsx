@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Check } from 'lucide-react'
 import { useLeague } from '../hooks/useLeague'
 import { useLeagueRole } from '../hooks/useLeagueRole'
-import { createTournament, updateTournamentScoringConfig } from '../services/tournamentService'
+import { createTournament, updateTournamentScoringConfig, getTournamentsLeft, isTournamentLimitError } from '../services/tournamentService'
 import { addPlayer } from '../services/playerService'
 import { uid, levelOf, generateRoundRobinSchedule, nameMatches } from '../lib/utils'
 import {
@@ -134,6 +134,17 @@ export default function TournamentSetupWizard() {
 
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
+  // Free accounts can have 3 tournaments (all their leagues together).
+  const [limitReached, setLimitReached] = useState(false)
+
+  useEffect(() => {
+    if (roleLoading || !isAdmin) return
+    let cancelled = false
+    getTournamentsLeft(id).then(left => {
+      if (!cancelled && left === 0) setLimitReached(true)
+    })
+    return () => { cancelled = true }
+  }, [id, isAdmin, roleLoading])
 
   // Step 0 state
   const [name,          setName]          = useState('')
@@ -195,6 +206,21 @@ export default function TournamentSetupWizard() {
       <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
         <h1 className="m-0 font-display font-normal text-[40px] leading-none">Admins only</h1>
         <p className="m-0 text-[15px] text-dim max-w-[300px]">Only league admins can create tournaments.</p>
+        <button
+          onClick={() => navigate(`/league/${id}`)}
+          className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer"
+        >
+          Back to league
+        </button>
+      </div>
+    )
+  }
+
+  if (limitReached) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-bg text-text gap-2 px-6 text-center">
+        <h1 className="m-0 font-display font-normal text-[40px] leading-none">Tournament limit</h1>
+        <p className="m-0 text-[15px] text-dim max-w-[300px]">Free accounts can have up to 3 tournaments. To unlock unlimited tournaments, write to hello@sandnet.app.</p>
         <button
           onClick={() => navigate(`/league/${id}`)}
           className="mt-4 h-12 px-6 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer"
@@ -324,9 +350,10 @@ export default function TournamentSetupWizard() {
 
       navigate(`/league/${id}/tournament/${tournament.id}`)
     } catch (err) {
+      setSaving(false)
+      if (isTournamentLimitError(err)) { setLimitReached(true); return }
       console.error('Failed to create tournament:', err)
       showError(err, 'Failed to create tournament')
-      setSaving(false)
     }
   }
 

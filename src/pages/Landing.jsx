@@ -312,7 +312,7 @@ export default function Landing() {
 
 function LandingContent() {
   const navigate = useNavigate()
-  const { session, profile, isSuperAdmin, canCreateLeague } = useAuth()
+  const { session, profile } = useAuth()
   const { showError } = useToast()
   const isLoggedIn = !!session
   const userId = session?.user?.id
@@ -379,7 +379,8 @@ function LandingContent() {
   const myLive      = hasLeagues ? live.filter(t => t.joined) : live
   const otherLive   = hasLeagues ? live.filter(t => !t.joined) : []
 
-  const canCreate     = isSuperAdmin || canCreateLeague
+  // Anyone signed in can create a league; the cap is on tournaments.
+  const canCreate     = isLoggedIn
   const firstName     = profile?.full_name?.split(' ')[0] || 'there'
 
   function handleLeagueCreated(newLeague) {

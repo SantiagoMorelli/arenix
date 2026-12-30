@@ -140,7 +140,7 @@ export default function Settings() {
                   </div>
                 ) : allUsers.length > 0 ? (
                   <MarcadorExpandRow
-                    label="Who can create leagues"
+                    label="Unlimited tournaments"
                     title={`${allUsers.filter(u => u.can_create_league).length} of ${allUsers.length} users`}
                     last
                   >
@@ -153,14 +153,14 @@ export default function Settings() {
                         <Switch
                           on={u.can_create_league}
                           onChange={() => toggleCreateLeague(u.id, u.can_create_league)}
-                          label={`${u.full_name || 'User'} can create leagues`}
+                          label={`${u.full_name || 'User'} has unlimited tournaments`}
                         />
                       </div>
                     ))}
                   </MarcadorExpandRow>
                 ) : (
                   <div className="py-3">
-                    <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Who can create leagues</span>
+                    <span className="block text-[12px] font-semibold tracking-[0.08em] uppercase text-dim">Unlimited tournaments</span>
                     <span className="block text-[15px] text-dim mt-0.5">No users found</span>
                   </div>
                 )}

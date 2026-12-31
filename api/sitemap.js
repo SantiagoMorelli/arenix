@@ -76,7 +76,7 @@ async function publicPages() {
 export default async function handler(req, res) {
   const pages = [
     { loc: '/', changefreq: 'weekly', priority: '1.0' },
-    { loc: '/volleyball-tournament-maker', changefreq: 'monthly', priority: '0.9' },
+    { loc: '/volleyball-tournament-maker', lastmod: '2026-12-31', changefreq: 'monthly', priority: '0.9' },
     { loc: '/explore', changefreq: 'daily', priority: '0.9' },
     { loc: '/signup', changefreq: 'yearly', priority: '0.3' },
   ]

@@ -9,7 +9,7 @@
      It's apart from the app: no account, saved in this browser only. -->
 <script>try{var d=JSON.parse(localStorage.getItem('arenix-dark'));if(d===null)d=matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark')}catch(e){}</script>
 <title>Free Volleyball Tournament Maker · No sign-up · Sandnet</title>
-<meta name="description" content="Make a free beach volleyball tournament in seconds: round robin or pool play schedule, groups and finals. No sign-up, no app. Enter the final scores and the table updates. Saved in your browser.">
+<meta name="description" content="Free beach volleyball tournament generator: round robin or pool play schedule and a knockout bracket. No sign-up. Enter final scores, the table updates.">
 <link rel="canonical" href="https://sandnet.app/volleyball-tournament-maker">
 <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1923" media="(prefers-color-scheme: dark)">
@@ -20,14 +20,14 @@
 <meta property="og:site_name" content="Sandnet">
 <meta property="og:url" content="https://sandnet.app/volleyball-tournament-maker">
 <meta property="og:title" content="Free Volleyball Tournament Maker · No sign-up">
-<meta property="og:description" content="Round robin or pool play schedule, groups and finals in seconds. Enter the final scores, the table updates. Free, no account.">
+<meta property="og:description" content="Round robin or pool play schedule and a knockout bracket in seconds. Enter the final scores, the table updates. Free, no sign-up.">
 <meta property="og:image" content="https://sandnet.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="en_AU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Free Volleyball Tournament Maker · No sign-up">
-<meta name="twitter:description" content="Round robin or pool play schedule, groups and finals in seconds. Enter the final scores, the table updates. Free, no account.">
+<meta name="twitter:description" content="Round robin or pool play schedule and a knockout bracket in seconds. Enter the final scores, the table updates. Free, no sign-up.">
 <meta name="twitter:image" content="https://sandnet.app/og-image.png">
 <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,7 +39,7 @@
       "@type": "WebApplication",
       "name": "Sandnet free volleyball tournament maker",
       "url": "https://sandnet.app/volleyball-tournament-maker",
-      "description": "Free beach volleyball tournament maker: round robin and pool play schedules, groups and knockout finals, final scores and standings. No sign-up; saved in the browser.",
+      "description": "Free beach volleyball tournament maker and schedule generator: round robin and pool play schedules, a knockout bracket, final scores and standings. No sign-up; saved in the browser.",
       "applicationCategory": "SportsApplication",
       "operatingSystem": "Any (web browser)",
       "browserRequirements": "Requires JavaScript",
@@ -72,8 +72,9 @@
   <section class="pt-4 pb-6">
     <h1 class="m-0 font-display font-normal text-[clamp(44px,11vw,64px)] leading-[.95]">Free volleyball tournament maker</h1>
     <p class="mt-3 mb-0 text-[17px] text-dim leading-relaxed">
-      Make a round robin or pool play schedule in seconds. No sign-up, no app.
-      Enter the final score of each match and the table updates. Saved in your browser.
+      Make a round robin or pool play schedule in seconds, with a knockout bracket for the finals.
+      Built for beach volleyball, and it works for any team sport. No sign-up, no app:
+      enter the final score of each match and the table updates. Saved in your browser.
     </p>
   </section>
 
@@ -101,6 +102,10 @@
       <details class="bg-surface rounded-[18px] px-[18px]">
         <summary class="cursor-pointer font-bold py-4">Where is my tournament saved?</summary>
         <p class="m-0 pb-4 text-dim">In this browser, on this device. Come back on the same phone or computer and it's still there. Clearing your browser data deletes it, and other people can't see it.</p>
+      </details>
+      <details class="bg-surface rounded-[18px] px-[18px]">
+        <summary class="cursor-pointer font-bold py-4">Can I do pool play with a knockout bracket?</summary>
+        <p class="m-0 pb-4 text-dim">Yes. From 6 teams, pick Group + Knockout: teams play a round robin in 2, 4 or 8 pools, and the top 2 of each pool go to a knockout bracket up to the final. With fewer teams, play one round robin and add a final, or semis and a final.</p>
       </details>
       <details class="bg-surface rounded-[18px] px-[18px]">
         <summary class="cursor-pointer font-bold py-4">How are the standings ordered?</summary>

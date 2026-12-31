@@ -40,6 +40,7 @@ import { SAVE_KEY, loadSaved } from '../hooks/useLiveGame'
 import { teamText } from '../lib/teamDisplay'
 import CloseTournamentCard from '../components/tournament/CloseTournamentCard'
 import MyPerformancePrompt from '../components/tournament/MyPerformancePrompt'
+import FindMePrompt from '../components/league/FindMePrompt'
 import { myPerformancePlayer } from '../lib/myPerformance'
 import AdvanceStageCard from '../components/tournament/AdvanceStageCard'
 import UnsavedPointsCard from '../components/tournament/UnsavedPointsCard'
@@ -644,6 +645,8 @@ export default function TournamentDetail() {
               />
             )}
             {myPerfPlayerId && <MyPerformancePrompt onOpen={openMyPerformance} />}
+            {/* ── Someone outside the league (often from a shared link): find their player ── */}
+            <FindMePrompt className="mx-4 mb-6" league={league} userId={profile?.id} signedIn={!isGuest} outsidersOnly />
             <div ref={tabsAnchorRef} />
             {tournament.phase !== 'setup' && (
               <SegmentedTabs
@@ -740,6 +743,8 @@ export default function TournamentDetail() {
 
             {/* ── Closed tournament they played in: their own stats ── */}
             {myPerfPlayerId && <MyPerformancePrompt onOpen={openMyPerformance} />}
+            {/* ── Someone outside the league (often from a shared link): find their player ── */}
+            <FindMePrompt className="mx-4 mb-6" league={league} userId={profile?.id} signedIn={!isGuest} outsidersOnly />
 
             {notStarted ? (
               <div className="px-4 mb-6">

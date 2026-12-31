@@ -230,6 +230,7 @@ export default function LeagueDetail() {
                   <FindMePrompt
                     league={league}
                     userId={profile?.id}
+                    signedIn={!isGuest}
                     isAdmin={showAdminNav}
                     onOpenSettings={() => setActiveTab('settings')}
                   />
@@ -298,6 +299,7 @@ export default function LeagueDetail() {
             className="mx-4 mb-4"
             league={league}
             userId={profile?.id}
+            signedIn={!isGuest}
             isAdmin={showAdminNav}
             onOpenSettings={() => setActiveTab('settings')}
           />

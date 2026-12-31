@@ -132,18 +132,35 @@ function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCre
       </ListCard>
     )
   } else if (leagues.length === 0) {
+    // First visit after signing up: organisers come to create a league, so
+    // that is the big button; players get to theirs from the link they got.
     body = (
       <MarcadorEmpty
         title="No leagues yet"
-        text="Find one in Explore, or open the invite link your league admin sent you."
+        text={canCreate
+          ? 'Create your league to run tournaments. Playing in one? Open the link your organiser sent you.'
+          : 'Find one in Explore, or open the invite link your league admin sent you.'}
         action={
-          <button
-            type="button"
-            onClick={() => navigate('/explore')}
-            className="px-6 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
-          >
-            Explore leagues
-          </button>
+          <div className="flex flex-col items-center gap-1">
+            {canCreate && (
+              <button
+                type="button"
+                onClick={onCreate}
+                className="px-6 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90"
+              >
+                Create your league
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('/explore')}
+              className={canCreate
+                ? 'px-4 h-11 text-[15px] font-semibold text-text bg-transparent border-0 cursor-pointer active:opacity-70'
+                : 'px-6 h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold border-0 cursor-pointer active:opacity-80 hover:opacity-90'}
+            >
+              Explore leagues
+            </button>
+          </div>
         }
       />
     )
@@ -179,7 +196,7 @@ function MyLeagues({ leagues, liveIds, loading, error, onRetry, canCreate, onCre
 
   return (
     <section className="mb-6">
-      <MarcadorTitle aside={canCreate && <NewButton onClick={onCreate} />}>My leagues</MarcadorTitle>
+      <MarcadorTitle aside={canCreate && leagues.length > 0 && <NewButton onClick={onCreate} />}>My leagues</MarcadorTitle>
       {body}
     </section>
   )

@@ -3,10 +3,33 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// The free tournament maker is a light page for visitors and search engines,
+// not the installable app: don't register the service worker there (it would
+// download the whole app and send "/" straight to the app, past the landing).
+function tournamentMakerWithoutPwa() {
+  return {
+    name: 'tournament-maker-without-pwa',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const page = bundle['volleyball-tournament-maker.html']
+      if (!page || page.type !== 'asset') return
+      page.source = String(page.source)
+        .replace(/<link rel="manifest"[^>]*>/g, '')
+        .replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/g, '')
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   build: {
     rollupOptions: {
+      // The app, plus the free tournament maker: a page of its own that
+      // doesn't load the app (volleyball-tournament-maker.html).
+      input: {
+        main: 'index.html',
+        tournamentMaker: 'volleyball-tournament-maker.html',
+      },
       output: {
         // Libraries change far less often than app code: keep them in their
         // own files so a deploy doesn't make phones download them again.
@@ -52,9 +75,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Let the server handle full-page visits to /api (OAuth callbacks) and
-        // static pages (privacy, landing, sitemap); otherwise the SPA fallback
+        // static pages (privacy, landing, sitemap, the free tournament maker); otherwise the SPA fallback
         // swallows them.
-        navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/, /^\/landing\.html$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/, /^\/landing\.html$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/volleyball-tournament-maker/],
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
@@ -85,5 +108,6 @@ export default defineConfig({
         ],
       },
     }),
+    tournamentMakerWithoutPwa(),
   ],
 })

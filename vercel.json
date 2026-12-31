@@ -2,6 +2,7 @@
   "regions": ["syd1"],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/volleyball-tournament-maker", "destination": "/volleyball-tournament-maker.html" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

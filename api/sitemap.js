@@ -2,8 +2,8 @@
 /**
  * GET /sitemap.xml (rewritten here in vercel.json)
  *
- * The list of pages search engines should crawl: the home page, Explore,
- * sign up, and every public league and its tournaments. Built from the
+ * The list of pages search engines should crawl: the home page, the free
+ * tournament maker, Explore, sign up, and every public league and its tournaments. Built from the
  * database on each request (cached for an hour), so a new league or
  * tournament shows up without a deploy.
  *
@@ -76,6 +76,7 @@ async function publicPages() {
 export default async function handler(req, res) {
   const pages = [
     { loc: '/', changefreq: 'weekly', priority: '1.0' },
+    { loc: '/volleyball-tournament-maker', changefreq: 'monthly', priority: '0.9' },
     { loc: '/explore', changefreq: 'daily', priority: '0.9' },
     { loc: '/signup', changefreq: 'yearly', priority: '0.3' },
   ]

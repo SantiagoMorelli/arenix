@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Free tournament maker: sandnet.app/volleyball-tournament-maker (rewrite in
+     vercel.json). The text is plain HTML so search engines read it without
+     running anything; the tool itself (src/free-tournament) mounts in #tool.
+     It's apart from the app: no account, saved in this browser only. -->
+<script>try{var d=JSON.parse(localStorage.getItem('arenix-dark'));if(d===null)d=matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark')}catch(e){}</script>
+<title>Free Volleyball Tournament Maker · No sign-up · Sandnet</title>
+<meta name="description" content="Make a free beach volleyball tournament in seconds: round robin or pool play schedule, groups and finals. No sign-up, no app. Enter the final scores and the table updates. Saved in your browser.">
+<link rel="canonical" href="https://sandnet.app/volleyball-tournament-maker">
+<meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1923" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sandnet">
+<meta property="og:url" content="https://sandnet.app/volleyball-tournament-maker">
+<meta property="og:title" content="Free Volleyball Tournament Maker · No sign-up">
+<meta property="og:description" content="Round robin or pool play schedule, groups and finals in seconds. Enter the final scores, the table updates. Free, no account.">
+<meta property="og:image" content="https://sandnet.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free Volleyball Tournament Maker · No sign-up">
+<meta name="twitter:description" content="Round robin or pool play schedule, groups and finals in seconds. Enter the final scores, the table updates. Free, no account.">
+<meta name="twitter:image" content="https://sandnet.app/og-image.png">
+<link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "Sandnet free volleyball tournament maker",
+      "url": "https://sandnet.app/volleyball-tournament-maker",
+      "description": "Free beach volleyball tournament maker: round robin and pool play schedules, groups and knockout finals, final scores and standings. No sign-up; saved in the browser.",
+      "applicationCategory": "SportsApplication",
+      "operatingSystem": "Any (web browser)",
+      "browserRequirements": "Requires JavaScript",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" },
+      "publisher": { "@type": "Organization", "name": "Sandnet", "url": "https://sandnet.app/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Sandnet", "item": "https://sandnet.app/" },
+        { "@type": "ListItem", "position": 2, "name": "Free tournament maker", "item": "https://sandnet.app/volleyball-tournament-maker" }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="bg-bg text-text antialiased">
+
+<header class="max-w-[1080px] mx-auto px-5 h-16 flex items-center justify-between">
+  <a class="flex items-center gap-2.5 no-underline text-text" href="/" aria-label="Sandnet home">
+    <svg class="w-[34px] h-[34px]" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0F1923"/><circle cx="256" cy="256" r="172" fill="#F5A623"/><g fill="none" stroke="#0F1923" stroke-width="28" stroke-linecap="round"><path d="M256 256Q316.2 170 256 84"/><path d="M256 256Q151.4 246.9 107 342"/><path d="M256 256Q300.4 351.1 405 342"/></g></svg>
+    <span class="font-display text-[30px] tracking-[.12em] pt-[3px]">SANDNET</span>
+  </a>
+  <a class="font-semibold text-[15px] no-underline text-text px-3 py-2.5 rounded-full" href="/login">Log in</a>
+</header>
+
+<main class="max-w-[620px] mx-auto px-5">
+  <section class="pt-4 pb-6">
+    <h1 class="m-0 font-display font-normal text-[clamp(44px,11vw,64px)] leading-[.95]">Free volleyball tournament maker</h1>
+    <p class="mt-3 mb-0 text-[17px] text-dim leading-relaxed">
+      Make a round robin or pool play schedule in seconds. No sign-up, no app.
+      Enter the final score of each match and the table updates. Saved in your browser.
+    </p>
+  </section>
+
+  <div id="tool" class="min-h-[420px] scroll-mt-3">
+    <noscript><p class="m-0 text-dim">The tournament maker needs JavaScript turned on.</p></noscript>
+  </div>
+
+  <section class="py-10" id="how-it-works">
+    <h2 class="m-0 font-display font-normal text-[38px] leading-none">How it works</h2>
+    <ol class="list-none m-0 mt-5 p-0 grid gap-5">
+      <li class="flex gap-4"><span class="font-display text-[38px] leading-[.9] text-accent min-w-6">1</span><div><h3 class="m-0 font-display font-normal text-[24px] leading-none mb-1">Add your teams</h3><p class="m-0 text-dim">Paste the names, one per line. From 3 to 32 teams.</p></div></li>
+      <li class="flex gap-4"><span class="font-display text-[38px] leading-[.9] text-accent min-w-6">2</span><div><h3 class="m-0 font-display font-normal text-[24px] leading-none mb-1">Pick the format</h3><p class="m-0 text-dim">Round-robin, or groups and a knockout from 6 teams. Tap a team to move it to another group.</p></div></li>
+      <li class="flex gap-4"><span class="font-display text-[38px] leading-[.9] text-accent min-w-6">3</span><div><h3 class="m-0 font-display font-normal text-[24px] leading-none mb-1">Enter the scores</h3><p class="m-0 text-dim">Just the final score. The table, the finals and the champion update on their own.</p></div></li>
+    </ol>
+    <a class="mt-6 w-full h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold no-underline flex items-center justify-center" href="#tool">Start your tournament</a>
+  </section>
+
+  <section class="pb-12" id="faq">
+    <h2 class="m-0 font-display font-normal text-[38px] leading-none">Questions</h2>
+    <div class="mt-4 flex flex-col gap-2.5">
+      <details class="bg-surface rounded-[18px] px-[18px]">
+        <summary class="cursor-pointer font-bold py-4">Is it really free? Do I need an account?</summary>
+        <p class="m-0 pb-4 text-dim">Yes, it's free, and there's no account or sign-up. Open the page and start.</p>
+      </details>
+      <details class="bg-surface rounded-[18px] px-[18px]">
+        <summary class="cursor-pointer font-bold py-4">Where is my tournament saved?</summary>
+        <p class="m-0 pb-4 text-dim">In this browser, on this device. Come back on the same phone or computer and it's still there. Clearing your browser data deletes it, and other people can't see it.</p>
+      </details>
+      <details class="bg-surface rounded-[18px] px-[18px]">
+        <summary class="cursor-pointer font-bold py-4">How are the standings ordered?</summary>
+        <p class="m-0 pb-4 text-dim">By wins. Teams level on wins are split by their matches against each other: wins first, then point difference in those matches. If they're still level, total point difference decides, then points scored. Teams level on all of that are marked as tied, and you pick their order (after a coin toss, for example).</p>
+      </details>
+      <details class="bg-surface rounded-[18px] px-[18px]">
+        <summary class="cursor-pointer font-bold py-4">Can players follow the scores live?</summary>
+        <p class="m-0 pb-4 text-dim">With a free Sandnet account, yes: each referee scores their court point by point on their phone, and anyone with the link follows live, with a league table and player stats. <a class="text-accent font-semibold" href="/signup">Create a free account</a>.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-line py-7 text-[14px] text-dim">
+  <div class="max-w-[1080px] mx-auto px-5 flex flex-wrap gap-x-6 gap-y-3 justify-between">
+    <span>© 2026 Sandnet · Bondi Beach, Sydney</span>
+    <span><a class="text-dim" href="/">Home</a> · <a class="text-dim" href="/explore">Leagues</a> · <a class="text-dim" href="/privacy.html">Privacy</a></span>
+  </div>
+</footer>
+
+<script type="module" src="/src/free-tournament/main.jsx"></script>
+</body>
+</html>

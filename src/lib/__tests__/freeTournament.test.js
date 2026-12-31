@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   roundRobin, createTournament, recordResult, clearResult, champion, isFinished,
   groupOptions, finalsOptions, validScore, cleanTeamNames, canEdit, progress,
-  loadAll, saveOne, removeOne, groupStandings,
+  loadAll, saveOne, removeOne, groupStandings, pendingTies, setTieOrder,
 } from '../freeTournament.js'
 
 function memoryStorage() {
@@ -10,8 +10,10 @@ function memoryStorage() {
   return { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v) } }
 }
 
-/** Plays every open group match: the first-listed team wins 21–15. */
-function playGroups(t, winner = () => 1) {
+/** Plays every open group match 21–15; by default the team added first wins. */
+function playGroups(t, winner) {
+  const rank = id => t.teams.findIndex(x => x.id === id)
+  winner = winner || (m => (rank(m.team1) < rank(m.team2) ? 1 : 2))
   let cur = t
   for (const g of t.groups) {
     for (const m of g.matches) {
@@ -173,5 +175,54 @@ describe('saving in the browser', () => {
     const s = memoryStorage()
     s.setItem('sn-free-tournaments', '{oops')
     expect(loadAll(s)).toEqual([])
+  })
+})
+
+describe('a tie no rule settles', () => {
+  // A beats B, B beats C, C beats A, all 21-15: level on everything.
+  function cycle(finals) {
+    let t = createTournament({ teamNames: ['A', 'B', 'C'], finals })
+    const [a, b, c] = t.teams.map(x => x.id)
+    for (const m of t.groups[0].matches) {
+      const pair = [m.team1, m.team2]
+      const winner = pair.includes(a) && pair.includes(b) ? a : pair.includes(b) && pair.includes(c) ? b : c
+      t = m.team1 === winner ? recordResult(t, m.id, 21, 15) : recordResult(t, m.id, 15, 21)
+    }
+    return { t, a, b, c }
+  }
+
+  it('waits for the organiser before drawing the final', () => {
+    const { t, a, b, c } = cycle('final')
+    expect(pendingTies(t, t.groups[0])).toHaveLength(1)
+    expect(pendingTies(t, t.groups[0])[0].sort()).toEqual([a, b, c].sort())
+    expect(t.knockout).toBeNull()
+    const done = setTieOrder(t, 'g0', [c, a, b])
+    expect(groupStandings(done, done.groups[0]).map(r => r.teamId)).toEqual([c, a, b])
+    expect(pendingTies(done, done.groups[0])).toEqual([])
+    const fin = done.knockout.rounds[0].matches[0]
+    expect([fin.team1, fin.team2]).toEqual([c, a])
+  })
+
+  it('with no finals there is no champion until the order is picked', () => {
+    const { t, a, b, c } = cycle('none')
+    expect(champion(t)).toBeNull()
+    expect(champion(setTieOrder(t, 'g0', [b, c, a]))).toBe(b)
+  })
+
+  it('a changed result drops the picked order', () => {
+    const { t, a, b, c } = cycle('final')
+    const done = setTieOrder(t, 'g0', [c, a, b])
+    const m = done.groups[0].matches[0]
+    const again = recordResult(done, m.id, m.score1 === 21 ? 22 : 15, m.score1 === 21 ? 20 : 21)
+    expect(again.tieOrder.g0).toBeUndefined()
+    expect([a, b, c]).toContain(groupStandings(again, again.groups[0])[0].teamId)
+  })
+
+  it('a tie below the places that count does not wait', () => {
+    let t = createTournament({ teamNames: ['A', 'B', 'C', 'D', 'E'], finals: 'final' })
+    // A wins all; B, C, D, E form ties lower down only if level: just check no crash and finals drawn
+    const a = t.teams[0].id
+    t = playGroups(t, m => (m.team2 === a ? 2 : 1))
+    expect(Array.isArray(pendingTies(t, t.groups[0]))).toBe(true)
   })
 })

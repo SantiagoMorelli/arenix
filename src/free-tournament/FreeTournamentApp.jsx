@@ -11,6 +11,7 @@ import {
   createTournament, recordResult, clearResult, loadAll, saveOne, removeOne,
   groupOptions, finalsOptions, cleanTeamNames, roundRobin, teamLabel,
   groupStandings, champion, progress, canEdit, finalsCount, previewGroups, winnerOf,
+  pendingTies, setTieOrder, groupsDone,
   MIN_TEAMS, MAX_TEAMS,
 } from '../lib/freeTournament.js'
 import { MarcadorTitle, MarcadorLabel } from '../components/Marcador'
@@ -315,6 +316,42 @@ function ScoreSheet({ t, match, onClose, onSave, onClear }) {
   )
 }
 
+// ─── A tie no rule settles: the organiser picks the order ─────────────────
+
+function TieCard({ t, group, ids, many, onSave }) {
+  const [order, setOrder] = useState([])
+  const tap = id => setOrder(o => (o.includes(id) ? o.slice(0, o.indexOf(id)) : [...o, id]))
+  const done = order.length === ids.length
+  return (
+    <div className="bg-surface rounded-[18px] p-4 mt-4 flex flex-col gap-3">
+      <div>
+        <MarcadorLabel className="text-accent">Tied{many ? ` · ${group.name}` : ''}</MarcadorLabel>
+        <p className="m-0 mt-1 text-[14px] text-dim">
+          These teams are level on everything. Decide the order (e.g. a coin toss) and tap the teams in that order.
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {ids.map(id => {
+          const n = order.indexOf(id)
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => tap(id)}
+              aria-pressed={n >= 0}
+              className={`w-full min-h-12 px-3 rounded-[12px] border-0 flex items-center gap-3 text-left cursor-pointer ${n >= 0 ? 'bg-accent text-on-accent' : 'bg-bg text-text'}`}
+            >
+              <span className="w-6 font-display text-[24px] leading-none">{n >= 0 ? n + 1 : ''}</span>
+              <span className="flex-1 min-w-0 text-[15px] font-semibold truncate">{teamLabel(t, id)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <BigButton disabled={!done} onClick={() => onSave(group.id, order)}>Save order</BigButton>
+    </div>
+  )
+}
+
 // ─── Playing ──────────────────────────────────────────────────────────────
 
 const withWinner = m => ({ ...m, winner: winnerOf(m) })
@@ -333,6 +370,10 @@ function Play({ t, onChange, onBack, onNew }) {
   function clear(id) {
     try { onChange(clearResult(t, id)) } catch { /* nothing to clear */ }
   }
+  function saveTie(groupId, order) {
+    try { onChange(setTieOrder(t, groupId, order)) } catch { /* finals started */ }
+  }
+  const ties = t.groups.flatMap(gr => pendingTies(t, gr).map(ids => ({ gr, ids })))
 
   const card = {
     teams: t.teams,
@@ -370,6 +411,10 @@ function Play({ t, onChange, onBack, onNew }) {
         </div>
       )}
 
+      {ties.map(({ gr, ids }) => (
+        <TieCard key={`${gr.id}-${ids.join('-')}`} t={t} group={gr} ids={ids} many={many} onSave={saveTie} />
+      ))}
+
       <SegmentedTabs
         className="mt-4 mb-4"
         items={[{ id: 'matches', label: 'Matches' }, { id: 'table', label: many ? 'Groups' : 'Standings' }]}
@@ -400,7 +445,9 @@ function Play({ t, onChange, onBack, onNew }) {
           })}
           {!t.knockout && t.finals !== 'none' && (
             <p className="m-0 mb-6 text-[14px] text-dim">
-              {t.finals === 'final' ? 'The final is' : 'The finals are'} drawn from the table when the last match is in. Tap a match to enter its final score.
+              {groupsDone(t) && ties.length
+                ? `The ${t.finals === 'final' ? 'final waits' : 'finals wait'} until the tie above is settled.`
+                : `${t.finals === 'final' ? 'The final is' : 'The finals are'} drawn from the table when the last match is in. Tap a match to enter its final score.`}
             </p>
           )}
         </>
@@ -422,7 +469,7 @@ function Play({ t, onChange, onBack, onNew }) {
           {view === 'full' && <div className="-mt-3 mb-2"><StandingsLegend bare /></div>}
           {cut > 0 && <p className="m-0 mb-1 text-[13px] text-dim">An orange place number means the team goes through.</p>}
           <p className="m-0 mb-6 text-[13px] text-dim">
-            Ties: wins between the tied teams, then their point difference in those matches, then total point difference, then points scored.
+            Ties: wins between the tied teams, then their point difference in those matches, then total point difference, then points scored. If teams are still level, you pick their order.
           </p>
         </>
       )}

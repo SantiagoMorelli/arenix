@@ -161,9 +161,66 @@ export function groupsDone(t) {
   return groupMatches(t).every(m => m.played)
 }
 
-/** Table for one group, best first: { teamId, played, wins, losses, pf, pa, pd }. */
+/**
+ * Table for one group, best first: { teamId, played, wins, losses, pf, pa, pd }.
+ * Teams level on every rule follow the order the organiser picked for them
+ * (t.tieOrder[groupId]); rows still level carry _unresolvedTie.
+ */
 export function groupStandings(t, group) {
-  return calcStandings(group)
+  const order = t.tieOrder?.[group.id] || []
+  const seedMap = Object.fromEntries(order.map((id, i) => [id, i + 1]))
+  return calcStandings(group, { tieBreakerMode: 'seed', seedMap })
+}
+
+/** How many top places of a group decide something (finals or the champion). */
+function placesThatCount(t) {
+  if (t.groups.length > 1) return 2
+  return t.finals === 'semis' ? 4 : t.finals === 'final' ? 2 : 1
+}
+
+/**
+ * Teams of a finished group that are level on every rule, in places that
+ * decide something, and that the organiser hasn't ordered yet: a list of
+ * runs, each a list of team ids in table order. Empty when nothing waits.
+ */
+export function pendingTies(t, group) {
+  if (!group.matches.every(m => m.played)) return []
+  const rows = groupStandings(t, group)
+  const level = (a, b) => a.wins === b.wins && a.pd === b.pd && a.pf === b.pf
+  const runs = []
+  let i = 0
+  while (i < rows.length) {
+    let j = i + 1
+    while (j < rows.length && rows[i]._unresolvedTie && rows[j]._unresolvedTie && level(rows[i], rows[j])) j++
+    const run = rows.slice(i, j)
+    if (run.length > 1 && run.some(r => !r._resolvedExplicitly) && i < placesThatCount(t)) {
+      runs.push(run.map(r => r.teamId))
+    }
+    i = j
+  }
+  return runs
+}
+
+const anyPendingTie = t => t.groups.some(g => pendingTies(t, g).length > 0)
+
+/** Finals once every group is done and no tie waits for the organiser. */
+function finalsFor(t) {
+  return groupsDone(t) && t.finals !== 'none' && !anyPendingTie(t) ? buildFinals(t) : null
+}
+
+/**
+ * Saves the order the organiser picked for teams level on every rule (after
+ * a coin toss or a play-off outside the app), then draws the finals if
+ * nothing else waits.
+ */
+export function setTieOrder(t, groupId, teamIds) {
+  if (t.knockout && knockoutMatches(t).some(m => m.played)) throw new Error('The finals have started')
+  const next = clone(t)
+  const kept = (next.tieOrder?.[groupId] || []).filter(id => !teamIds.includes(id))
+  next.tieOrder = { ...(next.tieOrder || {}), [groupId]: [...teamIds, ...kept] }
+  next.knockout = finalsFor(next)
+  next.updatedAt = new Date().toISOString()
+  return next
 }
 
 /** Whether a result can be saved: two whole numbers, no draw. */
@@ -218,8 +275,10 @@ export function recordResult(t, matchId, s1, s2) {
   Object.assign(f.match, { score1: Number(s1), score2: Number(s2), played: true })
 
   if (f.stage === 'group') {
-    // A changed group result redraws finals that haven't started.
-    next.knockout = groupsDone(next) && next.finals !== 'none' ? buildFinals(next) : null
+    // A changed result drops that group's picked tie order and redraws
+    // finals that haven't started.
+    if (next.tieOrder) delete next.tieOrder[f.group.id]
+    next.knockout = finalsFor(next)
   } else {
     advanceWinner(next, f.roundIdx, f.idx)
   }
@@ -233,8 +292,10 @@ export function clearResult(t, matchId) {
   const next = clone(t)
   const f = findMatch(next, matchId)
   Object.assign(f.match, { score1: null, score2: null, played: false })
-  if (f.stage === 'group') next.knockout = null
-  else advanceWinner(next, f.roundIdx, f.idx)
+  if (f.stage === 'group') {
+    if (next.tieOrder) delete next.tieOrder[f.group.id]
+    next.knockout = null
+  } else advanceWinner(next, f.roundIdx, f.idx)
   next.updatedAt = new Date().toISOString()
   return next
 }
@@ -296,7 +357,7 @@ export function buildFinals(t) {
  */
 export function champion(t) {
   if (!groupsDone(t)) return null
-  if (t.finals === 'none') return groupStandings(t, t.groups[0])[0]?.teamId || null
+  if (t.finals === 'none') return anyPendingTie(t) ? null : groupStandings(t, t.groups[0])[0]?.teamId || null
   const rounds = t.knockout?.rounds
   if (!rounds?.length) return null
   return winnerOf(rounds[rounds.length - 1].matches[0])

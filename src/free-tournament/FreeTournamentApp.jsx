@@ -335,7 +335,11 @@ function Play({ t, onChange, onBack, onNew }) {
             {t.groups.length > 1 && <h3 className="m-0 mb-1 text-[12px] font-bold tracking-[.08em] uppercase text-dim">{gr.name}</h3>}
             <Table t={t} group={gr} />
           </section>
-        ))
+        )).concat(
+          <p key="ties" className="m-0 text-[13px] text-dim">
+            Ties: wins between the tied teams, then their point difference in those matches, then total point difference, then points scored.
+          </p>
+        )
       )}
 
       <SavedNote />

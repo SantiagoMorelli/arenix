@@ -98,6 +98,7 @@ describe('a round robin with a final', () => {
     const fin = t.knockout.rounds[0].matches[0]
     expect([fin.team1, fin.team2]).toEqual([table[0], table[1]])
     expect(isFinished(t)).toBe(false)
+    expect(progress(t)).toEqual({ played: 3, total: 4 })
     t = recordResult(t, fin.id, 15, 21)
     expect(champion(t)).toBe(table[1])
   })
@@ -106,6 +107,7 @@ describe('a round robin with a final', () => {
 describe('groups and a knockout', () => {
   it('plays through to a champion', () => {
     let t = createTournament({ teamNames: ['A', 'B', 'C', 'D', 'E', 'F'], numGroups: 2, finals: 'knockout' })
+    expect(progress(t)).toEqual({ played: 0, total: 9 })
     t = playGroups(t)
     const [semis, final] = t.knockout.rounds
     expect(semis.name).toBe('Semi-finals')

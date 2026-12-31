@@ -287,10 +287,19 @@ export function isFinished(t) {
   return champion(t) != null
 }
 
-/** Played and total matches so far (finals counted once drawn). */
+/** Number of finals matches the format will have once they're drawn. */
+export function finalsCount(t) {
+  if (t.finals === 'final') return 1
+  if (t.finals === 'semis') return 3
+  if (t.finals === 'knockout') return t.groups.length * 2 - 1
+  return 0
+}
+
+/** Played and total matches, finals included before they're drawn. */
 export function progress(t) {
   const ms = allMatches(t)
-  return { played: ms.filter(m => m.played).length, total: ms.length }
+  const total = groupMatches(t).length + (t.knockout ? knockoutMatches(t).length : finalsCount(t))
+  return { played: ms.filter(m => m.played).length, total }
 }
 
 // ─── Saving in this browser ────────────────────────────────────────────────

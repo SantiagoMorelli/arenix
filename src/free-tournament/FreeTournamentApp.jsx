@@ -9,7 +9,7 @@ import { Trophy, Trash2, ChevronLeft, Pencil } from 'lucide-react'
 import {
   createTournament, recordResult, clearResult, loadAll, saveOne, removeOne,
   groupOptions, finalsOptions, cleanTeamNames, roundRobin, teamLabel,
-  groupStandings, champion, progress, canEdit, MIN_TEAMS, MAX_TEAMS,
+  groupStandings, champion, progress, canEdit, finalsCount, MIN_TEAMS, MAX_TEAMS,
 } from '../lib/freeTournament.js'
 
 const card = 'bg-surface border border-line rounded-[18px] p-4'
@@ -68,7 +68,7 @@ function Setup({ onCreate, onCancel }) {
     const sizes = Array.from({ length: g }, (_, i) => Math.floor(names.length / g) + (i < names.length % g ? 1 : 0))
     return sizes.reduce((s, n) => s + roundRobin(Array.from({ length: n }, (_, i) => i)).flat().length, 0)
   }, [names.length, g])
-  const finalsMatches = f === 'final' ? 1 : f === 'semis' ? 3 : f === 'knockout' ? g * 2 - 1 : 0
+  const finalsMatches = finalsCount({ finals: f, groups: { length: g } })
 
   function submit(e) {
     e.preventDefault()
@@ -220,7 +220,7 @@ function MatchRow({ t, m, onSave, onClear }) {
             <button type="button" className={btnGhost} onClick={() => setEditing(false)}>Cancel</button>
           </>
         )}
-        <button type="submit" className={`${btnPrimary} h-11`}>Save {t.scoring === 'sets' ? 'sets' : 'score'}</button>
+        <button type="submit" className={`${btnPrimary} h-11`} disabled={s1 === '' || s2 === ''}>Save {t.scoring === 'sets' ? 'sets' : 'score'}</button>
       </div>
     </form>
   )

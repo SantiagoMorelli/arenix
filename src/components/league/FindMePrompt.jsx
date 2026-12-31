@@ -1,5 +1,10 @@
 /**
- * League home, one line on top when there's something to do about who's who:
+ * League home (and a tournament page), one line on top when there's something
+ * to do about who's who:
+ *   - someone outside the league (a visitor, or signed in but not a member)
+ *     on a public league: "Do you play here?". A visitor goes to sign up and
+ *     comes back to Join league (the invite rides in the confirmation email),
+ *     a signed-in outsider joins at once; both end on "Are you one of these?";
  *   - a member without a player: "Find your player" (opens /league/:id/me),
  *     or "Waiting for an admin" while their request is open;
  *   - an admin with "that's me" requests: how many, opening Settings.
@@ -13,8 +18,16 @@ import { GroupCard, Row } from '../mixto/MixtoParts'
 import { playerClaimState } from '../../lib/playerClaims'
 import { useToast } from '../../contexts/ToastContext'
 import { getMyClaims, getPendingClaims, getNotPlaying, setNotPlaying } from '../../services/playerClaimService'
+import { joinLeague } from '../../services/inviteService'
+import { refreshLeagueNow } from '../../hooks/useLeague'
+import { invitePath, savePendingInvite } from '../../lib/pendingInvite'
 
-export default function FindMePrompt({ league, userId, isAdmin, onOpenSettings, className = 'mb-5' }) {
+/**
+ * `signedIn` says whether there is a session (the profile, and so `userId`,
+ * can arrive a moment later). `outsidersOnly` shows just "Do you play here?"
+ * (the tournament page; the league home has the rest).
+ */
+export default function FindMePrompt({ league, userId, signedIn = !!userId, isAdmin, onOpenSettings, outsidersOnly = false, className = 'mb-5' }) {
   const navigate = useNavigate()
   const { showError, showSuccess } = useToast()
   const leagueId = league?.id
@@ -22,17 +35,18 @@ export default function FindMePrompt({ league, userId, isAdmin, onOpenSettings, 
   const [pending, setPending] = useState(0)
   const [notPlaying, setNotPlayingState] = useState(true) // hidden until known
   const [hiding, setHiding]   = useState(false)
+  const [joining, setJoining] = useState(false)
 
   const isMember = !!userId && (league?.members || []).some(m => m.userId === userId)
   const hasPlayer = !!userId && (league?.players || []).some(p => p.userId === userId)
 
   useEffect(() => {
-    if (!leagueId || !isMember || hasPlayer) return
+    if (outsidersOnly || !leagueId || !isMember || hasPlayer) return
     let alive = true
     getMyClaims(leagueId, userId).then(r => { if (alive) setMine(r) }).catch(() => {})
     getNotPlaying(leagueId, userId).then(v => { if (alive) setNotPlayingState(v) }).catch(() => { if (alive) setNotPlayingState(false) })
     return () => { alive = false }
-  }, [leagueId, userId, isMember, hasPlayer])
+  }, [outsidersOnly, leagueId, userId, isMember, hasPlayer])
 
   async function dontPlay() {
     setHiding(true)
@@ -48,11 +62,49 @@ export default function FindMePrompt({ league, userId, isAdmin, onOpenSettings, 
   }
 
   useEffect(() => {
-    if (!leagueId || !isAdmin) return
+    if (outsidersOnly || !leagueId || !isAdmin) return
     let alive = true
     getPendingClaims(leagueId).then(r => { if (alive) setPending(r.claims.length) }).catch(() => {})
     return () => { alive = false }
-  }, [leagueId, isAdmin])
+  }, [outsidersOnly, leagueId, isAdmin])
+
+  // Outsiders: only public leagues (a private one isn't shown to them), and a
+  // signed-in one only once their profile is known, so we know they're out.
+  const isPublic = league?.visibility === 'public'
+  const isVisitor = !signedIn
+  const isOutsider = isPublic && (isVisitor || (!!userId && !isMember))
+
+  async function playHere() {
+    if (isVisitor) {
+      // New here: sign up, confirm the email, then Join league → pick player.
+      const join = invitePath(league.inviteCode)
+      if (join) savePendingInvite(league.inviteCode)
+      navigate(`/signup?next=${encodeURIComponent(join || `/league/${leagueId}`)}`)
+      return
+    }
+    setJoining(true)
+    try {
+      const { alreadyMember } = await joinLeague(leagueId)
+      await refreshLeagueNow(userId, leagueId)
+      navigate(`/league/${leagueId}/me`, { state: { justJoined: !alreadyMember } })
+    } catch (err) {
+      showError(err, 'Could not join the league. Try again.')
+      setJoining(false)
+    }
+  }
+
+  if (isOutsider) {
+    return (
+      <GroupCard className={className}>
+        <Row
+          label={joining ? 'Joining…' : 'Do you play here?'}
+          sublabel="Find your player to see your matches and stats"
+          onClick={joining ? undefined : playHere}
+        />
+      </GroupCard>
+    )
+  }
+  if (outsidersOnly) return null
 
   const rows = []
   if (isAdmin && pending > 0 && onOpenSettings) {

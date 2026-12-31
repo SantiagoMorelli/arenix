@@ -5,7 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Landing page for new visitors and search engines. middleware.js serves
      it at "/" to browsers that haven't opened the app yet; everyone else
-     gets the app. Plain HTML on purpose: readable without JavaScript. -->
+     gets the app. Plain HTML on purpose: readable without JavaScript (the one
+     script only hands sign-in links over to the app). -->
+<script>
+// A sign-in link (the sign-up confirmation email, Google) that comes back to
+// "/" in a browser that never opened the app gets this page, which can't sign
+// anyone in. Mark the browser as an app user and load "/" again: the app then
+// finishes the sign-in from the same link. Only if the cookie stuck, and once
+// per tab, so this page can never reload itself in a loop.
+(function () {
+  var authInLink = /(^|[#&])(access_token|error_description)=/.test(location.hash) ||
+    /[?&](code|error_description)=/.test(location.search)
+  if (!authInLink) return
+  try {
+    document.cookie = 'sn_app=1; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '')
+    if (!/(?:^|;\s*)sn_app=1(?:;|$)/.test(document.cookie)) return
+    if (sessionStorage.getItem('sn_auth_handoff') === '1') return
+    sessionStorage.setItem('sn_auth_handoff', '1')
+    location.reload()
+  } catch (e) { /* stay on the landing page */ }
+})()
+</script>
 <title>Sandnet · Beach volleyball tournaments, scored live</title>
 <meta name="description" content="Run beach volleyball tournaments from your phone: teams, groups and finals, live scoring by each referee, and results, standings and stats for players. Free.">
 <link rel="canonical" href="https://sandnet.app/">
@@ -215,7 +235,7 @@ footer a{color:var(--dim)}
         </details>
         <details>
           <summary>Do players need an app or an account?</summary>
-          <p>No. It runs in the browser and anyone with the link can follow a public tournament. Only organisers and referees sign up.</p>
+          <p>No. It runs in the browser and anyone with the link can follow a public tournament. Organisers and referees sign up, and players can too, to link their player and keep their own stats.</p>
         </details>
         <details>
           <summary>Which formats does it support?</summary>

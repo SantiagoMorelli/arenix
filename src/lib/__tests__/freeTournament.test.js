@@ -46,6 +46,7 @@ describe('options', () => {
     expect(groupOptions(5)).toEqual([1])
     expect(groupOptions(6)).toEqual([1, 2])
     expect(groupOptions(12)).toEqual([1, 2, 4])
+    expect(groupOptions(24)).toEqual([1, 2, 4, 8])
   })
   it('groups always go to a knockout', () => {
     expect(finalsOptions(8, 2)).toEqual(['knockout'])
@@ -71,6 +72,16 @@ describe('validScore', () => {
 describe('cleanTeamNames', () => {
   it('drops empty and repeated names', () => {
     expect(cleanTeamNames([' Ana & Lu ', '', 'ana & lu', 'Bo  & Cy'])).toEqual(['Ana & Lu', 'Bo & Cy'])
+  })
+})
+
+describe('groups from the preview', () => {
+  it('uses a moved split, and falls back when it is not valid', () => {
+    const names = ['A', 'B', 'C', 'D', 'E', 'F']
+    const t = createTournament({ teamNames: names, numGroups: 2, finals: 'knockout', split: [[0, 1, 2, 3], [4, 5]] })
+    expect(t.groups.map(g => g.teamIds.map(id => t.teams.find(x => x.id === id).name))).toEqual([['A', 'B', 'C', 'D'], ['E', 'F']])
+    const bad = createTournament({ teamNames: names, numGroups: 2, finals: 'knockout', split: [[0, 1, 2, 3, 4], [4]] })
+    expect(bad.groups.map(g => g.teamIds.length)).toEqual([3, 3])
   })
 })
 

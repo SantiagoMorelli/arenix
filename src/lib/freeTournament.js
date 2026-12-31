@@ -20,6 +20,7 @@
  *   }
  */
 import { calcStandings } from './tournament.js'
+import { getValidGroupOptions } from './teamBuilder.js'
 
 export const STORAGE_KEY = 'sn-free-tournaments'
 export const MIN_TEAMS = 3
@@ -32,9 +33,25 @@ function newId(prefix) {
   return `${prefix}${Date.now().toString(36)}${rand}${counter}`
 }
 
-/** Group counts that leave at least 3 teams in every group. */
+/** 1 (round robin), or the app's group counts (2, 4, 8 with 3+ teams each). */
 export function groupOptions(numTeams) {
-  return [1, 2, 4].filter(g => g === 1 || Math.floor(numTeams / g) >= 3)
+  return [1, ...getValidGroupOptions(numTeams)]
+}
+
+/** The app's first split into groups: team i goes to group i % numGroups. */
+export function previewGroups(numTeams, numGroups) {
+  const groups = Array.from({ length: numGroups }, () => [])
+  for (let i = 0; i < numTeams; i++) groups[i % numGroups].push(i)
+  return groups
+}
+
+/** Whether a split (lists of team indexes) uses every team once, 2+ per group. */
+function validSplit(split, numTeams, numGroups) {
+  if (!Array.isArray(split) || split.length !== numGroups) return false
+  const seen = new Set(split.flat())
+  return seen.size === numTeams && split.flat().length === numTeams &&
+    [...seen].every(i => Number.isInteger(i) && i >= 0 && i < numTeams) &&
+    split.every(g => g.length >= 2)
 }
 
 /** Finals that fit a format. Groups always go to a knockout (top 2 of each). */
@@ -79,9 +96,10 @@ function emptyMatch(extra = {}) {
 
 /**
  * Builds a new tournament from team names.
- * @param {{ name?: string, teamNames: string[], numGroups?: number, finals?: string, scoring?: string }} opts
+ * split: optional team indexes per group (from the groups preview).
+ * @param {{ name?: string, teamNames: string[], numGroups?: number, finals?: string, scoring?: string, split?: number[][] }} opts
  */
-export function createTournament({ name, teamNames, numGroups = 1, finals = 'none', scoring = 'points' }) {
+export function createTournament({ name, teamNames, numGroups = 1, finals = 'none', scoring = 'points', split }) {
   const names = cleanTeamNames(teamNames)
   if (names.length < MIN_TEAMS) throw new Error(`Add at least ${MIN_TEAMS} teams`)
   if (names.length > MAX_TEAMS) throw new Error(`Up to ${MAX_TEAMS} teams`)
@@ -95,7 +113,8 @@ export function createTournament({ name, teamNames, numGroups = 1, finals = 'non
     teamIds: [],
     matches: [],
   }))
-  teams.forEach((t, i) => groups[i % g].teamIds.push(t.id))
+  const plan = validSplit(split, teams.length, g) ? split : previewGroups(teams.length, g)
+  plan.forEach((idxs, gi) => idxs.forEach(i => groups[gi].teamIds.push(teams[i].id)))
   for (const group of groups) {
     group.matches = roundRobin(group.teamIds).flatMap((pairs, r) =>
       pairs.map(([a, b]) => emptyMatch({ round: r + 1, team1: a, team2: b })))

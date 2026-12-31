@@ -294,7 +294,7 @@ function ScoreSheet({ t, match, onClose, onSave, onClear }) {
         value={value}
         onChange={e => { set(e.target.value.replace(/\D/g, '').slice(0, 2)); setError('') }}
         aria-label={`${teamLabel(t, id)} ${sets ? 'sets won' : 'points'}`}
-        className="w-20 h-14 rounded-[14px] bg-alt border border-transparent focus:border-accent outline-none text-center font-display text-[34px] leading-none text-text"
+        className="w-20 h-14 rounded-[14px] bg-surface border border-line focus:border-accent outline-none text-center font-display text-[34px] leading-none text-text"
       />
     </label>
   )

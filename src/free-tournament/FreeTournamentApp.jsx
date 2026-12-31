@@ -402,7 +402,7 @@ function Play({ t, onChange, onBack, onNew }) {
             </div>
           </div>
           <p className="m-0 text-[14px] text-dim">
-            Want players to follow it live? With a free account, referees score each court on their phone and players see every point.
+            Want players to follow it live? With a free account, referees score each court on their phone and players see the results as they happen.
           </p>
           <a href="/signup" className="w-full h-12 rounded-[14px] bg-accent text-on-accent text-[16px] font-bold no-underline flex items-center justify-center">
             Create a free account

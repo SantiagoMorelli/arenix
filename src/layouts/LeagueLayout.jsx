@@ -14,8 +14,11 @@ import { Outlet, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { rememberLastLeague } from '../lib/lastLeague'
 
-export default function LeagueLayout() {
-  const { id } = useParams()
+// leagueId + children: used by the short link /l/<name>, which shows the
+// league without a /league/:id route (see LeaguePublicView).
+export default function LeagueLayout({ leagueId, children }) {
+  const params = useParams()
+  const id = leagueId ?? params.id
   const { session } = useAuth()
 
   useEffect(() => {
@@ -24,7 +27,7 @@ export default function LeagueLayout() {
 
   return (
     <div className="bg-bg min-h-screen text-text">
-      <Outlet />
+      {children ?? <Outlet />}
     </div>
   )
 }

@@ -126,6 +126,33 @@ export function buildInviteLink(code) {
 }
 
 /**
+ * The league's link to share: the short one (sandnet.app/l/<slug>, made
+ * from the league name by the database) when it has one, else the view
+ * link with its invite code.
+ */
+export function buildLeagueLink(league) {
+  if (league?.slug) return `${window.location.origin}/l/${league.slug}`
+  return buildViewLink(league?.inviteCode || '')
+}
+
+/**
+ * A short league link's league, or null when there is none the user can see
+ * (a guest only sees public leagues). Old slugs stay, so a renamed league's
+ * first link still works.
+ *   → { id, visibility, inviteCode }
+ */
+export async function getLeagueBySlug(slug) {
+  const { data, error } = await supabase
+    .from('league_slugs')
+    .select('league_id, leagues(visibility, invite_code)')
+    .eq('slug', String(slug || '').toLowerCase())
+    .maybeSingle()
+  if (error) throw error
+  if (!data?.leagues) return null
+  return { id: data.league_id, visibility: data.leagues.visibility, inviteCode: data.leagues.invite_code }
+}
+
+/**
  * Build the read-only view link for a given invite code.
  * Anyone with this link can view the league (public leagues only).
  */

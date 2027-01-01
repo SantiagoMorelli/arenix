@@ -17,6 +17,7 @@ function normalizeLeague(row) {
     location:      row.location    || '',
     visibility:    row.visibility  || 'public',
     inviteCode:    row.invite_code,
+    slug:          row.slug ?? null,
     ownerId:       row.owner_id,
     createdAt:     row.created_at,
     scoringConfig: row.scoring_config ?? null,

@@ -2,7 +2,9 @@
  * LeaguePublicView — resolves an invite code to a league id,
  * then redirects to /league/:id for the full read-only view.
  *
- * Route: /league/view/:code  (public — no ProtectedRoute)
+ * Routes (public — no ProtectedRoute):
+ *   /l/:slug           the short league link (sandnet.app/l/good-vibes-only)
+ *   /league/view/:code the older view link, with the invite code
  *
  * Behaviour:
  *  - Public league  → redirect to /league/:id (LeagueDetail handles guest mode)
@@ -10,23 +12,24 @@
  *    confirmation email's link, so it works in any browser)
  *  - Private league, signed in but not a member → /join/:code
  *  - Private league, member → /league/:id
- *  - Not found      → friendly error screen
+ *  - Not found      → friendly error screen (a guest can't see a private
+ *    league's short link, so they're offered Log in)
  */
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getLeagueIdByInviteCode, isLeagueMember } from '../services/inviteService'
+import { getLeagueIdByInviteCode, getLeagueBySlug, isLeagueMember } from '../services/inviteService'
 import { leagueLinkTarget, savePendingInvite } from '../lib/pendingInvite'
 import { useAuth } from '../contexts/AuthContext'
 import SplashScreen from '../components/SplashScreen'
 import { BigButton } from '../components/mixto/MixtoParts'
 
 export default function LeaguePublicView() {
-  const { code }    = useParams()
+  const { code, slug } = useParams()
   const navigate    = useNavigate()
   const { session, loading: authLoading } = useAuth()
 
   // If there's no code at all, show error immediately (no effect needed)
-  const [error, setError] = useState(() => code ? null : 'This link has no league in it.')
+  const [error, setError] = useState(() => (code || slug) ? null : 'This link has no league in it.')
   // True when the lookup failed (no signal), so the error offers a retry.
   const [canRetry, setCanRetry] = useState(false)
 
@@ -39,7 +42,7 @@ export default function LeaguePublicView() {
     async function resolve() {
       let result
       try {
-        result = await getLeagueIdByInviteCode(code)
+        result = slug ? await getLeagueBySlug(slug) : await getLeagueIdByInviteCode(code)
       } catch (err) {
         console.error('League link lookup failed:', err)
         if (!cancelled) {
@@ -52,11 +55,14 @@ export default function LeaguePublicView() {
       if (cancelled) return
 
       if (!result) {
-        setError('This link is invalid or the league no longer exists.')
+        setError(slug && !session
+          ? 'This link is invalid, or the league is private. Log in to open a private league.'
+          : 'This link is invalid or the league no longer exists.')
         return
       }
 
       const { id, visibility } = result
+      const inviteCode = (slug ? result.inviteCode : code) || ''
       const userId = session?.user?.id
       let isMember = false
       if (userId && visibility !== 'public') {
@@ -65,15 +71,15 @@ export default function LeaguePublicView() {
       }
 
       const { to, saveInvite } = leagueLinkTarget({
-        code: code.toUpperCase(), leagueId: id, visibility, signedIn: !!userId, isMember,
+        code: inviteCode.toUpperCase(), leagueId: id, visibility, signedIn: !!userId, isMember,
       })
-      if (saveInvite) savePendingInvite(code.toUpperCase())
+      if (saveInvite) savePendingInvite(inviteCode.toUpperCase())
       navigate(to, { replace: true })
     }
 
     resolve()
     return () => { cancelled = true }
-  }, [code, authLoading, session, navigate, error])
+  }, [code, slug, authLoading, session, navigate, error])
 
   // Error state
   if (error) {
@@ -86,6 +92,11 @@ export default function LeaguePublicView() {
           {canRetry ? (
             <div className="mt-8 flex flex-col gap-2">
               <BigButton onClick={() => { setCanRetry(false); setError(null) }}>Try again</BigButton>
+              <BigButton variant="soft" onClick={() => navigate('/')}>Go home</BigButton>
+            </div>
+          ) : slug && !session ? (
+            <div className="mt-8 flex flex-col gap-2">
+              <BigButton onClick={() => navigate(`/login?next=${encodeURIComponent(`/l/${slug}`)}`)}>Log in</BigButton>
               <BigButton variant="soft" onClick={() => navigate('/')}>Go home</BigButton>
             </div>
           ) : (

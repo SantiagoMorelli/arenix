@@ -28,20 +28,26 @@ export function isPreviewBot(userAgent) {
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const PATH_RE = new RegExp(`^/league/(${UUID})(?:/tournament/(${UUID}))?/?$`, 'i')
-// The league's view link, the one "Copy view link" shares: /league/view/<code>
+// The older view link with the invite code: /league/view/<code>
 const VIEW_RE = /^\/league\/view\/([A-Za-z0-9_-]{1,64})\/?$/
+// The short league link that "Copy view link" shares: /l/<slug>
+const SLUG_RE = /^\/l\/([A-Za-z0-9-]{1,64})\/?$/
 
 /**
- * "/league/<id>", "/league/<id>/tournament/<tid>" or "/league/view/<code>"
- * → { leagueId, tournamentId, inviteCode } (the ones it has), else null.
+ * "/league/<id>", "/league/<id>/tournament/<tid>", "/league/view/<code>" or
+ * "/l/<slug>" → { leagueId, tournamentId, inviteCode, slug } (the ones it
+ * has, the rest null), else null.
  */
 export function parsePreviewPath(path) {
   const p = typeof path === 'string' ? path : ''
+  const none = { leagueId: null, tournamentId: null, inviteCode: null, slug: null }
+  const short = SLUG_RE.exec(p)
+  if (short) return { ...none, slug: short[1].toLowerCase() }
   const view = VIEW_RE.exec(p)
-  if (view) return { leagueId: null, tournamentId: null, inviteCode: view[1].toUpperCase() }
+  if (view) return { ...none, inviteCode: view[1].toUpperCase() }
   const m = PATH_RE.exec(p)
   if (!m) return null
-  return { leagueId: m[1].toLowerCase(), tournamentId: m[2] ? m[2].toLowerCase() : null, inviteCode: null }
+  return { ...none, leagueId: m[1].toLowerCase(), tournamentId: m[2] ? m[2].toLowerCase() : null }
 }
 
 /** Only https pictures are passed on; anything else falls back to Sandnet's. */

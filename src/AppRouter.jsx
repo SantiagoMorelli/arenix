@@ -153,6 +153,8 @@ export default function AppRouter() {
 
           {/* ── Public: read-only league view via invite code ── */}
           <Route path="/league/view/:code" element={<LeaguePublicView />} />
+          {/* ── Public: short league link, made from the league name ── */}
+          <Route path="/l/:slug" element={<LeaguePublicView />} />
 
           {/* ── Semi-public: league hierarchy
                /league/:id and /league/:id/tournament/:tid are public for public leagues.

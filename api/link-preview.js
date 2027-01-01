@@ -1,6 +1,6 @@
 /* global process */
 /**
- * GET /api/link-preview?path=/league/<id>[/tournament/<tid>] or /league/view/<code>
+ * GET /api/link-preview?path=/league/<id>[/tournament/<tid>], /league/view/<code> or /l/<slug>
  *
  * The page that link-preview crawlers (WhatsApp, Instagram, iMessage,
  * Telegram, Slack…) get for a league or tournament link, so the preview
@@ -27,22 +27,29 @@ async function rest(base, key, path) {
 
 const LEAGUE_FIELDS = 'id,name,location,visibility,logo_url,banner_url'
 
-/** The league by its id, or by the code in its view link. */
-async function loadLeague({ leagueId, inviteCode }) {
+/** The league by its id, its short link or the code in its view link. */
+async function loadLeague({ leagueId, inviteCode, slug }) {
   const base = clean(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL)
   const key = clean(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY)
   if (!base || !key) return null
 
-  const where = leagueId
-    ? `id=eq.${encodeURIComponent(leagueId)}`
+  let id = leagueId
+  if (!id && slug) {
+    // Row-level security lets a guest read only public leagues' slugs.
+    const rows = await rest(base, key, `league_slugs?select=league_id&slug=eq.${encodeURIComponent(slug)}&limit=1`)
+    if (!rows.length) return null
+    id = rows[0].league_id
+  }
+  const where = id
+    ? `id=eq.${encodeURIComponent(id)}`
     : `invite_code=eq.${encodeURIComponent(inviteCode)}&visibility=eq.public`
   const leagues = await rest(base, key, `leagues?select=${LEAGUE_FIELDS}&${where}&limit=1`)
   if (!leagues.length) return null
 
-  const id = encodeURIComponent(leagues[0].id)
+  const leagueKey = encodeURIComponent(leagues[0].id)
   const [tournaments, players] = await Promise.all([
-    rest(base, key, `tournaments?select=id,name,date,status&league_id=eq.${id}`),
-    rest(base, key, `players?select=id&league_id=eq.${id}`),
+    rest(base, key, `tournaments?select=id,name,date,status&league_id=eq.${leagueKey}`),
+    rest(base, key, `players?select=id&league_id=eq.${leagueKey}`),
   ])
   return { ...leagues[0], tournaments, players }
 }

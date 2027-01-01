@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmModal } from '../ui-new'
 import AccountMenu from '../AccountMenu'
-import { buildViewLink } from '../../services/inviteService'
+import { buildLeagueLink } from '../../services/inviteService'
 import { leaveLeague } from '../../services/leagueService'
 import { useToast } from '../../contexts/ToastContext'
 
@@ -19,7 +19,7 @@ export default function LeagueHeaderMenu({ league, isAdmin = false, roleLoading 
   const [confirm, setConfirm] = useState(false)
   const [leaving, setLeaving] = useState(false)
 
-  const viewLink   = buildViewLink(league?.inviteCode || '')
+  const viewLink   = buildLeagueLink(league)
   const isPrivate  = league?.visibility === 'private'
   const members    = (league?.members || []).length
   const heading    = `${isPrivate ? 'Private' : 'Public'} league · ${members} ${members === 1 ? 'member' : 'members'}`

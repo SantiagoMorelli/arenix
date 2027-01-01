@@ -4,7 +4,7 @@ import { useToast } from '../../contexts/ToastContext'
 import { updateLeague, updateLeagueScoringConfig, deleteLeague, leaveLeague } from '../../services/leagueService'
 import {
   buildInviteLink,
-  buildViewLink,
+  buildLeagueLink,
   regenerateInviteCode,
   addMemberRole,
   removeMemberRole,
@@ -73,7 +73,7 @@ export default function SettingsTab({ league, isAdmin, isSuperAdmin, refetch, cu
   const isOwner    = league?.ownerId === currentUserId
   const canManage  = isAdmin || isSuperAdmin
   const inviteLink = buildInviteLink(league?.inviteCode || '')
-  const viewLink   = buildViewLink(league?.inviteCode || '')
+  const viewLink   = buildLeagueLink(league)
   const isPublic   = (league?.visibility || 'public') !== 'private'
 
   const [editName,       setEditName]       = useState(league?.name       || '')

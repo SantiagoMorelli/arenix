@@ -7,7 +7,7 @@
  * the `sn_app` cookie (set in src/main.jsx) and get the app as always, with
  * its startup shortcut to their league or a live tournament.
  *
- * League, tournament and view links: link-preview crawlers (WhatsApp, Instagram,
+ * League, tournament, view and short (/l/<slug>) links: link-preview crawlers (WhatsApp, Instagram,
  * iMessage…) get api/link-preview, a small page with that league's name,
  * place and picture, so the shared link shows the league. Everyone else,
  * search engines included, gets the app as always.
@@ -18,7 +18,7 @@
 import { isPreviewBot, parsePreviewPath } from './src/lib/linkPreview.js'
 
 export const config = {
-  matcher: ['/', '/league/:path*'],
+  matcher: ['/', '/league/:path*', '/l/:path*'],
 }
 
 // Same as `rewrite()` from @vercel/functions, without the dependency: the

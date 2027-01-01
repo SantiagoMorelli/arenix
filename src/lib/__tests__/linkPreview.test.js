@@ -31,14 +31,20 @@ describe('isPreviewBot', () => {
 
 describe('parsePreviewPath', () => {
   it('reads league and tournament links', () => {
-    expect(parsePreviewPath(`/league/${L}`)).toEqual({ leagueId: L, tournamentId: null, inviteCode: null })
-    expect(parsePreviewPath(`/league/${L}/`)).toEqual({ leagueId: L, tournamentId: null, inviteCode: null })
-    expect(parsePreviewPath(`/league/${L}/tournament/${T}`)).toEqual({ leagueId: L, tournamentId: T, inviteCode: null })
+    expect(parsePreviewPath(`/league/${L}`)).toEqual({ leagueId: L, tournamentId: null, inviteCode: null, slug: null })
+    expect(parsePreviewPath(`/league/${L}/`)).toEqual({ leagueId: L, tournamentId: null, inviteCode: null, slug: null })
+    expect(parsePreviewPath(`/league/${L}/tournament/${T}`)).toEqual({ leagueId: L, tournamentId: T, inviteCode: null, slug: null })
   })
   it('reads the view link', () => {
-    expect(parsePreviewPath('/league/view/a2c3f4e9')).toEqual({ leagueId: null, tournamentId: null, inviteCode: 'A2C3F4E9' })
-    expect(parsePreviewPath('/league/view/A2C3F4E9/')).toEqual({ leagueId: null, tournamentId: null, inviteCode: 'A2C3F4E9' })
+    expect(parsePreviewPath('/league/view/a2c3f4e9')).toEqual({ leagueId: null, tournamentId: null, inviteCode: 'A2C3F4E9', slug: null })
+    expect(parsePreviewPath('/league/view/A2C3F4E9/')).toEqual({ leagueId: null, tournamentId: null, inviteCode: 'A2C3F4E9', slug: null })
     expect(parsePreviewPath('/league/view/A2C3;drop')).toBe(null)
+  })
+  it('reads the short link', () => {
+    expect(parsePreviewPath('/l/good-vibes-only')).toEqual({ leagueId: null, tournamentId: null, inviteCode: null, slug: 'good-vibes-only' })
+    expect(parsePreviewPath('/l/Good-Vibes-Only/')).toEqual({ leagueId: null, tournamentId: null, inviteCode: null, slug: 'good-vibes-only' })
+    expect(parsePreviewPath('/l/good vibes')).toBe(null)
+    expect(parsePreviewPath('/l/a/b')).toBe(null)
   })
   it('ignores everything else', () => {
     expect(parsePreviewPath(`/league/${L}/tournament/new`)).toBe(null)

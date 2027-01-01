@@ -79,6 +79,9 @@ export default defineConfig({
         // swallows them.
         navigateFallbackDenylist: [/^\/api\//, /^\/privacy\.html$/, /^\/landing\.html$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/volleyball-tournament-maker/],
         skipWaiting: true,
+        // Reloads short-link pages still showing an old saved copy of the app
+        // when this service worker takes over (public/sw-old-copy-reload.js).
+        importScripts: ['/sw-old-copy-reload.js'],
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         runtimeCaching: [

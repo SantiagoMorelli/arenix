@@ -36,3 +36,10 @@ if (meta) {
     attributeFilter: ['class'],
   })
 }
+
+// 4. The service worker asks open short-link pages whether they run a new
+// copy of the app, and reloads the ones that don't answer: an old saved copy
+// has no /l/ page and shows a blank screen (public/sw-old-copy-reload.js).
+navigator.serviceWorker?.addEventListener('message', (event) => {
+  if (event.data?.type === 'sandnet:are-you-new') event.ports?.[0]?.postMessage('yes')
+})

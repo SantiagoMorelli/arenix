@@ -30,6 +30,7 @@ import SplashScreen from './components/SplashScreen'
 import DesktopSidebar from './components/desktop/DesktopSidebar'
 import ClipUploadIndicator from './components/ClipUploadIndicator'
 import PendingInviteRedirect from './components/PendingInviteRedirect'
+import UnknownPage from './pages/UnknownPage'
 
 // Kept eager: small, always needed on first paint (auth path)
 import Login  from './pages/Login'
@@ -169,6 +170,10 @@ export default function AppRouter() {
             {/* "Are you one of these?": find or add yourself after joining */}
             <Route path="me"                        element={<ProtectedRoute><FindMyPlayer /></ProtectedRoute>} />
           </Route>
+
+          {/* ── Any other path: reload once (an old saved copy may not know a
+               newer page), then "Page not found" instead of a white screen ── */}
+          <Route path="*" element={<UnknownPage />} />
 
         </Routes>
       </Suspense>

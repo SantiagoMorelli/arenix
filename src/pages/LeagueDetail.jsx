@@ -280,7 +280,7 @@ export default function LeagueDetail() {
       actions={headerActions}
       banner={effectiveTab === 'home'}
     >
-        {/* ── Latest tournament on top, then Home / Stats / Tournaments,
+        {/* ── The live tournament on top (if any), then Home / Stats / Tournaments,
               which stays pinned once the card scrolls away ── */}
         {effectiveTab === 'home' && (
           <LatestTournamentCard

@@ -49,7 +49,7 @@ describe('parsePreviewPath', () => {
 })
 
 describe('previewFor', () => {
-  it('describes a public league with its logo when there is no banner', () => {
+  it('describes a public league with its logo', () => {
     const p = previewFor(league(), null)
     expect(p.title).toBe('Good Vibes Only')
     expect(p.description).toContain('Bondi Beach, NSW')
@@ -57,10 +57,13 @@ describe('previewFor', () => {
     expect(p.image).toContain('logo.png')
     expect(p.wideImage).toBe(false)
   })
-  it('prefers the banner', () => {
-    const p = previewFor(league({ banner_url: 'https://x.supabase.co/b.jpg' }), null)
-    expect(p.image).toBe('https://x.supabase.co/b.jpg')
-    expect(p.wideImage).toBe(true)
+  it('prefers the logo, then the banner', () => {
+    const both = previewFor(league({ banner_url: 'https://x.supabase.co/b.jpg' }), null)
+    expect(both.image).toContain('logo.png')
+    expect(both.wideImage).toBe(false)
+    const bannerOnly = previewFor(league({ logo_url: null, banner_url: 'https://x.supabase.co/b.jpg' }), null)
+    expect(bannerOnly.image).toBe('https://x.supabase.co/b.jpg')
+    expect(bannerOnly.wideImage).toBe(true)
   })
   it('falls back to the Sandnet picture, and never uses a non-https one', () => {
     expect(previewFor(league({ logo_url: null }), null).image).toBe(DEFAULT_IMAGE)

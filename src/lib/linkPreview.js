@@ -5,7 +5,8 @@
  * Those apps read the page's HTML without running the app, so they'd only
  * see the generic Sandnet tags in index.html. middleware.js sends their
  * crawlers (and only them) to api/link-preview.js, which uses these helpers
- * to answer with the league's own name, place and picture.
+ * to answer with the league's own name, place and picture (logo, else
+ * banner, else Sandnet's).
  *
  * Only public leagues are described; anything else gets the Sandnet card.
  */
@@ -71,15 +72,16 @@ export function previewFor(league, tournamentId) {
   const meta = tournament ? tournamentMeta(league, tournament) : leagueMeta(league)
   if (!meta) return fallback
 
-  // Banner is wide like a preview card; a logo alone shows as a square.
-  const banner = httpsUrl(league.banner_url)
+  // Logo first (Santi's pick): WhatsApp shows the picture as a small square
+  // beside the text, where a logo reads well and a wide banner doesn't.
   const logo = httpsUrl(league.logo_url)
+  const banner = httpsUrl(league.banner_url)
   return {
     title: meta.title,
     description: meta.description,
     url: SITE + meta.path,
-    image: banner || logo || DEFAULT_IMAGE,
-    wideImage: !!banner || !logo,
+    image: logo || banner || DEFAULT_IMAGE,
+    wideImage: !logo,
   }
 }
 

@@ -4,7 +4,7 @@
  *
  * The page that link-preview crawlers (WhatsApp, Instagram, iMessage,
  * Telegram, Slack…) get for a league or tournament link, so the preview
- * shows that league's name, place and banner (or logo) instead of the
+ * shows that league's name, place and logo (or banner) instead of the
  * generic Sandnet card. middleware.js sends only those crawlers here;
  * people keep getting the app.
  *

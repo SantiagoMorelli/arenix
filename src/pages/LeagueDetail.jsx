@@ -47,9 +47,12 @@ function isLive(t) {
 }
 
 // ─── LeagueDetail page ────────────────────────────────────────────────────────
-export default function LeagueDetail() {
+// leagueId: set when the short link /l/<name> shows the league in place, so
+// the address stays the short one; otherwise the id comes from /league/:id.
+export default function LeagueDetail({ leagueId } = {}) {
   const navigate             = useNavigate()
-  const { id }               = useParams()
+  const params               = useParams()
+  const id                   = leagueId ?? params.id
   const location             = useLocation()
   // location.state.tab can be 'players' / 'settings' (admin nav) or
   // 'tournaments' (one of the league tabs, e.g. after deleting a tournament).

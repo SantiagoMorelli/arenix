@@ -7,7 +7,9 @@
  *   /league/view/:code the older view link, with the invite code
  *
  * Behaviour:
- *  - Public league  → redirect to /league/:id (LeagueDetail handles guest mode)
+ *  - Public league  → /l/:slug shows the league right here, so the address
+ *    stays the short link; /league/view/:code redirects to /league/:id
+ *    (LeagueDetail handles guest mode either way)
  *  - Private league, guest → /login?next=/join/:code (the invite rides in the
  *    confirmation email's link, so it works in any browser)
  *  - Private league, signed in but not a member → /join/:code
@@ -21,6 +23,8 @@ import { getLeagueIdByInviteCode, getLeagueBySlug, isLeagueMember } from '../ser
 import { leagueLinkTarget, savePendingInvite } from '../lib/pendingInvite'
 import { useAuth } from '../contexts/AuthContext'
 import SplashScreen from '../components/SplashScreen'
+import LeagueLayout from '../layouts/LeagueLayout'
+import LeagueDetail from './LeagueDetail'
 import { BigButton } from '../components/mixto/MixtoParts'
 
 export default function LeaguePublicView() {
@@ -32,6 +36,8 @@ export default function LeaguePublicView() {
   const [error, setError] = useState(() => (code || slug) ? null : 'This link has no league in it.')
   // True when the lookup failed (no signal), so the error offers a retry.
   const [canRetry, setCanRetry] = useState(false)
+  // The league a short link resolved to, shown in place (address stays /l/…).
+  const [shownLeagueId, setShownLeagueId] = useState(null)
 
   useEffect(() => {
     if (error) return            // already in error state — nothing to do
@@ -74,12 +80,21 @@ export default function LeaguePublicView() {
         code: inviteCode.toUpperCase(), leagueId: id, visibility, signedIn: !!userId, isMember,
       })
       if (saveInvite) savePendingInvite(inviteCode.toUpperCase())
+      if (slug && to === `/league/${id}`) { setShownLeagueId(id); return }
       navigate(to, { replace: true })
     }
 
     resolve()
     return () => { cancelled = true }
   }, [code, slug, authLoading, session, navigate, error])
+
+  if (shownLeagueId) {
+    return (
+      <LeagueLayout leagueId={shownLeagueId}>
+        <LeagueDetail key={shownLeagueId} leagueId={shownLeagueId} />
+      </LeagueLayout>
+    )
+  }
 
   // Error state
   if (error) {

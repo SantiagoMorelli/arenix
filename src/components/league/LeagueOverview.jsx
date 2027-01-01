@@ -107,7 +107,7 @@ export default function LeagueOverview({
 
   return (
     <div className="flex flex-col">
-      {/* ── Latest tournament: live, or the last one played with its winners ── */}
+      {/* ── The tournament being played now, if any ── */}
       {showLatest && (
         <LatestTournamentCard
           className="mb-6"

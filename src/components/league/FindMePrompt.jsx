@@ -4,7 +4,8 @@
  *   - someone outside the league (a visitor, or signed in but not a member)
  *     on a public league: "Do you play here?". A visitor goes to sign up and
  *     comes back to Join league (the invite rides in the confirmation email),
- *     a signed-in outsider joins at once; both end on "Are you one of these?";
+ *     a signed-in outsider joins at once; both end on "Are you one of these?".
+ *     Its X hides it for that league on this device (a spectator says no);
  *   - a member without a player: "Find your player" (opens /league/:id/me),
  *     or "Waiting for an admin" while their request is open;
  *   - an admin with "that's me" requests: how many, opening Settings.
@@ -21,6 +22,8 @@ import { getMyClaims, getPendingClaims, getNotPlaying, setNotPlaying } from '../
 import { joinLeague } from '../../services/inviteService'
 import { refreshLeagueNow } from '../../hooks/useLeague'
 import { invitePath, savePendingInvite } from '../../lib/pendingInvite'
+import { isPlayHereHidden, hidePlayHere } from '../../lib/playHereHidden'
+import { X } from 'lucide-react'
 
 /**
  * `signedIn` says whether there is a session (the profile, and so `userId`,
@@ -36,6 +39,7 @@ export default function FindMePrompt({ league, userId, signedIn = !!userId, isAd
   const [notPlaying, setNotPlayingState] = useState(true) // hidden until known
   const [hiding, setHiding]   = useState(false)
   const [joining, setJoining] = useState(false)
+  const [, setHiddenNow] = useState(0) // re-render after the X
 
   const isMember = !!userId && (league?.members || []).some(m => m.userId === userId)
   const hasPlayer = !!userId && (league?.players || []).some(p => p.userId === userId)
@@ -72,7 +76,12 @@ export default function FindMePrompt({ league, userId, signedIn = !!userId, isAd
   // signed-in one only once their profile is known, so we know they're out.
   const isPublic = league?.visibility === 'public'
   const isVisitor = !signedIn
-  const isOutsider = isPublic && (isVisitor || (!!userId && !isMember))
+  const isOutsider = isPublic && (isVisitor || (!!userId && !isMember)) && !isPlayHereHidden(leagueId)
+
+  function hideHere() {
+    hidePlayHere(leagueId)
+    setHiddenNow(n => n + 1)
+  }
 
   async function playHere() {
     if (isVisitor) {
@@ -96,11 +105,24 @@ export default function FindMePrompt({ league, userId, signedIn = !!userId, isAd
   if (isOutsider) {
     return (
       <GroupCard className={className}>
-        <Row
-          label={joining ? 'Joining…' : 'Do you play here?'}
-          sublabel="Find your player to see your matches and stats"
-          onClick={joining ? undefined : playHere}
-        />
+        <div className="flex items-center">
+          <div className="flex-1 min-w-0">
+            <Row
+              label={joining ? 'Joining…' : 'Do you play here?'}
+              sublabel="Find your player to see your matches and stats"
+              onClick={joining ? undefined : playHere}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={hideHere}
+            disabled={joining}
+            aria-label="Hide this on this device"
+            className="shrink-0 w-11 h-11 mr-1 flex items-center justify-center rounded-full bg-transparent border-0 text-dim cursor-pointer active:opacity-70 hover:bg-alt/40"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
       </GroupCard>
     )
   }
